@@ -80,7 +80,10 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
 @keyframes hop{to{transform:translateY(-22px)}}
 #end{position:fixed;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:24px;text-align:center;opacity:0;transition:opacity 1.6s}
 #end.on{opacity:1}#bye{margin:0;font-size:clamp(32px,8vw,64px);line-height:1.15;font-weight:700;text-wrap:balance}
-#end>*{opacity:0;transition:opacity 1.2s}#end.on #bye{opacity:1;transition-delay:1.5s}#end.on #again{opacity:1;transition-delay:3.6s}
+#end>*{opacity:0;transition:opacity 1.2s}#end.on #bye{opacity:1;transition-delay:1.5s}#end.on #sleeps{opacity:1;transition-delay:2.6s}#end.on #love{opacity:1;transition-delay:3.7s}#end.on #again{opacity:1;transition-delay:5s}
+#sleeps{margin:0;font-size:clamp(24px,5.6vw,42px);line-height:1.2;font-weight:600;color:#ffd98a}#sleeps:empty{display:none}
+#love{margin:clamp(8px,7vh,72px) 0 clamp(0px,3vh,32px);font-size:clamp(21px,4.6vw,34px);line-height:1.3;font-weight:500}
+@media(max-height:460px){#end{gap:14px;padding:14px}#bye{font-size:36px}#sleeps{font-size:26px}#love{margin:10px 0 4px;font-size:21px}}
 #again{min-height:50px;padding:0 26px;background:rgba(244,237,220,.16)}
 #card .lead{font-size:19px;line-height:1.45;font-weight:600}
 #card small{display:block;margin-top:14px;font-size:13.5px;color:#cbd3cf}
@@ -125,7 +128,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
   <header><h2 id="ct"></h2><p id="cs"></p></header><section id="cb"></section>
   <button id="shut" class="cut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </article></div>
-<div id="end" role="dialog" aria-modal="true" aria-labelledby="bye" hidden><p id="bye">See you in Saint Louis</p><button id="again" class="cut">Walk around again</button></div>
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="bye sleeps love" hidden><p id="bye">See you in Saint Louis.</p><p id="sleeps"></p><p id="love">Love, Mom and Dad</p><button id="again" class="cut">Walk around again</button></div>
 <div id="msg" class="cut" role="status">Opening the Herpetarium…</div>
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
@@ -653,6 +656,15 @@ function softshell() {
     const f = new THREE.Group(), g = new THREE.SphereGeometry(1, 18, 10); g.scale(0.075, 0.025, 0.16); g.translate(0, 0, 0.13); f.position.set(q * 0.28, 0.05, z); f.userData = { q, rest: q * a, front: z > 0 }; f.rotation.y = f.userData.rest; mesh(g, SOFT.skin, f); G.add(f); return f; });
   return { G, head, feet };
 }
+/** Santa hat for a softshell's head: a floppy red cone with a furry white brim and pompom. */
+function santaHat(head) {
+  const hat = new THREE.Group(), red = inn('#c8202c', 0.8, 0.5, { side: THREE.DoubleSide }), fur = inn('#fffaf0', 0.95, 0.7);
+  const add = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; hat.add(o); };
+  add(limbGeo([[0, 0, 0], [0, 0.07, -0.005], [0.005, 0.14, -0.03], [0.03, 0.18, -0.085], [0.06, 0.16, -0.14]], t => 0.088 * (1 - t) + 0.014, 20, 14), red);
+  const brim = new THREE.TorusGeometry(0.085, 0.027, 10, 22); brim.rotateX(Math.PI / 2); add(brim, fur);
+  const pom = new THREE.SphereGeometry(0.038, 14, 10); pom.translate(0.066, 0.145, -0.155); add(pom, fur);
+  hat.position.set(0, 0.145, 0.3); hat.rotation.x = -0.22; head.add(hat);
+}
 /** Scale pattern running along a snake: kind is one of plain, bands, diamonds, blotch, leaf. */
 function snakeSkin(kind, base, mark, edge, belly) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 1024, 64);
@@ -674,20 +686,21 @@ const coilPts = (cx, y, cz, r0, r1, turns, R, dir = 1) => Array.from({ length: M
    only animals near the visitor are awake, so this stays light on tablets.
    ════════════════════════════════════════════════════════════════════ */
 const ANIMALS = [];
-/** Prepare an animal. `body` and `bits` are meshes sharing one set of numbers; live.x is how freely a point moves (0 body, 1 head), live.y marks tongue (1) or eyelid (-1). */
+/** Prepare an animal. `body` and `bits` are meshes sharing one set of numbers; live.x is how freely a point moves (0 body, 1 head, below 0 towards the tip of a tail), live.y marks tongue (1) or eyelid (-1). */
 function enliven(K, o, meshes) {
   const w = v => V(...v).applyMatrix4(K.M4), d = v => V(...v).transformDirection(K.M4), n = v => ({ value: v });
-  const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uReact: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uJab: n(o.jab), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()), uFwd: n(d(o.fwd).normalize()) };
+  const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uMove: n(V(0, 0, 0)), uPuff: n(0), uShake: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()) };
   for (const m of meshes) {
     m.material.onBeforeCompile = h => { Object.assign(h.uniforms, u); h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 live; uniform float uT, uPhase, uAwake, uReact, uFlick, uBlink, uBreath, uSway, uRise, uJab; uniform vec3 uHead, uSide, uFwd;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove;`).replace('#include <begin_vertex>', `#include <begin_vertex>
       if (live.y > .5) transformed = mix(uHead, transformed, uFlick); if (live.y < -.5) transformed.y = mix(transformed.y, uHead.y, uBlink);
-      float loose = live.x * live.x, now = uT + uPhase;
-      transformed += normal * uBreath * uAwake * (1. - live.x) * sin(now * 1.7);
-      transformed += loose * (uSide * uSway * uAwake * (sin(now * .8) + .4 * sin(now * 1.9)) + uFwd * uJab * uReact + vec3(0., uRise * uAwake * (.8 + .2 * sin(now * .6)) + uJab * .3 * uReact, 0.));`); };
+      float head = max(live.x, 0.), tail = max(-live.x, 0.), loose = head * head, now = uT + uPhase;
+      transformed += normal * (uBreath * uAwake * sin(now * 1.7) - uPuff) * (1. - head) * (1. - tail);   // a tube's normals face inwards, so swelling is the minus direction
+      transformed += loose * (uSide * uSway * uAwake * (sin(now * .8) + .4 * sin(now * 1.9)) + uMove + vec3(0., uRise * uAwake * (.8 + .2 * sin(now * .6)), 0.));
+      transformed += tail * tail * uShake * (vec3(0., .23, 0.) + uSide * .03 * sin(uT * 75.)) - normal * .011 * tail * uShake;`); };
     m.material.customProgramCacheKey = () => 'living';
   }
-  ANIMALS.push({ key: K.key, u, spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5 });
+  ANIMALS.push({ key: K.key, u, spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, jab: o.jab, lift: o.lift || 0.06, big: o.big || 1, fwd: d(o.fwd).normalize(), moves: o.moves || ['tuck'], move: 'tuck', at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5 });
 }
 /** Mark every point of a shape with its live values. */
 function mark(g, f) { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) a.set(f(i, p), i * 2); g.setAttribute('live', new THREE.BufferAttribute(a, 2)); return g; }
@@ -700,14 +713,36 @@ function trinkets(K, list) {
 /** Forked tongue from point p along direction f, sized to the animal. */
 const forked = (p, f, R) => { const at = (l, q) => [p.x + f.x * l - f.z * q, p.y + f.y * l, p.z + f.z * l + f.x * q], r = () => R * 0.075; return [limbGeo([at(0, 0), at(R, 0), at(R * 2, 0)], r, 3, 5), ...[-1, 1].map(q => limbGeo([at(R * 1.9, 0), at(R * 2.5, q * R * 0.2), at(R * 3.1, q * R * 0.6)], r, 3, 5))].map(g => [g, '#ff3a55', 1, 1]); };
 const ease = THREE.MathUtils.smoothstep;
+/** What an animal can do when tapped. Each gives [forward, sideways, up, body swell, tail shake] at t seconds; the numbers are metres apart from the last two. */
+const swell = (t, a, b, c, d) => ease(t, a, b) * (1 - ease(t, c, d));
+const MOVES = {
+  tuck: (t, a) => { const k = swell(t, 0, 0.35, 1.3, 2.7); return [a.jab * k, 0, a.jab * 0.3 * k, 0, 0]; },                               // tortoises pull in and wait
+  lunge: (t, a) => { const k = swell(t, 0, 0.16, 0.25, 1.2); return [a.jab * k, 0, a.jab * 0.3 * k, 0, 0]; },                             // lean out and back
+  rise: (t, a) => { const k = swell(t, 0, 0.6, 1.6, 2.8); return [-0.02 * k, 0, a.lift * k, 1.5 * k, 0]; },                               // stand up tall
+  dance: (t, a) => { const k = swell(t, 0, 0.5, 2.2, 3.2); return [0, 0.075 * Math.sin(t * 4.2) * k, a.lift * 0.4 * k, 0, 0]; },           // sway from side to side
+  look: t => { const k = swell(t, 0, 0.5, 1.6, 2.6); return [0, 0.1 * k, 0.015 * k, 0, 0]; },                                            // turn to one side
+  shy: t => { const k = swell(t, 0, 0.3, 1.4, 2.8); return [-0.07 * k, 0, -0.008 * k, 0, 0]; },                                          // draw back
+  taste: t => { const k = swell(t, 0, 0.7, 1.9, 2.9); return [0.05 * k, 0, 0.025 * k, 0, 0]; },                                            // come closer, tongue flicking
+  puff: t => { const k = swell(t, 0, 0.7, 1.4, 2.6); return [0, 0, 0.012 * k, 3.2 * k, 0]; },                                             // take a big breath
+  rattle: (t, a) => { const k = swell(t, 0, 0.3, 1.3, 2.4); return [-0.02 * k, 0, a.lift * 0.5 * k, 0, k]; }                               // tail up and shaking
+};
+const HABITS = [[/cobra/i, 'rise dance lunge'], [/mamba/i, 'rise look lunge'], [/rattle|diamondback/i, 'rattle shy lunge'], [/bullsnake/i, 'puff rattle lunge'], [/viper/i, 'puff shy lunge'], [/python|boa/i, 'taste look shy'], [/gila/i, 'puff look taste shy'], [/./, 'taste lunge shy']];
+const habits = name => HABITS.find(h => h[0].test(name))[1].split(' ');
+const quiet = new Set(['shy', 'look', 'taste', 'dance']);
+/** The first tap shows an animal's own special move; after that it never does the same thing twice running. */
+function nextMove(a) {
+  const rest = a.moves.filter(m => m !== a.move); a.move = a.met && rest.length ? rest[Math.random() * rest.length | 0] : a.moves[0]; a.met = true; a.t = 0;
+  if (!quiet.has(a.move)) animalSound(a.move === 'rattle' || a.sound !== 'rattle' ? a.sound : 'hiss');
+}
 function updateAnimals(dt) {
   for (const a of ANIMALS) {
     const u = a.u, near = player.z < DOOR.z && Math.hypot(a.at.x - player.x, a.at.z - player.z) < 6 ? 1 : 0; if (!near && !u.uAwake.value) continue;
     u.uAwake.value = Math.abs(near - u.uAwake.value) < 0.004 ? near : u.uAwake.value + (near - u.uAwake.value) * (1 - Math.exp(-dt * 1.6));
     if ((a.wait -= dt) < 0) { a.wait = 3 + Math.random() * 6; a.idle = 0; } a.idle += dt; a.t += dt;
     const wave = (t, len) => t < len ? Math.sin(t / len * Math.PI) * (0.8 + 0.2 * Math.sin(t * 38)) : 0;
-    u.uFlick.value = Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5)); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.slow ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 1.3, 1.7)) : 0);
-    u.uReact.value = a.slow ? ease(a.t, 0, 0.35) * (1 - ease(a.t, 1.3, 2.7)) : ease(a.t, 0, 0.16) * (1 - ease(a.t, 0.25, 1.2));   // shy animals tuck in and wait; snakes lean out and back
+    u.uFlick.value = Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), a.move === 'taste' ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.slow ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 1.3, 1.7)) : 0);
+    const [f, side, up, puff, shake] = a.t < 4 ? MOVES[a.move](a.t, a).map(v => v * a.big) : [0, 0, 0, 0, 0], k = 1 - Math.exp(-dt * 16), S = u.uSide.value, m = u.uMove.value;   // eased, so one move can cut into another
+    m.x += (a.fwd.x * f + S.x * side - m.x) * k; m.y += (up - m.y) * k; m.z += (a.fwd.z * f + S.z * side - m.z) * k; u.uPuff.value += (puff * u.uBreath.value - u.uPuff.value) * k; u.uShake.value += (shake - u.uShake.value) * k;
   }
 }
 /** React to a tap that lands on an animal in this exhibit, or on an island turtle. Uses the ray that pick() just aimed. */
@@ -715,7 +750,7 @@ function poke(key) {
   let best = null, near = 1e9; const hit = (p, size) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(p)) / size; if (d < 1 && d < near) { near = d; return true; } return false; };
   if (key) { for (const a of ANIMALS) if (a.key === key) for (const p of a.spots) if (hit(p, a.size)) best = a; }
   else if (player.z < DOOR.z) for (const t of turtles) if (t.G.position.distanceTo(camera.position) < 7 && hit(t.G.position, 0.42 * t.G.scale.x)) best = t;
-  if (!best) return false; if (best.t > 1) { best.t = 0; animalSound(best.sound); } return true;
+  if (!best) return false; if (best.t > 1) { if (best.moves) nextMove(best); else { best.t = 0; animalSound(best.sound); } } return true;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -1154,6 +1189,7 @@ function buildHabitat() {
   // Seven softshells: one paddling round each corner pool, and three resting on rocks that face the rail
   const T = (s, o) => { const t = Object.assign(softshell(), { t: 9, k: 0, sound: o.v ? 'splash' : null }); t.G.scale.setScalar(s); STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
   for (const [cx, cz, rx, rz, s, v, a] of [[-3.25, 1.85, 0.72, 0.42, 0.92, 0.3, 0], [3.92, 1.8, 0.36, 0.46, 0.8, -0.32, 2], [-3.95, -2.18, 0.42, 0.24, 0.72, -0.3, 4], [3.8, -2.05, 0.42, 0.3, 0.72, 0.32, 1]]) T(s, { cx, cz, rx, rz, v, a });
+  santaHat(turtles[0].head);                                             // the biggest swimmer is dressed for Christmas
   const ray = new THREE.Raycaster(), crest = (x, z) => { ray.set(V(x, F + 3, z), V(0, -1, 0)); return Math.max(Y(x, z), ...ray.intersectObjects(seats, false).map(h => h.point.y)); };
   for (const [x, z, yaw, s] of [[-0.25, 0.85, 0.45, 0.95], [2.4, 0.1, 0.95, 0.82], [1.2, -1.9, 2.7, 0.8]]) {
     const { G } = T(s, { a: x }), d = 0.26 * s, n = V(crest(x - d, z) - crest(x + d, z), 2 * d, crest(x, z - d) - crest(x, z + d)).normalize();
@@ -1317,9 +1353,9 @@ function buildTank(e, d) {
     mesh(g, map, tint) { const m = new THREE.Mesh(add(null, g, tint), new THREE.MeshBasicMaterial({ map, vertexColors: true })); STAGE.tanks.add(m); return m; },
     snake(pts, R, skin, hood = 0) {
       const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), H = c.getPointAt(1), t = c.getTangentAt(0.985), s = V(-t.z, 0, t.x).normalize(), g = snakeGeo(pts, R, hood), from = 1 - Math.min(0.5, 0.36 / c.getLength()), uv = g.attributes.uv;
-      const m = K.mesh(mark(g, i => [THREE.MathUtils.smoothstep(uv.getX(i), from, 1), 0]), skin, '#ffffff'), nose = H.clone().addScaledVector(t, -R * 0.1);
+      const tip = Math.min(0.3, 0.26 / c.getLength()), m = K.mesh(mark(g, i => [THREE.MathUtils.smoothstep(uv.getX(i), from, 1) - 1 + THREE.MathUtils.smoothstep(uv.getX(i), 0, tip), 0]), skin, '#ffffff'), nose = H.clone().addScaledVector(t, -R * 0.1);
       const eyes = [-1, 1].map(q => { const e = new THREE.SphereGeometry(R * 0.2, 10, 8), o = H.clone().addScaledVector(t, -R * 1.5).addScaledVector(s, q * R * 0.72); return [e.translate(o.x, o.y + R * 0.38, o.z), '#0c0a08', 0.97, 0]; });
-      enliven(K, { head: nose.toArray(), fwd: [t.x, 0, t.z], breath: R * 0.07, sway: 0.028, rise: hood ? 0.07 : 0.014, jab: 0.085, size: Math.max(0.1, R * 2.4), spots: Array.from({ length: 18 }, (_, i) => c.getPointAt(i / 17).toArray()), sound: /rattle|diamondback/i.test(d.name) ? 'rattle' : 'hiss' }, [m, trinkets(K, [...eyes, ...forked(nose, t, R)])]); return m; },
+      enliven(K, { head: nose.toArray(), fwd: [t.x, 0, t.z], breath: R * 0.07, sway: 0.028, rise: hood ? 0.07 : 0.014, jab: 0.085, lift: hood ? 0.13 : 0.06, moves: habits(d.name), size: Math.max(0.1, R * 2.4), spots: Array.from({ length: 18 }, (_, i) => c.getPointAt(i / 17).toArray()), sound: /rattle|diamondback/i.test(d.name) ? 'rattle' : 'hiss' }, [m, trinkets(K, [...eyes, ...forked(nose, t, R)])]); return m; },
     relief(tex, dome, x, z, yaw, s, y = K.y(x, z)) { const g = turtleGeo(dome), S = THREE.MathUtils.smoothstep; mark(g, (i, p) => [S(p.getZ(i), 0.33, 0.47) * (1 - S(Math.abs(p.getX(i)), 0.08, 0.14)), 0]); g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y + 0.01, z); const m = K.mesh(g, tex, '#ffffff'); m.material.alphaTest = 0.5; m.material.side = THREE.DoubleSide; K.shadow(x, z, s * 0.42, s * 0.46);
       enliven(K, { head: [x + Math.sin(yaw) * s * 0.45, y + 0.03, z + Math.cos(yaw) * s * 0.45], fwd: [Math.sin(yaw), 0, Math.cos(yaw)], sway: s * 0.045, jab: -s * 0.12, size: s * 0.5, spots: [[x, y + s * 0.1, z]], slow: true }, [m]); } };
   // Curved backdrop: straight sides, rounded back corners
@@ -1394,7 +1430,7 @@ const SCENES = {
   desert(K) { K.paint('desert', 0.1); K.floor(TK.sand, '#f0b884', gentle(36, 0.09, 0.14)); for (const [x, z, a, b, c, k] of [[0.85, -1.0, 0.42, 0.24, 0.28, 2], [-0.95, -1.05, 0.34, 0.18, 0.25, 6], [0.95, -0.5, 0.18, 0.09, 0.14, 9]]) K.rock(x, z, a, b, c, k, '#d8946a'); K.limb([[-0.6, 0.1, -1.1], [-0.2, 0.3, -1.05], [0.3, 0.28, -1.15]], 0.05, 0.02, '#e2ccaa'); K.plant('strap', -0.35, 0.12, -1.2, 18, 0.5, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' }); K.plant('strap', 1.15, 0.12, -0.85, 14, 0.36, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' });
     const y = K.y(0, -0.5) + 0.05; K.shadow(0, -0.52, 0.42, 0.14); const gila = limbGeo([[-0.62, y - 0.01, -0.5], [-0.45, y, -0.58], [-0.25, y + 0.01, -0.56], [0, y + 0.02, -0.5], [0.22, y + 0.02, -0.48], [0.34, y + 0.03, -0.45], [0.46, y + 0.03, -0.4]], t => 0.066 * (t < 0.35 ? 0.35 + 0.55 * Math.sin(t / 0.35 * 1.57) : t < 0.78 ? 0.9 + 0.12 * Math.sin((t - 0.35) * 7) : t < 0.84 ? 0.72 : 0.78 * Math.sqrt(Math.max(0.04, 1 - ((t - 0.84) / 0.16) ** 2 * 0.95))), 70, 14, 0.72, () => 1.25), guv = gila.attributes.uv; mark(gila, i => [THREE.MathUtils.smoothstep(guv.getX(i), 0.66, 1), 0]); const body = K.mesh(gila, snakeSkin('bands', '#e08a5a', '#2a1a16', '#3a241c', '#c9744a'));
     for (const [x, z, q, b] of [[0.18, -0.48, 1, 0.5], [0.18, -0.48, -1, 0.5], [-0.22, -0.56, 1, -0.4], [-0.22, -0.56, -1, -0.4]]) K.add(TK.plain, limbGeo([[x, y, z + q * 0.05], [x + b * 0.08, y + 0.005, z + q * 0.14], [x + b * 0.22, y - 0.035, z + q * 0.17], [x + b * 0.34, y - 0.045, z + q * 0.18]], t => 0.026 - 0.014 * t, 14, 9), '#4a2c20'); 
-    const f = V(0.92, 0, 0.39), nose = V(0.455, y + 0.028, -0.402); enliven(K, { head: [0.455, y + 0.055, -0.402], fwd: f.toArray(), breath: 0.004, sway: 0.03, rise: 0.012, jab: 0.05, size: 0.16, spots: [[-0.4, y, -0.57], [-0.15, y, -0.54], [0.1, y, -0.5], [0.35, y, -0.45]], sound: 'hiss' }, [body, trinkets(K, [...[-1, 1].map(q => [new THREE.SphereGeometry(0.009, 8, 6).translate(0.41, y + 0.055, -0.425 + q * 0.045), '#0a0806', 0.9, -1]), ...forked(nose, f, 0.03)])]); },
+    const f = V(0.92, 0, 0.39), nose = V(0.455, y + 0.028, -0.402); enliven(K, { head: [0.455, y + 0.055, -0.402], fwd: f.toArray(), breath: 0.004, sway: 0.03, rise: 0.012, jab: 0.05, big: 1.5, moves: habits('Gila'), size: 0.16, spots: [[-0.4, y, -0.57], [-0.15, y, -0.54], [0.1, y, -0.5], [0.35, y, -0.45]], sound: 'hiss' }, [body, trinkets(K, [...[-1, 1].map(q => [new THREE.SphereGeometry(0.009, 8, 6).translate(0.41, y + 0.055, -0.425 + q * 0.045), '#0a0806', 0.9, -1]), ...forked(nose, f, 0.03)])]); },
   dunes(K) { K.paint('desert', 0.25); K.floor(TK.sand, '#f7e2bc', (x, z) => 0.1 + 0.11 * Math.sin(x * 1.6 + z * 2) * 0.6 + 0.05 * fbm3(x * 3, 2, z * 3) + 0.18 * THREE.MathUtils.smoothstep(-z, 1, 2.6)); for (const [x, z, a, k] of [[-0.9, -1.9, 0.4, 2], [0.9, -1.4, 0.3, 5], [0.55, -0.7, 0.16, 8]]) K.rock(x, z, a, a * 0.55, a * 0.7, k, '#dcc7a2'); for (const [x, z, s] of [[-1.1, -1.4, 0.6], [1.1, -2.1, 0.7], [0.2, -2.2, 0.6], [-0.4, -1.5, 0.35]]) { K.plant('grass', x, K.y(x, z), z, 6, s, { lo: 0.05, hi: 0.5, color: '#f0e2a0' }); } K.plant('spray', -0.85, 0.35, -2.1, 7, 0.8, { lo: 0.1, hi: 0.9, color: '#dbe0a0' }); K.limb([[-0.2, 0.2, -1.2], [0.3, 0.3, -1.3], [0.7, 0.55, -1.5]], 0.045, 0.015, '#e2ccaa');
     const web = turtlePaint('#2c2115', '#e8c65a', '#a58a4c', '#d9b852'); K.relief(web, 0.3, -0.35, -0.62, 0.9, 0.42); K.relief(web, 0.3, 0.3, -0.98, -2.2, 0.36); },
   litter(K) { K.paint('jungle', 0.1); K.floor(TK.litter, '#e2c090', gentle(40, 0.1, 0.18)); K.rock(-0.9, -1.7, 0.5, 0.32, 0.36, 3, '#857d6c'); K.rock(0.95, -1.4, 0.34, 0.2, 0.28, 7, '#8d8472'); K.limb([[-1.2, 0.12, -1.2], [-0.3, 0.2, -1.5], [0.8, 0.16, -1.9]], 0.13, 0.09, '#9a8062'); K.limb([[0.9, 0, -2.2], [0.95, 0.8, -2.15], [0.85, 1.8, -2.2]], 0.12, 0.09, '#8d765c'); K.plant('split', -0.95, 0.3, -2.0, 11, 0.6, { lo: 0.3, hi: 1.2 }); K.plant('fern', 0.2, 0.2, -2.1, 12, 0.7); K.plant('strap', 1.15, 0.12, -1.0, 9, 0.42, { lo: 0.3, hi: 1.2 }); K.plant('palm', -0.2, 0.2, -2.3, 12, 1.0, { lo: 0.1, hi: 1.0 }); K.hang('vine', 0.8, 1.75, -1.9, 5, 0.9);
@@ -1772,8 +1808,15 @@ let ending = false;
 $('cb').addEventListener('click', e => {
   if (e.target.id !== 'gotour' || ending) return;
   ending = true; card2.classList.add('grinning'); card2.scrollTo(0, 0); card2.focus({ preventScroll: true });
-  setTimeout(() => { $('end').hidden = false; $('end').offsetWidth; $('end').classList.add('on'); $('again').focus({ preventScroll: true }); }, 2400);
+  setTimeout(() => { $('sleeps').textContent = sleeps(); $('end').hidden = false; $('end').offsetWidth; $('end').classList.add('on'); $('again').focus({ preventScroll: true }); }, 2400);
 });
+/** Sleeps left until the tour, counted in calendar days on this device; nothing once the day has passed. */
+const TOUR_DAY = [2026, 11, 28];                                         // the month counts from 0, so 11 is December
+function sleeps() {
+  const d = new Date(), n = Math.round((new Date(...TOUR_DAY) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const word = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] || n;
+  return n > 1 ? `${word} sleeps` : n === 1 ? 'One sleep' : n === 0 ? 'Today is the day!' : '';
+}
 $('again').addEventListener('click', () => {
   if (!$('end').classList.contains('on')) return;
   ending = false; card2.classList.remove('grinning'); closeCard(); Object.assign(player, { ...PRESETS.reset, vx: 0, vz: 0, y: groundAt(PRESETS.reset.x, PRESETS.reset.z) }); canvas.focus({ preventScroll: true });
