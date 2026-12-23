@@ -68,7 +68,16 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:0 0 16px}
 #card dt{color:var(--sea);font-weight:600}#card dd{margin:0}
 #card canvas{width:100%;display:block;margin:0 0 16px}
-#card img{width:100%;height:auto;display:block;margin:0 0 16px;background:#eef6e6}
+#card .pals{width:100%;height:auto;margin:0 0 16px;background:#eef6e6}
+#cs:empty{display:none}#gotour{width:100%;min-height:58px;font-size:20px;transition:opacity .3s}
+.calm,.grin{transition:opacity .25s}.grinning .calm{opacity:0}.grinning .grin{opacity:1}
+.grinning .pal{animation:hop .6s ease-in-out 4 alternate}.grinning .pal:nth-of-type(odd){animation-delay:.15s}
+.grinning #gotour,.grinning #shut{opacity:0;pointer-events:none}
+@keyframes hop{to{transform:translateY(-22px)}}
+#end{position:fixed;inset:0;z-index:6;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:24px;text-align:center;opacity:0;transition:opacity 1.6s}
+#end.on{opacity:1}#bye{margin:0;font-size:clamp(32px,8vw,64px);line-height:1.15;font-weight:700;text-wrap:balance}
+#end>*{opacity:0;transition:opacity 1.2s}#end.on #bye{opacity:1;transition-delay:1.5s}#end.on #again{opacity:1;transition-delay:3.6s}
+#again{min-height:50px;padding:0 26px;background:rgba(244,237,220,.16)}
 #card .lead{font-size:19px;line-height:1.45;font-weight:600}
 #card small{display:block;margin-top:14px;font-size:13.5px;color:#cbd3cf}
 #shut{position:absolute;top:14px;right:14px;width:46px;height:46px}
@@ -109,6 +118,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
   <header><h2 id="ct"></h2><p id="cs"></p></header><section id="cb"></section>
   <button id="shut" class="cut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </article></div>
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="bye" hidden><p id="bye">See you in Saint Louis</p><button id="again" class="cut">Walk around again</button></div>
 <div id="msg" class="cut" role="status">Opening the Herpetarium…</div>
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
@@ -1121,23 +1131,23 @@ function buildPendants() {
 /* ════════════════════════════════════════════════════════════════════
    11B. TERRARIUMS: exhibit data, info screens, murals, dioramas
    Animal facts come from the species pages at stlzoo.org; the Caspian cobra's
-   come from Wikipedia. The arrangement of species in the hall is illustrative.
+   come from Wikipedia. They are worded for a child. The arrangement of species in the hall is illustrative.
    ════════════════════════════════════════════════════════════════════ */
 const SPECIES = {
-  'north-1': { name: 'King Cobra', sci: 'Ophiophagus hannah', range: 'Southeast Asia', at: [102, 14], habitat: 'Tropical forests and mountain rain forests', facts: ['Grows up to 18 feet long.', 'Contrary to popular belief, it is not particularly aggressive.'], status: 'Threatened', scene: 'jungle' },
-  'north-2': { name: 'Caspian Cobra', sci: 'Naja oxiana', range: 'Central Asia', at: [64, 37], habitat: 'Dry, rocky and scrubby foothills', facts: ['Considered the most venomous of the cobras.', 'It cannot spit venom, but it climbs and swims well.'], status: 'Near Threatened', scene: 'savanna' },
-  'north-3': { name: 'Black Mamba', sci: 'Dendroaspis polylepis', range: 'Sub-Saharan Africa', at: [28, -10], habitat: 'Savanna, woodland, riverine forest and coastal bush', facts: ['Named for the dark lining of its mouth, not its skin.', 'Reaches about 14 feet long.'], status: 'Common', scene: 'woodland' },
-  'north-4': { name: "Boelen's Python", sci: 'Morelia boeleni', range: 'New Guinea', at: [141, -5], habitat: 'Mountain forests', facts: ['Its pale underside wraps up onto its black back in streaks.', 'Its conservation status is not yet known.'], status: 'Unknown', scene: 'montane' },
-  'east-1': { name: 'Jamaican Boa', sci: 'Epicrates subflavus', range: 'Jamaica', at: [-77, 18], habitat: 'Forests, wetlands and plantations', facts: ['The largest land predator found only in Jamaica.', 'Adults can grow to over seven feet long.'], status: 'Threatened', scene: 'jungle' },
-  'east-2': { name: 'Waterfall Pool', sci: 'Stream and pool habitat', range: 'Tropical streams', at: null, habitat: 'Wet rock ledges over a pebble-bottomed pool', facts: ['Falling water keeps the air humid and the pool full of oxygen.', 'A swimming snake pushes itself along with side-to-side waves.'], status: 'Habitat display', scene: 'pool' },
-  'east-3': { name: 'Armenian Viper', sci: 'Montivipera raddei', range: 'Armenia and western Asia', at: [45, 40], habitat: 'Dry, rocky slopes at high elevations', facts: ['Females give birth to live young instead of laying eggs.', 'Lives where plants are sparse and rocks give cover.'], status: 'Near Threatened', scene: 'rocky' },
-  'south-1': { name: 'Bullsnake', sci: 'Pituophis catenifer sayi', range: 'Missouri and the Great Plains', at: [-97, 40], habitat: 'Prairies, pastures, old fields and river bluffs', facts: ['Can be over seven feet long, and it is not venomous.', 'A female lays three to 22 eggs in a clutch.'], status: 'Common', scene: 'prairie' },
-  'south-2': { name: 'Timber Rattlesnake', sci: 'Crotalus horridus', range: 'Eastern United States', at: [-84, 38], habitat: 'Wooded uplands with rocky outcrops', facts: ['The largest venomous snake in Missouri.', 'It can recognize its siblings, even after being separated at birth.'], status: 'Common', scene: 'woodland2' },
-  'south-3': { name: 'Eastern Diamondback', sci: 'Crotalus adamanteus', range: 'Southeastern United States', at: [-83, 30], habitat: 'Woodlands and abandoned farm and logging land', facts: ['One of the largest rattlesnakes in the world.', 'Named for the diamond pattern along its back.'], status: 'Least Concern', scene: 'prairie2' },
-  'south-4': { name: 'Banded Gila Monster', sci: 'Heloderma suspectum cinctum', range: 'Southwest U.S. and northwest Mexico', at: [-112, 33], habitat: 'Desert with shrubs and small trees', facts: ['Named after the Gila Basin in Arizona.', 'Females usually lay three to 12 eggs in midsummer.'], status: 'Near Threatened', scene: 'desert' },
-  'west-1': { name: 'Northern Spider Tortoise', sci: 'Pyxis arachnoides brygooi', range: 'Coastal Madagascar', at: [44, -22], habitat: 'Dry woodland, brushland and sand dunes', facts: ['Named for the web of yellow lines on its shell.', 'Only about four inches long. A female lays one egg at a time.'], status: 'Critically Endangered', scene: 'dunes' },
-  'west-2': { name: 'Aldabra Tortoise', sci: 'Aldabrachelys gigantea', range: 'Aldabra Atoll, Seychelles', at: [46, -9], habitat: 'Grasslands, scrublands and swamps', facts: ['Can weigh more than 400 pounds, with a shell over 4 feet long.', 'Usually lives 65 to 90 years. The record is 152.'], status: 'Threatened', scene: 'tortoise' },
-  'west-3': { name: 'West African Gaboon Viper', sci: 'Bitis rhinoceros', range: 'Western Africa', at: [-8, 7], habitat: 'Rain forests and nearby woodlands', facts: ['Has the longest fangs of any venomous snake in the world.', 'Its leaf-like pattern hides it on the forest floor.'], status: 'Common', scene: 'litter' },
+  'north-1': { name: 'King Cobra', range: 'Southeast Asia', at: [102, 14], habitat: 'Warm, leafy forests', facts: ['It can grow up to 18 feet long. That is longer than most cars!', 'It looks scary, but it does not usually pick fights.'], scene: 'jungle' },
+  'north-2': { name: 'Caspian Cobra', range: 'Central Asia', at: [64, 37], habitat: 'Dry, rocky hills', facts: ['It is good at climbing and good at swimming.', 'Some cobras can spit, but this one cannot.'], scene: 'savanna' },
+  'north-3': { name: 'Black Mamba', range: 'Africa', at: [28, -10], habitat: 'Grassy places and woods', facts: ['The inside of its mouth is dark. That is how it got its name!', 'It can grow about 14 feet long.'], scene: 'woodland' },
+  'north-4': { name: "Boelen's Python", range: 'New Guinea', at: [141, -5], habitat: 'Mountain forests', facts: ['It has a black back with pale streaks up its sides.', 'Scientists still have a lot to learn about it.'], scene: 'montane' },
+  'east-1': { name: 'Jamaican Boa', range: 'Jamaica', at: [-77, 18], habitat: 'Forests and wetlands', facts: ['It can grow more than seven feet long.', 'It is the biggest hunter on land found only in Jamaica.'], scene: 'jungle' },
+  'east-2': { name: 'Waterfall Pool', range: 'Warm, rainy places', at: null, habitat: 'Wet rocks beside a pool', facts: ['The waterfall keeps the air nice and damp.', 'Snakes swim by wiggling from side to side.'], scene: 'pool' },
+  'east-3': { name: 'Armenian Viper', range: 'Western Asia', at: [45, 40], habitat: 'High, rocky hills', facts: ['Its babies are born live. They do not hatch from eggs in a nest.', 'It uses rocks as hiding places.'], scene: 'rocky' },
+  'south-1': { name: 'Bullsnake', range: 'Missouri and the Great Plains', at: [-97, 40], habitat: 'Prairies and fields', facts: ['It can grow more than seven feet long, and it has no venom.', 'A mother can lay up to 22 eggs at once.'], scene: 'prairie' },
+  'south-2': { name: 'Timber Rattlesnake', range: 'The eastern United States', at: [-84, 38], habitat: 'Rocky hills with lots of trees', facts: ['It is the biggest venomous snake in Missouri.', 'It can recognize its own brothers and sisters.'], scene: 'woodland2' },
+  'south-3': { name: 'Eastern Diamondback', range: 'The southeastern United States', at: [-83, 30], habitat: 'Woods and old fields', facts: ['It is one of the biggest rattlesnakes in the world.', 'Look for the diamonds on its back!'], scene: 'prairie2' },
+  'south-4': { name: 'Banded Gila Monster', range: 'The American Southwest and Mexico', at: [-112, 33], habitat: 'The desert', facts: ['It is named after a place in Arizona.', 'A mother can lay up to 12 eggs in the summer.'], scene: 'desert' },
+  'west-1': { name: 'Northern Spider Tortoise', range: 'Madagascar', at: [44, -22], habitat: 'Dry woods and sand dunes', facts: ['The yellow lines on its shell look like a spider web.', 'It is only about four inches long.'], scene: 'dunes' },
+  'west-2': { name: 'Aldabra Tortoise', range: 'Islands in the Indian Ocean', at: [46, -9], habitat: 'Grassy places and swamps', facts: ['It can weigh more than 400 pounds!', 'It can live for a very long time. The record is 152 years.'], scene: 'tortoise' },
+  'west-3': { name: 'West African Gaboon Viper', range: 'Western Africa', at: [-8, 7], habitat: 'Rain forests', facts: ['Its pattern looks like fallen leaves, so it is hard to spot.', 'It has the longest fangs of any venomous snake.'], scene: 'litter' },
 };
 // Simplified coastlines as [longitude, latitude] for the range maps
 const COAST = [[-168, 66, -156, 71, -128, 70, -95, 72, -82, 67, -94, 59, -80, 52, -78, 62, -65, 59, -56, 52, -66, 49, -65, 44, -74, 40, -76, 35, -81, 31, -80, 25, -83, 29, -90, 29, -97, 27, -97, 21, -91, 19, -87, 21, -88, 16, -83, 14, -82, 9, -78, 8, -86, 12, -95, 16, -105, 20, -112, 29, -115, 31, -110, 23, -118, 34, -124, 41, -124, 48, -134, 58, -150, 60, -164, 55, -158, 59, -166, 62],
@@ -1157,11 +1167,11 @@ function wrap(g, text, x, y, w, lh) { let l = ''; for (const t of text.split(' '
 function infoScreen(d) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 576; const g = c.getContext('2d'), F = '"IBM Plex Sans", system-ui, "Segoe UI", sans-serif';
   const k = g.createLinearGradient(0, 0, 0, 576); k.addColorStop(0, '#22313b'); k.addColorStop(1, '#151d24'); g.fillStyle = k; g.fillRect(0, 0, 1024, 576);
-  g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, 1024, 134); g.fillStyle = '#fbf4e2'; let f = 66; do { g.font = `700 ${f}px ${F}`; f -= 2; } while (g.measureText(d.name).width > 960); g.fillText(d.name, 34, 74); g.font = `italic 500 34px ${F}`; g.fillStyle = '#cfe8dc'; g.fillText(d.sci, 34, 117);
-  rangeMap(g, 34, 160, 400, 300, d.at); g.strokeStyle = '#8fc7b0'; g.lineWidth = 3; g.strokeRect(34, 160, 400, 300);
-  g.fillStyle = '#fbf4e2'; g.font = `600 27px ${F}`; wrap(g, d.range, 34, 498, 400, 32); g.font = `600 27px ${F}`; g.fillStyle = '#8fc7b0'; g.fillText('Habitat', 468, 188);
-  g.fillStyle = '#fbf4e2'; g.font = `500 31px ${F}`; let y = wrap(g, d.habitat, 468, 226, 522, 37) + 16; for (const t of d.facts) y = wrap(g, t, 468, y, 522, 37) + 14;
-  g.font = `600 27px ${F}`; g.fillStyle = d.status.includes('Critical') || d.status === 'Threatened' ? '#ffb37a' : '#8fc7b0'; g.fillText(d.status, 468, 548); return toTexture(c, true, false);
+  g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, 1024, 134); g.fillStyle = '#fbf4e2'; let f = 66; do { g.font = `700 ${f}px ${F}`; f -= 2; } while (g.measureText(d.name).width > 960); g.fillText(d.name, 34, 74); g.font = `500 34px ${F}`; g.fillStyle = '#cfe8dc'; g.fillText(d.range, 34, 117);
+  rangeMap(g, 34, 168, 400, 374, d.at); g.strokeStyle = '#8fc7b0'; g.lineWidth = 3; g.strokeRect(34, 168, 400, 374);
+  g.font = `600 30px ${F}`; g.fillStyle = '#8fc7b0'; g.fillText('Home', 468, 196);
+  g.fillStyle = '#fbf4e2'; g.font = `500 36px ${F}`; let y = wrap(g, d.habitat, 468, 238, 530, 42) + 14; for (const t of d.facts) y = wrap(g, t, 468, y, 530, 42) + 14;
+  return toTexture(c, true, false);
 }
 
 /* Painted scenery, 1024 x 512, wrapped round the back and sides of each case */
@@ -1525,28 +1535,14 @@ function buildBanner() {
 
 /* ════════════════════════════════════════════════════════════════════
    15B. HOTSPOTS, INFORMATION CARDS, GUIDED GLIDES
-   Tour details are from stlzoo.org (December 2026).
    ════════════════════════════════════════════════════════════════════ */
-// The Zoo's own page spells this section's anchor "reptlie", so the link must too.
-const TOUR_URL = 'https://stlzoo.org/visit/behind-the-scenes-tours/animal-tours#reptlie-rendezvous';
 const CARDS = {
-  kiosk: { name: 'Welcome to the Herpetarium', sub: 'Home of the Reptile Rendezvous tour', html: `
-    <p>This Mediterranean-style stucco building opened in 1927 as the Reptile House, when a building just for snakes, lizards and frogs was still a new idea. It was renovated 50 years later, and in 2002 it was renamed for Charles H. Hoessle, the Zoo's Director Emeritus.</p>
-    <p>Today it supports four climates (montane, temperate, tropical and desert) and is home to more than 700 animals.</p>
-    <ul><li>Climb the steps and the doors will open for you.</li><li>Walk the full loop around the island, and open any screen above a terrarium.</li><li>Look for the glowing ring at the back wall to find the tour meeting point.</li></ul>
-    <a class="go cut" href="${TOUR_URL}" target="_blank" rel="noopener">See the tour on stlzoo.org</a>
-    <small>The layout and the placement of animals in this walk-around are illustrative.</small>` },
-  island: { name: 'Narrow-headed Softshell Turtle', sub: 'Chitra chitra', html: `
-    <dl><dt>Range</dt><dd>Southeast Asia</dd><dt>Habitat</dt><dd>Rivers</dd><dt>Status</dt><dd>Endangered</dd></dl>
-    <p>This turtle has no hard shell. Leathery skin covers its back instead. It can grow to about 45 inches long and weigh over 260 pounds, and a female lays about 60 to 110 eggs at a time.</p>
-    <p>Look over the railing for turtles drifting in the amber water and basking on the low rock.</p>` },
-  tour: { name: 'Reptile Rendezvous', sub: 'Behind-the-scenes tour meeting point', html: `
-    <p>Beyond this door, guests get an up-close look at the Herpetarium's snakes, lizards, turtles and tortoises, along with its amphibians and crocodilians. Staff explain safety protocols, snake antivenin and the tools keepers use. Guests can then reach out and touch one of the animals.</p>
-    <dl><dt>Length</dt><dd>45 minutes</dd><dt>Group</dt><dd>Up to six guests</dd><dt>Ages</dt><dd>8 and up</dd><dt>Price</dt><dd>$65 per person, as listed in December 2026</dd><dt>Dress for</dt><dd>About 75 to 80 degrees throughout</dd></dl>
-    <p>Photos and video are not permitted in the behind-the-scenes areas. This tour is not wheelchair accessible, so please call the Tours Department at <a style="color:inherit" href="tel:+13146464840">(314) 646-4840</a> with any questions about access.</p>
-    <a class="go cut" href="${TOUR_URL}" target="_blank" rel="noopener">Check dates and book</a>` },
+  kiosk: { name: 'Welcome to the Herpetarium', sub: 'The reptile house at the Saint Louis Zoo', html: `
+    <p>This building is almost 100 years old, and more than 700 animals live here.</p>
+    <ul><li>Climb the steps and the doors will open for you.</li><li>Walk all the way around, and tap the animals to learn about them.</li><li>Look for the glowing ring at the back wall. There is a surprise waiting for you!</li></ul>` },
+  island: { name: 'Narrow-headed Softshell Turtle', sub: 'Lives in rivers in Southeast Asia', html: `
+    <ul><li>Most turtles have a hard shell, but this one has a soft, leathery back.</li><li>It can weigh more than 260 pounds!</li><li>Look over the railing to spot the turtles swimming and resting on the rock.</li></ul>` },
 };
-CARDS.tour.html = CARDS.tour.html.replace('is not wheelchair accessible', 'is not an accessible tour');
 const hotspots = [];                          // {key, label, x, z, reach, inside, proxy}
 function hotspot(key, label, x, z, reach, w, h, px, py, pz, ry = 0, depth = 0.1) {
   const proxy = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth)); proxy.visible = false; proxy.position.set(px, py, pz); proxy.rotation.y = ry; scene.add(proxy); proxy.updateMatrixWorld();
@@ -1561,27 +1557,26 @@ function buildHotspots() {
   for (const x of [-0.72, 0.72]) kit.push([M.iron, new THREE.SphereGeometry(0.06, 16, 10).translate(x, 2.28, 0)], [M.stone, new THREE.CylinderGeometry(0.13, 0.17, 0.12, 24).translate(x, 0.06, 0)]);
   const back = new THREE.ExtrudeGeometry(new THREE.Shape([[-0.66, -0.62], [0.54, -0.62], [0.66, -0.5], [0.66, 0.62], [-0.54, 0.62], [-0.66, 0.5]].map(p => new THREE.Vector2(...p))), { depth: 0.05, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012 }).translate(0, 1.5, -0.035); kit.push([M.sign, back]);
   K.updateMatrixWorld(); for (const [m, g] of kit) { g.applyMatrix4(K.matrixWorld); put(m, g); }
-  const face = panel(1.2, 1.12, (g, w, h) => { g.fillStyle = '#f6eed9'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, w, 330); g.fillStyle = '#f6eed9'; g.font = `600 52px ${FF}`; g.fillText('Saint Louis Zoo', 60, 100); g.font = `700 104px ${FF}`; g.fillText('Herpetarium', 60, 205); g.font = `500 50px ${FF}`; g.fillText('Reptile Rendezvous tours start inside', 60, 285, 900);
+  const face = panel(1.2, 1.12, (g, w, h) => { g.fillStyle = '#f6eed9'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, w, 330); g.fillStyle = '#f6eed9'; g.font = `600 52px ${FF}`; g.fillText('Saint Louis Zoo', 60, 100); g.font = `700 104px ${FF}`; g.fillText('Herpetarium', 60, 205); g.font = `500 50px ${FF}`; g.fillText('Come in and meet the reptiles', 60, 285, 900);
     g.save(); g.translate(790, 610); g.scale(1000, -1000); g.fillStyle = '#8fc7b0'; g.beginPath(); turtleShape().getPoints().forEach(p => g.lineTo(p.x, p.y)); g.fill(); g.fillStyle = '#2f6a5b'; g.beginPath(); g.ellipse(0, -0.005, 0.095, 0.12, 0, 0, 7); g.fill(); g.restore();
     g.fillStyle = '#26303a'; g.font = `600 56px ${FF}`; let y = wrap(g, 'Up the steps, through the doors, all the way around.', 60, 440, 500, 68); g.font = `500 44px ${FF}`; g.fillStyle = '#4a4f55'; wrap(g, 'Look for the glowing ring at the back wall.', 60, y + 20, 500, 54); g.fillStyle = '#26303a'; g.fillRect(0, h - 74, w, 74); g.fillStyle = '#f6eed9'; g.font = `600 40px ${FF}`; g.fillText('Select this sign to read more', 60, h - 24); });
   face.position.set(0, 1.5, 0.032); K.add(face); scene.add(K); solid(kx - 0.75, kx + 0.75, kz - 0.42, kz + 0.42);
   hotspot('kiosk', 'Welcome sign', kx, kz, 3.4, 1.4, 1.5, kx, 1.5, kz, yaw);
   // Interpretive plaque on the island railing, facing the entry
   const P = new THREE.Group(); P.position.set(0, FL + 1.19, 3.08); P.rotation.x = -0.72;
-  const pf = panel(0.74, 0.42, (g, w, h) => { g.fillStyle = '#24313a'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, w, 124); g.fillStyle = '#f6eed9'; g.font = `700 62px ${FF}`; g.fillText('Narrow-headed Softshell Turtle', 40, 84, 944); g.font = `500 43px ${FF}`; let y = wrap(g, 'This giant of Southeast Asian rivers has leathery skin where other turtles have a hard shell.', 40, 200, 560, 54); g.fillStyle = '#ffb37a'; g.font = `600 43px ${FF}`; g.fillText('Endangered', 40, h - 44);
+  const pf = panel(0.74, 0.42, (g, w, h) => { g.fillStyle = '#24313a'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, w, 124); g.fillStyle = '#f6eed9'; g.font = `700 62px ${FF}`; g.fillText('Narrow-headed Softshell Turtle', 40, 84, 944); g.font = `500 43px ${FF}`; wrap(g, 'This giant river turtle has a soft, leathery back instead of a hard shell.', 40, 200, 560, 54);
     g.save(); g.translate(800, 340); g.rotate(0.5); g.scale(980, -980); g.fillStyle = '#8fae93'; g.beginPath(); turtleShape().getPoints().forEach(p => g.lineTo(p.x, p.y)); g.fill(); g.fillStyle = '#5d7d68'; g.beginPath(); g.ellipse(0, -0.005, 0.1, 0.128, 0, 0, 7); g.fill(); g.restore(); });
   pf.position.z = 0.017; P.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.48, 0.03), M.trim), pf); scene.add(P); for (const x of [-0.28, 0.28]) put(M.iron, limbGeo([[x, FL + 1.03, 3], [x, FL + 1.1, 3.02], [x, FL + 1.17, 3.06]], () => 0.014, 6, 8));
   hotspot('island', 'Island plaque', 0, 3.1, 2.5, 0.8, 0.45, 0, FL + 1.19, 3.08, 0, 0.36);
   // Every terrarium, screen and glass together
   for (const e of EXHIBITS) { const flat = e.side === 'north' || e.side === 'south', d = e.face - e.out * 0.05; hotspot(e.id, e.info.name, flat ? e.c : d, flat ? d : e.c, 3, e.w, e.h + 0.85, flat ? e.c : d, e.y0 + e.h / 2 + 0.35, flat ? d : e.c, flat ? 0 : Math.PI / 2); hotspots.at(-1).half = e.w / 2; hotspots.at(-1).flat = flat; }
-  hotspot('tour', 'Tour meeting point', 0, -HALL.z, 4.4, 2.6, 3.5, 0, FL + 1.7, -HALL.z + 0.05);
+  hotspot('tour', 'Emmie\'s welcome', 0, -HALL.z, 4.4, 2.6, 3.5, 0, FL + 1.7, -HALL.z + 0.05);
 }
 
 /* ════════════════════════════════════════════════════════════════════
    15C. EMMIE'S WELCOME
-   A poster on the tour door, and the same cartoon and words in the tour card.
-   To take it down, delete this section, the buildWelcome() call in section 16,
-   and the CARDS.tour lines marked "Emmie" at the end of this section.
+   A poster on the tour door, the same cartoon and words in its card, and the
+   ending: the characters grin, the screen fades to black, and a goodbye appears.
    ════════════════════════════════════════════════════════════════════ */
 /** Cartoon of reptiles a tour guest may meet, as one SVG used on the door poster and in the tour card. */
 const CARTOON = (() => {
@@ -1590,8 +1585,12 @@ const CARTOON = (() => {
   const path = (d, fill = 'none', w = 6) => `<path d="${d}" fill="${fill}" ${w ? line(w) : ''}/>`;
   const tube = (d, fill, w) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 12}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round"/>`;
   const eye = (x, y, r) => oval(x, y, r, r * 1.12, '#fff', 5) + oval(x, y + r * 0.1, r * 0.7, r * 0.8, '#1d2624', 0) + oval(x - r * 0.24, y - r * 0.24, r * 0.28, r * 0.3, '#fff', 0) + oval(x + r * 0.26, y + r * 0.42, r * 0.13, r * 0.13, '#fff', 0);
-  /** Two eyes, rosy cheeks and a smile, centred on (x, y). */
-  const face = (x, y, gap, r, smile = gap * 0.42) => eye(x - gap, y, r) + eye(x + gap, y, r) + [-1, 1].map(s => oval(x + s * (gap + r * 0.95), y + r * 1.5, r * 0.62, r * 0.4, 'rgba(255,110,110,.5)', 0)).join('') + path(`M${x - smile} ${y + r * 1.45}q${smile} ${smile * 1.15} ${smile * 2} 0`, '#c8434f', 5);
+  const calm = t => `<g class="calm">${t}</g>`, grin = t => `<g class="grin" opacity="0">${t}</g>`, pal = t => `<g class="pal">${t}</g>`;
+  const happy = (x, y, r) => path(`M${x - r} ${y + r * 0.35}Q${x} ${y - r * 1.35} ${x + r} ${y + r * 0.35}`, 'none', 8);   // a closed, laughing eye
+  /** Two eyes, rosy cheeks and a smile, centred on (x, y). The grin replaces it when the tour begins. */
+  const face = (x, y, gap, r, extra = '', smile = gap * 0.42, big = gap * 0.8) => [-1, 1].map(s => oval(x + s * (gap + r * 0.95), y + r * 1.5, r * 0.62, r * 0.4, 'rgba(255,110,110,.5)', 0)).join('')
+    + calm(eye(x - gap, y, r) + eye(x + gap, y, r) + path(`M${x - smile} ${y + r * 1.45}q${smile} ${smile * 1.15} ${smile * 2} 0`, '#c8434f', 5) + extra)
+    + grin(happy(x - gap, y, r) + happy(x + gap, y, r) + path(`M${x - big} ${y + r * 1.05}Q${x} ${y + r * 1.4} ${x + big} ${y + r * 1.05}Q${x + big * 0.8} ${y + r * 1.05 + big} ${x} ${y + r * 1.05 + big}Q${x - big * 0.8} ${y + r * 1.05 + big} ${x - big} ${y + r * 1.05}Z`, '#c8434f', 5) + oval(x, y + r * 1.05 + big * 0.78, big * 0.38, big * 0.15, '#ff9aa0', 0));
   const leaf = (x, y, l, a, c) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 0C${l * 0.32} ${-l * 0.25} ${l * 0.3} ${-l * 0.75} 0 ${-l}C${-l * 0.3} ${-l * 0.75} ${-l * 0.32} ${-l * 0.25} 0 0Z" fill="${c}"/><path d="M0 0V${-l * 0.82}" stroke="rgba(255,255,255,.4)" stroke-width="5" stroke-linecap="round"/></g>`;
   const tongue = (x, y) => path(`M${x} ${y}v20m0 0l-9 12m9-12l9 12`, 'none', 9).replace(INK, '#d8404f');
   const scenery = [[60, 520, 330, -14, '#7fbf95'], [300, 520, 400, 7, '#93cda4'], [420, 520, 330, -8, '#7fbf95'], [790, 520, 380, 9, '#93cda4'], [880, 520, 300, -12, '#7fbf95'], [1150, 520, 380, 12, '#7fbf95']].map(a => leaf(...a)).join('')
@@ -1599,7 +1598,7 @@ const CARTOON = (() => {
   const cobra = oval(160, 575, 128, 40, '#8fa04c') + oval(160, 538, 100, 36, '#9fb158')
     + path('M118 530C116 450 38 410 44 290C48 196 104 148 160 148C216 148 272 196 276 290C282 410 204 450 202 530Z', '#9fb158')
     + path('M136 528C136 460 96 410 100 330H220C224 410 184 460 184 528Z', '#f3e3a8', 0) + [[104, 358, 112], [110, 396, 100], [122, 434, 76], [132, 472, 56], [136, 508, 48]].map(([x, y, l]) => path(`M${x} ${y}q${l / 2} 12 ${l} 0`, 'none', 4).replace(INK, '#c9b26a')).join('')
-    + oval(160, 252, 90, 76, '#b2c46a') + face(160, 252, 38, 25) + tongue(160, 306);
+    + oval(160, 252, 90, 76, '#b2c46a') + face(160, 252, 38, 25, tongue(160, 306));
   const tortoise = oval(478, 566, 46, 40, '#a9a08c') + oval(762, 566, 46, 40, '#a9a08c')
     + path('M408 520C400 330 500 208 620 208C740 208 840 330 832 520Q620 575 408 520Z', '#a87b45') + path('M556 246L684 246L716 330L620 372L524 330Z', '#c99b5c', 5) + path('M540 262L508 332L436 372Q462 300 540 262Z', '#c99b5c', 5) + path('M700 262L732 332L804 372Q778 300 700 262Z', '#c99b5c', 5) + path('M430 402L502 366L524 480L424 492Q422 446 430 402Z', '#c99b5c', 5) + path('M810 402L738 366L716 480L816 492Q818 446 810 402Z', '#c99b5c', 5)
     + [530, 710].map(x => path(`M${x - 40} 500Q${x - 48} 590 ${x - 46} 602H${x + 46}Q${x + 48} 590 ${x + 40} 500Z`, '#bdb49f') + [-22, 0, 22].map(d => path(`M${x + d} 602v-13`, 'none', 5)).join('')).join('')
@@ -1610,15 +1609,16 @@ const CARTOON = (() => {
     + tube('M912 440Q870 470 890 510', '#6fb35e', 34) + tube('M1084 440Q1140 410 1138 350', '#6fb35e', 34) + [-1, 0, 1].map(d => oval(1138 + d * 17, 326 - (d ? 0 : 7), 10, 12, '#6fb35e', 5)).join('') + oval(1138, 342, 21, 17, '#6fb35e', 0)
     + oval(1000, 480, 102, 120, '#6fb35e') + oval(1000, 500, 66, 90, '#eaf0b4', 0) + [440, 470, 500, 530, 560].map(y => path(`M${1000 - 48} ${y}q48 12 96 0`, 'none', 4).replace(INK, '#c3cc80')).join('')
     + oval(1000, 290, 96, 82, '#6fb35e') + [954, 1046].map(x => oval(x, 226, 40, 40, '#6fb35e')).join('') + oval(1000, 262, 74, 46, '#6fb35e', 0)
-    + path('M884 340C884 298 940 288 1000 288C1060 288 1116 298 1116 340C1116 388 1060 402 1000 402C940 402 884 388 884 340Z', '#86c673') + [930, 966, 1034, 1070].map(x => path(`M${x - 10} ${x < 940 || x > 1060 ? 357 : 366}l10 18l10-18Z`, '#fff', 4)).join('') + path('M904 344Q1000 388 1096 344', 'none', 6)
-    + oval(976, 308, 7, 5, INK, 0) + oval(1024, 308, 7, 5, INK, 0) + eye(954, 226, 27) + eye(1046, 226, 27) + oval(914, 332, 17, 10, 'rgba(255,110,110,.5)', 0) + oval(1086, 332, 17, 10, 'rgba(255,110,110,.5)', 0);
+    + path('M884 340C884 298 940 288 1000 288C1060 288 1116 298 1116 340C1116 388 1060 402 1000 402C940 402 884 388 884 340Z', '#86c673') + calm([930, 966, 1034, 1070].map(x => path(`M${x - 10} ${x < 940 || x > 1060 ? 357 : 366}l10 18l10-18Z`, '#fff', 4)).join('') + path('M904 344Q1000 388 1096 344', 'none', 6))
+    + grin(path('M900 332Q1000 358 1100 332Q1084 394 1000 394Q916 394 900 332Z', '#c8434f') + oval(1000, 382, 40, 9, '#ff9aa0', 0) + [930, 965, 1035, 1070].map(x => path(`M${x - 11} ${x < 940 || x > 1060 ? 340 : 345}l11 18l11-18Z`, '#fff', 4)).join(''))
+    + oval(976, 308, 7, 5, INK, 0) + oval(1024, 308, 7, 5, INK, 0) + calm(eye(954, 226, 27) + eye(1046, 226, 27)) + grin(happy(954, 228, 25) + happy(1046, 228, 25)) + oval(914, 332, 17, 10, 'rgba(255,110,110,.5)', 0) + oval(1086, 332, 17, 10, 'rgba(255,110,110,.5)', 0);
   const gila = tube('M470 604Q540 622 576 594', '#f3926b', 30) + path('M505 594l-3 32M541 594l4 32', 'none', 15).replace(INK, '#40343a') + [352, 452].map(x => tube(`M${x} 600l-14 26`, '#40343a', 20)).join('')
-    + '<clipPath id="g"><ellipse cx="400" cy="585" rx="98" ry="40"/></clipPath>' + oval(400, 585, 98, 40, '#f3926b') + `<g clip-path="url(#g)">${[372, 414, 456].map(x => `<path d="M${x} 535q18 25 0 50t0 50" fill="none" stroke="#40343a" stroke-width="17"/>`).join('')}</g>` + oval(400, 585, 98, 40, 'none')
+    + '<clipPath id="gilaBody"><ellipse cx="400" cy="585" rx="98" ry="40"/></clipPath>' + oval(400, 585, 98, 40, '#f3926b') + `<g clip-path="url(#gilaBody)">${[372, 414, 456].map(x => `<path d="M${x} 535q18 25 0 50t0 50" fill="none" stroke="#40343a" stroke-width="17"/>`).join('')}</g>` + oval(400, 585, 98, 40, 'none')
     + oval(316, 552, 70, 56, '#f3926b') + path('M262 520Q290 494 316 497Q342 494 370 520Q344 512 316 516Q288 512 262 520Z', '#40343a', 0) + [[288, 508], [316, 505], [344, 508]].map(([x, y]) => oval(x, y, 4, 3, '#f3926b', 0)).join('') + face(316, 548, 30, 20);
   const rattler = tube('M905 598Q936 590 930 556', '#d9b27c', 18) + [548, 532, 518].map((y, i) => oval(930, y, 14 - i * 2, 9, '#f0dfae', 5)).join('')
     + oval(835, 598, 90, 32, '#d9b27c') + [782, 835, 888].map(x => path(`M${x - 20} 604l20-13l20 13l-20 13Z`, '#8c5a3a', 0)).join('') + oval(835, 566, 68, 28, '#d9b27c') + [805, 865].map(x => path(`M${x - 17} 573l17-11l17 11l-17 11Z`, '#8c5a3a', 0)).join('')
-    + oval(835, 508, 66, 54, '#e5c492') + path('M835 462l17 13l-17 13l-17-13Z', '#8c5a3a', 0) + face(835, 506, 28, 19) + tongue(835, 546);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 100 1200 560">${scenery}${cobra}${croc}${tortoise}${gila}${rattler}</svg>`;
+    + oval(835, 508, 66, 54, '#e5c492') + path('M835 462l17 13l-17 13l-17-13Z', '#8c5a3a', 0) + face(835, 506, 28, 19, tongue(835, 546));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 100 1200 560">${scenery}${[cobra, croc, tortoise, gila, rattler].map(pal).join('')}</svg>`;
 })();
 const CARTOON_URL = 'data:image/svg+xml,' + encodeURIComponent(CARTOON);
 /** "Welcome Emmie!" as outlines. Berkshire Swash (SIL Open Font License), to match the banner outside. */
@@ -1637,8 +1637,7 @@ function buildWelcome() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2 * H / W), new THREE.MeshBasicMaterial({ map, color: '#e9e3d8', transparent: true, toneMapped: false })); m.renderOrder = 3; m.position.set(0, FL + 1.6, -HALL.z + 0.02); scene.add(m);
   for (const x of [-0.86, 0.94]) put(M.brass, new THREE.SphereGeometry(0.022, 14, 10), x, FL + 2.37, -HALL.z + 0.03);
 }
-CARDS.tour.name = 'Welcome Emmie!'; CARDS.tour.sub = 'Reptile Rendezvous, the behind-the-scenes tour';   // Emmie
-CARDS.tour.html = `<img src="${CARTOON_URL}" alt="Cartoon of a smiling king cobra, Gila monster, giant tortoise in a Santa hat, rattlesnake and waving crocodile"><p class="lead">${WELCOME_TEXT}</p>` + CARDS.tour.html;   // Emmie
+CARDS.tour = { name: 'Welcome Emmie!', sub: '', html: `${CARTOON.replace('<svg ', '<svg class="pals" role="img" aria-label="Cartoon of a smiling king cobra, Gila monster, giant tortoise in a Santa hat, rattlesnake and waving crocodile" ')}<p class="lead">${WELCOME_TEXT}</p><button id="gotour" class="go cut">Go on the tour!</button>` };
 
 /* Cards */
 const $ = id => document.getElementById(id), veil2 = $('veil'), card2 = $('card');
@@ -1646,18 +1645,31 @@ let paused = true, near = null, backTo = null;
 function openCard(key) {
   const sp = SPECIES[key], d = sp || CARDS[key]; if (!d || !veil2.hidden) return;
   release(); glide = null; looked = true; hideHint(); if (document.pointerLockElement) document.exitPointerLock();
-  $('ct').textContent = d.name; $('cs').textContent = sp ? sp.sci : d.sub; const b = $('cb');
+  $('ct').textContent = d.name; $('cs').textContent = sp ? sp.range : d.sub; const b = $('cb');
   if (sp) {                                   // species card, built from the same record as its screen
     b.replaceChildren(); const c = document.createElement('canvas'); c.width = 1216; c.height = 440; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Map showing ${sp.range}`); rangeMap(c.getContext('2d'), 0, 0, 1216, 440, sp.at); b.append(c);
-    const dl = document.createElement('dl'); for (const [t, v] of [['Range', sp.range], ['Habitat', sp.habitat], ['Status', sp.status]]) { const a = document.createElement('dt'), q = document.createElement('dd'); a.textContent = t; q.textContent = v; dl.append(a, q); } b.append(dl);
+    const dl = document.createElement('dl'); for (const [t, v] of [['Home', sp.habitat]]) { const a = document.createElement('dt'), q = document.createElement('dd'); a.textContent = t; q.textContent = v; dl.append(a, q); } b.append(dl);
     const ul = document.createElement('ul'); for (const t of sp.facts) { const li = document.createElement('li'); li.textContent = t; ul.append(li); } b.append(ul);
   } else b.innerHTML = d.html;
   backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true }); $('prompt').hidden = true;
 }
-function closeCard() { if (veil2.hidden) return; veil2.hidden = true; paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
+function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
+/* The ending: everyone grins, the screen fades to black, then the walk can start again */
+let ending = false;
+$('cb').addEventListener('click', e => {
+  if (e.target.id !== 'gotour' || ending) return;
+  ending = true; card2.classList.add('grinning'); card2.scrollTo(0, 0); card2.focus({ preventScroll: true });
+  setTimeout(() => { $('end').hidden = false; $('end').offsetWidth; $('end').classList.add('on'); $('again').focus({ preventScroll: true }); }, 2400);
+});
+$('again').addEventListener('click', () => {
+  if (!$('end').classList.contains('on')) return;
+  ending = false; card2.classList.remove('grinning'); closeCard(); Object.assign(player, { ...PRESETS.reset, vx: 0, vz: 0, y: groundAt(PRESETS.reset.x, PRESETS.reset.z) }); canvas.focus({ preventScroll: true });
+  $('end').classList.remove('on'); setTimeout(() => $('end').hidden = true, 1700);
+});
 $('shut').addEventListener('click', closeCard); veil2.addEventListener('click', e => { if (e.target === veil2) closeCard(); });
 addEventListener('keydown', e => {
   document.documentElement.dataset.input = 'key';
+  if (ending) { if (e.key === 'Tab') e.preventDefault(); return; }   // only the ending's own button can be used
   if (!veil2.hidden) {
     if (e.code === 'Escape' || (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); closeCard(); }
     else if (e.key === 'Tab') { const f = [...card2.querySelectorAll('a[href],button')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
