@@ -40,6 +40,10 @@ svg{width:22px;height:22px;display:block;margin:auto;pointer-events:none}
 #pad [data-k=f]{grid-area:1/2}#pad [data-k=l]{grid-area:2/1}#pad [data-k=b]{grid-area:2/2}#pad [data-k=r]{grid-area:2/3}
 @media(max-width:620px){#pad,#fast{bottom:calc(104px + env(safe-area-inset-bottom))}}
 
+#snd{position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:56px;height:56px}
+.touch #snd{bottom:calc(138px + env(safe-area-inset-bottom))}@media(max-width:620px){.touch #snd{bottom:calc(166px + env(safe-area-inset-bottom))}}
+#snd.off .waves,#snd:not(.off) .cross{display:none}
+
 /* prompt and crosshair */
 #prompt{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));min-height:48px;width:max-content;padding:0 20px;background:rgba(47,106,91,.94);max-width:88vw}
 #prompt b{background:var(--cream);color:#1f4a3f;padding:1px 8px;margin-right:9px}
@@ -110,6 +114,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
   <button class="cut" data-k="r" aria-label="Step right"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 12L6 20V4z"/></svg></button>
 </div>
 <button id="fast" class="cut" aria-pressed="false" hidden>Faster</button>
+<button id="snd" class="cut" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <div id="title" hidden><div class="cut">
   <p>Saint Louis Zoo</p>
   <h1>Charles H. Hoessle Herpetarium</h1>
@@ -1759,10 +1764,67 @@ function updateGlide(dt) {
 }
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { goTo(b.dataset.go); canvas.focus({ preventScroll: true }); });
 
+/* ════════════════════════════════════════════════════════════════════
+   15D. RAINFOREST SOUND
+   Made in the browser, so nothing is downloaded: a soft loop of air, leaves,
+   crickets and drips, with a bird or frog calling now and then. Everything is
+   mixed once when the walk begins; after that only finished clips are played.
+   ════════════════════════════════════════════════════════════════════ */
+const SOUND = { on: true, ctx: null, out: null, clips: null };
+try { SOUND.on = localStorage.getItem('herp-sound') !== 'off'; } catch { /* storage is blocked; start with sound on */ }
+async function mixClips() {
+  const R = 24000, LOOP = 24, FADE = 3, TAU = Math.PI * 2, any = (a, b) => a + Math.random() * (b - a);
+  const fill = (c, secs, f) => { const b = c.createBuffer(2, secs * R, R); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = f(i / R, k); } return b; };
+  /** An offline mixer with a dry path and a soft forest echo. */
+  const desk = secs => {
+    const c = new OfflineAudioContext(2, secs * R, R), echo = c.createConvolver(), wet = c.createGain(); echo.buffer = fill(c, 1.6, t => (Math.random() * 2 - 1) * Math.exp(-t * 4.2)); wet.gain.value = 0.5; echo.connect(wet).connect(c.destination);
+    /** One gliding note: start, pitch from and to, length, loudness, side to side. */
+    const note = (t, f0, f1, len, amp, pan = 0, shape = 'sine') => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.type = shape; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + Math.min(0.03, len * 0.3)); g.gain.setTargetAtTime(0, t + len * 0.55, len * 0.16); p.pan.value = pan; o.connect(g).connect(p); p.connect(c.destination); p.connect(echo); o.start(t); o.stop(t + len * 2); };
+    return { c, note }; };
+  // The loop: three bands of slowly breathing noise, two kinds of cricket, and drips off the leaves
+  const { c, note } = desk(LOOP + FADE), air = c.createBufferSource(); air.buffer = fill(c, 7, () => Math.random() * 2 - 1); air.loop = true; air.start();
+  for (const [type, f, q, amp, sway, rate] of [['lowpass', 380, 0.3, 0.075, 0.022, 0.07], ['bandpass', 1500, 0.4, 0.026, 0.011, 0.11], ['highpass', 4200, 0.3, 0.007, 0.0025, 0.05]]) {
+    const b = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), d = c.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = amp; l.frequency.value = rate; d.gain.value = sway; l.connect(d).connect(g.gain); l.start(); air.connect(b).connect(g).connect(c.destination); }
+  const bug = (f, every, n, gap, amp, side) => { const s = c.createBufferSource(); s.buffer = fill(c, LOOP + FADE, (t, k) => { const u = t % every, i = Math.floor(u / gap), v = (u % gap) / gap; return i < n && v < 0.6 ? Math.sin(TAU * f * t) * Math.sin(v / 0.6 * Math.PI) * amp * (k === side ? 1 : 0.35) : 0; }); s.connect(c.destination); s.start(); };
+  bug(4300, 1.3, 6, 0.045, 0.006, 0); bug(5100, 2.1, 14, 0.03, 0.004, 1);
+  for (let i = 0; i < 30; i++) { const f = any(700, 1500); note(any(0, LOOP + FADE - 0.5), f, f * 1.5, 0.05, any(0.008, 0.026), any(-0.8, 0.8)); }
+  const raw = await c.startRendering(), loop = new AudioBuffer({ numberOfChannels: 2, length: LOOP * R, sampleRate: R });
+  for (let k = 0; k < 2; k++) { const a = raw.getChannelData(k), b = loop.getChannelData(k), n = FADE * R, end = LOOP * R; for (let i = 0; i < end; i++) { const w = i < n ? i / n : 1; b[i] = w < 1 ? a[i] * Math.sqrt(w) + a[end + i] * Math.sqrt(1 - w) : a[i]; } }   // the end melts into the beginning
+  // Calls, each a few notes: [start, pitch from, pitch to, length, loudness]
+  const calls = [
+    [[0, 2650, 2500, 0.26, 0.09], [0.36, 2120, 2040, 0.42, 0.1]],                                                       // two-note whistle
+    [[0, 900, 1650, 0.2, 0.08], [0.3, 950, 1750, 0.2, 0.09], [0.6, 1000, 1900, 0.24, 0.08]],                            // rising whoops
+    Array.from({ length: 11 }, (_, i) => [i * 0.08, 3300 - i * 45, 3050 - i * 45, 0.055, 0.05 * Math.sin((i + 1) / 12 * Math.PI)]),   // trill
+    [[0, 610, 560, 0.34, 0.1], [0.55, 600, 545, 0.3, 0.09], [0.95, 600, 540, 0.42, 0.09]],                              // soft coos
+    [[0, 1180, 1200, 0.1, 0.07], [0.17, 2050, 2350, 0.16, 0.08]],                                                       // tree frog
+    Array.from({ length: 13 }, (_, i) => [i * 0.042, 480, 430, 0.03, 0.09 * Math.sin((i + 1) / 14 * Math.PI), 0, 'triangle']) ];   // croak
+  return { loop, calls: await Promise.all(calls.map(list => { const d = desk(3); for (const [t, ...n] of list) d.note(t + 0.02, ...n); return d.c.startRendering(); })) };
+}
+async function startSound() {
+  if (SOUND.ctx || !SOUND.on || !window.AudioContext) return;
+  const c = SOUND.ctx = new AudioContext({ latencyHint: 'playback' }), g = SOUND.out = c.createGain(); g.gain.value = 0; g.connect(c.destination); c.resume();
+  try { SOUND.clips = await mixClips(); } catch { $('snd').hidden = true; return; }                // no sound support: carry on quietly
+  const s = c.createBufferSource(); s.buffer = SOUND.clips.loop; s.loop = true; s.connect(g); s.start(); setLevel(2.5); nextCall();
+}
+/** Full in the halls, softer on the plaza, silent when muted. */
+function setLevel(ease = 0.8) { if (SOUND.out) SOUND.out.gain.setTargetAtTime(SOUND.on ? 1.2 + 0.9 * inside : 0, SOUND.ctx.currentTime, ease); }
+function nextCall() {
+  setTimeout(() => {
+    const c = SOUND.ctx; if (SOUND.on && c.state === 'running') { setLevel(); const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (inside > 0.5 ? all.length : 4) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.out); s.start(); }
+    nextCall(); }, 3000 + Math.random() * 5500);
+}
+function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
+$('snd').addEventListener('click', () => {
+  SOUND.on = !SOUND.on; try { localStorage.setItem('herp-sound', SOUND.on ? 'on' : 'off'); } catch { /* not remembered */ }
+  showSound(); if (SOUND.ctx) { SOUND.ctx.resume(); setLevel(0.15); } else startSound(); canvas.focus({ preventScroll: true });
+});
+document.addEventListener('visibilitychange', () => { if (SOUND.ctx) document.hidden ? SOUND.ctx.suspend() : SOUND.ctx.resume(); });
+showSound();
+
 /* Title card: a slow drift across the sunlit facade until the visitor begins */
 let titleT = 0, titled = true;
 function begin() {
-  if (!titled) return; titled = false; paused = false; $('title').classList.add('out'); setTimeout(() => $('title').hidden = true, 750); for (const id of ['bar', 'pad', 'fast', 'hint']) $(id).hidden = false; canvas.focus({ preventScroll: true });
+  if (!titled) return; titled = false; paused = false; $('title').classList.add('out'); setTimeout(() => $('title').hidden = true, 750); startSound(); for (const id of ['bar', 'pad', 'fast', 'snd', 'hint']) $(id).hidden = false; canvas.focus({ preventScroll: true });
   Object.assign(player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y, pitch: camera.rotation.x }); goTo('reset');
 }
 $('begin').addEventListener('click', begin);
@@ -1846,7 +1908,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
