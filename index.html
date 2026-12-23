@@ -623,7 +623,29 @@ function turtleGeo(dome) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) * 0.416, y = p.getY(i) * 0.416, d = (x / 0.12) ** 2 + ((y + 0.005) / 0.148) ** 2; p.setXYZ(i, x * 2.4, y * 2.4, d < 1 ? 0.035 + dome * Math.pow(1 - d, 0.55) : 0.035 - 0.05 * Math.min(1, (d - 1) * 0.6)); }
   g.rotateX(Math.PI / 2); g.scale(-1, -1, 1); g.computeVertexNormals(); if (g.attributes.normal.getY((p.count / 2) | 0) < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.computeVertexNormals(); } return g;
 }
-const swimSkin = inn('#8d8a6a', 0.6, 0.7, { map: turtlePaint('#3f4229', '#26280f', '#5b5a36', '#6b6440'), alphaTest: 0.5, side: THREE.DoubleSide }), baskSkin = inn('#c9c2a4', 0.55, 0.9, { map: turtlePaint('#4b4a2c', '#25240f', '#7a7048', '#8a7a48'), alphaTest: 0.5, side: THREE.DoubleSide });
+/** Smooth, leathery back of a softshell turtle: olive with soft spots and a pale edge. */
+const softBack = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), k = g.createRadialGradient(256, 256, 20, 256, 256, 256);
+  for (const [t, v] of [[0, '#8ea35e'], [0.6, '#7d9552'], [0.84, '#93a565'], [0.9, '#efe6b4'], [1, '#f6eec4']]) k.addColorStop(t, v); g.fillStyle = k; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 120; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 205, q = 5 + rnd() * 13; g.fillStyle = i % 3 ? 'rgba(70,92,44,.3)' : 'rgba(226,226,150,.34)'; g.beginPath(); g.ellipse(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, q, q * 0.75, a, 0, 7); g.fill(); }
+  return toTexture(c, true, false);
+})();
+const SOFT = { back: inn('#8b8d78', 0.62, 0.35, { map: softBack, side: THREE.DoubleSide }), skin: inn('#66753f', 0.6, 0.4), eye: inn('#0f130c', 0.12, 1.4) };
+/** Softshell turtle one unit long in the shell, facing +z. The head and feet are separate so that they can move. */
+function softshell() {
+  const G = new THREE.Group(), mesh = (g, m, to = G) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; to.add(o); return o; };
+  const b = new THREE.RingGeometry(0.001, 1, 56, 18), p = b.attributes.position; b.rotateX(-Math.PI / 2);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.min(1, Math.hypot(x, z)), a = Math.atan2(x, z); p.setXYZ(i, x * 0.41, 0.05 + 0.15 * Math.pow(1 - r * r, 0.62) + 0.012 * Math.sin(a * 9) * Math.max(0, r - 0.8) * 5, z * 0.5); }
+  b.computeVertexNormals(); mesh(b, SOFT.back).castShadow = true;
+  const belly = new THREE.SphereGeometry(1, 28, 10); belly.scale(0.35, 0.06, 0.43); belly.translate(0, 0.05, 0); mesh(belly, SOFT.skin);
+  // Long neck, narrow head and the little snorkel nose
+  const head = new THREE.Group(); head.position.set(0, 0.09, 0.4); G.add(head);
+  mesh(limbGeo([[0, 0, -0.06], [0, 0.03, 0.12], [0, 0.07, 0.26], [0, 0.085, 0.38], [0, 0.075, 0.47], [0, 0.07, 0.52]], t => t < 0.5 ? 0.075 - 0.03 * t : t < 0.8 ? 0.06 + 0.022 * Math.sin((t - 0.5) / 0.3 * Math.PI) : Math.max(0.014, 0.06 - (t - 0.8) * 0.23), 40, 14), SOFT.skin, head);
+  for (const q of [-1, 1]) { const e = new THREE.SphereGeometry(0.021, 12, 8); e.translate(q * 0.052, 0.12, 0.36); mesh(e, SOFT.eye, head); }
+  const feet = [[1, 0.27, 0.9], [-1, 0.27, 0.9], [1, -0.3, 2.2], [-1, -0.3, 2.2]].map(([q, z, a]) => {
+    const f = new THREE.Group(), g = new THREE.SphereGeometry(1, 18, 10); g.scale(0.075, 0.025, 0.16); g.translate(0, 0, 0.13); f.position.set(q * 0.28, 0.05, z); f.userData = { q, rest: q * a, front: z > 0 }; f.rotation.y = f.userData.rest; mesh(g, SOFT.skin, f); G.add(f); return f; });
+  return { G, head, feet };
+}
 /** Scale pattern running along a snake: kind is one of plain, bands, diamonds, blotch, leaf. */
 function snakeSkin(kind, base, mark, edge, belly) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 1024, 64);
@@ -1055,9 +1077,9 @@ function buildHabitat() {
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, isleHeight(p.getX(i), p.getZ(i)));
   g.computeVertexNormals(); put(M.isle, g, 0, F, 0);
   const Y = (x, z) => F + isleHeight(x, z);
-  const rock = (x, z, sx, sy, sz, k, lift = 0.25) => { const r = rockGeo(sx, sy, sz, k, 30); r.rotateY(k * 1.7); put(M.isle, r, x, Y(x, z) + sy * lift, z); };
+  const seats = [], rock = (x, z, sx, sy, sz, k, lift = 0.25) => { const r = rockGeo(sx, sy, sz, k, 30); r.rotateY(k * 1.7); const m = new THREE.Mesh(r.clone()); m.position.set(x, Y(x, z) + sy * lift, z); m.updateMatrixWorld(); seats.push(m); put(M.isle, r, x, Y(x, z) + sy * lift, z); };
   for (const a of [[-0.2, 0.75, 1.15, 0.34, 0.5, 1.3, 0.5], [-2.5, 0.35, 0.8, 0.42, 0.55, 2.1], [2.35, 0.05, 0.75, 0.45, 0.6, 3.7], [-3.7, -0.5, 0.55, 0.36, 0.5, 4.4], [1.2, -1.9, 0.9, 0.42, 0.45, 5.2], [-1.5, -2.1, 0.8, 0.36, 0.4, 6.3], [3.5, -1.2, 0.5, 0.3, 0.42, 7.7],
-    [3.3, 1.7, 0.42, 0.22, 0.3, 8.1, 0.6], [-3.6, 1.8, 0.5, 0.24, 0.34, 9.4, 0.6], [2.2, 1.9, 0.26, 0.14, 0.2, 10.2, 0.5], [-1.9, 2.0, 0.24, 0.12, 0.2, 11.5, 0.5], [0.1, -0.7, 0.8, 0.5, 0.6, 12.6]]) rock(...a);
+    [2.2, 1.9, 0.26, 0.14, 0.2, 10.2, 0.5], [0.1, -0.7, 0.8, 0.5, 0.6, 12.6]]) rock(...a);
   const w = new THREE.Mesh(new THREE.PlaneGeometry(9.78, 5.78), isleWater); w.rotation.x = -Math.PI / 2; w.position.y = WATER; w.renderOrder = 1; STAGE.site.add(w);
   // The tall cycad at the centre, as in the photographs
   const cx = -0.35, cz = -0.75, base = Y(cx, cz) - 0.1, top = F + 2.05;
@@ -1070,15 +1092,26 @@ function buildHabitat() {
   for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, x = -0.2 + Math.cos(a) * (3.1 + rnd() * 0.8), z = -0.5 + Math.sin(a) * (1.35 + rnd() * 0.5); if (Y(x, z) > WATER + 0.12) P('fern', x, z, 11, 0.5 + rnd() * 0.25, { lo: 0.35, hi: 1.3 }); }
   for (const [x, z, c] of [[-0.95, 0.35, '#e8efc0'], [0.75, 0.3, '#ffb0a0'], [-2.0, -0.5, '#d6e6a8'], [2.8, -0.9, '#ff9a88'], [-3.0, -0.9, '#e6f0b0'], [1.6, -1.6, '#d6e6a8'], [-0.9, -1.9, '#ffb8a0'], [3.9, -0.7, '#d6e6a8'], [-4.0, -0.4, '#d6e6a8']]) P('strap', x, z, 14, 0.62, { lo: 0.15, hi: 1.05, color: c });
   for (const [x, z] of [[-1.1, -1.2], [0.6, -0.9], [-1.9, -1.5], [1.4, -0.6], [-0.7, -0.1]]) P('spray', x, z, 7, 0.95, { lo: 0.1, hi: 0.8, spread: 0.12, color: '#dbe8b4' });
-  for (const [x, z] of [[4.2, 1.6], [-4.3, 1.5], [4.3, -2.0], [-4.3, -2.1], [3.2, -2.3], [-3.3, -2.35]]) rosette('isle', 'grass', x, Y(x, z), z, 6, 0.95, { lo: 0.05, hi: 0.4, color: '#dfe8a8' });
-  // Turtles: two drifting just under the surface, two basking on the shelf and a low ledge
-  const T = (x, y, z, r, s, swim) => { const m = new THREE.Mesh(turtleGeo(swim ? 0.1 : 0.2), swim ? swimSkin : baskSkin); m.scale.setScalar(s); m.position.set(x, y, z); m.rotation.y = r; m.receiveShadow = m.castShadow = !swim; STAGE.site.add(m); if (swim) turtles.push({ m, a: rnd() * 6, cx: x, cz: z, rx: swim[0], rz: swim[1], v: swim[2] }); };
-  T(0, WATER - 0.03, 2.35, 0, 0.62, [3.1, 0.22, 0.1]); T(-4.35, WATER - 0.03, 0.1, 0, 0.46, [0.16, 1.6, -0.13]); T(4.35, WATER - 0.03, -0.3, 0, 0.42, [0.16, 1.5, 0.15]);
-  T(1.15, Y(1.15, 1.45) + 0.015, 1.45, 2.3, 0.44); T(-0.55, Y(-0.55, 1.62) + 0.015, 1.62, -2.6, 0.34);
+  for (const [x, z] of [[4.55, 0.7], [-4.55, 0.6], [4.55, -1.1], [-4.55, -1.0]]) rosette('isle', 'grass', x, Y(x, z), z, 6, 0.95, { lo: 0.05, hi: 0.4, color: '#dfe8a8' });
+  // Seven softshells: one paddling round each corner pool, and three resting on rocks that face the rail
+  const T = (s, o) => { const t = softshell(); t.G.scale.setScalar(s); STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
+  for (const [cx, cz, rx, rz, s, v, a] of [[-3.25, 1.85, 0.72, 0.42, 0.92, 0.3, 0], [3.92, 1.8, 0.36, 0.46, 0.8, -0.32, 2], [-3.95, -2.18, 0.42, 0.24, 0.72, -0.3, 4], [3.8, -2.05, 0.42, 0.3, 0.72, 0.32, 1]]) T(s, { cx, cz, rx, rz, v, a });
+  const ray = new THREE.Raycaster(), crest = (x, z) => { ray.set(V(x, F + 3, z), V(0, -1, 0)); return Math.max(Y(x, z), ...ray.intersectObjects(seats, false).map(h => h.point.y)); };
+  for (const [x, z, yaw, s] of [[-0.25, 0.85, 0.45, 0.95], [2.4, 0.1, 0.95, 0.82], [1.2, -1.9, 2.7, 0.8]]) {
+    const { G } = T(s, { a: x }), d = 0.26 * s, n = V(crest(x - d, z) - crest(x + d, z), 2 * d, crest(x, z - d) - crest(x, z + d)).normalize();
+    G.position.set(x, (crest(x, z) + Math.max(crest(x - d, z) + crest(x + d, z), crest(x, z - d) + crest(x, z + d)) / 2) / 2 + 0.01, z); G.quaternion.setFromUnitVectors(V(0, 1, 0), n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw));
+  }
 }
 function updateHabitat(dt) {
   clock.value += dt;
-  for (const t of turtles) { t.a += dt * t.v; const x = t.cx + Math.sin(t.a) * t.rx, z = t.cz + Math.cos(t.a) * t.rz, dx = Math.cos(t.a) * t.rx * Math.sign(t.v), dz = -Math.sin(t.a) * t.rz * Math.sign(t.v); t.m.position.x = x; t.m.position.z = z; t.m.rotation.y = Math.atan2(dx, dz) + Math.sin(clock.value * 1.4 + t.cx) * 0.06; }
+  const c = clock.value;
+  for (const t of turtles) {
+    if (!t.v) { t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a), 0.42 * Math.sin(c * 0.37 + t.a * 2), 0); continue; }   // resting: a slow look around
+    t.a += dt * t.v; const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = c * 2.3 + t.cx;
+    t.G.position.set(t.cx + Math.sin(t.a) * t.rx, WATER - 0.035 + 0.008 * Math.sin(c * 1.3 + t.cx), t.cz + Math.cos(t.a) * t.rz); t.G.rotation.y = Math.atan2(dx, dz);
+    t.head.rotation.set(-0.1, 0.2 * Math.sin(k * 0.4), 0);
+    for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * 0.42 * Math.sin(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
+  }
 }
 function buildIsland() {
   const F = FL;
@@ -1541,7 +1574,7 @@ const CARDS = {
     <p>This building is almost 100 years old, and more than 700 animals live here.</p>
     <ul><li>Climb the steps and the doors will open for you.</li><li>Walk all the way around, and tap the animals to learn about them.</li><li>Look for the glowing ring at the back wall. There is a surprise waiting for you!</li></ul>` },
   island: { name: 'Narrow-headed Softshell Turtle', sub: 'Lives in rivers in Southeast Asia', html: `
-    <ul><li>Most turtles have a hard shell, but this one has a soft, leathery back.</li><li>It can weigh more than 260 pounds!</li><li>Look over the railing to spot the turtles swimming and resting on the rock.</li></ul>` },
+    <ul><li>Most turtles have a hard shell, but this one has a soft, leathery back.</li><li>It can weigh more than 260 pounds!</li><li>Walk up to the railing and look down. Seven turtles are swimming and resting here. Can you find them all?</li></ul>` },
 };
 const hotspots = [];                          // {key, label, x, z, reach, inside, proxy}
 function hotspot(key, label, x, z, reach, w, h, px, py, pz, ry = 0, depth = 0.1) {
@@ -1747,7 +1780,7 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-let inside = 0;
+let inside = 0, lean = 0;
 function update(dt) {
   if (!paused) glide ? updateGlide(dt) : updatePlayer(dt);
   updateDoors(dt); updateZone(); if (!paused) updateNear();
@@ -1757,7 +1790,11 @@ function update(dt) {
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
   dustMat.uniforms.t.value += dt; updateHabitat(dt); for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17;
-  camera.position.set(player.x, player.y + player.eye, player.z); camera.rotation.set(player.pitch, player.yaw, 0);
+  // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
+  const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
+  const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && ax < 0.75) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
+  lean += (0.62 * free * S(-player.pitch, 0.15, 0.5) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
+  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
 let last = 0, slow = 0, frames = 0, running = true;
