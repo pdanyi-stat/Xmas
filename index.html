@@ -82,6 +82,8 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
 #card small{display:block;margin-top:14px;font-size:13.5px;color:#cbd3cf}
 #shut{position:absolute;top:14px;right:14px;width:46px;height:46px}
 @keyframes in{from{opacity:0}}
+/* light mode: blurring a moving 3D view is costly, so panels are solid instead */
+.lite #bar,.lite #title>div,.lite #card{-webkit-backdrop-filter:none;backdrop-filter:none}.lite #bar{background:rgba(38,46,54,.86)}.lite #title>div{background:rgba(38,46,54,.84)}.lite #card{background:linear-gradient(160deg,#34404a,#1e262d)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">
@@ -336,8 +338,8 @@ contact(M.wall, FL, FL + CEIL, 0.5, 0.5); contact(M.stucco, 0, 40, 0.45, 0.28); 
    4. GEOMETRY KIT
    Static pieces are collected per material, then merged to one mesh each.
    ════════════════════════════════════════════════════════════════════ */
-const STAGE = { site: new THREE.Group(), tanks: new THREE.Group() };   // the terrariums switch off while the visitor is far outside
-scene.add(STAGE.site, STAGE.tanks);
+const STAGE = { site: new THREE.Group(), tanks: new THREE.Group(), front: new THREE.Group() };   // the terrariums switch off while the visitor is far outside
+scene.add(STAGE.site, STAGE.tanks, STAGE.front);
 let batch = new Map();
 function put(mat, geo, x = 0, y = 0, z = 0) {
   if (x || y || z) geo.translate(x, y, z);
@@ -1540,7 +1542,7 @@ function buildBanner() {
     z += 0.06 * q * q * Math.sin(x * 4.3 + 0.8 * Math.sin(x * 1.7)); return [x, y, z];
   };
   const sheet = (nx, ny, f, mat) => { const P = [], U = [], I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { P.push(...f(i / nx, j / ny)); U.push(i / nx, 1 - j / ny); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i, l = k + nx + 1; I.push(k, l, k + 1, k + 1, l, l + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; STAGE.site.add(o); return o; };
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; STAGE.front.add(o); return o; };
   sheet(300, 64, (u, q) => surf((u * 2 - 1) * HX, q), cloth);
   // Gathered tails falling at each end
   const strands = [], strand = (x, y, z, l) => strands.push([x, y, z, l]);
@@ -1553,7 +1555,7 @@ function buildBanner() {
   // Bullion fringe, one twisted strand at a time, under a gold cord
   for (let i = 0; i <= 340; i++) { const [x, y, z] = surf((i / 170 - 1) * HX, 1); strand(x, y, z, 0.2); }
   const fr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0125, 0.017, 1, 6).translate(0, -0.5, 0), thread, strands.length), q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
-  strands.forEach(([x, y, z, l], i) => fr.setMatrixAt(i, new THREE.Matrix4().compose(V(x, y, z), q0.setFromEuler(e0.set((rnd() - 0.5) * 0.12, 0, (rnd() - 0.5) * 0.14)), V(1, l * (0.94 + rnd() * 0.12), 1)))); fr.castShadow = true; fr.frustumCulled = false; STAGE.site.add(fr);
+  strands.forEach(([x, y, z, l], i) => fr.setMatrixAt(i, new THREE.Matrix4().compose(V(x, y, z), q0.setFromEuler(e0.set((rnd() - 0.5) * 0.12, 0, (rnd() - 0.5) * 0.14)), V(1, l * (0.94 + rnd() * 0.12), 1)))); fr.castShadow = true; fr.frustumCulled = false; STAGE.front.add(fr);
   for (const [q, r] of [[0, 0.036], [1, 0.024]]) for (const w of [0, Math.PI]) { const p = []; for (let i = 0; i <= 420; i++) { const [x, y, z] = surf((i / 210 - 1) * HX, q), k = i * 0.62 + w; p.push([x, y + Math.cos(k) * r * 0.55, z + Math.sin(k) * r * 0.55]); } put(thread, limbGeo(p, () => r * 0.72, 840, 6)); }
   // Holly and berries at every pin
   const lf = new THREE.Shape(); lf.moveTo(0, 0); for (const k of [1, -1]) { const n = 4; for (let i = 0; i < n; i++) { const j = k > 0 ? i : n - 1 - i, y0 = (j + (k > 0 ? 0 : 1)) / n, y1 = (j + (k > 0 ? 1 : 0)) / n, w = y => 0.3 * Math.sin(Math.PI * Math.min(1, 0.1 + y * 0.9)); lf.quadraticCurveTo(k * w((y0 + y1) / 2) * 0.55, (y0 + y1) / 2, (y1 === 0 || y1 === 1) ? 0 : k * w(y1), y1); } }
@@ -1797,13 +1799,46 @@ function update(dt) {
   camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
-let last = 0, slow = 0, frames = 0, running = true;
+/* Light mode, for slower tablets and phones: the same scene with simpler surfaces. The hall
+   lamps and shadows stay, but bumps, reflections and sheen go, and the sky and ceiling light
+   become a formula instead of texture lookups. It switches on for graphics chips known to be
+   slow, or whenever frames come too slowly. Add ?lite or ?full to the address to force one. */
+const want = new URLSearchParams(location.search), chip = (() => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); })();
+let lite = false;
+function lighten(mesh, made) {
+  const m = mesh.material; if (!m.isMeshStandardMaterial || m.transparent || m.metalness > 0.4) return;
+  if (!made.has(m)) {
+    const n = new THREE.MeshLambertMaterial({ color: m.color, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, fog: m.fog }), indoors = m.envMap === ENV_IN, k = { value: Math.PI * m.envMapIntensity }, own = Object.hasOwn(m, 'onBeforeCompile');
+    // Average light from each direction, measured from the full version's surroundings
+    const [up, side, down] = indoors ? ['3.6, 3.3, 2.72', '.8, .72, .58', '.08, .07, .06'] : ['.38, .55, .75', '.41, .47, .49', '.4, .37, .31'];
+    n.onBeforeCompile = (h, r) => { if (own) m.onBeforeCompile(h, r); h.uniforms.uEnv = k;
+      h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEnv;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      float upness = inverseTransformDirection(geometryNormal, viewMatrix).y; irradiance += uEnv * mix(vec3(${side}), upness > 0. ? vec3(${up}) : vec3(${down}), upness * upness);`); };
+    n.customProgramCacheKey = () => `lite ${indoors} ${own ? m.uuid : ''}`; made.set(m, n);
+  }
+  mesh.material = made.get(m);
+}
+function goLite() {
+  lite = true; document.documentElement.classList.add('lite'); const made = new Map(), kept = new Set();
+  // Four shadow samples, blended, in place of the full version's many
+  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(#else\s*)shadow = texture2DCompare\( shadowMap, shadowCoord\.xy, shadowCoord\.z \);/, `$1
+      vec2 cell = shadowCoord.xy * shadowMapSize - .5, part = fract(cell), at = (floor(cell) + .5) / shadowMapSize, one = 1. / shadowMapSize;
+      shadow = mix(mix(texture2DCompare(shadowMap, at, shadowCoord.z), texture2DCompare(shadowMap, at + vec2(one.x, 0.), shadowCoord.z), part.x), mix(texture2DCompare(shadowMap, at + vec2(0., one.y), shadowCoord.z), texture2DCompare(shadowMap, at + one, shadowCoord.z), part.x), part.y);`);
+  renderer.shadowMap.type = THREE.BasicShadowMap;
+  scene.traverse(o => { if (o.isMesh) { lighten(o, made); kept.add(o.material); } }); for (const m of kept) m.needsUpdate = true;
+  dpr = Math.min(dpr, 1); resize();
+}
+if (want.has('lite') || (!want.has('full') && /Mali-(4|T|G3|G5|G6[0-8]|G7[1-6])|Adreno \(TM\) ([1-5]\d\d|6[01]\d)\b|PowerVR|SwiftShader|llvmpipe/i.test(chip))) goLite();
+
+let last = 0, slow = 0, frames = -20, running = true;
 function frame(now) {
   if (!running) return;
-  const raw = (now - last) / 1000, dt = Math.min(Math.max(raw, 0), 0.05); last = now;   // clamped, so a stall never throws the walker through a wall
+  const raw = (now - last) / 1000, dt = Math.min(Math.max(raw, 0), 0.1); last = now;   // clamped, so a stall never throws the walker through a wall
   update(dt);
+  if (lite && !veil2.hidden) { requestAnimationFrame(frame); return; }   // behind an open card the view holds still, so the card itself moves smoothly
+  STAGE.front.visible = player.z > 4 || titled;                          // the banner cannot be seen from the halls
   renderer.render(scene, camera);
-  if (raw < 0.5) { slow += raw; if (++frames === 50) { if (slow / 50 > 0.026 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.82); resize(); } slow = frames = 0; } } // trade sharpness for speed on slow devices
+  if (raw < 0.5 && ++frames > 0) { slow += raw; if (frames === 40) { if (slow / 40 > 0.026) { if (!lite && !want.has('full')) { goLite(); frames = -20; } else if (dpr > 0.65) { dpr = Math.max(0.65, dpr * 0.85); resize(); } } slow = 0; frames = Math.min(frames, 0); } }   // on a slow device: simpler surfaces first, then less sharpness
   requestAnimationFrame(frame);
 }
 renderer.shadowMap.needsUpdate = true;
@@ -1811,7 +1846,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
