@@ -1333,6 +1333,44 @@ const TK = { rock: tankMat(T_ROCK, 1.1), sand: tankMat(T_SAND, 0.9), pebble: tan
 const poolWater = waterMat('#33301c', 0.55, 1.3, [3, 2]), cascades = [];
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(0,0,0,.62)'); k.addColorStop(0.5, 'rgba(0,0,0,.35)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); return toTexture(c, true, false); })();
 const blobs = [], halos = [];
+/** Turn a tube right side out, so that its near side is the one drawn. */
+function outward(g) { const I = g.index.array, n = g.attributes.normal.array; for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; for (let i = 0; i < n.length; i++) n[i] = -n[i]; return g; }
+/** Beaded skin: salmon and black bands with ragged edges and a black face; the bottom fifth is the darker leg skin. */
+const beads = () => {
+  const W = 1024, H = 640, S = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#3a221b'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1412'; g.fillRect(0, S, W, H - S);
+  const bands = [[0.035, 0.022], [0.125, 0.024], [0.215, 0.024], [0.305, 0.024], [0.4, 0.024], [0.5, 0.03], [0.605, 0.032], [0.71, 0.03], [0.805, 0.022]];
+  const dark = (t, v) => { const a = v * Math.PI * 2; if (t > 0.925 + 0.012 * Math.sin(a * 3 + 1)) return true; for (const [i, [m, w]] of bands.entries()) { const d = Math.abs(t - m - 0.011 * Math.sin(a * 3 + i * 2.1) - 0.007 * Math.sin(a * 7 + i * 1.3)) / w; if (d < 1) return !(i > 4 && d < 0.34 && Math.sin(a * 5 + i * 2.6) > 0.1); if (i > 4 && d < 1.45 && Math.sin(a * 6 + i) > 0.62) return true; } return false; };
+  for (let row = 0; row < 80; row++) for (let k = 0; k < 129; k++) {
+    const x = (k + row % 2 * 0.5) * 8, y = row * 8 + 4, leg = y > S, no = leg ? rnd() > 0.2 + 0.12 * Math.sin(x * 0.06) : dark(x / W, y / S), l = rnd() * 9 - 4;
+    g.fillStyle = no ? `hsl(18 18% ${11 + l * 0.6}%)` : `hsl(${17 + l * 0.7} 78% ${64 + l}%)`; g.beginPath(); g.arc(x, y, 3.9, 0, 7); g.fill(); g.fillStyle = no ? 'rgba(255,225,205,.2)' : 'rgba(255,244,226,.55)'; g.beginPath(); g.arc(x - 1, y + 1.2, 1.3, 0, 7); g.fill(); }
+  return toTexture(c, true);
+};
+/** Banded Gila monster: broad flat head, heavy low body, fat tail, and short legs with clawed feet. */
+function gilaMonster(K) {
+  // Along the animal from tail tip (0) to snout (1): half width and half height
+  const T = [0, 0.02, 0.07, 0.16, 0.28, 0.39, 0.47, 0.58, 0.7, 0.79, 0.84, 0.885, 0.925, 0.965, 0.99, 1], WD = [0.003, 0.021, 0.036, 0.052, 0.06, 0.06, 0.086, 0.11, 0.102, 0.077, 0.065, 0.08, 0.077, 0.056, 0.031, 0.003], HT = [0.003, 0.018, 0.031, 0.044, 0.05, 0.052, 0.064, 0.075, 0.071, 0.06, 0.052, 0.056, 0.05, 0.036, 0.021, 0.003];
+  const look = (A, t) => { let i = 0; while (i < T.length - 2 && t > T[i + 1]) i++; const k = THREE.MathUtils.clamp((t - T[i]) / (T[i + 1] - T[i]), 0, 1), a = A[Math.max(0, i - 1)], b = A[i], c = A[i + 1], d = A[Math.min(T.length - 1, i + 2)]; return Math.max(0.002, b + 0.5 * k * (c - a + k * (2 * a - 5 * b + 4 * c - d + k * (3 * (b - c) + d - a)))); };
+  const path = new THREE.CatmullRomCurve3([[-0.74, -0.86], [-0.62, -0.68], [-0.4, -0.62], [-0.14, -0.66], [0.1, -0.6], [0.32, -0.47], [0.5, -0.4]].map(([x, z]) => V(x, 0, z)), false, 'centripetal'), S = THREE.MathUtils.smoothstep;
+  const spine = t => { const p = path.getPointAt(t); p.y = K.y(p.x, p.z) + look(HT, t) + 0.022 * S(t, 0.36, 0.5) + 0.03 * S(t, 0.82, 0.95); return p; };
+  const N = 60, body = outward(limbGeo(Array.from({ length: N + 1 }, (_, i) => spine(i / N).toArray()), t => look(HT, t), 110, 26, 1, t => look(WD, t) / look(HT, t))), loose = t => S(t, 0.74, 1), parts = [];
+  const piece = (g, live, leg) => { g = K.add(null, mark(g, live), '#ffffff'); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) leg ? u.setXY(i, u.getX(i) * 0.2 + leg * 0.23, 0.01 + u.getY(i) * 0.17) : u.setY(i, 0.2 + 0.8 * u.getY(i)); parts.push(g.toNonIndexed()); };
+  const bu = body.attributes.uv; piece(body, i => [loose(bu.getX(i)), 0]);
+  // Legs: shoulder, elbow out to the side, then a flat foot with five clawed toes. live.x = -1 keeps them still while the body breathes.
+  let leg = 0; for (const [t, reach, step] of [[0.765, 1, 0.07], [0.765, -1, -0.02], [0.475, 1, -0.03], [0.475, -1, 0.05]]) {
+    leg++; const c = spine(t), f = path.getTangentAt(t), s = V(-f.z * reach, 0, f.x * reach), w = look(WD, t), on = (a, b, y) => { const p = c.clone().addScaledVector(s, a).addScaledVector(f, b); p.y = y + K.y(p.x, p.z); return p; };
+    const out3 = t > 0.6 ? 1 : -1, knee = on(w + 0.055, -0.025 * out3 + step * 0.3, 0.07), foot = on(w + 0.085, step + 0.03, 0.02), still = () => [-1, 0];
+    piece(outward(limbGeo([on(w * 0.35, 0, 0.07).toArray(), on(w * 0.85, 0, 0.075).toArray(), knee.toArray(), foot.toArray(), on(w + 0.092, step + 0.055, 0.014).toArray()], q => 0.04 - 0.013 * q - 0.011 * S(q, 0.85, 1), 22, 12)), still, leg);
+    for (let k = -2; k <= 2; k++) { const a = k * 0.42 + 0.35, dx = Math.sin(a), dz = Math.cos(a), at = (l, y) => on(w + 0.09 + dx * l, step + 0.045 + dz * l, y).toArray(); piece(outward(limbGeo([at(0, 0.014), at(0.032, 0.015), at(0.055, 0.009), at(0.072, 0.004)], q => 0.0115 * (1 - 0.35 * q) * (q > 0.75 ? 1.6 - q * 1.45 : 1) + 0.001, 9, 7)), still, leg); }
+    K.shadow(foot.x, foot.z, 0.06, 0.05);
+  }
+  const all = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2], ['live', 2]]) { const a = new Float32Array(parts.reduce((q, g) => q + g.attributes[k].array.length, 0)); let i = 0; for (const g of parts) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } all.setAttribute(k, new THREE.BufferAttribute(a, n)); }
+  const skin = new THREE.Mesh(all, new THREE.MeshBasicMaterial({ map: beads(), vertexColors: true })); STAGE.tanks.add(skin);
+  for (const t of [0.12, 0.25, 0.4, 0.52, 0.64, 0.76, 0.9]) { const p = spine(t); K.shadow(p.x, p.z, look(WD, t) * 1.15, look(WD, t) * 1.1); }
+  // Small dark eyes with a glint, set where the head is widest
+  const E = 0.925, e = spine(E), f = path.getTangentAt(0.95), s = V(-f.z, 0, f.x), eyes = [1, -1].flatMap(q => { const o = e.clone().addScaledVector(s, q * look(WD, E) * 0.8); o.y += look(HT, E) * 0.62; const ball = (r, d, y, c) => [new THREE.SphereGeometry(r, 10, 8).translate(o.x + s.x * q * d + f.x * d * 0.4, o.y + y, o.z + s.z * q * d + f.z * d * 0.4), c, loose(E), 0]; return [ball(0.0145, -0.002, -0.001, '#c98a62'), ball(0.0115, 0.0045, 0.001, '#0b0706'), ball(0.0036, 0.013, 0.008, '#ffffff')]; });
+  const nose = spine(0.995), spots = Array.from({ length: 9 }, (_, i) => spine(0.1 + i * 0.105).toArray());
+  enliven(K, { head: nose.toArray(), fwd: [f.x, 0, f.z], breath: -0.0032, sway: 0.022, rise: 0.008, jab: 0.05, big: 1.2, moves: habits('Gila'), size: 0.17, spots, sound: 'hiss' }, [skin, trinkets(K, [...eyes, ...forked(nose, f, 0.03)])]);
+}
 function buildTank(e, d) {
   const w = e.w, h = e.h, D = e.depth + 0.1, rot = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 }[e.side], back = e.face + e.out * 0.14;
   const M4 = new THREE.Matrix4().makeRotationY(rot).setPosition(e.side === 'north' || e.side === 'south' ? V(e.c, e.y0, back) : V(back, e.y0, e.c));
@@ -1428,9 +1466,7 @@ const SCENES = {
   woodland2(K) { K.paint('woodland', 0.05); K.floor(TK.litter, '#e6cfa8', gentle(28, 0.08, 0.12)); K.rock(0.6, -1.0, 0.45, 0.2, 0.3, 4, '#a9a498'); K.rock(-0.75, -1.1, 0.3, 0.22, 0.24, 9, '#a09b8f'); K.limb([[-1, 0.1, -0.85], [0, 0.16, -1.0], [0.9, 0.42, -1.1]], 0.085, 0.05, '#c9ad86'); K.plant('fern', -0.9, 0.15, -1.1, 11, 0.5, { lo: 0.4, hi: 1.25 }); K.plant('spray', 0.9, 0.3, -1.15, 6, 0.6, { lo: 0.1, hi: 0.9 }); const y = K.y(0, -0.55) + 0.01, c = coilPts(0, y, -0.55, 0.08, 0.25, 2.6, 0.042); K.shadow(0, -0.55, 0.3, 0.25); K.snake([...c, [c.at(-1)[0] - 0.1, y + 0.16, -0.32], [c.at(-1)[0] - 0.22, y + 0.18, -0.26]], 0.042, snakeSkin('bands', '#b59a72', '#2e2419', '#5a4630', '#d9c7a0')); },
   prairie2(K) { K.paint('prairie', 0.1); K.floor(TK.litter, '#d9bd90', gentle(32, 0.08, 0.12)); K.rock(-0.7, -1.0, 0.36, 0.16, 0.26, 5, '#bdb29c'); K.limb([[-0.9, 0.1, -0.7], [0, 0.18, -1.05], [0.95, 0.12, -0.95]], 0.09, 0.06, '#b2977a'); for (const x of [-0.85, 0.35, 0.95]) K.plant('palm', x, 0.12, -1.15, 9, 0.6, { lo: 0.1, hi: 0.9, wide: 1.5, color: '#dcebae' }); K.plant('grass', 0.95, 0.08, -0.6, 5, 0.35, { lo: 0.1, hi: 0.4, color: '#e9dc8a' }); const y = K.y(0.1, -0.5) + 0.01, c = coilPts(0.1, y, -0.52, 0.09, 0.28, 2.5, 0.048); K.shadow(0.1, -0.52, 0.34, 0.28); K.snake([...c, [c.at(-1)[0] - 0.12, y + 0.17, -0.27], [c.at(-1)[0] - 0.26, y + 0.2, -0.22]], 0.048, snakeSkin('diamonds', '#a08a62', '#3a2c1c', '#e6d3a0', '#dccb9e')); },
   desert(K) { K.paint('desert', 0.1); K.floor(TK.sand, '#f0b884', gentle(36, 0.09, 0.14)); for (const [x, z, a, b, c, k] of [[0.85, -1.0, 0.42, 0.24, 0.28, 2], [-0.95, -1.05, 0.34, 0.18, 0.25, 6], [0.95, -0.5, 0.18, 0.09, 0.14, 9]]) K.rock(x, z, a, b, c, k, '#d8946a'); K.limb([[-0.6, 0.1, -1.1], [-0.2, 0.3, -1.05], [0.3, 0.28, -1.15]], 0.05, 0.02, '#e2ccaa'); K.plant('strap', -0.35, 0.12, -1.2, 18, 0.5, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' }); K.plant('strap', 1.15, 0.12, -0.85, 14, 0.36, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' });
-    const y = K.y(0, -0.5) + 0.05; K.shadow(0, -0.52, 0.42, 0.14); const gila = limbGeo([[-0.62, y - 0.01, -0.5], [-0.45, y, -0.58], [-0.25, y + 0.01, -0.56], [0, y + 0.02, -0.5], [0.22, y + 0.02, -0.48], [0.34, y + 0.03, -0.45], [0.46, y + 0.03, -0.4]], t => 0.066 * (t < 0.35 ? 0.35 + 0.55 * Math.sin(t / 0.35 * 1.57) : t < 0.78 ? 0.9 + 0.12 * Math.sin((t - 0.35) * 7) : t < 0.84 ? 0.72 : 0.78 * Math.sqrt(Math.max(0.04, 1 - ((t - 0.84) / 0.16) ** 2 * 0.95))), 70, 14, 0.72, () => 1.25), guv = gila.attributes.uv; mark(gila, i => [THREE.MathUtils.smoothstep(guv.getX(i), 0.66, 1), 0]); const body = K.mesh(gila, snakeSkin('bands', '#e08a5a', '#2a1a16', '#3a241c', '#c9744a'));
-    for (const [x, z, q, b] of [[0.18, -0.48, 1, 0.5], [0.18, -0.48, -1, 0.5], [-0.22, -0.56, 1, -0.4], [-0.22, -0.56, -1, -0.4]]) K.add(TK.plain, limbGeo([[x, y, z + q * 0.05], [x + b * 0.08, y + 0.005, z + q * 0.14], [x + b * 0.22, y - 0.035, z + q * 0.17], [x + b * 0.34, y - 0.045, z + q * 0.18]], t => 0.026 - 0.014 * t, 14, 9), '#4a2c20'); 
-    const f = V(0.92, 0, 0.39), nose = V(0.455, y + 0.028, -0.402); enliven(K, { head: [0.455, y + 0.055, -0.402], fwd: f.toArray(), breath: 0.004, sway: 0.03, rise: 0.012, jab: 0.05, big: 1.5, moves: habits('Gila'), size: 0.16, spots: [[-0.4, y, -0.57], [-0.15, y, -0.54], [0.1, y, -0.5], [0.35, y, -0.45]], sound: 'hiss' }, [body, trinkets(K, [...[-1, 1].map(q => [new THREE.SphereGeometry(0.009, 8, 6).translate(0.41, y + 0.055, -0.425 + q * 0.045), '#0a0806', 0.9, -1]), ...forked(nose, f, 0.03)])]); },
+    gilaMonster(K); },
   dunes(K) { K.paint('desert', 0.25); K.floor(TK.sand, '#f7e2bc', (x, z) => 0.1 + 0.11 * Math.sin(x * 1.6 + z * 2) * 0.6 + 0.05 * fbm3(x * 3, 2, z * 3) + 0.18 * THREE.MathUtils.smoothstep(-z, 1, 2.6)); for (const [x, z, a, k] of [[-0.9, -1.9, 0.4, 2], [0.9, -1.4, 0.3, 5], [0.55, -0.7, 0.16, 8]]) K.rock(x, z, a, a * 0.55, a * 0.7, k, '#dcc7a2'); for (const [x, z, s] of [[-1.1, -1.4, 0.6], [1.1, -2.1, 0.7], [0.2, -2.2, 0.6], [-0.4, -1.5, 0.35]]) { K.plant('grass', x, K.y(x, z), z, 6, s, { lo: 0.05, hi: 0.5, color: '#f0e2a0' }); } K.plant('spray', -0.85, 0.35, -2.1, 7, 0.8, { lo: 0.1, hi: 0.9, color: '#dbe0a0' }); K.limb([[-0.2, 0.2, -1.2], [0.3, 0.3, -1.3], [0.7, 0.55, -1.5]], 0.045, 0.015, '#e2ccaa');
     const web = turtlePaint('#2c2115', '#e8c65a', '#a58a4c', '#d9b852'); K.relief(web, 0.3, -0.35, -0.62, 0.9, 0.42); K.relief(web, 0.3, 0.3, -0.98, -2.2, 0.36); },
   litter(K) { K.paint('jungle', 0.1); K.floor(TK.litter, '#e2c090', gentle(40, 0.1, 0.18)); K.rock(-0.9, -1.7, 0.5, 0.32, 0.36, 3, '#857d6c'); K.rock(0.95, -1.4, 0.34, 0.2, 0.28, 7, '#8d8472'); K.limb([[-1.2, 0.12, -1.2], [-0.3, 0.2, -1.5], [0.8, 0.16, -1.9]], 0.13, 0.09, '#9a8062'); K.limb([[0.9, 0, -2.2], [0.95, 0.8, -2.15], [0.85, 1.8, -2.2]], 0.12, 0.09, '#8d765c'); K.plant('split', -0.95, 0.3, -2.0, 11, 0.6, { lo: 0.3, hi: 1.2 }); K.plant('fern', 0.2, 0.2, -2.1, 12, 0.7); K.plant('strap', 1.15, 0.12, -1.0, 9, 0.42, { lo: 0.3, hi: 1.2 }); K.plant('palm', -0.2, 0.2, -2.3, 12, 1.0, { lo: 0.1, hi: 1.0 }); K.hang('vine', 0.8, 1.75, -1.9, 5, 0.9);
@@ -1808,14 +1844,13 @@ let ending = false;
 $('cb').addEventListener('click', e => {
   if (e.target.id !== 'gotour' || ending) return;
   ending = true; card2.classList.add('grinning'); card2.scrollTo(0, 0); card2.focus({ preventScroll: true });
-  setTimeout(() => { $('sleeps').textContent = sleeps(); $('end').hidden = false; $('end').offsetWidth; $('end').classList.add('on'); $('again').focus({ preventScroll: true }); }, 2400);
+  setTimeout(() => { goodbye(); $('end').hidden = false; $('end').offsetWidth; $('end').classList.add('on'); $('again').focus({ preventScroll: true }); }, 2400);
 });
-/** Sleeps left until the tour, counted in calendar days on this device; nothing once the day has passed. */
+/** The goodbye and how many sleeps are left, read as one sentence and counted in calendar days on this device. */
 const TOUR_DAY = [2026, 11, 28];                                         // the month counts from 0, so 11 is December
-function sleeps() {
-  const d = new Date(), n = Math.round((new Date(...TOUR_DAY) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  const word = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] || n;
-  return n > 1 ? `${word} sleeps` : n === 1 ? 'One sleep' : n === 0 ? 'Today is the day!' : '';
+function goodbye() {
+  const d = new Date(), n = Math.round((new Date(...TOUR_DAY) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5), word = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || n;
+  $('sleeps').textContent = n > 0 ? `in only ${word} more sleep${n > 1 ? 's' : ''}.` : n === 0 ? 'today!' : ''; $('bye').textContent = 'See you in Saint Louis' + (n < 0 ? '.' : '');
 }
 $('again').addEventListener('click', () => {
   if (!$('end').classList.contains('on')) return;
@@ -1881,14 +1916,14 @@ function updateGlide(dt) {
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { goTo(b.dataset.go); canvas.focus({ preventScroll: true }); });
 
 /* ════════════════════════════════════════════════════════════════════
-   15D. RAINFOREST SOUND
-   Made in the browser, so nothing is downloaded: a soft loop of air, leaves,
-   crickets and drips, with a bird or frog calling now and then. Everything is
+   15D. SOUND: A CHRISTMAS TUNE OUTSIDE, A RAINFOREST INSIDE
+   Made in the browser, so nothing is downloaded. Outside, a quiet music box
+   plays Jingle Bells (1857). Indoors, a soft loop of air, leaves, crickets and drips, with a bird or frog calling now and then. Everything is
    mixed once when the walk begins; after that only finished clips are played.
    ════════════════════════════════════════════════════════════════════ */
-const SOUND = { on: true, ctx: null, out: null, clips: null };
+const SOUND = { on: true, ctx: null, out: null, wild: null, tune: null, clips: null, mix: -1 };
 try { SOUND.on = localStorage.getItem('herp-sound') !== 'off'; } catch { /* storage is blocked; start with sound on */ }
-async function mixClips() {
+async function mixClips(tuneReady) {
   const R = 24000, LOOP = 24, FADE = 3, TAU = Math.PI * 2, any = (a, b) => a + Math.random() * (b - a);
   const fill = (c, secs, f) => { const b = c.createBuffer(2, secs * R, R); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = f(i / R, k); } return b; };
   /** An offline mixer with a dry path and a soft forest echo. */
@@ -1897,6 +1932,16 @@ async function mixClips() {
     /** One gliding note: start, pitch from and to, length, loudness, side to side. */
     const note = (t, f0, f1, len, amp, pan = 0, shape = 'sine') => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner(); o.type = shape; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + Math.min(0.03, len * 0.3)); g.gain.setTargetAtTime(0, t + len * 0.55, len * 0.16); p.pan.value = pan; o.connect(g).connect(p); p.connect(c.destination); p.connect(echo); o.start(t); o.stop(t + len * 2); };
     return { c, note }; };
+  // Music box: the chorus of Jingle Bells as [note, beats], a light chord on each half bar, and sleigh bells on the beat
+  { const BEAT = 0.5, { c } = desk(35), hz = n => 440 * 2 ** ((n - 69) / 12), hush = c.createBufferSource(), hi = c.createBiquadFilter(), bells = c.createGain(), echo = c.createConvolver(), wet = c.createGain();
+    echo.buffer = fill(c, 1.4, t => (Math.random() * 2 - 1) * Math.exp(-t * 5)); wet.gain.value = 0.35; echo.connect(wet).connect(c.destination);
+    const ping = (t, n, amp, len) => { for (const [k, a, d] of [[1, 1, 1], [2, 0.22, 0.6], [4.02, 0.13, 0.22]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz(n) * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp * a, t + 0.006); g.gain.setTargetAtTime(0, t + 0.006, len * d); o.connect(g); g.connect(c.destination); g.connect(echo); o.start(t); o.stop(t + len * d * 7); } };
+    const E = 76, F = 77, G = 79, D = 74, C = 72, line = [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4], [F, 1], [F, 1], [F, 1.5], [F, 0.5], [F, 1], [E, 1], [E, 1], [E, 0.5], [E, 0.5]];
+    let b = 0.2; for (const [n, l] of [...line, [E, 1], [D, 1], [D, 1], [E, 1], [D, 2], [G, 2], ...line, [G, 1], [G, 1], [F, 1], [D, 1], [C, 4]]) { ping(b * BEAT, n, 0.05 + Math.random() * 0.008, 0.2 + l * 0.12); b += l; }
+    [...'CCCCFCDGCCCCFCGC'].forEach((k, i) => { const [lo, ...up] = { C: [48, 64, 67], F: [53, 65, 69], D: [50, 66, 69], G: [55, 65, 71] }[k]; for (const h of [0, 2]) { const t = (0.2 + i * 4 + h) * BEAT; ping(t, h ? lo + 7 : lo, 0.028, 0.35); for (const n of up) ping(t + BEAT, n, 0.012, 0.25); } });
+    hush.buffer = fill(c, 2, () => Math.random() * 2 - 1); hush.loop = true; hi.type = 'highpass'; hi.frequency.value = 6500; bells.gain.value = 0; hush.connect(hi).connect(bells).connect(c.destination); hush.start();
+    for (let i = 0; i < 64; i++) { const t = (0.2 + i) * BEAT; bells.gain.setValueAtTime(0, t); bells.gain.linearRampToValueAtTime(i % 2 ? 0.012 : 0.007, t + 0.008); bells.gain.setTargetAtTime(0, t + 0.01, 0.045); }
+    tuneReady(await c.startRendering()); }
   // The loop: three bands of slowly breathing noise, two kinds of cricket, and drips off the leaves
   const { c, note } = desk(LOOP + FADE), air = c.createBufferSource(); air.buffer = fill(c, 7, () => Math.random() * 2 - 1); air.loop = true; air.start();
   for (const [type, f, q, amp, sway, rate] of [['lowpass', 380, 0.3, 0.075, 0.022, 0.07], ['bandpass', 1500, 0.4, 0.026, 0.011, 0.11], ['highpass', 4200, 0.3, 0.007, 0.0025, 0.05]]) {
@@ -1918,15 +1963,21 @@ async function mixClips() {
 }
 async function startSound() {
   if (SOUND.ctx || !SOUND.on || !window.AudioContext) return;
-  const c = SOUND.ctx = new AudioContext({ latencyHint: 'playback' }), g = SOUND.out = c.createGain(); g.gain.value = 0; g.connect(c.destination); c.resume();
-  try { SOUND.clips = await mixClips(); } catch { $('snd').hidden = true; return; }                // no sound support: carry on quietly
-  const s = c.createBufferSource(); s.buffer = SOUND.clips.loop; s.loop = true; s.connect(g); s.start(); setLevel(2.5); nextCall();
+  const c = SOUND.ctx = new AudioContext({ latencyHint: 'playback' }), bus = to => { const g = c.createGain(); g.gain.value = 0; g.connect(to); return g; }, play = (b, to) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(to); s.start(); };
+  SOUND.out = bus(c.destination); SOUND.wild = bus(SOUND.out); SOUND.tune = bus(SOUND.out); c.resume(); setLevel(0.6);
+  try { SOUND.clips = await mixClips(b => play(b, SOUND.tune)); } catch { $('snd').hidden = true; return; }                // no sound support: carry on quietly
+  play(SOUND.clips.loop, SOUND.wild); nextCall();
 }
-/** Full in the halls, softer on the plaza, silent when muted. */
-function setLevel(ease = 0.8) { if (SOUND.out) SOUND.out.gain.setTargetAtTime(SOUND.on ? 1.2 + 0.9 * inside : 0, SOUND.ctx.currentTime, ease); }
+/** Everything together: silent when muted. */
+function setLevel(ease = 0.8) { if (SOUND.out) SOUND.out.gain.setTargetAtTime(SOUND.on ? 2.1 : 0, SOUND.ctx.currentTime, ease); }
+/** The tune fades out through the front doors as the rainforest fades in. */
+function blendSound() {
+  if (!SOUND.out) return; const k = THREE.MathUtils.smoothstep(DOOR.z - player.z, 0, 3); if (Math.abs(k - SOUND.mix) < 0.02 && (k === SOUND.mix || k % 1)) return;
+  SOUND.mix = k; const t = SOUND.ctx.currentTime; SOUND.wild.gain.setTargetAtTime(Math.sin(k * Math.PI / 2), t, 0.5); SOUND.tune.gain.setTargetAtTime(k === 1 ? 0 : 0.6 * Math.cos(k * Math.PI / 2), t, 0.5);
+}
 function nextCall() {
   setTimeout(() => {
-    const c = SOUND.ctx; if (SOUND.on && c.state === 'running') { setLevel(); const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (inside > 0.5 ? all.length : 4) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.out); s.start(); }
+    const c = SOUND.ctx; if (SOUND.on && SOUND.mix > 0.5 && c.state === 'running') { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * all.length | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.wild); s.start(); }
     nextCall(); }, 3000 + Math.random() * 5500);
 }
 /** A quick, quiet hiss, rattle or splash when an animal is tapped. */
@@ -1975,7 +2026,7 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17;
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
