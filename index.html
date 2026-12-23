@@ -773,7 +773,7 @@ function buildPlaza() {
   box(M.grass, -70, 70, -0.3, -0.03, -45, 70);
   box(M.paving, -WING, WING, -0.2, 0, 10, 29);
   // Landing, then four treads down to the plaza (five risers of 0.15 m)
-  box(M.step, -BLOCK, BLOCK, 0, FL, 9, LAND - 0.02); soft(M.stone, -BLOCK - 0.03, BLOCK + 0.03, FL - 0.09, FL + 0.004, LAND - 0.4, LAND + 0.02, 0.015);
+  box(M.step, -BLOCK - 0.012, BLOCK + 0.012, 0, FL, 9, LAND - 0.02); soft(M.stone, -BLOCK - 0.03, BLOCK + 0.03, FL - 0.09, FL + 0.004, LAND - 0.4, LAND + 0.02, 0.015);
   for (let i = 0; i < 4; i++) soft(M.step, -STEPX, STEPX, -0.05, FL - 0.15 * (i + 1), LAND - 0.1, LAND + TREAD * (i + 1), 0.015);
   // Cheek walls beside the stairs
   pair(M.stone, STEPX, 3.75, 0, FL, LAND, 15.2);
@@ -853,7 +853,7 @@ function buildFacade() {
     put(M.stone, new THREE.ExtrudeGeometry(a, { depth: d, bevelEnabled: false, curveSegments: 40 }), 0, ARCH.y, FRONT);
   }
   // Entablature over each side bay: architrave fasciae, carved frieze, cyma cornice, wrapped round the corners
-  pair(M.stone, ARCH.r, 4.62, L + 4.1, L + 5.1, 9.4, FRONT + 0.01);
+  pair(M.stone, ARCH.r - 0.012, 4.62, L + 4.088, L + 5.1, 9.4, FRONT + 0.01);
   const ENT = [[0, 4.1], [0.07, 4.1], [0.07, 4.2], [0.095, 4.2], [0.095, 4.32], ...cyma(0.095, 4.32, 0.15, 4.38), [0.15, 4.4], [0.05, 4.4], [0.05, 4.74], [0.09, 4.74],
     ...cove(0.09, 4.74, 0.17, 4.81), [0.3, 4.83], [0.3, 4.92], ...cyma(0.3, 4.92, 0.42, 5.05), [0.42, 5.09], [0, 5.12]].map(([o, y]) => [o, L + y]);
   for (const s of [-1, 1]) {
@@ -981,7 +981,7 @@ function buildThreshold(z) {
   for (let i = 0; i < 3; i++) { const m = add(hoop, 1.7, 1.7, 0.7); m.rotation.x = -Math.PI / 2; m.position.set(0, FL + 0.016 + i * 0.002, z + 1.25); pulse.push(m); }
 }
 function buildAtrium() {
-  const F = FL, T = 0.3, SILL = F + 0.85, TOP = F + 2.65;
+  const F = FL, T = 0.3, LAP = 0.012, SILL = F + 0.85, TOP = F + 2.65;
   // Floor around the sunken basin
   slabHole(M.floor, FOOT.x, FOOT.z, ISLE.x, ISLE.z, 0, F);
   // Alcoves: centre along the wall, width, by side
@@ -1011,8 +1011,8 @@ function buildAtrium() {
       b(M.alcove, a - 0.05, e + 0.05, SILL - 0.05, TOP + 0.05, D, D + 0.05);
       b(M.alcove, a - 0.05, a, SILL, TOP, T, D); b(M.alcove, e, e + 0.05, SILL, TOP, T, D);
       b(M.alcove, a, e, SILL - 0.05, SILL, T, D); b(M.alcove, a, e, TOP, TOP + 0.05, T, D);
-      b(M.trim, a - 0.14, a, SILL - 0.14, TOP + 0.14, -0.07, 0.1); b(M.trim, e, e + 0.14, SILL - 0.14, TOP + 0.14, -0.07, 0.1);
-      b(M.trim, a, e, TOP, TOP + 0.14, -0.07, 0.1); b(M.trim, a, e, SILL - 0.14, SILL, -0.16, 0.1);
+      b(M.trim, a - 0.14, a + LAP, SILL - 0.14, TOP + 0.14, -0.07, 0.1); b(M.trim, e - LAP, e + 0.14, SILL - 0.14, TOP + 0.14, -0.07, 0.1);
+      b(M.trim, a + LAP, e - LAP, TOP - LAP, TOP + 0.14, -0.07, 0.1); b(M.trim, a + LAP, e - LAP, SILL - 0.14, SILL + LAP, -0.16, 0.1);
       const gp = new THREE.PlaneGeometry(o.w, TOP - SILL); if (S.axis === 'z') gp.rotateY(Math.PI / 2);
       const gm = new THREE.Mesh(gp, viewGlass), gd = S.face + S.out * 0.06; S.axis === 'x' ? gm.position.set(o.c, (SILL + TOP) / 2, gd) : gm.position.set(gd, (SILL + TOP) / 2, o.c); gm.rotation.set(S.axis === 'x' ? S.out * 0.05 : 0, 0, S.axis === 'z' ? -S.out * 0.05 : 0); gm.renderOrder = 3;   // leans out slightly, as real viewing glass does scene.add(gm);
       EXHIBITS.push({ id: `${side}-${EXHIBITS.filter(x => x.side === side).length + 1}`, side, c: o.c, w: o.w, h: TOP - SILL, y0: SILL, depth: S.depth, face: S.face, out: S.out });
@@ -1025,7 +1025,8 @@ function buildAtrium() {
   pair(M.cream, VEST, VEST + 0.18, F, F + 3.4, HALL.z - 0.08, HALL.z); box(M.cream, -VEST - 0.18, VEST + 0.18, F + 3.4, F + 3.62, HALL.z - 0.1, HALL.z);
   // Reptile Rendezvous tour door, centred on the north wall
   const z = -HALL.z;
-  pair(M.cream, 1.1, 1.3, F, F + 2.5, z - 0.12, z + 0.1); box(M.cream, -1.4, 1.4, F + 2.5, F + 2.72, z - 0.12, z + 0.14);
+  // The frame laps LAP inside the wall opening: two faces in one plane would flicker
+  pair(M.cream, 1.1 - LAP, 1.3, F, F + 2.5, z - 0.12, z + 0.1); box(M.cream, -1.4, 1.4, F + 2.5 - LAP, F + 2.72, z - 0.12, z + 0.14);
   box(M.wood, -1.1, 1.1, F, F + 2.5, z - 0.22, z - 0.12); box(M.trim, -0.012, 0.012, F, F + 2.5, z - 0.13, z - 0.11);
   for (const s of [-1, 1]) {
     for (const [y0, y1] of [[0.25, 1.05], [1.2, 2.25]]) soft(M.wood, s * 0.55 - 0.38, s * 0.55 + 0.38, F + y0, F + y1, z - 0.14, z - 0.08, 0.02);
