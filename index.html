@@ -343,8 +343,8 @@ contact(M.wall, FL, FL + CEIL, 0.5, 0.5); contact(M.stucco, 0, 40, 0.45, 0.28); 
    4. GEOMETRY KIT
    Static pieces are collected per material, then merged to one mesh each.
    ════════════════════════════════════════════════════════════════════ */
-const STAGE = { site: new THREE.Group(), tanks: new THREE.Group(), front: new THREE.Group() };   // the terrariums switch off while the visitor is far outside
-scene.add(STAGE.site, STAGE.tanks, STAGE.front);
+const STAGE = { site: new THREE.Group(), tanks: new THREE.Group(), front: new THREE.Group(), snow: new THREE.Group() };   // the terrariums switch off while the visitor is far outside
+scene.add(STAGE.site, STAGE.tanks, STAGE.front, STAGE.snow);
 let batch = new Map();
 function put(mat, geo, x = 0, y = 0, z = 0) {
   if (x || y || z) geo.translate(x, y, z);
@@ -666,6 +666,57 @@ function snakeGeo(pts, R, hood = 0, seg = 150) {
   const g = limbGeo(pts, r, seg, 10, 0.86, t => { const e = 1 - t; return e < h || !hood ? (e < h ? 1.18 : 1) : 1 + hood * Math.exp(-Math.pow((e - h - hood * 0.022) / (0.02 * hood), 2)); }), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); return g;
 }
 const coilPts = (cx, y, cz, r0, r1, turns, R, dir = 1) => Array.from({ length: Math.round(turns * 12) + 1 }, (_, i) => { const t = i / (turns * 12), a = dir * t * turns * 6.283; const r = r0 + (r1 - r0) * t; return [cx + Math.cos(a) * r, y + R * 0.8 + R * 1.25 * t * (turns - 1), cz + Math.sin(a) * r * 0.8]; });
+
+/* ════════════════════════════════════════════════════════════════════
+   4D. LIVING ANIMALS
+   Terrarium animals breathe, sway and look around, and react to a tap. The
+   shape changes happen on the graphics chip from a few numbers per animal, and
+   only animals near the visitor are awake, so this stays light on tablets.
+   ════════════════════════════════════════════════════════════════════ */
+const ANIMALS = [];
+/** Prepare an animal. `body` and `bits` are meshes sharing one set of numbers; live.x is how freely a point moves (0 body, 1 head), live.y marks tongue (1) or eyelid (-1). */
+function enliven(K, o, meshes) {
+  const w = v => V(...v).applyMatrix4(K.M4), d = v => V(...v).transformDirection(K.M4), n = v => ({ value: v });
+  const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uReact: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uJab: n(o.jab), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()), uFwd: n(d(o.fwd).normalize()) };
+  for (const m of meshes) {
+    m.material.onBeforeCompile = h => { Object.assign(h.uniforms, u); h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec2 live; uniform float uT, uPhase, uAwake, uReact, uFlick, uBlink, uBreath, uSway, uRise, uJab; uniform vec3 uHead, uSide, uFwd;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      if (live.y > .5) transformed = mix(uHead, transformed, uFlick); if (live.y < -.5) transformed.y = mix(transformed.y, uHead.y, uBlink);
+      float loose = live.x * live.x, now = uT + uPhase;
+      transformed += normal * uBreath * uAwake * (1. - live.x) * sin(now * 1.7);
+      transformed += loose * (uSide * uSway * uAwake * (sin(now * .8) + .4 * sin(now * 1.9)) + uFwd * uJab * uReact + vec3(0., uRise * uAwake * (.8 + .2 * sin(now * .6)) + uJab * .3 * uReact, 0.));`); };
+    m.material.customProgramCacheKey = () => 'living';
+  }
+  ANIMALS.push({ key: K.key, u, spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5 });
+}
+/** Mark every point of a shape with its live values. */
+function mark(g, f) { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) a.set(f(i, p), i * 2); g.setAttribute('live', new THREE.BufferAttribute(a, 2)); return g; }
+/** Eyes and tongue as one small mesh: [shape, colour, live.x, live.y]. */
+function trinkets(K, list) {
+  const parts = list.map(([g, tint, a, b]) => mark(K.add(null, g.toNonIndexed(), tint), () => [a, b])), out = new THREE.BufferGeometry();
+  for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['live', 2]]) { const all = new Float32Array(parts.reduce((q, g) => q + g.attributes[k].array.length, 0)); let i = 0; for (const g of parts) { all.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(all, n)); }
+  const m = new THREE.Mesh(out, new THREE.MeshBasicMaterial({ vertexColors: true })); STAGE.tanks.add(m); return m;
+}
+/** Forked tongue from point p along direction f, sized to the animal. */
+const forked = (p, f, R) => { const at = (l, q) => [p.x + f.x * l - f.z * q, p.y + f.y * l, p.z + f.z * l + f.x * q], r = () => R * 0.075; return [limbGeo([at(0, 0), at(R, 0), at(R * 2, 0)], r, 3, 5), ...[-1, 1].map(q => limbGeo([at(R * 1.9, 0), at(R * 2.5, q * R * 0.2), at(R * 3.1, q * R * 0.6)], r, 3, 5))].map(g => [g, '#ff3a55', 1, 1]); };
+const ease = THREE.MathUtils.smoothstep;
+function updateAnimals(dt) {
+  for (const a of ANIMALS) {
+    const u = a.u, near = player.z < DOOR.z && Math.hypot(a.at.x - player.x, a.at.z - player.z) < 6 ? 1 : 0; if (!near && !u.uAwake.value) continue;
+    u.uAwake.value = Math.abs(near - u.uAwake.value) < 0.004 ? near : u.uAwake.value + (near - u.uAwake.value) * (1 - Math.exp(-dt * 1.6));
+    if ((a.wait -= dt) < 0) { a.wait = 3 + Math.random() * 6; a.idle = 0; } a.idle += dt; a.t += dt;
+    const wave = (t, len) => t < len ? Math.sin(t / len * Math.PI) * (0.8 + 0.2 * Math.sin(t * 38)) : 0;
+    u.uFlick.value = Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5)); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.slow ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 1.3, 1.7)) : 0);
+    u.uReact.value = a.slow ? ease(a.t, 0, 0.35) * (1 - ease(a.t, 1.3, 2.7)) : ease(a.t, 0, 0.16) * (1 - ease(a.t, 0.25, 1.2));   // shy animals tuck in and wait; snakes lean out and back
+  }
+}
+/** React to a tap that lands on an animal in this exhibit, or on an island turtle. Uses the ray that pick() just aimed. */
+function poke(key) {
+  let best = null, near = 1e9; const hit = (p, size) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(p)) / size; if (d < 1 && d < near) { near = d; return true; } return false; };
+  if (key) { for (const a of ANIMALS) if (a.key === key) for (const p of a.spots) if (hit(p, a.size)) best = a; }
+  else if (player.z < DOOR.z) for (const t of turtles) if (t.G.position.distanceTo(camera.position) < 7 && hit(t.G.position, 0.42 * t.G.scale.x)) best = t;
+  if (!best) return false; if (best.t > 1) { best.t = 0; animalSound(best.sound); } return true;
+}
 
 /* ════════════════════════════════════════════════════════════════════
    5. COLLISION DATA
@@ -1101,7 +1152,7 @@ function buildHabitat() {
   for (const [x, z] of [[-1.1, -1.2], [0.6, -0.9], [-1.9, -1.5], [1.4, -0.6], [-0.7, -0.1]]) P('spray', x, z, 7, 0.95, { lo: 0.1, hi: 0.8, spread: 0.12, color: '#dbe8b4' });
   for (const [x, z] of [[4.55, 0.7], [-4.55, 0.6], [4.55, -1.1], [-4.55, -1.0]]) rosette('isle', 'grass', x, Y(x, z), z, 6, 0.95, { lo: 0.05, hi: 0.4, color: '#dfe8a8' });
   // Seven softshells: one paddling round each corner pool, and three resting on rocks that face the rail
-  const T = (s, o) => { const t = softshell(); t.G.scale.setScalar(s); STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
+  const T = (s, o) => { const t = Object.assign(softshell(), { t: 9, k: 0, sound: o.v ? 'splash' : null }); t.G.scale.setScalar(s); STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
   for (const [cx, cz, rx, rz, s, v, a] of [[-3.25, 1.85, 0.72, 0.42, 0.92, 0.3, 0], [3.92, 1.8, 0.36, 0.46, 0.8, -0.32, 2], [-3.95, -2.18, 0.42, 0.24, 0.72, -0.3, 4], [3.8, -2.05, 0.42, 0.3, 0.72, 0.32, 1]]) T(s, { cx, cz, rx, rz, v, a });
   const ray = new THREE.Raycaster(), crest = (x, z) => { ray.set(V(x, F + 3, z), V(0, -1, 0)); return Math.max(Y(x, z), ...ray.intersectObjects(seats, false).map(h => h.point.y)); };
   for (const [x, z, yaw, s] of [[-0.25, 0.85, 0.45, 0.95], [2.4, 0.1, 0.95, 0.82], [1.2, -1.9, 2.7, 0.8]]) {
@@ -1113,8 +1164,9 @@ function updateHabitat(dt) {
   clock.value += dt;
   const c = clock.value;
   for (const t of turtles) {
-    if (!t.v) { t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a), 0.42 * Math.sin(c * 0.37 + t.a * 2), 0); continue; }   // resting: a slow look around
-    t.a += dt * t.v; const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = c * 2.3 + t.cx;
+    t.t += dt; const poked = t.v ? 1 - ease(t.t, 0.8, 2.4) : ease(t.t, 0, 0.35) * (1 - ease(t.t, 1.3, 2.7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
+    if (!t.v) { t.head.position.z = 0.4 - 0.3 * poked; t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a), 0.42 * Math.sin(c * 0.37 + t.a * 2), 0); continue; }   // resting: a slow look around
+    t.a += dt * t.v * (1 + 1.5 * poked); t.k += dt * (2.3 + 5 * poked); const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = t.k + t.cx;
     t.G.position.set(t.cx + Math.sin(t.a) * t.rx, WATER - 0.035 + 0.008 * Math.sin(c * 1.3 + t.cx), t.cz + Math.cos(t.a) * t.rz); t.G.rotation.y = Math.atan2(dx, dz);
     t.head.rotation.set(-0.1, 0.2 * Math.sin(k * 0.4), 0);
     for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * 0.42 * Math.sin(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
@@ -1255,7 +1307,7 @@ function buildTank(e, d) {
     const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3), T = new THREE.Color(tint), a = V(0, 0, 0), b = V(0, 0, 0);
     for (let i = 0; i < p.count; i++) { const k = shade(a.fromBufferAttribute(p, i), b.fromBufferAttribute(n, i)); c[i * 3] = T.r * k * 1.04; c[i * 3 + 1] = T.g * k * 0.97; c[i * 3 + 2] = T.b * k * 0.86; }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.applyMatrix4(M4); return m ? put(m, g) : g; };
-  const K = { w, h, D,
+  const K = { w, h, D, key: e.id,
     floor(m, tint, f) { const g = new THREE.PlaneGeometry(w + 0.1, D, 44, 26); g.rotateX(-Math.PI / 2); g.translate(0, 0, -D / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, f(p.getX(i), p.getZ(i))); g.computeVertexNormals(); K.y = f; add(m, g, tint); },
     shadow(x, z, sx, sz) { blobs.push(new THREE.Matrix4().multiplyMatrices(M4, new THREE.Matrix4().compose(V(x, K.y(x, z) + 0.012, z), new THREE.Quaternion(), V(sx * 2.7, 1, sz * 2.7)))); },
     rock(x, z, sx, sy, sz, k, tint = '#b5afa4', lift = 0.45, y = K.y(x, z)) { const g = rockGeo(sx, sy, sz, k, sx > 0.4 ? 30 : 20); g.rotateY(k); g.translate(x, y + sy * lift, z); add(TK.rock, g, tint); if (y < 0.3) K.shadow(x, z, sx, sz); },
@@ -1263,9 +1315,13 @@ function buildTank(e, d) {
     plant(kind, x, y, z, n, s, o = {}) { const k = shade(V(x, y + s * 0.4, z), V(0, 1, 0)), v = V(x, y, z).applyMatrix4(M4), c = new THREE.Color(o.color || '#ffffff').multiplyScalar(Math.min(1.25, k * 1.05)); rosette('tank', kind, v.x, v.y, v.z, n, s, { ...o, color: c }); },
     hang(kind, x, y, z, n, s) { for (let i = 0; i < n; i++) { const v = V(x + (rnd() - 0.5) * 0.35, y, z + 0.03 + i * 0.012).applyMatrix4(M4); leaf('tank', kind, v.x, v.y, v.z, rot, Math.PI + 0.12, s * (0.7 + rnd() * 0.5), new THREE.Color('#c3cfa0').multiplyScalar(Math.min(1, shade(V(x, y, z), V(0, 1, 0)) * 0.75)), (rnd() - 0.5) * 0.4); } },
     mesh(g, map, tint) { const m = new THREE.Mesh(add(null, g, tint), new THREE.MeshBasicMaterial({ map, vertexColors: true })); STAGE.tanks.add(m); return m; },
-    snake(pts, R, skin, hood = 0) { const m = K.mesh(snakeGeo(pts, R, hood), skin, '#ffffff'); const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), H = c.getPointAt(1), t = c.getTangentAt(0.985), s = V(-t.z, 0, t.x).normalize();
-      for (const q of [-1, 1]) { const g = new THREE.SphereGeometry(R * 0.2, 10, 8), o = H.clone().addScaledVector(t, -R * 1.5).addScaledVector(s, q * R * 0.72); g.translate(o.x, o.y + R * 0.38, o.z); add(TK.plain, g, '#0c0a08'); } return m; },
-    relief(tex, dome, x, z, yaw, s, y = K.y(x, z)) { const g = turtleGeo(dome); g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y + 0.01, z); const m = K.mesh(g, tex, '#ffffff'); m.material.alphaTest = 0.5; m.material.side = THREE.DoubleSide; K.shadow(x, z, s * 0.42, s * 0.46); } };
+    snake(pts, R, skin, hood = 0) {
+      const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), H = c.getPointAt(1), t = c.getTangentAt(0.985), s = V(-t.z, 0, t.x).normalize(), g = snakeGeo(pts, R, hood), from = 1 - Math.min(0.5, 0.36 / c.getLength()), uv = g.attributes.uv;
+      const m = K.mesh(mark(g, i => [THREE.MathUtils.smoothstep(uv.getX(i), from, 1), 0]), skin, '#ffffff'), nose = H.clone().addScaledVector(t, -R * 0.1);
+      const eyes = [-1, 1].map(q => { const e = new THREE.SphereGeometry(R * 0.2, 10, 8), o = H.clone().addScaledVector(t, -R * 1.5).addScaledVector(s, q * R * 0.72); return [e.translate(o.x, o.y + R * 0.38, o.z), '#0c0a08', 0.97, 0]; });
+      enliven(K, { head: nose.toArray(), fwd: [t.x, 0, t.z], breath: R * 0.07, sway: 0.028, rise: hood ? 0.07 : 0.014, jab: 0.085, size: Math.max(0.1, R * 2.4), spots: Array.from({ length: 18 }, (_, i) => c.getPointAt(i / 17).toArray()), sound: /rattle|diamondback/i.test(d.name) ? 'rattle' : 'hiss' }, [m, trinkets(K, [...eyes, ...forked(nose, t, R)])]); return m; },
+    relief(tex, dome, x, z, yaw, s, y = K.y(x, z)) { const g = turtleGeo(dome), S = THREE.MathUtils.smoothstep; mark(g, (i, p) => [S(p.getZ(i), 0.33, 0.47) * (1 - S(Math.abs(p.getX(i)), 0.08, 0.14)), 0]); g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y + 0.01, z); const m = K.mesh(g, tex, '#ffffff'); m.material.alphaTest = 0.5; m.material.side = THREE.DoubleSide; K.shadow(x, z, s * 0.42, s * 0.46);
+      enliven(K, { head: [x + Math.sin(yaw) * s * 0.45, y + 0.03, z + Math.cos(yaw) * s * 0.45], fwd: [Math.sin(yaw), 0, Math.cos(yaw)], sway: s * 0.045, jab: -s * 0.12, size: s * 0.5, spots: [[x, y + s * 0.1, z]], slow: true }, [m]); } };
   // Curved backdrop: straight sides, rounded back corners
   const paint = (kind, lift = 0) => { const r = Math.min(0.5, D * 0.4), X = w / 2 - 0.006, P = [[-X, 0.1], [-X, -D + r]]; for (let i = 1; i < 8; i++) { const a = i / 8 * Math.PI / 2; P.push([-X + r - Math.cos(a) * r, -D + r - Math.sin(a) * r]); } P.push([-X + r, -D]); const n = P.length; for (let i = n - 1; i >= 0; i--) P.push([-P[i][0], P[i][1]]);
     const len = [0]; for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const pos = [], uv = [], col = [], idx = []; P.forEach(([x, z], i) => { for (let j = 0; j < 5; j++) { const v = j / 4, k = 0.62 + 0.42 * Math.exp(-(((x - lamp.x) / (w * 0.42)) ** 2)) * (0.45 + 0.55 * v); pos.push(x, v * h, z); uv.push(len[i] / len.at(-1), lift + v * (1 - lift)); col.push(k, k * 0.96, k * 0.88); if (i && j) { const a = i * 5 + j; idx.push(a - 6, a - 1, a - 5, a - 5, a - 1, a); } } });
@@ -1286,8 +1342,9 @@ function tortoise(K, x, z, yaw, s) {
   weldNormals(dome); K.mesh(place(dome), shellSkin, '#ffffff');
   const part = (pts, r, seg = 16, sq = 1) => { const g = place(limbGeo(pts, r, seg, 12, sq)); K.add ? K.add(TK.rock, g, '#c2b5a4') : 0; };
   for (const [lx, lz] of [[0.34, 0.27], [0.34, -0.27], [-0.34, 0.25], [-0.34, -0.25]]) part([[lx * 0.8, 0.22, lz * 0.8], [lx * 1.12, 0.12, lz * 1.08], [lx * 1.18, 0, lz * 1.12]], t => 0.088 * (t > 0.96 ? 0.75 : 1) * (1 - 0.12 * Math.sin(t * 3)));
-  part([[0.36, 0.2, 0], [0.54, 0.24, 0], [0.66, 0.31, 0], [0.75, 0.33, 0], [0.82, 0.31, 0]], t => t < 0.6 ? 0.062 : 0.062 + 0.02 * Math.sin((t - 0.6) / 0.4 * Math.PI) - 0.045 * Math.pow(Math.max(0, t - 0.82) / 0.18, 2), 30, 0.92);
-  for (const q of [-1, 1]) { const g = new THREE.SphereGeometry(0.013, 10, 8); g.translate(0.755, 0.35, q * 0.068); K.add(TK.plain, place(g), '#0c0a08'); } K.shadow(x, z, s * 0.62, s * 0.5);
+  const neck = limbGeo([[0.36, 0.2, 0], [0.54, 0.24, 0], [0.66, 0.31, 0], [0.75, 0.33, 0], [0.82, 0.31, 0]], t => t < 0.6 ? 0.062 : 0.062 + 0.02 * Math.sin((t - 0.6) / 0.4 * Math.PI) - 0.045 * Math.pow(Math.max(0, t - 0.82) / 0.18, 2), 30, 12, 0.92), nuv = neck.attributes.uv; mark(neck, i => [THREE.MathUtils.smoothstep(nuv.getX(i), 0.05, 0.8), 0]);
+  const eyes = [-1, 1].map(q => [place(new THREE.SphereGeometry(0.016, 10, 8).translate(0.755, 0.35, q * 0.068)), '#0c0a08', 1, -1]), f = [Math.cos(yaw), 0, -Math.sin(yaw)]; K.shadow(x, z, s * 0.62, s * 0.5);
+  enliven(K, { head: [x + f[0] * 0.755 * s, y + 0.35 * s, z + f[2] * 0.755 * s], fwd: f, sway: 0.06 * s, rise: 0.03 * s, jab: -0.24 * s, size: 0.52 * s, spots: [[x, y + 0.25 * s, z], [x + f[0] * 0.6 * s, y + 0.3 * s, z + f[2] * 0.6 * s]], slow: true }, [K.mesh(place(neck), T_ROCK.map, '#c2b5a4'), trinkets(K, eyes)]);
 }
 const shellSkin = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#a08c69'; g.fillRect(0, 0, 512, 512);
   const sc = (x, y, r, sq = 1, n = 6, a0 = 0) => { for (let k = 0; k < 6; k++) { const f = 1 - k * 0.14; g.fillStyle = k % 2 ? '#5d5a57' : '#4b4a4b'; if (k === 5) g.fillStyle = '#77706a'; g.beginPath(); for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283; g.lineTo(x + Math.cos(a) * r * f, y + Math.sin(a) * r * f * sq); } g.fill(); } };
@@ -1335,8 +1392,9 @@ const SCENES = {
   woodland2(K) { K.paint('woodland', 0.05); K.floor(TK.litter, '#e6cfa8', gentle(28, 0.08, 0.12)); K.rock(0.6, -1.0, 0.45, 0.2, 0.3, 4, '#a9a498'); K.rock(-0.75, -1.1, 0.3, 0.22, 0.24, 9, '#a09b8f'); K.limb([[-1, 0.1, -0.85], [0, 0.16, -1.0], [0.9, 0.42, -1.1]], 0.085, 0.05, '#c9ad86'); K.plant('fern', -0.9, 0.15, -1.1, 11, 0.5, { lo: 0.4, hi: 1.25 }); K.plant('spray', 0.9, 0.3, -1.15, 6, 0.6, { lo: 0.1, hi: 0.9 }); const y = K.y(0, -0.55) + 0.01, c = coilPts(0, y, -0.55, 0.08, 0.25, 2.6, 0.042); K.shadow(0, -0.55, 0.3, 0.25); K.snake([...c, [c.at(-1)[0] - 0.1, y + 0.16, -0.32], [c.at(-1)[0] - 0.22, y + 0.18, -0.26]], 0.042, snakeSkin('bands', '#b59a72', '#2e2419', '#5a4630', '#d9c7a0')); },
   prairie2(K) { K.paint('prairie', 0.1); K.floor(TK.litter, '#d9bd90', gentle(32, 0.08, 0.12)); K.rock(-0.7, -1.0, 0.36, 0.16, 0.26, 5, '#bdb29c'); K.limb([[-0.9, 0.1, -0.7], [0, 0.18, -1.05], [0.95, 0.12, -0.95]], 0.09, 0.06, '#b2977a'); for (const x of [-0.85, 0.35, 0.95]) K.plant('palm', x, 0.12, -1.15, 9, 0.6, { lo: 0.1, hi: 0.9, wide: 1.5, color: '#dcebae' }); K.plant('grass', 0.95, 0.08, -0.6, 5, 0.35, { lo: 0.1, hi: 0.4, color: '#e9dc8a' }); const y = K.y(0.1, -0.5) + 0.01, c = coilPts(0.1, y, -0.52, 0.09, 0.28, 2.5, 0.048); K.shadow(0.1, -0.52, 0.34, 0.28); K.snake([...c, [c.at(-1)[0] - 0.12, y + 0.17, -0.27], [c.at(-1)[0] - 0.26, y + 0.2, -0.22]], 0.048, snakeSkin('diamonds', '#a08a62', '#3a2c1c', '#e6d3a0', '#dccb9e')); },
   desert(K) { K.paint('desert', 0.1); K.floor(TK.sand, '#f0b884', gentle(36, 0.09, 0.14)); for (const [x, z, a, b, c, k] of [[0.85, -1.0, 0.42, 0.24, 0.28, 2], [-0.95, -1.05, 0.34, 0.18, 0.25, 6], [0.95, -0.5, 0.18, 0.09, 0.14, 9]]) K.rock(x, z, a, b, c, k, '#d8946a'); K.limb([[-0.6, 0.1, -1.1], [-0.2, 0.3, -1.05], [0.3, 0.28, -1.15]], 0.05, 0.02, '#e2ccaa'); K.plant('strap', -0.35, 0.12, -1.2, 18, 0.5, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' }); K.plant('strap', 1.15, 0.12, -0.85, 14, 0.36, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' });
-    const y = K.y(0, -0.5) + 0.05; K.shadow(0, -0.52, 0.42, 0.14); K.mesh(limbGeo([[-0.62, y - 0.01, -0.5], [-0.45, y, -0.58], [-0.25, y + 0.01, -0.56], [0, y + 0.02, -0.5], [0.22, y + 0.02, -0.48], [0.34, y + 0.03, -0.45], [0.46, y + 0.03, -0.4]], t => 0.066 * (t < 0.35 ? 0.35 + 0.55 * Math.sin(t / 0.35 * 1.57) : t < 0.78 ? 0.9 + 0.12 * Math.sin((t - 0.35) * 7) : t < 0.84 ? 0.72 : 0.78 * Math.sqrt(Math.max(0.04, 1 - ((t - 0.84) / 0.16) ** 2 * 0.95))), 70, 14, 0.72, () => 1.25), snakeSkin('bands', '#e08a5a', '#2a1a16', '#3a241c', '#c9744a'));
-    for (const [x, z, q, b] of [[0.18, -0.48, 1, 0.5], [0.18, -0.48, -1, 0.5], [-0.22, -0.56, 1, -0.4], [-0.22, -0.56, -1, -0.4]]) K.add(TK.plain, limbGeo([[x, y, z + q * 0.05], [x + b * 0.08, y + 0.005, z + q * 0.14], [x + b * 0.22, y - 0.035, z + q * 0.17], [x + b * 0.34, y - 0.045, z + q * 0.18]], t => 0.026 - 0.014 * t, 14, 9), '#4a2c20'); for (const q of [-1, 1]) { const e = new THREE.SphereGeometry(0.009, 8, 6); e.translate(0.41, y + 0.055, -0.425 + q * 0.045); K.add(TK.plain, e, '#0a0806'); } },
+    const y = K.y(0, -0.5) + 0.05; K.shadow(0, -0.52, 0.42, 0.14); const gila = limbGeo([[-0.62, y - 0.01, -0.5], [-0.45, y, -0.58], [-0.25, y + 0.01, -0.56], [0, y + 0.02, -0.5], [0.22, y + 0.02, -0.48], [0.34, y + 0.03, -0.45], [0.46, y + 0.03, -0.4]], t => 0.066 * (t < 0.35 ? 0.35 + 0.55 * Math.sin(t / 0.35 * 1.57) : t < 0.78 ? 0.9 + 0.12 * Math.sin((t - 0.35) * 7) : t < 0.84 ? 0.72 : 0.78 * Math.sqrt(Math.max(0.04, 1 - ((t - 0.84) / 0.16) ** 2 * 0.95))), 70, 14, 0.72, () => 1.25), guv = gila.attributes.uv; mark(gila, i => [THREE.MathUtils.smoothstep(guv.getX(i), 0.66, 1), 0]); const body = K.mesh(gila, snakeSkin('bands', '#e08a5a', '#2a1a16', '#3a241c', '#c9744a'));
+    for (const [x, z, q, b] of [[0.18, -0.48, 1, 0.5], [0.18, -0.48, -1, 0.5], [-0.22, -0.56, 1, -0.4], [-0.22, -0.56, -1, -0.4]]) K.add(TK.plain, limbGeo([[x, y, z + q * 0.05], [x + b * 0.08, y + 0.005, z + q * 0.14], [x + b * 0.22, y - 0.035, z + q * 0.17], [x + b * 0.34, y - 0.045, z + q * 0.18]], t => 0.026 - 0.014 * t, 14, 9), '#4a2c20'); 
+    const f = V(0.92, 0, 0.39), nose = V(0.455, y + 0.028, -0.402); enliven(K, { head: [0.455, y + 0.055, -0.402], fwd: f.toArray(), breath: 0.004, sway: 0.03, rise: 0.012, jab: 0.05, size: 0.16, spots: [[-0.4, y, -0.57], [-0.15, y, -0.54], [0.1, y, -0.5], [0.35, y, -0.45]], sound: 'hiss' }, [body, trinkets(K, [...[-1, 1].map(q => [new THREE.SphereGeometry(0.009, 8, 6).translate(0.41, y + 0.055, -0.425 + q * 0.045), '#0a0806', 0.9, -1]), ...forked(nose, f, 0.03)])]); },
   dunes(K) { K.paint('desert', 0.25); K.floor(TK.sand, '#f7e2bc', (x, z) => 0.1 + 0.11 * Math.sin(x * 1.6 + z * 2) * 0.6 + 0.05 * fbm3(x * 3, 2, z * 3) + 0.18 * THREE.MathUtils.smoothstep(-z, 1, 2.6)); for (const [x, z, a, k] of [[-0.9, -1.9, 0.4, 2], [0.9, -1.4, 0.3, 5], [0.55, -0.7, 0.16, 8]]) K.rock(x, z, a, a * 0.55, a * 0.7, k, '#dcc7a2'); for (const [x, z, s] of [[-1.1, -1.4, 0.6], [1.1, -2.1, 0.7], [0.2, -2.2, 0.6], [-0.4, -1.5, 0.35]]) { K.plant('grass', x, K.y(x, z), z, 6, s, { lo: 0.05, hi: 0.5, color: '#f0e2a0' }); } K.plant('spray', -0.85, 0.35, -2.1, 7, 0.8, { lo: 0.1, hi: 0.9, color: '#dbe0a0' }); K.limb([[-0.2, 0.2, -1.2], [0.3, 0.3, -1.3], [0.7, 0.55, -1.5]], 0.045, 0.015, '#e2ccaa');
     const web = turtlePaint('#2c2115', '#e8c65a', '#a58a4c', '#d9b852'); K.relief(web, 0.3, -0.35, -0.62, 0.9, 0.42); K.relief(web, 0.3, 0.3, -0.98, -2.2, 0.36); },
   litter(K) { K.paint('jungle', 0.1); K.floor(TK.litter, '#e2c090', gentle(40, 0.1, 0.18)); K.rock(-0.9, -1.7, 0.5, 0.32, 0.36, 3, '#857d6c'); K.rock(0.95, -1.4, 0.34, 0.2, 0.28, 7, '#8d8472'); K.limb([[-1.2, 0.12, -1.2], [-0.3, 0.2, -1.5], [0.8, 0.16, -1.9]], 0.13, 0.09, '#9a8062'); K.limb([[0.9, 0, -2.2], [0.95, 0.8, -2.15], [0.85, 1.8, -2.2]], 0.12, 0.09, '#8d765c'); K.plant('split', -0.95, 0.3, -2.0, 11, 0.6, { lo: 0.3, hi: 1.2 }); K.plant('fern', 0.2, 0.2, -2.1, 12, 0.7); K.plant('strap', 1.15, 0.12, -1.0, 9, 0.42, { lo: 0.3, hi: 1.2 }); K.plant('palm', -0.2, 0.2, -2.3, 12, 1.0, { lo: 0.1, hi: 1.0 }); K.hang('vine', 0.8, 1.75, -1.9, 5, 0.9);
@@ -1387,6 +1445,20 @@ const dustMat = new THREE.ShaderMaterial({
       a = (.35 + .65 * sin(t * (.4 + s.z) + s.w * 20.) * .5 + .3) * smoothstep(.4, 1.6, -v.z) * (1. - smoothstep(9., 16., -v.z)); }`,
   fragmentShader: `varying float a; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(1., .9, .7, 1.) * a * .5 * smoothstep(1., 0., d); }`,
 });
+/** Light snow in a box that travels with the visitor, moved on the GPU. None falls under the portico or indoors. */
+const snowMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { t: dustMat.uniforms.t, k: dustMat.uniforms.k },
+  vertexShader: `uniform float t, k; attribute vec4 s; varying float a;
+    void main() { vec3 box = vec3(16., 8., 16.), p = position * box; p.y -= t * (.55 + .4 * s.x); p.x += sin(t * (.4 + .4 * s.y) + s.z * 6.3) * .5 + t * .12; p.z += cos(t * (.3 + .4 * s.x) + s.w * 6.3) * .4;
+      vec3 low = vec3(cameraPosition.x - 8., max(0., cameraPosition.y - 3.), cameraPosition.z - 8.); p = low + mod(p - low, box);
+      vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = clamp(k * (2.2 + 2.4 * s.y) / -v.z, 2., k * 1.6);
+      a = step(abs(p.x) < ${(BLOCK + 0.5).toFixed(1)} ? ${(FRONT + 0.4).toFixed(1)} : 10., p.z) * smoothstep(.5, 1.5, -v.z) * (1. - smoothstep(6., 8.5, -v.z)); if (a < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: `varying float a; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(1., 1., 1., a * .9 * smoothstep(1., .35, d)); }`,
+});
+function buildSnow() {
+  const n = coarse ? 1000 : 1300, p = Array.from({ length: n * 3 }, Math.random), s = Array.from({ length: n * 4 }, Math.random), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('s', new THREE.Float32BufferAttribute(s, 4)); const d = new THREE.Points(g, snowMat); d.frustumCulled = false; d.renderOrder = 6; STAGE.snow.add(d);
+}
 function buildAtmosphere() {
   const n = coarse ? 260 : 480, p = [], s = []; for (let i = 0; i < n; i++) { p.push((rnd() - 0.5) * 9.4, rnd() * 7, (rnd() - 0.5) * 5.4); s.push(rnd(), rnd(), rnd(), rnd()); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('s', new THREE.Float32BufferAttribute(s, 4));
@@ -1421,7 +1493,7 @@ canvas.addEventListener('pointerdown', e => {
   canvas.focus({ preventScroll: true });
   if (e.pointerType !== 'mouse') touchUi();
   if (paused) return;
-  if (document.pointerLockElement === canvas) { const h = pick(innerWidth / 2, innerHeight / 2); if (h) openCard(h.key); return; }   // Esc releases the mouse
+  if (document.pointerLockElement === canvas) { const h = pick(innerWidth / 2, innerHeight / 2); if (!poke(h?.key) && h) openCard(h.key); return; }   // Esc releases the mouse
   if (drag) return;
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag');
 });
@@ -1433,6 +1505,7 @@ canvas.addEventListener('pointermove', e => {
 const endDrag = e => {
   if (!drag || drag.id !== e.pointerId) return;
   const click = e.type === 'pointerup' && drag.moved < (e.pointerType === 'mouse' ? 5 : 12), hot = click && pick(e.clientX, e.clientY), mouse = e.pointerType === 'mouse'; drag = null; canvas.classList.remove('drag');
+  if (click && poke(hot?.key)) return;       // tapping an animal gets a reaction; anywhere else on its case opens the card
   if (hot) return openCard(hot.key);
   if (click && mouse && canvas.requestPointerLock) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* drag still works */ }
 };
@@ -1505,7 +1578,7 @@ function zoneAt(x, z) {
 }
 let zone = '';
 function updateZone() { const z = zoneAt(player.x, player.z); if (z !== zone) zoneEl.textContent = zone = z; }
-hintEl.textContent = coarse ? 'Drag anywhere on the view to look around. Hold the arrows to walk, and tap a sign or terrarium to read it.' : 'Walk with WASD or the arrow keys, and hold Shift to go faster. Drag to look, or click the view to steer with the mouse. Click a sign or terrarium to read it.';
+hintEl.textContent = coarse ? 'Drag anywhere on the view to look around. Hold the arrows to walk. Tap a sign to read it, or an animal to say hello.' : 'Walk with WASD or the arrow keys, and hold Shift to go faster. Drag to look, or click the view to steer with the mouse. Click a sign to read it, or an animal to say hello.';
 let hintGone = false, looked = false;
 /** The hint stays until the visitor has both walked and looked around. */
 function hideHint() { if (hintGone || !looked) return; hintGone = true; setTimeout(() => hintEl.style.opacity = 0, 1500); }
@@ -1579,7 +1652,7 @@ function buildBanner() {
 const CARDS = {
   kiosk: { name: 'Welcome to the Herpetarium', sub: 'The reptile house at the Saint Louis Zoo', html: `
     <p>This building is almost 100 years old, and more than 700 animals live here.</p>
-    <ul><li>Climb the steps and the doors will open for you.</li><li>Walk all the way around, and tap the animals to learn about them.</li><li>Look for the glowing ring at the back wall. There is a surprise waiting for you!</li></ul>` },
+    <ul><li>Climb the steps and the doors will open for you.</li><li>Walk all the way around. Tap an animal to see what it does, or tap its sign to learn about it.</li><li>Look for the glowing ring at the back wall. There is a surprise waiting for you!</li></ul>` },
   island: { name: 'Narrow-headed Softshell Turtle', sub: 'Lives in rivers in Southeast Asia', html: `
     <ul><li>Most turtles have a hard shell, but this one has a soft, leathery back.</li><li>It can weigh more than 260 pounds!</li><li>Walk up to the railing and look down. Seven turtles are swimming and resting here. Can you find them all?</li></ul>` },
 };
@@ -1813,6 +1886,13 @@ function nextCall() {
     const c = SOUND.ctx; if (SOUND.on && c.state === 'running') { setLevel(); const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (inside > 0.5 ? all.length : 4) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.out); s.start(); }
     nextCall(); }, 3000 + Math.random() * 5500);
 }
+/** A quick, quiet hiss, rattle or splash when an animal is tapped. */
+const noises = {};
+function animalSound(kind) {
+  const c = SOUND.ctx; if (!kind || !SOUND.on || !SOUND.clips || c?.state !== 'running') return;
+  if (!noises[kind]) { const R = 24000, [len, f] = { hiss: [0.7, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 0.7], rattle: [1.2, t => 0.075 * Math.min(1, t * 12) * Math.min(1, (1.2 - t) * 3) * Math.max(0, Math.sin(t * 300)) ** 2], splash: [0.45, t => 0.16 * Math.exp(-t * 9) * Math.min(1, t * 60)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (kind === 'splash' ? low : x - low) * f(i / R); } }
+  const s = c.createBufferSource(); s.buffer = noises[kind]; s.playbackRate.value = 0.93 + Math.random() * 0.14; s.connect(SOUND.out); s.start();
+}
 function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
 $('snd').addEventListener('click', () => {
   SOUND.on = !SOUND.on; try { localStorage.setItem('herp-sound', SOUND.on ? 'on' : 'off'); } catch { /* not remembered */ }
@@ -1832,7 +1912,7 @@ $('begin').addEventListener('click', begin);
 /* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildPendants(); buildTanks(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildPendants(); buildTanks(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); flushLeaves(); flushGrowth();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
 function resize() {
@@ -1852,7 +1932,7 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17;
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
@@ -1908,7 +1988,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
