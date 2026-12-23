@@ -34,21 +34,20 @@ svg{width:22px;height:22px;display:block;margin:auto;pointer-events:none}
 @media(max-width:620px){#bar{display:grid;grid-template-columns:repeat(4,auto);width:calc(100vw - 20px)}#zone{grid-column:1/3;min-width:0;padding:2px 0 0 8px}#tips{display:block;grid-column:3/5;text-align:right;padding:2px 8px 0 0;font-size:13px}#bar button{padding:0 4px;font-size:14px}}
 
 /* touch controls */
-#pad{position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));bottom:calc(76px + env(safe-area-inset-bottom));display:none;grid-template:repeat(2,56px)/repeat(3,56px);gap:6px}
-#fast{position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));display:none;width:76px;height:56px}
+#pad{position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));bottom:calc(76px + env(safe-area-inset-bottom));display:none;grid-template:repeat(2,44px)/repeat(3,44px);gap:5px}#pad button,#fast{opacity:.6}#pad .on,#fast.on{opacity:1}#pad svg{width:20px}
+#fast{position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));display:none;width:66px;height:44px;font-size:14px}
 .touch #pad{display:grid}.touch #fast{display:block}#pad button{touch-action:none}
 #pad [data-k=f]{grid-area:1/2}#pad [data-k=l]{grid-area:2/1}#pad [data-k=b]{grid-area:2/2}#pad [data-k=r]{grid-area:2/3}
 @media(max-width:620px){#pad,#fast{bottom:calc(104px + env(safe-area-inset-bottom))}}
 
 #snd{position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:56px;height:56px}
-.touch #snd{bottom:calc(138px + env(safe-area-inset-bottom))}@media(max-width:620px){.touch #snd{bottom:calc(166px + env(safe-area-inset-bottom))}}
+@media(min-width:760px){.touch #prompt{bottom:calc(84px + env(safe-area-inset-bottom))!important}}.touch #snd{bottom:calc(138px + env(safe-area-inset-bottom))}@media(max-width:620px){.touch #snd{bottom:calc(166px + env(safe-area-inset-bottom))}}
 #snd.off .waves,#snd:not(.off) .cross{display:none}
 
-/* prompt and crosshair */
+/* prompt */
 #prompt{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));min-height:48px;width:max-content;padding:0 20px;background:rgba(47,106,91,.94);max-width:88vw}
 #prompt b{background:var(--cream);color:#1f4a3f;padding:1px 8px;margin-right:9px}
 body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))}.touch #prompt b{display:none}.touch #prompt{bottom:calc(208px + env(safe-area-inset-bottom))}@media(max-width:620px){#prompt{bottom:calc(112px + env(safe-area-inset-bottom))}.touch #prompt{bottom:calc(236px + env(safe-area-inset-bottom))}}
-#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 1.5px rgba(20,26,32,.6);pointer-events:none}
 
 /* title card */
 #title{position:fixed;inset:0;z-index:5;display:grid;place-items:end center;padding:20px 16px calc(5vh + env(safe-area-inset-bottom));background:linear-gradient(transparent 42%,rgba(20,28,34,.5));transition:opacity .7s}
@@ -102,10 +101,9 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
 <canvas id="view" tabindex="0" aria-label="3D view of the Herpetarium"></canvas>
 <div id="hint" class="cut" hidden></div>
 <button id="prompt" class="cut" hidden></button>
-<div id="dot" hidden></div>
 <nav id="bar" class="cut" aria-label="Walk controls" hidden>
   <span id="zone" role="status">Front Plaza</span>
-  <span id="tips">Walk with WASD, drag to look, press E to read</span>
+  <span id="tips">Click to walk, drag to look</span>
   <button class="cut" data-go="plaza">Plaza</button>
   <button class="cut" data-go="atrium">Atrium</button>
   <button class="cut" data-go="tour">Tour Door</button>
@@ -719,15 +717,18 @@ const MOVES = {
   shy: t => { const k = swell(t, 0, 0.3, 1.4, 2.8); return [-0.07 * k, 0, 0.004 * k, 0, 0]; },                                          // draw back
   taste: t => { const k = swell(t, 0, 0.7, 1.9, 2.9); return [0.05 * k, 0, 0.025 * k, 0, 0]; },                                            // come closer, tongue flicking
   puff: t => { const k = swell(t, 0, 0.7, 1.4, 2.6); return [0, 0, 0.012 * k, 3.2 * k, 0]; },                                             // take a big breath
+  balloon: (t, a) => { const k = swell(t, 0, 0.9, 2.1, 2.9) * (1 + 0.05 * Math.sin(t * 11)); return [0, 0, a.lift * k, 15 * k, 0]; },             // the frog fills up like a balloon, holds, then lets go
+  croak: (t, a) => { const k = swell(t, 0, 0.1, 1.5, 1.9) * Math.abs(Math.sin(t * 5.4)); return [0, 0, a.lift * 0.3 * k, 4.5 * k, 0]; },      // quick puffs in time with its call
+  zap: (t, a) => { const k = swell(t, 0, 0.12, 0.35, 0.8); return [0, 0, a.lift * 0.08 * k, k, 0]; },                                   // out flies the tongue
   rattle: (t, a) => { const k = swell(t, 0, 0.3, 1.3, 2.4); return [-0.02 * k, 0, a.lift * 0.5 * k, 0, k]; }                               // tail up and shaking
 };
 const HABITS = [[/cobra/i, 'rise dance lunge'], [/mamba/i, 'rise look lunge'], [/rattle|diamondback/i, 'rattle shy lunge'], [/bullsnake/i, 'puff rattle lunge'], [/viper/i, 'puff shy lunge'], [/python|boa/i, 'taste look shy'], [/gila/i, 'puff look taste shy'], [/./, 'taste lunge shy']];
 const habits = name => HABITS.find(h => h[0].test(name))[1].split(' ');
-const quiet = new Set(['shy', 'look', 'taste', 'dance']);
+const quiet = new Set(['shy', 'look', 'taste', 'dance', 'zap']);
 /** The first tap shows an animal's own special move; after that it never does the same thing twice running. */
 function nextMove(a) {
   const rest = a.moves.filter(m => m !== a.move); a.move = a.met && rest.length ? rest[Math.random() * rest.length | 0] : a.moves[0]; a.met = true; a.t = 0;
-  if (!quiet.has(a.move)) animalSound(a.move === 'rattle' || a.sound !== 'rattle' ? a.sound : 'hiss');
+  if (!quiet.has(a.move)) animalSound(a.move === 'balloon' ? 'breath' : a.move === 'rattle' || a.sound !== 'rattle' ? a.sound : 'hiss');
 }
 function updateAnimals(dt) {
   for (const a of ANIMALS) {
@@ -735,7 +736,7 @@ function updateAnimals(dt) {
     u.uAwake.value = Math.abs(near - u.uAwake.value) < 0.004 ? near : u.uAwake.value + (near - u.uAwake.value) * (1 - Math.exp(-dt * 1.6));
     if ((a.wait -= dt) < 0) { a.wait = 3 + Math.random() * 6; a.idle = 0; } a.idle += dt; a.t += dt;
     const wave = (t, len) => t < len ? Math.sin(t / len * Math.PI) * (0.8 + 0.2 * Math.sin(t * 38)) : 0;
-    u.uFlick.value = Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), a.move === 'taste' ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.slow ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 1.3, 1.7)) : 0);
+    u.uFlick.value = a.frog ? (a.move === 'zap' ? wave(a.t - 0.08, 0.42) : 0) : Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), a.move === 'taste' ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.slow ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 1.3, 1.7)) : 0);
     const [f, side, up, puff, shake] = a.t < 4 ? MOVES[a.move](a.t, a).map(v => v * a.big) : [0, 0, 0, 0, 0], k = 1 - Math.exp(-dt * 16), S = u.uSide.value, m = u.uMove.value;   // eased, so one move can cut into another
     m.x += (a.fwd.x * f + S.x * side - m.x) * k; m.y += (up - m.y) * k; m.z += (a.fwd.z * f + S.z * side - m.z) * k; u.uPuff.value += (puff * u.uBreath.value - u.uPuff.value) * k; u.uShake.value += (shake - u.uShake.value) * k;
   }
@@ -1229,7 +1230,7 @@ function buildIsland() {
   const wave = (amp, turns) => new THREE.CatmullRomCurve3(Array.from({ length: turns * 6 + 1 }, (_, i) => V(Math.sin(i / 6 * 6.283) * amp, i / (turns * 6) * 0.66, 0)));
   instances(new THREE.TubeGeometry(wave(0.014, 3), 26, 0.0105, 5), M.rail, bal);
   instances(new THREE.TubeGeometry(wave(0.042, 3), 40, 0.02, 7), M.sea, snakes);
-  solid(-ISLE.x - 0.33, ISLE.x + 0.33, -ISLE.z - 0.33, ISLE.z + 0.33);
+  solids.isle = solid(-ISLE.x - 0.33, ISLE.x + 0.33, -ISLE.z - 0.33, ISLE.z + 0.33);
 }
 /** What dims when the light switch goes off. */
 const LIGHTS = { on: true, k: 0, beam: 0, t: 0, globes: null, glow: [], lever: null, yaw: 0, pitch: 0 };
@@ -1257,12 +1258,11 @@ function buildPendants() {
 
 /* ════════════════════════════════════════════════════════════════════
    11B. TERRARIUMS: exhibit data, info screens, murals, dioramas
-   Animal facts come from the species pages at stlzoo.org; the Caspian cobra's
-   come from Wikipedia. They are worded for a child. The arrangement of species in the hall is illustrative.
+   Animal facts come from the species pages at stlzoo.org. They are worded for a child. The arrangement of species in the hall is illustrative.
    ════════════════════════════════════════════════════════════════════ */
 const SPECIES = {
   'north-1': { name: 'King Cobra', range: 'Southeast Asia', at: [102, 14], habitat: 'Warm, leafy forests', facts: ['It can grow up to 18 feet long. That is longer than most cars!', 'It looks scary, but it does not usually pick fights.'], scene: 'jungle' },
-  'north-2': { name: 'Caspian Cobra', range: 'Central Asia', at: [64, 37], habitat: 'Dry, rocky hills', facts: ['It is good at climbing and good at swimming.', 'Some cobras can spit, but this one cannot.'], scene: 'savanna' },
+  'north-2': { name: 'Tomato Frog', range: 'Madagascar', at: [49.7, -15.4], habitat: 'Shallow pools and wet meadows', facts: ['It really does look like a red, round tomato!', 'When it is scared, it puffs itself up to look bigger.'], scene: 'marsh' },
   'north-3': { name: 'Black Mamba', range: 'Africa', at: [28, -10], habitat: 'Grassy places and woods', facts: ['The inside of its mouth is dark. That is how it got its name!', 'It can grow about 14 feet long.'], scene: 'woodland' },
   'north-4': { name: "Boelen's Python", range: 'New Guinea', at: [141, -5], habitat: 'Mountain forests', facts: ['It has a black back with pale streaks up its sides.', 'Scientists still have a lot to learn about it.'], scene: 'montane' },
   'east-1': { name: 'Jamaican Boa', range: 'Jamaica', at: [-77, 18], habitat: 'Forests and wetlands', facts: ['It can grow more than seven feet long.', 'It is the biggest hunter on land found only in Jamaica.'], scene: 'jungle' },
@@ -1342,6 +1342,47 @@ const beads = () => {
     g.fillStyle = no ? `hsl(18 18% ${11 + l * 0.6}%)` : `hsl(${17 + l * 0.7} 78% ${64 + l}%)`; g.beginPath(); g.arc(x, y, 3.9, 0, 7); g.fill(); g.fillStyle = no ? 'rgba(255,225,205,.2)' : 'rgba(255,244,226,.55)'; g.beginPath(); g.arc(x - 1, y + 1.2, 1.3, 0, 7); g.fill(); }
   return toTexture(c, true);
 };
+/** One shape from many, keeping their colours and live values. */
+function fuse(parts) {
+  const all = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2], ['live', 2]]) { const a = new Float32Array(parts.reduce((q, g) => q + g.attributes[k].array.length, 0)); let i = 0; for (const g of parts) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } all.setAttribute(k, new THREE.BufferAttribute(a, n)); }
+  return all;
+}
+/** Tomato-red skin, wrapped round the frog with its face in the middle: pale belly, wide mouth, nostrils and a dark line behind each eye. */
+const frogSkin = (() => {
+  let map = null; return () => {
+    if (map) return map; const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, H);
+    for (const [t, k] of [[0, '#e2330f'], [0.4, '#e63a12'], [0.56, '#f2632a'], [0.66, '#f7a560'], [0.76, '#f8dcae'], [1, '#f6e3c0']]) q.addColorStop(t, k); g.fillStyle = q; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1500; i++) { const y = Math.random() ** 1.4 * H * 0.62; g.fillStyle = Math.random() < 0.5 ? 'rgba(140,16,4,.13)' : 'rgba(255,150,90,.15)'; g.beginPath(); g.ellipse(Math.random() * W, y, 2 + Math.random() * 7, 1.5 + Math.random() * 5, 0, 0, 7); g.fill(); }
+    g.lineCap = 'round'; const X = W * 0.25;
+    for (const s of [-1, 1]) { const w = g.createLinearGradient(X + s * 120, 0, X + s * 330, 0); w.addColorStop(0, 'rgba(70,16,8,.55)'); w.addColorStop(1, 'rgba(70,16,8,0)'); g.strokeStyle = w; g.lineWidth = 8; g.beginPath(); g.moveTo(X + s * 118, 212); g.bezierCurveTo(X + s * 180, 222, X + s * 240, 262, X + s * 330, 268); g.stroke();
+      g.fillStyle = '#5a130a'; g.beginPath(); g.ellipse(X + s * 24, 226, 4.5, 3.5, 0, 0, 7); g.fill(); }
+    g.strokeStyle = '#6b1a0e'; g.lineWidth = 5; g.beginPath(); g.moveTo(X - 150, 262); g.bezierCurveTo(X - 90, 306, X + 90, 306, X + 150, 262); g.stroke();
+    return map = toTexture(c, true); };
+})();
+/** Tomato frog: a round, squat body with raised eyes, folded back legs and long, unwebbed toes. Its nose points along +z before turning. */
+function tomatoFrog(K, x, z, yaw, s, tint) {
+  const S = THREE.MathUtils.smoothstep, C = Math.cos(yaw), N = Math.sin(yaw), level = (lx, lz) => K.under(x + (lx * C + lz * N) * s, z + (lz * C - lx * N) * s), y = level(0, 0) - 0.004, parts = [];
+  const place = g => { g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y, z); return g; }, brow = q => V(q * 0.6, 0.66, 0.5).normalize();
+  /** Where a point of the unit sphere ends up on the body. */
+  const skin = v => { const bump = Math.max(...[-1, 1].map(q => Math.exp(-v.distanceToSquared(brow(q)) / 0.055))), front = S(v.z, 0.2, 1), k = 1 + 0.2 * bump;
+    return V(v.x * 0.178 * (1 - 0.1 * front) * (1 + 0.1 * S(-v.y, -0.2, 0.7)) * (1 + 0.05 * bump), 0.108 + Math.max(-0.1, v.y * (v.y > 0 ? 0.108 - 0.016 * front : 0.112)) * k + 0.028 * v.z * S(v.y, -0.7, 0.3), v.z * (v.z > 0 ? 0.2 : 0.185)); };
+  const loose = v => Math.max(...[-1, 1].map(q => 1 - S(v.distanceTo(brow(q)), 0.18, 0.6)));
+  const body = new THREE.SphereGeometry(1, 60, 40), p = body.attributes.position, live = []; for (let i = 0; i < p.count; i++) { const v = V(p.getX(i), p.getY(i), p.getZ(i)); live.push(loose(v)); const o = skin(v); p.setXYZ(i, o.x, o.y, o.z); } weldNormals(body);
+  const piece = (g, f) => parts.push(K.add(null, mark(place(g), f), tint).toNonIndexed()); piece(body, i => [live[i], 0]);
+  // Legs keep still (live.x = -1) and each foot meets the ground where it stands
+  const limb = (pts, rad, seg = 16, around = 12) => { const g = limbGeo(pts.map(([a, b, c]) => [a, b + S(0.09 - b, 0, 0.07) * (level(a, c) - y - 0.004) / s, c]), rad, seg, around), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.6 + 0.3 * u.getX(i), 0.66 + 0.2 * u.getY(i)); piece(g, () => [-1, 0]); };
+  const toes = (a, c, dir, n, len, r) => { for (let i = 0; i < n; i++) { const w = dir + (i - (n - 1) / 2) * 0.42, l = len * (1 - 0.13 * Math.abs(i - n / 2)), at = (t, h) => [a + Math.sin(w) * l * t, h, c + Math.cos(w) * l * t]; limb([at(0, 0.014), at(0.5, 0.012), at(1, 0.007)], t => r * (1 - 0.35 * t) + (t > 0.85 ? 0.0015 : 0), 7, 7); } };
+  const palm = (a, c, k) => limb([[a, 0.016, c - 0.022 * k], [a, 0.017, c], [a, 0.013, c + 0.024 * k]], t => 0.021 * k * Math.sin(0.35 + t * 2.4), 8, 10);
+  for (const q of [-1, 1]) {
+    palm(q * 0.169, 0.192, 1); palm(q * 0.245, 0.012, 0.85); limb([[q * 0.11, 0.095, 0.075], [q * 0.182, 0.075, 0.095], [q * 0.2, 0.045, 0.14], [q * 0.17, 0.016, 0.192]], t => 0.036 - 0.018 * t); toes(q * 0.168, 0.19, -q * 0.25, 4, 0.058, 0.0085);
+    limb([[q * 0.09, 0.075, -0.11], [q * 0.17, 0.085, -0.075], [q * 0.222, 0.07, 0.02], [q * 0.205, 0.04, -0.03], [q * 0.19, 0.022, -0.1]], t => 0.05 - 0.028 * t, 24, 14); limb([[q * 0.19, 0.022, -0.1], [q * 0.222, 0.017, -0.04], [q * 0.245, 0.014, 0.015]], t => 0.021 - 0.006 * t, 10, 10); toes(q * 0.245, 0.01, q * 0.35, 5, 0.078, 0.0085); }
+  const mesh = new THREE.Mesh(fuse(parts), new THREE.MeshBasicMaterial({ map: frogSkin(), vertexColors: true })); STAGE.tanks.add(mesh); K.shadow(x, z, 0.21 * s, 0.2 * s);
+  // Gold eyes with wide dark pupils, and a pink tongue kept rolled up at the mouth
+  const eyes = [-1, 1].flatMap(q => { const o = skin(brow(q)), d = V(q * 0.5, 0.1, 0.82).normalize(), ball = (r, a, b, k, c) => { const g = new THREE.SphereGeometry(r, 16, 12); g.scale(1, b, 1); g.translate(o.x - q * 0.004 + d.x * a, o.y - 0.012 + d.y * a + k, o.z - 0.002 + d.z * a); return [place(g), c, 1, -1]; };
+    return [ball(0.032, 0, 1, 0, '#e0a62c'), ball(0.0225, 0.0135, 0.8, 0, EYE), ball(0.006, 0.0335, 1, 0.009, '#ffffff')]; });
+  const lip = [x + N * 0.196 * s, y + 0.092 * s, z + C * 0.196 * s], tongue = place(limbGeo([[0, 0.092, 0.17], [0, 0.1, 0.26], [0, 0.092, 0.35]], t => 0.011 + 0.008 * S(t, 0.7, 0.95), 12, 9, 0.6));
+  enliven(K, { head: lip, fwd: [N, 0, C], breath: 0.0036 * s, sway: 0, jab: 0, lift: 0.1 * s, moves: ['balloon', 'croak', 'zap'], size: 0.24 * s, spots: [[x, y + 0.11 * s, z]], sound: 'croak' }, [mesh, trinkets(K, [...eyes, [tongue, '#ff6f86', 1, 1]])]); ANIMALS.at(-1).frog = true;
+}
 /** Banded Gila monster: broad flat head, heavy low body, fat tail, and short legs with clawed feet. */
 function gilaMonster(K) {
   // Along the animal from tail tip (0) to snout (1): half width and half height
@@ -1360,8 +1401,7 @@ function gilaMonster(K) {
     for (let k = -2; k <= 2; k++) { const a = k * 0.42 + 0.35, dx = Math.sin(a), dz = Math.cos(a), at = (l, y) => on(w + 0.09 + dx * l, step + 0.045 + dz * l, y).toArray(); piece((limbGeo([at(0, 0.014), at(0.032, 0.015), at(0.055, 0.009), at(0.072, 0.004)], q => 0.0115 * (1 - 0.35 * q) * (q > 0.75 ? 1.6 - q * 1.45 : 1) + 0.001, 9, 7)), still, leg); }
     K.shadow(foot.x, foot.z, 0.06, 0.05);
   }
-  const all = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2], ['live', 2]]) { const a = new Float32Array(parts.reduce((q, g) => q + g.attributes[k].array.length, 0)); let i = 0; for (const g of parts) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } all.setAttribute(k, new THREE.BufferAttribute(a, n)); }
-  const skin = new THREE.Mesh(all, new THREE.MeshBasicMaterial({ map: beads(), vertexColors: true })); STAGE.tanks.add(skin);
+  const skin = new THREE.Mesh(fuse(parts), new THREE.MeshBasicMaterial({ map: beads(), vertexColors: true })); STAGE.tanks.add(skin);
   for (const t of [0.12, 0.25, 0.4, 0.52, 0.64, 0.76, 0.9]) { const p = spine(t); K.shadow(p.x, p.z, look(WD, t) * 1.15, look(WD, t) * 1.1); }
   // Small dark eyes with a glint, set where the head is widest
   const E = 0.925, e = spine(E), f = path.getTangentAt(0.95), s = V(-f.z, 0, f.x), eyes = [1, -1].flatMap(q => { const o = e.clone().addScaledVector(s, q * look(WD, E) * 0.8); o.y += look(HT, E) * 0.62; const ball = (r, d, y, c) => [new THREE.SphereGeometry(r, 10, 8).translate(o.x + s.x * q * d + f.x * d * 0.4, o.y + y, o.z + s.z * q * d + f.z * d * 0.4), c, loose(E), 0]; return [ball(0.0145, -0.002, -0.001, '#c98a62'), ball(0.0115, 0.0045, 0.001, EYE), ball(0.0036, 0.013, 0.008, '#ffffff')]; });
@@ -1449,13 +1489,13 @@ const SCENES = {
     for (let i = 0; i < 12; i++) { const x = -0.72 + i * 0.115, t = 0.95 + 0.08 * Math.sin(i * 2.3), z = -K.D + 0.42; K.limb([[x, 0.05, z], [x + 0.005, t * 0.5, z], [x, t, z + 0.01]], 0.028, 0.026, '#f0d9a0'); } for (const y of [0.32, 0.8]) K.limb([[-0.78, y, -K.D + 0.39], [0, y + 0.01, -K.D + 0.385], [0.62, y, -K.D + 0.39]], 0.022, 0.022, '#d9bd84');
     K.plant('strap', -1.05, 1.0, -K.D + 0.4, 16, 0.55, { lo: 0.2, hi: 1.35 }); K.plant('grass', -1.6, 0.95, -K.D + 0.4, 5, 0.55, { lo: 0.1, hi: 0.5 }); K.hang('vine', -2.05, 1.0, -K.D + 0.72, 5, 0.7); K.plant('split', 2.05, 0.95, -K.D + 0.35, 8, 0.45, { lo: 0.3, hi: 1.2 }); K.limb([[1.2, 0.9, -K.D + 0.3], [1.24, 1.3, -K.D + 0.32], [1.2, 1.7, -K.D + 0.36]], 0.03, 0.018); K.plant('spray', 1.2, 1.5, -K.D + 0.4, 6, 0.5, { lo: 0.2, hi: 1.2 });
     tortoise(K, -0.85, -1.35, -0.35, 0.95); tortoise(K, 0.75, -1.45, 3.5, 0.8); tortoise(K, -1.75, -0.72, 0.5, 0.6); },
-  savanna(K) {                                // warm outcrop, twisted dry wood, a cobra with its hood spread
-    K.paint('savanna', 0.1); K.floor(TK.sand, '#e2bd8c', gentle(4, 0.09, 0.14));
-    for (const [x, z, a, b, c, k] of [[0.72, -0.95, 0.4, 0.16, 0.26, 2], [0.66, -1.12, 0.32, 0.15, 0.2, 5], [-0.95, -1.15, 0.3, 0.26, 0.24, 7], [0.15, -0.38, 0.22, 0.07, 0.15, 3], [1.1, -0.5, 0.16, 0.09, 0.13, 9]]) K.rock(x, z, a, b, c, k, '#dba877', 0.5, k === 5 ? K.y(x, z) + 0.2 : undefined);
-    K.limb([[-1.2, 0.05, -0.75], [-0.9, 0.22, -0.8], [-0.6, 0.2, -0.95], [-0.35, 0.45, -1.05], [-0.1, 0.85, -1.15]], 0.07, 0.015, '#d8c0a0'); K.limb([[-0.75, 0.22, -0.88], [-0.8, 0.5, -0.95], [-0.62, 0.8, -1.05], [-0.7, 1.15, -1.1]], 0.04, 0.008, '#d8c0a0'); K.limb([[-1.15, 0.06, -0.45], [-0.8, 0.13, -0.5], [-0.5, 0.06, -0.45]], 0.05, 0.02, '#c9ac88');
-    for (const [x, z, s] of [[1.05, -1.0, 0.6], [-1.1, -1.05, 0.7], [0.35, -1.2, 0.5], [-0.35, -1.25, 0.45], [1.2, -0.3, 0.3]]) K.plant('grass', x, K.y(x, z), z, 5, s, { lo: 0.05, hi: 0.45, color: '#ffe08a' });
-    const c = coil(0.14, -0.7, 0.05, 0.036, 2.2), [x, , z] = c.at(-1); K.shadow(0.14, -0.7, 0.2, 0.18);
-    K.snake([...c, [x + 0.035, 0.012, z + 0.05], [x + 0.055, 0.09, z + 0.085], [x + 0.06, 0.24, z + 0.1], [x + 0.06, 0.36, z + 0.12], [x + 0.06, 0.42, z + 0.17], [x + 0.06, 0.42, z + 0.25]], 0.036, snakeSkin('bands', '#a58a5c', '#7d6540', '#8d744a', '#e3d2a4'), 1.9); },
+  marsh(K) {                                  // damp leaf litter beside a shallow pool, two tomato frogs
+    K.paint('jungle', 0.12); K.floor(TK.litter, '#b9a67c', (x, z) => 0.03 + 0.05 * fbm3(x * 2 + 4, 1, z * 2) + 0.12 * THREE.MathUtils.smoothstep(-z, 0.85, 1.5) - 0.16 * Math.exp(-(((x - 0.8) / 0.4) ** 2) - ((z + 0.5) / 0.3) ** 2));
+    const w = new THREE.PlaneGeometry(1.1, 0.72); w.rotateX(-Math.PI / 2); w.translate(0.8, 0.017, -0.5); w.applyMatrix4(K.M4); const wm = new THREE.Mesh(w, poolWater); wm.renderOrder = 1; STAGE.tanks.add(wm);
+    for (const [x, z, a, b, c, k, t] of [[1.02, -1.08, 0.36, 0.2, 0.24, 2, '#87907a'], [-0.98, -1.1, 0.34, 0.24, 0.26, 7, '#7f8a72'], [0.3, -0.98, 0.17, 0.09, 0.13, 5, '#98a088'], [-1.12, -0.45, 0.15, 0.09, 0.13, 11, '#8d957e'], [1.2, -0.3, 0.13, 0.07, 0.1, 13, '#98a088']]) K.rock(x, z, a, b, c, k, t);
+    K.limb([[-1.25, 0.16, -0.8], [-0.7, 0.24, -1.02], [0, 0.26, -1.18], [0.6, 0.36, -1.24]], 0.075, 0.045, '#a68c6a'); K.limb([[-0.55, 0.26, -1.05], [-0.5, 0.6, -1.12], [-0.62, 1.05, -1.15]], 0.035, 0.012, '#a68c6a');
+    K.plant('split', -0.85, 0.2, -1.2, 10, 0.6, { lo: 0.3, hi: 1.2 }); K.plant('strap', 0.55, 0.15, -1.2, 14, 0.62, { lo: 0.1, hi: 0.9 }); K.plant('fern', 0.05, 0.2, -1.3, 12, 0.6, { lo: 0.4, hi: 1.25 }); K.plant('strap', 1.2, 0.1, -0.7, 10, 0.4, { lo: 0.1, hi: 0.9 }); K.plant('fern', -1.18, 0.15, -0.75, 9, 0.34, { lo: 0.5, hi: 1.3 }); K.plant('spray', -0.6, 0.95, -1.15, 5, 0.4, { lo: 0.3, hi: 1.5, color: '#e4ffb0' }); K.hang('vine', 0.75, 1.75, -1.1, 5, 0.8);
+    tomatoFrog(K, 0.02, -0.52, 0.12, 1.12, '#efe6de'); tomatoFrog(K, -0.66, -0.66, 0.6, 0.76, '#d6a283'); },
   pool(K) {                                   // wet ledges, falling water, pebble bed, trailing vines
     K.paint('jungle', 0.2); K.floor(TK.pebble, '#e6d9ba', (x, z) => 0.03 + 0.06 * fbm3(x * 2, 3, z * 2) + 0.12 * THREE.MathUtils.smoothstep(Math.abs(x), 1.5, 2.2));
     const B = -K.D + 0.45; for (const [x, y, z, a, b, c, k, t] of [[-1.7, 0, B, 0.72, 0.3, 0.42, 1, '#77675a'], [-1.75, 0.42, B, 0.66, 0.24, 0.4, 5, '#a8a39b'], [-1.8, 0.82, B, 0.56, 0.22, 0.36, 8, '#bdb8b0'], [0, 0, B - 0.05, 0.95, 0.24, 0.42, 3, '#6e4c36'], [0.05, 0.34, B - 0.12, 0.88, 0.2, 0.34, 6, '#855c40'], [0, 0.66, B - 0.16, 0.8, 0.17, 0.3, 9, '#a08a74'], [1.7, 0, B, 0.7, 0.3, 0.45, 2, '#7a563c'], [1.72, 0.44, B, 0.68, 0.24, 0.4, 7, '#9a7458'], [1.85, 0.84, B, 0.55, 0.22, 0.36, 4, '#bcb6ac'], [1.35, 0, -1.15, 0.44, 0.24, 0.3, 11, '#8d5e3e'], [-1.9, 0, -0.9, 0.36, 0.28, 0.32, 12, '#8d8378'], [-0.75, 0, -0.95, 0.2, 0.09, 0.14, 13, '#a99c86'], [0.5, 0, -0.55, 0.15, 0.07, 0.11, 14, '#b9ad97']]) K.rock(x, z, a, b, c, k, t, 0.6, y + 0.05);
@@ -1576,38 +1616,31 @@ function look(dx, dy, k) {
   looked = true; if (glide) { if (Math.abs(dx) + Math.abs(dy) < 3) return; glide = null; }
   player.yaw -= dx * k; player.pitch = THREE.MathUtils.clamp(player.pitch - dy * k, -1.35, 1.35);
 }
-// Drag to look always works; a plain mouse click also asks for pointer lock.
+// Drag to look, tap to walk or to use what is tapped.
 let drag = null;
 canvas.addEventListener('pointerdown', e => {
   canvas.focus({ preventScroll: true });
   if (e.pointerType !== 'mouse') touchUi();
   if (paused) return;
-  if (document.pointerLockElement === canvas) { const h = pick(innerWidth / 2, innerHeight / 2); if (!poke(h?.key) && h) openCard(h.key); return; }   // Esc releases the mouse
   if (drag) return;
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag');
 });
 canvas.addEventListener('pointermove', e => {
-  if (document.pointerLockElement === canvas || !drag || drag.id !== e.pointerId) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > 12) glide = null;   // a real drag takes over from a walk
   look(-dx, -dy, e.pointerType === 'mouse' ? 0.0032 : 0.0048);
 });
 const endDrag = e => {
   if (!drag || drag.id !== e.pointerId) return;
-  const click = e.type === 'pointerup' && drag.moved < (e.pointerType === 'mouse' ? 5 : 12), hot = click && pick(e.clientX, e.clientY), mouse = e.pointerType === 'mouse'; drag = null; canvas.classList.remove('drag');
-  if (click && poke(hot?.key)) return;       // tapping an animal gets a reaction; anywhere else on its case opens the card
-  if (hot) return openCard(hot.key);
-  if (click && mouse && canvas.requestPointerLock) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* drag still works */ }
+  const click = e.type === 'pointerup' && drag.moved < (e.pointerType === 'mouse' ? 5 : 12); drag = null; canvas.classList.remove('drag');
+  if (click) tap(e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
-document.addEventListener('mousemove', e => {
-  if (document.pointerLockElement === canvas) look(THREE.MathUtils.clamp(e.movementX, -150, 150), THREE.MathUtils.clamp(e.movementY, -150, 150), 0.0022);
-});
-document.addEventListener('pointerlockchange', () => { $('dot').hidden = document.pointerLockElement !== canvas; });
-canvas.addEventListener('pointermove', e => { if (!drag && !paused && e.pointerType === 'mouse' && document.pointerLockElement !== canvas) canvas.style.cursor = pick(e.clientX, e.clientY) ? 'pointer' : ''; });
+canvas.addEventListener('pointermove', e => { if (!drag && !paused && e.pointerType === 'mouse') canvas.style.cursor = pick(e.clientX, e.clientY) ? 'pointer' : ''; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 // Touch buttons
-const touchUi = () => { document.body.classList.add('touch'); document.getElementById('tips').textContent = 'Drag the view to look'; };
+const touchUi = () => { document.body.classList.add('touch'); document.getElementById('tips').textContent = 'Tap to walk, drag to look'; };
 if (coarse) touchUi();
 for (const b of document.querySelectorAll('#pad button')) {
   const k = b.dataset.k;
@@ -1667,10 +1700,10 @@ function zoneAt(x, z) {
 }
 let zone = '';
 function updateZone() { const z = zoneAt(player.x, player.z); if (z !== zone) zoneEl.textContent = zone = z; }
-hintEl.textContent = coarse ? 'Drag anywhere on the view to look around. Hold the arrows to walk. Tap a sign to read it, or an animal to say hello.' : 'Walk with WASD or the arrow keys, and hold Shift to go faster. Drag to look, or click the view to steer with the mouse. Click a sign to read it, or an animal to say hello.';
-let hintGone = false, looked = false;
-/** The hint stays until the visitor has both walked and looked around. */
-function hideHint() { if (hintGone || !looked) return; hintGone = true; setTimeout(() => hintEl.style.opacity = 0, 1500); }
+hintEl.textContent = coarse ? 'Tap the floor to walk there. Tap an animal to go and see it, then tap it again to say hello. Drag to look around.' : 'Click the floor to walk there. Click an animal to go and see it, then click it again to say hello. Drag to look around. The arrow keys work too.';
+let said = 0, hintGone = false, looked = false;
+/** The hint stays until the first walk. */
+function hideHint() { if (hintGone || !looked) return; hintGone = true; said = setTimeout(() => hintEl.style.opacity = 0, 2500); }
 
 /* ════════════════════════════════════════════════════════════════════
    15A. CHRISTMAS BANNER
@@ -1846,19 +1879,19 @@ CARDS.tour = { name: 'Welcome Emmie!', sub: '', html: `<div class="palbox">${CAR
 
 /* Cards */
 const $ = id => document.getElementById(id), veil2 = $('veil'), card2 = $('card');
-let paused = true, near = null, backTo = null;
+let paused = true, near = null, backTo = null, openedAt = 0;
 const ACTS = {};                               // things that do something instead of opening a card
 function openCard(key) {
   if (ACTS[key]) { if (veil2.hidden && !paused) ACTS[key](); return; }
   const sp = SPECIES[key], d = sp || CARDS[key]; if (!d || !veil2.hidden) return;
-  release(); glide = null; looked = true; hideHint(); if (document.pointerLockElement) document.exitPointerLock();
+  release(); glide = null; looked = true; hideHint();
   $('ct').textContent = d.name; $('cs').textContent = sp ? sp.range : d.sub; const b = $('cb');
   if (sp) {                                   // species card, built from the same record as its screen
     b.replaceChildren(); const c = document.createElement('canvas'); c.width = 1216; c.height = 440; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Map showing ${sp.range}`); rangeMap(c.getContext('2d'), 0, 0, 1216, 440, sp.at); b.append(c);
     const dl = document.createElement('dl'); for (const [t, v] of [['Home', sp.habitat]]) { const a = document.createElement('dt'), q = document.createElement('dd'); a.textContent = t; q.textContent = v; dl.append(a, q); } b.append(dl);
     const ul = document.createElement('ul'); for (const t of sp.facts) { const li = document.createElement('li'); li.textContent = t; ul.append(li); } b.append(ul);
   } else b.innerHTML = d.html;
-  backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true }); $('prompt').hidden = true;
+  openedAt = performance.now(); backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true }); $('prompt').hidden = true;
 }
 function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
 /* The ending: everyone grins, the screen fades to black, then the walk can start again */
@@ -1882,6 +1915,7 @@ $('again').addEventListener('click', () => {
   ending = false; card2.classList.remove('grinning'); closeCard(); setLights(true); LIGHTS.k = 0; Object.assign(player, { ...PRESETS.reset, vx: 0, vz: 0, y: groundAt(PRESETS.reset.x, PRESETS.reset.z) }); canvas.focus({ preventScroll: true });
   $('end').classList.remove('on'); setTimeout(() => $('end').hidden = true, 1700);
 });
+veil2.addEventListener('click', e => { if (e.detail && performance.now() - openedAt < 350) e.stopPropagation(); }, true);   // the tap that opened a card must not also press what appears under it
 $('shut').addEventListener('click', closeCard); veil2.addEventListener('click', e => { if (e.target === veil2) closeCard(); });
 addEventListener('keydown', e => {
   document.documentElement.dataset.input = 'key';
@@ -1894,7 +1928,7 @@ addEventListener('keydown', e => {
 addEventListener('pointerdown', () => { document.documentElement.dataset.input = 'pointer'; }, true);
 $('prompt').addEventListener('click', () => near && openCard(near.key));
 
-/* Picking: click, tap or crosshair */
+/* Picking: what a click or tap lands on */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.far = 11;
 function pick(cx, cy) {
   ndc.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2); ray.setFromCamera(ndc, camera); const here = player.z < DOOR.z;
@@ -1916,19 +1950,63 @@ function clearWay(a, b) {
     for (const s of solids) if (s !== door.shut && !door.open.includes(s) && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r) return false; } return true;
 }
 let links = null, glide = null;
-function route(from, to) {                    // Dijkstra over the few waypoints
+function route(from, to) {                    // Dijkstra over the few waypoints, then straight to the goal
   links ||= NODES.map(a => NODES.map(b => a !== b && clearWay(a, b) ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0));
   if (clearWay(from, to)) return [from, to];
   const N = NODES.length, dist = NODES.map(p => clearWay(from, p) ? Math.hypot(p[0] - from[0], p[1] - from[1]) : 1e9), prev = Array(N).fill(-1), done = new Set();
-  for (;;) { let u = -1; for (let i = 0; i < N; i++) if (!done.has(i) && dist[i] < 1e9 && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0) return null; done.add(u); if (NODES[u][0] === to[0] && NODES[u][1] === to[1]) { const p = []; for (let k = u; k >= 0; k = prev[k]) p.unshift(NODES[k]); return [from, ...p.filter(q => Math.hypot(q[0] - from[0], q[1] - from[1]) > 0.05)]; }
+  for (;;) { let u = -1; for (let i = 0; i < N; i++) if (!done.has(i) && dist[i] < 1e9 && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0) break; done.add(u);
     for (let v = 0; v < N; v++) if (links[u][v] && dist[u] + links[u][v] < dist[v]) { dist[v] = dist[u] + links[u][v]; prev[v] = u; } }
+  let best = -1, low = 1e9; for (let i = 0; i < N; i++) if (dist[i] < 1e9) { const d = dist[i] + Math.hypot(NODES[i][0] - to[0], NODES[i][1] - to[1]); if (d < low && clearWay(NODES[i], to)) { low = d; best = i; } }
+  if (best < 0) return null; const p = [to]; for (let k = best; k >= 0; k = prev[k]) p.unshift(NODES[k]);
+  return [from, ...p.filter((q, i) => Math.hypot(q[0] - from[0], q[1] - from[1]) > 0.05 && !(i === p.length - 2 && Math.hypot(q[0] - to[0], q[1] - to[1]) < 0.05))];
 }
 const still = matchMedia('(prefers-reduced-motion:reduce)');
-function goTo(name) {
-  const P = PRESETS[name], from = [player.x, player.z]; if (paused) return; const path = still.matches ? null : route(from, [P.x, P.z]);
-  if (!path) { Object.assign(player, { ...P, vx: 0, vz: 0, y: groundAt(P.x, P.z) }); return; }
-  const len = path.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0), yaw = player.yaw - Math.round(player.yaw / 6.2832) * 6.2832;
-  player.yaw = yaw; release(); glide = { P, t: 0, T: THREE.MathUtils.clamp(len / 4.4, 1.2, 8), c: len > 0.05 ? new THREE.CatmullRomCurve3(path.map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.12) : null, yaw, pitch: player.pitch, hop: len < 9, doors: path.some((p, i) => i && (p[1] - DOOR.z) * (path[i - 1][1] - DOOR.z) < 0) };
+const goTo = name => { if (!paused) walkTo(PRESETS[name]); };
+/** Walk to a view {x, z, yaw, pitch}. A stroll goes at walking pace; the buttons are brisker. */
+function walkTo(P, stroll = false) {
+  const from = [player.x, player.z], path = still.matches ? null : route(from, [P.x, P.z]);
+  if (!path) { if (stroll && !still.matches) return false; Object.assign(player, { ...P, vx: 0, vz: 0, y: groundAt(P.x, P.z) }); return true; }
+  const len = path.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - path[i][0], p[1] - path[i][1]), 0), yaw = player.yaw - Math.round(player.yaw / 6.2832) * 6.2832, a = path.at(-2), b = path.at(-1);
+  if (P.yaw === undefined) P = { ...P, yaw: len < 1 ? yaw : Math.atan2(a[0] - b[0], a[1] - b[1]) };   // end up facing the way she walked
+  player.yaw = yaw; release(); glide = { P, t: 0, T: stroll ? 0.7 + len / 2.7 : THREE.MathUtils.clamp(len / 4.4, 1.2, 8), c: len > 0.05 ? new THREE.CatmullRomCurve3(path.map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.12) : null, yaw, pitch: player.pitch, hop: stroll ? path.length < 3 : len < 9, doors: path.some((p, i) => i && (p[1] - DOOR.z) * (path[i - 1][1] - DOOR.z) < 0) };
+  return true;
+}
+/* Tap to walk: a tap uses whatever is close by, walks up to an animal or sign that is far off, or walks to the spot on the floor */
+const gap = h => Math.hypot((h.flat === true ? THREE.MathUtils.clamp(player.x, h.x - h.half, h.x + h.half) : h.x) - player.x, (h.flat === false ? THREE.MathUtils.clamp(player.z, h.z - h.half, h.z + h.half) : h.z) - player.z);
+function tap(cx, cy) {
+  const hot = pick(cx, cy);
+  if (hot && gap(hot) > hot.reach) { const P = viewOf(hot); if (P) { stroll(P); return; } }
+  if (poke(hot?.key)) return;                 // tapping an animal gets a reaction; anywhere else on its case opens the card
+  if (hot) return openCard(hot.key);
+  const p = floorAt(); if (p) stroll({ x: p[0], z: p[1], pitch: -0.05 });
+}
+function stroll(P) { if (!walkTo(P, true)) return; looked = true; hideHint(); footprint.t = 0; footprint.m.position.set(P.x, groundAt(P.x, P.z) + 0.03, P.z); }
+/** Where to stand for a good look at a sign or an animal. */
+function viewOf(h) {
+  if (h.key === 'tour') return PRESETS.tour; if (h.key === 'island') return { x: 0, z: 5, yaw: 0, pitch: -0.2 }; if (h.key === 'lights') return { x: -0.1, z: h.z, yaw: Math.PI / 2, pitch: 0 };
+  if (h.key === 'kiosk') return { x: h.x - 0.9, z: h.z + 2.01, yaw: -0.42, pitch: -0.05 }; if (h.key === 'snow') return { x: h.x + 1.25, z: h.z + 1.9, yaw: 0.58, pitch: -0.38 };
+  const e = EXHIBITS.find(e => e.id === h.key); if (!e) return null; let aim = V(0, e.y0 + 0.35, 0), close = 1e9; h.flat ? aim.set(e.c, aim.y, e.face + e.out * 0.6) : aim.set(e.face + e.out * 0.6, aim.y, e.c);
+  for (const a of ANIMALS) if (a.key === h.key) for (const p of a.spots) { const d = ray.ray.distanceSqToPoint(p); if (d < close) { close = d; aim = p; } }   // the animal nearest the tap
+  const side = THREE.MathUtils.clamp((h.flat ? aim.x : aim.z) - e.c, 0.45 - h.half, h.half - 0.45) + e.c, back = e.face - e.out * 1.1, x = h.flat ? side : back, z = h.flat ? back : side;
+  return { x, z, yaw: Math.atan2(x - aim.x, z - aim.z), pitch: Math.atan2(aim.y + 0.12 - FL - player.eye, Math.hypot(aim.x - x, aim.z - z)) };
+}
+/** The spot on the ground under the tap, or the nearest open spot in front of whatever wall or railing it lands on. */
+function floorAt() {
+  const o = ray.ray.origin, d = ray.ray.direction, r = player.r + 0.03, p = V(0, 0, 0); let hit = false, t = 0.3;
+  const top = s => s === solids.isle ? FL + 1.15 : s.x1 - s.x0 < 3 && s.z1 - s.z0 < 3 ? groundAt((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) + 1.1 : 1e9, isDoor = s => s === door.shut || door.open.includes(s);
+  for (; t < 48 && !hit; t += 0.06) { p.copy(d).multiplyScalar(t).add(o); hit = p.y <= groundAt(p.x, p.z) || (o.z > 9.4 && p.z < 9.4 && p.y > FL + DOOR.h) || solids.some(s => !isDoor(s) && p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && p.y < top(s)); }
+  if (!hit) return null;
+  const free = q => !solids.some(s => !isDoor(s) && q[0] > s.x0 - r && q[0] < s.x1 + r && q[1] > s.z0 - r && q[1] < s.z1 + r);
+  for (let k = 0; k < 40 && t > 0.3; k++, t -= 0.1) { const q = [o.x + d.x * t, o.z + d.z * t]; if (free(q)) return Math.hypot(q[0] - player.x, q[1] - player.z) > 0.35 ? q : null; }
+  return null;
+}
+const footprint = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = '#8fe0c0'; g.lineWidth = 9; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.fillStyle = 'rgba(143,224,192,.45)'; g.beginPath(); g.arc(64, 64, 26, 0, 7); g.fill();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), transparent: true, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 22; scene.add(m); return { m, t: 9 };
+})();
+function updateFootprint(dt) {
+  const f = footprint; f.t += dt; const fade = Math.min(1, (glide ? 1 : 0) + Math.max(0, 1 - f.t)), near = Math.hypot(f.m.position.x - player.x, f.m.position.z - player.z); f.m.visible = f.t < 30 && fade > 0;
+  if (f.m.visible) { f.m.material.opacity = fade * Math.min(1, near / 1.2); f.m.scale.setScalar(1 + 0.12 * Math.sin(f.t * 5) + 0.9 * Math.exp(-f.t * 7)); } if (!glide && f.t > 1) f.t = 99;
 }
 const turn = (a, b, k) => a + (((b - a + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI) * k;
 function updateGlide(dt) {
@@ -2009,8 +2087,9 @@ function nextCall() {
 const noises = {};
 function animalSound(kind) {
   const c = SOUND.ctx; if (!kind || !SOUND.on || !SOUND.clips || c?.state !== 'running') return;
+  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = 0.7 + Math.random() * 0.1; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
   if (!noises[kind]) { const R = 24000, [len, f] = { hiss: [0.7, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 0.7], rattle: [1.2, t => 0.075 * Math.min(1, t * 12) * Math.min(1, (1.2 - t) * 3) * Math.max(0, Math.sin(t * 300)) ** 2], splash: [0.45, t => 0.16 * Math.exp(-t * 9) * Math.min(1, t * 60)],
-    click: [0.05, t => 0.3 * Math.exp(-t * 130)], rustle: [0.9, t => 0.045 * Math.max(0, Math.sin(t * 16)) ** 3], crunch: [0.8, t => 0.13 * Math.max(0, Math.sin(t * 23)) * (1 - t / 0.8)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (kind === 'splash' || kind === 'crunch' ? low : x - low) * f(i / R); } }
+    breath: [1, t => 0.11 * Math.sin(Math.PI * t) ** 2], click: [0.05, t => 0.3 * Math.exp(-t * 130)], rustle: [0.9, t => 0.045 * Math.max(0, Math.sin(t * 16)) ** 3], crunch: [0.8, t => 0.13 * Math.max(0, Math.sin(t * 23)) * (1 - t / 0.8)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (['splash', 'crunch', 'breath'].includes(kind) ? low : x - low) * f(i / R); } }
   const s = c.createBufferSource(); s.buffer = noises[kind]; s.playbackRate.value = 0.93 + Math.random() * 0.14; s.connect(SOUND.out); s.start();
 }
 function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
@@ -2117,7 +2196,6 @@ ACTS.lights = () => { if (Math.hypot(player.x - SWITCH.x, player.z - SWITCH.z) <
 function setLights(on) {
   if (on === LIGHTS.on) return; LIGHTS.on = on; LIGHTS.t = 0; LIGHTS.lever.rotation.z = on ? 0.5 : -0.5; LIGHTS.hot.say = on ? 'Turn off the lights' : 'Turn the lights back on'; near = undefined; animalSound('click');
 }
-let said = 0;
 function whisper(text) { hintGone = true; hintEl.textContent = text; hintEl.hidden = false; hintEl.style.opacity = 1; clearTimeout(said); said = setTimeout(() => hintEl.style.opacity = 0, 5500); }
 const beamMat = new THREE.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: { k: { value: 0 }, beam: { value: 0 }, at: { value: new THREE.Vector2() }, wide: { value: 1 } },
@@ -2197,7 +2275,7 @@ function update(dt) {
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
   dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
-  STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt);
+  STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
   const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && ax < 0.75) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
@@ -2252,7 +2330,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, setLights, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, setLights, tap, viewOf, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
