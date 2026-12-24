@@ -779,7 +779,7 @@ const MOVES = {
   tuck: (t, a) => { const k = swell(t, 0, 0.35, 1.3, 2.7); return { f: a.jab * k, u: a.jab * 0.3 * k }; },                               // pull in and wait
   boo: (t, a) => { const k = swell(t, 0, 0.3, 3, 3.5) * (1 - 0.6 * hump(t, 0.8, 1.6) - 0.75 * hump(t, 1.8, 2.7)); return { f: a.jab * k, u: a.jab * 0.3 * k }; },   // hide, peep, hide, peep
   tower: (t, a) => { const k = swell(t, 0, 1, 2.6, 3.6); return { body: 0.055 * a.s * k, f: -0.05 * a.s * k, u: 0.17 * a.s * k, nod: 0.3 * k }; },   // stands tall with its neck stretched up
-  munch: (t, a) => { const k = swell(t, 0, 0.9, 2.8, 3.7); return { f: 0.03 * a.s * k, u: (-0.13 + 0.025 * Math.sin(t * 9)) * a.s * k, nod: -0.5 * k }; },   // head down for a nibble
+  munch: (t, a) => { const G = a.graze ??= graze(a); if (G.nod) { a.reach = G; return meal(t, a, 0.012 * (1 + Math.sin(t * 9))); } const k = swell(t, 0, 0.9, 2.8, 3.7); return { f: 0.03 * a.s * k, u: (-0.13 + 0.025 * Math.sin(t * 9)) * a.s * k, nod: -0.5 * k }; },   // head down for a nibble
   gaze: (t, a) => { const k = swell(t, 0, 0.7, 2.9, 3.7); return { s: 0.15 * Math.sin(t * 1.9) * a.s * k, turn: -0.75 * Math.sin(t * 1.9) * k }; },   // a slow look round, one side then the other
   agree: (t, a) => { const k = swell(t, 0, 0.4, 2.6, 3.3); return { u: (0.05 + 0.06 * Math.sin(t * 5)) * a.s * k, nod: 0.3 * Math.sin(t * 5) * k }; },   // slow, wise nods
   wonder: (t, a) => { const k = swell(t, 0, 0.5, 2.8, 3.6), q = 1 - 2 * ease(t, 1.4, 1.9); return { u: 0.07 * a.s * k, tilt: 0.75 * q * k, s: 0.05 * a.s * q * k }; },   // head on one side
@@ -2002,9 +2002,9 @@ const SCENES = {
       () => fromLog(K, [0.82, -0.72], [0.22, -0.38], 0.145, 0.047, skin, 1),                                                                                          // out of a hollow log
       () => { for (const [x, z] of [[-0.45, -0.5], [0.42, -0.52]]) K.plant('palm', x, 0, z, 8, 0.42, { lo: 0.4, hi: 1.2, wide: 1.5, color: '#dcebae' }); K.snake(curled(0, -0.68, 0.05, 0.045, 2.3, either()), 0.045, skin); K.shadow(0, -0.68, 0.27, 0.24); },   // tucked between palmettos
       () => { K.rock(0.15, -0.58, 0.44, 0.18, 0.24, 33, '#bdb29c'); K.snake(over(0.15, -0.58, 0.42, 0.23, -1), 0.047, skin); }); },                               // over a rock
-  desert(K) { K.paint('desert', 0.1); K.floor(TK.sand, '#f0b884', gentle(36, 0.09, 0.14)); for (const [x, z, a, b, c, k] of [[0.85, -1.0, 0.42, 0.24, 0.28, 2], [-0.95, -1.05, 0.34, 0.18, 0.25, 6], [0.95, -0.5, 0.18, 0.09, 0.14, 9]]) K.rock(x, z, a, b, c, k, '#d8946a'); K.limb([[-0.6, 0.1, -1.1], [-0.2, 0.3, -1.05], [0.3, 0.28, -1.15]], 0.05, 0.02, '#e2ccaa'); K.plant('strap', -0.35, 0.12, -1.2, 18, 0.5, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' }); K.plant('strap', 1.15, 0.12, -0.85, 14, 0.36, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' });
-    const stroll = [[-0.74, 0, -0.86], [-0.62, 0, -0.68], [-0.4, 0, -0.62], [-0.14, 0, -0.66], [0.1, 0, -0.6], [0.32, 0, -0.47], [0.5, 0, -0.4]], turned = (list, f) => list.map(([x, z]) => [x * f, 0, z]);
-    setups(K, () => gilaMonster(K, () => K.roam(() => stroll, 0.13, 0.4)),                                                                                             // out for a walk
+  desert(K) { K.paint('desert', 0.1); K.floor(TK.sand, '#f0b884', gentle(36, 0.04, 0.14)); for (const [x, z, a, b, c, k] of [[0.85, -1.0, 0.42, 0.24, 0.28, 2], [-0.95, -1.05, 0.34, 0.18, 0.25, 6], [1.14, -0.55, 0.15, 0.08, 0.12, 9]]) K.rock(x, z, a, b, c, k, '#d8946a'); K.limb([[-0.6, 0.1, -1.1], [-0.2, 0.3, -1.05], [0.3, 0.28, -1.15]], 0.05, 0.02, '#e2ccaa'); K.plant('strap', -0.35, 0.12, -1.2, 18, 0.5, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' }); K.plant('strap', 1.15, 0.12, -0.85, 14, 0.36, { lo: 0.1, hi: 1.2, wide: 0.55, color: '#cfe0b8' });
+    const stroll = [[-0.74, 0, -0.86], [-0.62, 0, -0.68], [-0.4, 0, -0.62], [-0.14, 0, -0.66], [0.08, 0, -0.63], [0.26, 0, -0.56], [0.42, 0, -0.52]], turned = (list, f) => list.map(([x, z]) => [x * f, 0, z]);
+    setups(K, () => gilaMonster(K, () => K.roam(() => [...stroll, [0.6, 0, -0.475], [0.78, 0, -0.43]], 0.13, 0.4).slice(0, 7)),                                                                                             // out for a walk
       () => gilaMonster(K, () => turned([[0.5, -0.98], [0.34, -0.99], [0.14, -0.94], [-0.02, -0.82], [-0.06, -0.66], [0.02, -0.5], [0.08, -0.34]], either())),          // coming to the glass
       () => { K.rock(-0.42, -0.5, 0.42, 0.26, 0.17, 12, '#d8946a'); gilaMonster(K, () => turned([[-0.98, -0.78], [-0.8, -0.8], [-0.58, -0.82], [-0.32, -0.83], [-0.06, -0.8], [0.14, -0.68], [0.26, -0.52]], 1)); },   // from behind a rock
       () => gilaMonster(K, () => turned([[0.12, -0.36], [-0.12, -0.34], [-0.36, -0.42], [-0.44, -0.62], [-0.3, -0.8], [-0.06, -0.82], [0.14, -0.7]], either()))); },   // curled round for a rest
@@ -3030,7 +3030,7 @@ function moveIn(N) {
 }
 const popUp = (N, k) => { for (const m of N.a.meshes) { m.scale.setScalar(k); m.position.copy(N.at).multiplyScalar(1 - k); } };
 function endEscape() {                                                    // everything as it was before
-  if (!ESC.phase) return; ESC.phase = ''; if (ESC.G) { ESC.G.removeFromParent(); ESC.G.traverse(o => { o.geometry?.dispose(); }); } setHome(ESC.home, false); swingHatch(ESC.e, 0); for (const N of ESC.nest) if (N.t < 0) discard(N.a); else popUp(N, 1); ESC.nest = []; $('chill').classList.remove('on');
+  if (!ESC.phase) return; ESC.phase = ''; const moved = ESC.nest.some(N => N.t < 0); if (ESC.G) { ESC.G.removeFromParent(); ESC.G.traverse(o => { o.geometry?.dispose(); }); } setHome(ESC.home, false); swingHatch(ESC.e, 0); for (const N of ESC.nest) if (N.t < 0) discard(N.a); else popUp(N, 1); ESC.nest = []; if (moved) setDish(ESC.home, ANIMALS.filter(a => a.key === ESC.home && !a.baby)); $('chill').classList.remove('on');
   for (const a of ESC.riders.concat(ESC.band)) { a.G.removeFromParent(); for (const m of a.G.children) { m.geometry.dispose(); m.material.dispose(); } } for (const h of ESC.hots) { hotspots.splice(hotspots.indexOf(h), 1); scene.remove(h.proxy); h.proxy.geometry.dispose(); } if (ESC.C) { scene.remove(ESC.C); ESC.C.children[0].geometry.dispose(); } ESC.band = []; ESC.riders = []; ESC.hots = []; ESC.G = ESC.C = null;
 }
 function startEscape(want) {
@@ -3039,7 +3039,7 @@ function startEscape(want) {
   if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; NEXT.t = 0; NEXT.done.clear(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.last = { key, lair: way.i }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
   const cold = way.i >= LAIRS.length, [px, pz, sx, sz] = way.l, d = V(sx, 0, sz).normalize(), side = V(-d.z, 0, d.x), yawTo = v => Math.atan2(v.x, v.z), curve = new THREE.CatmullRomCurve3([by(0.3), ...way.w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), len = curve.getLength();
   Object.assign(ESC, { phase: 'out', t: 0, home: key, e, R, curve, len, d, side, pot: V(px, groundAt(px, pz), pz), cold: +cold, icy: cold, near: false, told: want?.later ? 1 : 0, later: !!want?.later, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
-  ESC.nest = makeNest(e); setHome(key, true); swingHatch(e, 1);
+  const D = JOB.dishes[key]; if (D?.walk) { D.walk = null; standAt(D, 0, false); } e.K.dish = null; ESC.nest = makeNest(e); setDish(key, ESC.nest.map(N => N.a)); setHome(key, true); swingHatch(e, 1);
   const G = ESC.G = new THREE.Group(), K = openFloor(''); STAGE.tanks.add(G); G.add(layTracks(R.kind, curve, len));
   // The plant pot
   if (cold) { ESC.P = new THREE.Group(); for (const [g, m, at] of [[drift(1.05, 0.85, 0.07, 4), 1, [0, 0, 0]], [drift(0.5, 0.36, 0.42, 8), 0, [-d.x * 0.42, 0, -d.z * 0.42]], [drift(0.34, 0.28, 0.24, 12), 0, [side.x * 0.42 - d.x * 0.3, 0, side.z * 0.42 - d.z * 0.3]]]) { const o = new THREE.Mesh(K.add(null, g, '#f4f8ff'), new THREE.MeshBasicMaterial({ map: SNOW.maps[m], color: new THREE.Color(1.3, 1.3, 1.3), vertexColors: true, alphaTest: m ? 0.4 : 0 })); o.position.set(...at); ESC.P.add(o); } }
@@ -3376,10 +3376,12 @@ CARDS.sheet = { name: 'Keeper\u2019s sheet', sub: 'How warm and how damp each an
    tool goes in, does its work and comes out again. Nothing can go wrong.
    ════════════════════════════════════════════════════════════════════ */
 const SHELF = { x: 1.7, y: FL + 1.02, z: 7.55, M: null }, TOOLS = [];      // each tool: its shape, its place on the shelf, and in: 0 on the shelf to 1 in the view
-const JOB = { tool: -1, want: null, e: null, t: 0, legs: [], idle: 0, tilt: 0, was: 0, dishes: {}, food: null, mist: null, used: 0 };
+const JOB = { tool: -1, want: null, e: null, t: 0, legs: [], idle: 0, tilt: 0, was: 0, dishes: {}, sink: 0, food: null, mist: null, used: 0 };
 const WET = 270;                                                           // how many seconds a filled dish lasts
-MOVES.dine = (t, a) => { const k = swell(t, 0, 0.7, 3, 3.8); return { f: 0.04 * a.s * k, u: (-0.17 + 0.03 * Math.sin(t * 8)) * a.s * k, nod: -0.62 * k }; };   // head right down to its dinner
-MOVES.sip = (t, a) => { const k = swell(t, 0, 0.7, 3, 3.8); return { f: 0.02 * a.s * k, s: 0.2 * a.s * k, turn: -0.5 * k, u: (-0.15 + 0.02 * Math.sin(t * 6)) * a.s * k, nod: -0.6 * k }; };   // round to the side, for a drink
+const meal = (t, a, bob) => { const k = swell(t, 0, 0.9, 3, 3.8), R = a.reach; return { f: R.f * k, s: R.s * k, turn: R.turn * k, u: (R.u + bob * a.s) * k + (a.feet ? 0.006 : 0.05 * a.s) * Math.sin(Math.PI * k) * Math.sin(Math.PI * k), nod: R.nod * k }; };      // a.reach, worked out by reachFor(), ends with the mouth on the food or the water
+MOVES.dine = (t, a) => meal(t, a, 0.012 * (1 + Math.sin(t * 8)));          // head right down to its dinner
+MOVES.sip = (t, a) => meal(t, a, a.feet ? 0.004 * (1 + Math.sin(t * 7)) : 0.007 * (1 + Math.sin(t * 6)));   // round to the dish, for a drink
+MOVES.amble = () => ({ s: 0.022 * Math.sin(clock.value * 4.2) });          // a heavy lizard on its way, its head swinging a little
 function buildTools() {
   const S = SHELF.M = at(SHELF.x, SHELF.y, SHELF.z, -Math.PI / 2), wood = (w, h, d, x, y, z) => put(M.wood, new THREE.BoxGeometry(w, h, d).translate(x, y, z).applyMatrix4(S));
   wood(0.92, 0.028, 0.23, 0, -0.014, 0.115); wood(0.92, 0.07, 0.02, 0, -0.063, 0.01); for (const x of [-0.36, 0.36]) put(M.iron, limbGeo([[x, -0.17, 0.012], [x, -0.1, 0.05], [x, -0.035, 0.19]], () => 0.009, 8, 8).applyMatrix4(S));
@@ -3402,15 +3404,7 @@ function buildTools() {
   shapes.forEach((G, i) => {
     G.traverse(o => { o.frustumCulled = false; }); STAGE.tanks.add(G); const p = V(-0.29 + i * 0.29, 0, 0.115).applyMatrix4(S), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i === 2 ? 0 : Math.PI + 0.25, 0)); G.position.copy(p); G.quaternion.copy(q); TOOLS.push({ G, p, q, in: 0, nose: [V(0, 0.189, -0.075), V(0, 0.145, -0.17), V(0, 0.07, -0.08)][i] });
     const key = 'tool' + i, h = hotspot(key, ['Mister', 'Watering can', 'Bowl of greens'][i], p.x, p.z, 2.1, 0.28, 0.33, p.x, p.y + 0.09, p.z, -Math.PI / 2, 0.2); h.view = { x: 0.55, z: SHELF.z, yaw: -Math.PI / 2, pitch: -0.27 }; ACTS[key] = () => takeTool(i); });
-  // A water dish for each of the two tortoise windows, right under somebody's nose
-  for (const [key, R] of [['west-1', 0.07], ['west-2', 0.15]]) {
-    const e = EXHIBITS.find(e => e.id === key), K = e.K, back = K.M4.clone().invert(), who = ANIMALS.filter(a => a.key === key && !a.baby).map(a => ({ a, c: a.spots[0].clone().applyMatrix4(back), f: a.fwd.clone().transformDirection(back) })); let best = null, low = 1e9;
-    for (const w of who) for (const turn of [0.4, -0.4, 0.65, -0.65, 0.9, -0.9, 0]) for (const far of [0, 0.12, 0.3]) { const f = w.f.clone().applyAxisAngle(V(0, 1, 0), turn), d = 0.62 * w.a.s + R + far, x = w.c.x + f.x * d, z = w.c.z + f.z * d; if (Math.abs(x) > e.w / 2 - 0.12 - R || z > -0.14 - R || z < 0.3 + R - K.D) continue;
-      const hit = who.some(o => o !== w && Math.hypot(o.c.x - x, o.c.z - z) < 0.56 * o.a.s + R), score = (hit ? 9 : 0) + (K.room(V(x, K.y(x, z) + 0.1, z)) < 0.04 ? 6 : 0) + (K.clear(x, z, R) ? 0 : 1.5) + Math.abs(Math.abs(turn) - 0.4) * 1.2 + far * 5 - z * 0.3 + (key === NEST.key && Math.hypot(x - NEST.x, z - NEST.z) < 0.33 ? 9 : 0); if (score < low) { low = score; best = { x, z, a: w.a }; } }
-    const { x, z } = best, ring = Array.from({ length: 8 }, (_, i) => K.y(x + Math.cos(i * 0.785) * R, z + Math.sin(i * 0.785) * R)), y = Math.max(...ring, K.y(x, z)) + 0.004, H = R * 0.3; K.dish = [x, z, R];
-    K.add(TK.rock, lathe([[R * 0.86, -0.07], [R * 0.95, H * 0.5], [R, H], [R * 0.9, H * 1.04], [R * 0.8, H * 0.62], [0.001, H * 0.45]], 30).translate(x, y, z), '#e6d6bb'); K.add(TK.plain, new THREE.CircleGeometry(R * 0.82, 30).rotateX(-Math.PI / 2).translate(x, y + H * 0.64, z), '#7d6a55'); K.shadow(x, z, R * 1.05, R * 1.05);
-    const m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.89, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7fc4d2', transparent: true, opacity: 0.72 })); m.visible = false; m.position.set(x, y + H, z).applyMatrix4(K.M4); STAGE.tanks.add(m); JOB.dishes[key] = { m, wet: 0, at: V(x, y + H, z), a: best.a, low: y + H * 0.55, high: y + H * 0.9 };
-  }
+  for (const [key, R] of [['west-1', 0.07], ['west-2', 0.15], ['south-4', 0.085]]) { const e = EXHIBITS.find(e => e.id === key); JOB.dishes[key] = { e, R, wet: 0 }; setDish(key, ANIMALS.filter(a => a.key === key && !a.baby)); }
   // The greens she drops, and the drops of mist and water: one drawing each, seen only while they are needed
   const pile = []; let r = 5; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, K = openFloor(''); for (let i = 0; i < 13; i++) { const a = i * 2.4, q = 0.75 * Math.sqrt(i / 13); pile.push(K.add(null, leaf(Math.cos(a) * q, 0.13 + 0.38 * (1 - q) + rnd() * 0.1, Math.sin(a) * q, 0.4 + rnd() * 0.14, a, (rnd() - 0.3) * 0.7), GREENS[i % 4]).toNonIndexed()); }
   const g = new THREE.BufferGeometry(); for (const k of ['position', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(pile.flatMap(p => [...p.attributes[k].array]), 3));
@@ -3419,7 +3413,59 @@ function buildTools() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), glow = x.createRadialGradient(32, 32, 2, 32, 32, 32); glow.addColorStop(0, 'rgba(255,255,255,1)'); glow.addColorStop(0.45, 'rgba(255,255,255,.45)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = glow; x.fillRect(0, 0, 64, 64); JOB.seeds = Array.from({ length: n }, () => [0, 0, 0, 0].map(() => Math.random() * 2 - 1));
   JOB.spray = new THREE.Points(pg, new THREE.PointsMaterial({ map: toTexture(c, true, false), vertexColors: true, transparent: true, depthWrite: false, fog: false })); JOB.spray.frustumCulled = false; JOB.spray.visible = false; JOB.spray.renderOrder = 6; STAGE.tanks.add(JOB.spray);
 }
-const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.', 'The watering can! Tap a tortoise window to fill their water dish.', 'Yummy greens! Tap a tortoise window to feed them.'];
+/** Put a window's water dish where one of its animals can drink: under a tortoise's nose, or a short walk ahead of the Gila monster. */
+function setDish(key, list) {
+  const D = JOB.dishes[key]; if (!D || !list.length) return; const { e, R } = D, K = e.K, back = K.M4.clone().invert(), up = V(0, 1, 0); let best = null, low = 1e9; D.walk = null; D.sip = null;
+  const who = list.map(a => ({ a, c: a.spots[0].clone().applyMatrix4(back), f: a.fwd.clone().transformDirection(back), p: a.spots.map(p => p.clone().applyMatrix4(back)), n: a.u.uBase.value.clone().applyMatrix4(back) }));
+  const place = (x, z) => Math.abs(x) > e.w / 2 - 0.12 - R || z > -0.14 - R || z < 0.3 + R - K.D ? 50 : (K.room(V(x, K.y(x, z) + 0.1, z)) < 0.04 ? 6 : 0) + (K.clear(x, z, R) ? 0 : 1.5) - z * 0.3;
+  if (list[0].feet) { const w = who[0], ahead = Math.atan2(w.f.x, w.f.z);
+    for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4]) for (const far of [0.3, 0.24, 0.36, 0.18, 0.13]) { const q = ahead + turn, dx = Math.sin(q), dz = Math.cos(q), d = far + 0.035 + R * 0.5, x = w.n.x + dx * d, z = w.n.z + dz * d; let score = place(x, z) + Math.abs(turn) * 1.3 + Math.abs(far - 0.3) * 3; if (score > low) continue;
+      const W = { turn, dx: dx * far, dz: dz * far, far }, slope = []; for (const k of [0, 0.5, 1]) for (const p of w.p) { const o = strolled(W, k, w.n, p); score += Math.max(0, R + 0.1 - Math.hypot(o.x - x, o.z - z)) * (p === w.p.at(-1) && k === 1 ? 0 : 25); if (k) { const dy = K.y(o.x, o.z) - K.y(p.x, p.z), y = p.y + dy; if (k === 1) slope.push(dy); score += Math.abs(o.x) > e.w / 2 - 0.13 || o.z > -0.13 ? 6 : Math.max(0, Math.min(0.05, K.room(p)) - K.room(V(o.x, y + 0.01, o.z))) * 60; } }
+      score += (Math.max(...slope) - Math.min(...slope)) * 30; if (score < low) { low = score; best = { x, z, a: w.a, W }; } } }
+  else for (const w of who) for (const turn of [0.4, -0.4, 0.65, -0.65, 0.9, -0.9, 0]) for (const far of [0, 0.12, 0.3]) { const f = w.f.clone().applyAxisAngle(up, turn), d = 0.62 * w.a.s + R + far, x = w.c.x + f.x * d, z = w.c.z + f.z * d;
+    const score = place(x, z) + (who.some(o => o !== w && Math.hypot(o.c.x - x, o.c.z - z) < 0.56 * o.a.s + R) ? 9 : 0) + Math.abs(Math.abs(turn) - 0.4) * 1.2 + far * 5 + (key === NEST.key && Math.hypot(x - NEST.x, z - NEST.z) < 0.33 ? 9 : 0); if (score < low) { low = score; best = { x, z, a: w.a }; } }
+  const { x, z } = best, y = Math.max(K.y(x, z), ...Array.from({ length: 8 }, (_, i) => K.y(x + Math.cos(i * 0.785) * R, z + Math.sin(i * 0.785) * R))) + 0.004, H = R * 0.3; K.dish = [x, z, R];
+  const bowl = K.add(null, new THREE.LatheGeometry([[R * 0.86, -0.07], [R * 0.95, H * 0.5], [R, H], [R * 0.9, H * 1.04], [R * 0.8, H * 0.62], [0.001, H * 0.45]].map(p => new THREE.Vector2(...p)), 30).translate(x, y, z), '#cdbb9c'), base = K.add(null, new THREE.CircleGeometry(R * 0.82, 30).rotateX(-Math.PI / 2).translate(x, y + H * 0.64, z), '#5f4d3c'), g = new THREE.BufferGeometry(), parts = [bowl, base].map(q => q.toNonIndexed());
+  for (const k of ['position', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(parts.flatMap(q => [...q.attributes[k].array]), 3));
+  if (!D.m) { D.bowl = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); D.m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.89, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7fc4d2', transparent: true, opacity: 0.72 })); STAGE.tanks.add(D.bowl, D.m); } else { D.bowl.geometry.dispose(); D.bowl.geometry = g; D.wet = 0; }
+  D.m.visible = false; D.m.position.set(x, y + H, z).applyMatrix4(K.M4); Object.assign(D, { at: V(x, y + H, z), a: best.a, W: best.W, who: w0(who, best.a), low: y + H * 0.55, high: y + H * 0.9 });
+}
+const w0 = (who, a) => who.find(w => w.a === a);
+/** Where a point of the Gila monster is when it has come k of the way to its dish. */
+const strolled = (W, k, n, p) => { const c = Math.cos(W.turn * k), s = Math.sin(W.turn * k), x = p.x - n.x, z = p.z - n.z; return V(n.x + W.dx * k + x * c + z * s, p.y, n.z + W.dz * k + z * c - x * s); };
+/** How an animal must hold its head for its mouth to come down on x, z and stop there. The same sums as the moving heads, turned around: level(x, z) is the height it may not pass. */
+function reachFor(a, K, x, z, level, W) {
+  const back = K.M4.clone().invert(), up = V(0, 1, 0), S = a.u.uSide.value, F = a.fwd, N = a.u.uNeck.value, H = a.u.uHead.value, n = H.clone().applyMatrix4(back), P = a.meshes[a.feet ? 0 : 1].geometry.attributes, p = V(0, 0, 0), q = V(0, 0, 0), c = V(0, 0, 0), size = a.feet ? 0.035 : 0.06 * a.s, nod = a.feet ? -0.3 : -0.6, slip = a.feet ? 0.05 : 0.2 * a.s, rise = a.u.uRise.value * 0.6;
+  const now = q => { c.copy(q).applyMatrix4(back); return W ? strolled(W, 1, n, c).setY(c.y + W.dy) : c; };                              // from where it was built to where it stands now
+  const goal = V(x, n.y, z); if (W) { const dx = x - n.x - W.dx, dz = z - n.z - W.dz, C = Math.cos(-W.turn), T = Math.sin(-W.turn); goal.x = n.x + dx * C + dz * T; goal.z = n.z + dz * C - dx * T; } goal.applyMatrix4(K.M4).sub(N);
+  const turn = THREE.MathUtils.clamp(Math.atan2(goal.dot(S), goal.dot(F)), -0.75, 0.75) * -0.7; q.copy(H).addScaledVector(F, size).sub(N).applyAxisAngle(S, nod).applyAxisAngle(up, turn);
+  const f = THREE.MathUtils.clamp(goal.dot(F) - q.dot(F), -0.7 * slip, 1.3 * slip), s = THREE.MathUtils.clamp(goal.dot(S) - q.dot(S), -slip, slip), sway = a.feet ? 0.004 : 0.02 * a.s; let u = -9;
+  for (let i = 0; i < P.position.count; i++) { const h = P.live.getX(i); if (h < 0.3) continue; const l = h * h, b = ease(h, 0.35, 1); p.fromBufferAttribute(P.position, i).sub(N).applyAxisAngle(S, nod * b).applyAxisAngle(up, turn * b).add(N).addScaledVector(F, f * l);
+    for (const w of [-1, 0, 1]) { const o = now(q.copy(p).addScaledVector(S, (s + w * sway) * l)); u = Math.max(u, (level(o.x, o.z) - o.y) / l); } }
+  return { f: f / a.big, s: s / a.big, turn: turn / a.big, nod: nod / a.big, u: THREE.MathUtils.clamp(u - rise, a.feet ? -0.12 : -0.36 * a.s, 0.3 * a.s) / a.big };
+}
+/** The same for a nibble at the ground right ahead. */
+function graze(a) {
+  const K = EXHIBITS.find(e => e.id === a.key)?.K; if (!K || a.baby || a.feet || !ANIMALS.includes(a)) return {}; const D = JOB.dishes[a.key], n = a.u.uHead.value.clone().addScaledVector(a.fwd, 0.12 * a.s).applyMatrix4(K.M4.clone().invert());
+  return reachFor(a, K, n.x, n.z, D?.at ? dishLevel(K, D) : (x, z) => K.y(x, z) + 0.004);
+}
+/** The height of the floor, the rim of the dish or the water in it. */
+const dishLevel = (K, D) => (x, z) => { const r = Math.hypot(x - D.at.x, z - D.at.z) / D.R; return r > 1.04 ? K.y(x, z) + 0.004 : r > 0.82 ? D.at.y + 0.003 : D.low + (D.high - D.low) * Math.min(1, D.wet / WET); };
+/** The Gila monster on its way: k from 0, where it was, to 1, at the dish. */
+function standAt(D, k, going) {
+  const { a, W, who, e } = D, u = a.u, K = e.K; if (!W.lift) { W.lift = Array.from({ length: 9 }, (_, i) => Math.max(0, ...who.p.map(p => { const o = strolled(W, i / 8, who.n, p); return K.y(o.x, o.z) - K.y(p.x, p.z); })) ); W.sink = Array.from({ length: 9 }, (_, i) => who.p.reduce((s, p) => { const o = strolled(W, i / 8, who.n, p); return s + (K.y(o.x, o.z) - K.y(p.x, p.z)) / who.p.length; }, 0)); W.shades = blobs.flatMap((b, i) => { const p = V(0, 0, 0).setFromMatrixPosition(b); return i < TANK_SHADOWS.count && a.spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.22 && Math.abs(q.y - p.y) < 0.4) ? [i] : []; }); W.eyes = EYES.filter(q => q.a === ANIMALS.indexOf(a)); }
+  const i = Math.min(7, k * 8 | 0), mix = L => L[i] + (L[i + 1] - L[i]) * (k * 8 - i), rot = K.M4, B = heapP.set(W.dx * k, 0, W.dz * k).transformDirection(rot).multiplyScalar(W.far * k), wag = going ? 0.045 * Math.sin(clock.value * 4.2 + 1.6) : 0; W.dy = mix(W.sink) * 0.3 + mix(W.lift) * 0.7;
+  u.uBody.value.set(B.x, a.pose.body + W.dy, B.z); u.uSpin.value.x = a.pose.spin + W.turn * k + wag; if (going) { const S = u.uSide.value, t = 0.05 * Math.sin(clock.value * 4.2 + 2.8); u.uTail.value.set(S.x * t, 0, S.z * t); for (const [v, o] of [[u.uStepA.value, 0], [u.uStepB.value, Math.PI]]) { const q = clock.value * 4.2 + o; v.set(a.fwd.x * 0.045 * Math.cos(q), 0.035 * Math.max(0, Math.sin(q)), a.fwd.z * 0.045 * Math.cos(q)); } }
+  const spin = new THREE.Matrix4().makeTranslation(u.uBase.value.x + B.x, W.dy, u.uBase.value.z + B.z).multiply(new THREE.Matrix4().makeRotationY(W.turn * k)).multiply(new THREE.Matrix4().makeTranslation(-u.uBase.value.x, 0, -u.uBase.value.z)); for (const n of W.shades) TANK_SHADOWS.setMatrixAt(n, spin.clone().multiply(blobs[n])); TANK_SHADOWS.instanceMatrix.needsUpdate = true;
+}
+/** Off to the dish, two good drinks, and back to its favorite place. */
+function amble(D, dt) {
+  const w = D.walk, a = D.a; if (!w) return; if (a.gone || !ANIMALS.includes(a)) { D.walk = null; return; } const T = 0.9 + D.W.far * 9, was = w.t; w.t += dt; const t = w.t, sips = T + 0.2, home = sips + 8.6, past = v => was < v && t >= v;
+  const k = ease(t, 0, T) * (1 - ease(t, home, home + T * 1.25)), going = t < T - 0.1 || t > home + 0.1; if (going) { a.move = 'amble'; a.t = 1; a.fit = [1, 0, 1]; }
+  standAt(D, k, going); for (const v of [sips, sips + 4.3]) if (past(v)) { a.reach = reachFor(a, D.e.K, D.at.x, D.at.z, dishLevel(D.e.K, D), D.W); act(a, 'sip'); }
+  if (a.move === 'sip') a.u.uFlick.value = Math.max(0, Math.sin(a.t * 7)) * ease(a.t, 0.9, 1.1) * (1 - ease(a.t, 2.8, 3)); if (t > home + T * 1.25) { D.walk = null; standAt(D, 0, false); a.t = 9; }
+}
+const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.', 'The watering can! Tap the tortoises or the Gila monster to fill a water dish.', 'Yummy greens! Tap a tortoise window to feed them.'];
 function takeTool(i) {
   const J = JOB; if (J.e) return; J.want = null; J.idle = 0;
   if (J.tool === i) { J.tool = -1; animalSound('click'); return; }        // a second tap puts it back
@@ -3431,7 +3477,7 @@ function useTool(key) {
   const J = JOB, i = J.tool, a = AIR.list.find(a => a.key === key), who = called(key), e = EXHIBITS.find(e => e.id === key); if (i < 0 || J.e) return; J.idle = 0; J.want = null;
   if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { whisper('Nobody\u2019s home! Whose tracks are those?'); return; }
   if (key === NEST.key && eggBusy()) { whisper('Shh! Let\u2019s watch the egg first.'); return; }
-  if (i && !J.dishes[key]) { whisper(i === 1 ? 'This water is for the tortoises.' : 'These greens are for the tortoises.'); return; }
+  if (i && !J.dishes[key]) { whisper(i === 1 ? 'This water is for the tortoises and the Gila monster.' : 'These greens are for the tortoises.'); return; }
   if (!i && a.v[1] >= a.like[2] && (a.v[1] > a.like[3] || a.like[2] < 65)) { whisper(a.v[1] > a.like[3] ? `The air is damp enough for the ${who} already.` : `The ${who} ${MANY[key] ? 'like' : 'likes'} drier air. No mist needed!`); return; }
   J.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.35 || Math.abs(swing(P.yaw - player.yaw)) > 0.3) stroll(P);
 }
@@ -3441,11 +3487,11 @@ function jobView(e) {
   const mx = THREE.MathUtils.clamp(m.x, h.x - 1.5, h.x), x = h.x + (mx - h.x) * 0.6, z = tall ? 1.85 : 1.4, aim = V(x, h.y + 0.02, -0.25), p = V(x, 0, z).applyMatrix4(e.K.M4), q = aim.applyMatrix4(e.K.M4); return { x: p.x, z: p.z, yaw: Math.atan2(p.x - q.x, p.z - q.z), pitch: Math.atan2(q.y - FL - player.eye, Math.hypot(q.x - p.x, q.z - p.z)) + (tall ? 0.02 : 0.05) };
 }
 /** Make an animal do one certain thing. */
-function act(a, name) { a.move = name; a.t = 0; a.met = true; if (!a.frog) a.fit = name === 'dine' ? [1, 0, 1] : a.fits[name] ??= roomFor(a, name) || [0.2, 0, 1]; }
+function act(a, name) { a.move = name; a.t = 0; a.met = true; if (!a.frog) a.fit = /dine|sip/.test(name) ? [1, 0, 1] : a.fits[name] ??= roomFor(a, name) || [0.2, 0, 1]; }
 function startJob(e) {
   const J = JOB, i = J.tool, K = e.K, back = K.M4.clone().invert(), h = e.hatch.at.clone().applyMatrix4(back), folk = ANIMALS.filter(a => a.key === e.id && !a.gone && !a.baby), P = (x, y, z, yaw = 0) => ({ p: V(x, y, z).applyMatrix4(K.M4), yaw }), out = P(h.x, h.y - 0.07, 0.24), inn = P(h.x, h.y - 0.07, -0.26), stops = [];
   if (i === 0) { const m = folk.reduce((s, a) => s.add(a.spots[a.spots.length >> 1]), V(0, 0, 0)).multiplyScalar(1 / folk.length); J.aim = m.clone(); const l = m.applyMatrix4(back), x = h.x - 0.1, z = -0.3; stops.push({ ...P(x, h.y + 0.02, z, Math.atan2(x - l.x, z - l.z)), stay: 2.3 }); }
-  else if (i === 1) { const d = J.dishes[e.id]; J.aim = d.at.clone().applyMatrix4(K.M4); const all = folk.map(a => [a.spots[0].clone().applyMatrix4(back), a.s]); let spot = null, low = 9;
+  else if (i === 1) { const d = J.dishes[e.id]; J.aim = d.at.clone().applyMatrix4(K.M4); const all = folk.flatMap(a => (a.feet ? a.spots : [a.spots[0]]).map(p => [p.clone().applyMatrix4(back), a.feet ? 0.12 : a.s])); let spot = null, low = 9;
     for (const yaw of [Math.PI / 2, 0.8, 0, -0.8, -Math.PI / 2]) { const x = d.at.x + Math.sin(yaw) * 0.2, z = d.at.z + Math.cos(yaw) * 0.2, bad = all.reduce((m, [c, s]) => m + Math.max(0, 0.58 * s + 0.08 - Math.hypot(c.x - x, c.z - z)) * 8, 0) + (z > -0.1 ? 9 : 0) + Math.abs(yaw - 0.9) * 0.2; if (bad < low) { low = bad; spot = P(x, d.at.y + 0.17, z, yaw); } }   // from whichever side nobody is in the way
     stops.push({ ...spot, stay: 2.4 }); }
   else { const D = J.dishes[e.id], heaps = folk.slice(0, 3).map(a => { const c = a.spots[0].clone().applyMatrix4(back), f = a.fwd.clone().transformDirection(back), R = THREE.MathUtils.clamp(a.s * 0.17, 0.05, 0.14), s = 0.62 * a.s + R; let spot = null, low = 9; for (const t of [0, 0.35, -0.35, 0.6, -0.6]) { const q = f.clone().applyAxisAngle(V(0, 1, 0), t), x = c.x + q.x * s, z = c.z + q.z * s, bad = Math.abs(t) + (Math.hypot(x - D.at.x, z - D.at.z) < R + K.dish[2] ? 3 : 0) + (z > -0.1 ? 5 : 0) + (K.room(V(x, K.y(x, z) + 0.08, z)) < 0.02 ? 2 : 0); if (bad < low) { low = bad; spot = [x, z]; } } const [x, z] = spot; return { a, R, x, z, y: K.y(x, z) - 0.004, t: -1, left: 1, next: 0.9 }; }).sort((a, b) => b.x - a.x);
@@ -3462,7 +3508,7 @@ function updateTools(dt) {
   if (!paused && !J.e && J.tool >= 0 && ((J.idle += dt) > 240 || player.z > DOOR.z || /found|carry/.test(ESC.phase))) { J.tool = -1; J.want = null; }   // it finds its own way back to the shelf
   if (J.want && !glide) { const e = EXHIBITS.find(e => e.id === J.want), P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) < 0.9 && inView(e.hatch.at.x, e.hatch.at.z)) startJob(e); else J.want = null; }
   for (const key in J.dishes) { const d = J.dishes[key]; if (d.wet > 0) { d.wet -= dt; const k = Math.min(1, d.wet / WET); d.m.visible = d.wet > 0; d.m.position.y = d.low + (d.high - d.low) * k + EXHIBITS.find(e => e.id === key).K.M4.elements[13]; d.m.scale.setScalar(0.86 + 0.14 * k); } }
-  if (J.e) work(dt); dinner(dt); drops(dt);
+  if (J.e) work(dt); if (J.dishes['south-4']) amble(J.dishes['south-4'], dt); dinner(dt); drops(dt);
 }
 /** One job, from the hatch swinging open to its closing. */
 function work(dt) {
@@ -3478,10 +3524,11 @@ function work(dt) {
 /** Greens fall, then the tortoises nibble them away; and a drink when there is fresh water. */
 const heapM = new THREE.Matrix4(), heapQ = new THREE.Quaternion(), heapS = V(1, 1, 1), heapP = V(0, 0, 0);
 function dinner(dt) {
-  const J = JOB, F = J.food; for (const key in J.dishes) { const d = J.dishes[key]; if (d.sip) { const s = d.sip[0] -= dt; if (s < 0) { const a = d.a, c = a.spots[0], p = d.m.position; if (ANIMALS.includes(a) && !a.gone && Math.hypot(p.x - c.x, p.z - c.z) < a.s + 0.1) { act(a, 'sip'); a.fit = [1, 0, a.u.uSide.value.dot(heapP.copy(p).sub(c)) < 0 ? -1 : 1]; } else for (const q of ANIMALS) if (q.key === key && !q.gone && !q.baby) act(q, 'gaze'); d.sip = d.sip[1] ? [d.sip[1], 0] : null; } } }
+  const J = JOB, F = J.food; for (const key in J.dishes) { const d = J.dishes[key]; if (d.sip) { const s = d.sip[0] -= dt; if (s < 0) { const a = d.a, c = a.spots[0], p = d.m.position; if (d.W) { d.walk ||= { t: 0 }; d.sip = null; continue; } if (ANIMALS.includes(a) && !a.gone && Math.hypot(p.x - c.x, p.z - c.z) < a.s + d.R + 0.05) { a.reach = reachFor(a, d.e.K, d.at.x, d.at.z, dishLevel(d.e.K, d)); act(a, 'sip'); } else for (const q of ANIMALS) if (q.key === key && !q.gone && !q.baby) act(q, 'gaze'); d.sip = d.sip[1] ? [d.sip[1], 0] : null; } } }
+  for (const a of ANIMALS) if (a.reach) { const on = /dine|sip|munch/.test(a.move) && a.t < 3.9; a.swing ??= a.u.uSway.value; a.u.uSway.value += (a.swing * (on ? 0.2 : 1) - a.u.uSway.value) * (1 - Math.exp(-dt * 6)); }   // heads keep still over a meal
   if (!F) return; let any = false, wait = false;
   F.heaps.forEach((f, i) => {
-    if (f.t < 0) { wait = true; heapS.setScalar(0); } else { f.t += dt; const fall = Math.min(1, f.t / 0.5), here = !f.a.gone && ANIMALS.includes(f.a); if (f.t > 1 && f.left > 0) { any = true; if (here && (f.next -= dt) < 0) { act(f.a, 'dine'); f.next = 4.4; f.bites = (f.bites || 0) + 1; } if (here && f.a.move === 'dine' && f.a.t > 0.6 && f.a.t < 3.3) f.left -= dt / 7.6; else if (!here) f.left -= dt / 3; } else if (f.left > 0) any = true;
+    if (f.t < 0) { wait = true; heapS.setScalar(0); } else { f.t += dt; const fall = Math.min(1, f.t / 0.5), here = !f.a.gone && ANIMALS.includes(f.a); if (f.t > 1 && f.left > 0) { any = true; if (here && (f.next -= dt) < 0) { const K = EXHIBITS.find(e => e.id === f.a.key).K, D = J.dishes[f.a.key], floor = dishLevel(K, D), R = f.R * (0.45 + 0.55 * f.left); f.a.reach = reachFor(f.a, K, f.x, f.z, (x, z) => Math.max(floor(x, z), f.y + 0.25 * R * (0.5 + 0.5 * f.left) * (1 - ease(Math.hypot(x - f.x, z - f.z) / R, 0.7, 1.1)))); act(f.a, 'dine'); f.next = 4.4; f.bites = (f.bites || 0) + 1; } if (here && f.a.move === 'dine' && f.a.t > 0.6 && f.a.t < 3.3) f.left -= dt / 7.6; else if (!here) f.left -= dt / 3; } else if (f.left > 0) any = true;
       const k = f.left <= 0.05 ? 0 : 0.45 + 0.55 * f.left; heapS.set(f.R * k, f.R * k * (0.5 + 0.5 * f.left), f.R * k); heapP.set(f.x, f.y + 0.24 * (1 - fall * fall), f.z); }
     J.heap.setMatrixAt(i, heapM.compose(heapP, heapQ, heapS).premultiply(F.M)); });
   for (let i = F.heaps.length; i < 3; i++) J.heap.setMatrixAt(i, heapM.makeScale(0, 0, 0)); J.heap.instanceMatrix.needsUpdate = true; J.heap.visible = any; if (!any && !wait && !J.e) J.food = null;
@@ -3499,9 +3546,10 @@ const handP = V(0, 0, 0), handQ = new THREE.Quaternion(), tipQ = new THREE.Quate
 function floatTools(dt) {
   const J = JOB; if (!TOOLS.length) return; const calm = still.matches, near = 0.44, high = near * Math.tan(camera.fov * Math.PI / 360), wide = high * camera.aspect, k = THREE.MathUtils.clamp(wide * 2.5, 0.5, 0.95), walk = calm ? 0 : Math.min(1, glide ? 1 : Math.hypot(player.vx, player.vz) / 2.4), turned = swing(player.yaw - J.was); J.was = player.yaw;
   J.tilt += (THREE.MathUtils.clamp(calm ? 0 : turned / Math.max(dt, 0.01) * 0.12, -0.25, 0.25) - J.tilt) * (1 - Math.exp(-dt * 6));
+  const busy = J.food || Object.values(J.dishes).some(d => d.sip || d.walk); J.sink += ((busy ? 1 : 0) - J.sink) * (1 - Math.exp(-dt * 3));   // the tool ducks out of the way while somebody eats or drinks
   TOOLS.forEach((T, i) => {
     const to = J.tool === i ? 1 : 0; if (T.in === to && !to) { if (!T.home) { T.home = true; T.G.position.copy(T.p); T.G.quaternion.copy(T.q); T.G.scale.setScalar(1); } T.G.visible = player.z < 12 && player.z > 3.5; return; } T.home = false; T.G.visible = !titled && !ending; T.in = THREE.MathUtils.clamp(T.in + (to ? dt : -dt) / 0.7, 0, 1);
-    const drop = [0.13, 0.1, 0.045][i]; handP.set(Math.min(wide * 0.52, 0.21), -high - drop * k + high * (camera.aspect < 1 ? 0.62 : 0.72) + (calm ? 0 : 0.003 * Math.sin(clock.value * 1.7) + 0.006 * walk * Math.sin(clock.value * 9)), -near).applyQuaternion(camera.quaternion).add(camera.position);
+    const drop = [0.13, 0.1, 0.045][i]; handP.set(Math.min(wide * 0.52, 0.21), -high - drop * k - high * [0, 0.68, 0.3][i] * J.sink + high * (camera.aspect < 1 ? 0.62 : 0.72) + (calm ? 0 : 0.003 * Math.sin(clock.value * 1.7) + 0.006 * walk * Math.sin(clock.value * 9)), -near).applyQuaternion(camera.quaternion).add(camera.position);
     handQ.copy(camera.quaternion).multiply(tipQ.setFromEuler(tipE.set(i === 2 ? 0.28 : 0.1, [0.5, 0.75, 0][i], J.tilt + 0.03 * walk * Math.sin(clock.value * 4.5)))); let size = k;
     if (T.in < 1) { const q = ease(T.in, 0, 1); if (!to && T.p.distanceTo(player2.set(player.x, T.p.y, player.z)) > 4) size = k * q; else { handP.lerpVectors(T.p, legA.copy(handP), q); handQ.slerpQuaternions(T.q, quatA.copy(handQ), q); size = 1 + (k - 1) * q; } }
     if (J.e && to) { const L = J.legs.find(l => J.t < l.t1) || J.legs.at(-1), q = ease(J.t, L.t0, L.t1); roomQ.setFromRotationMatrix(J.e.K.M4); const spot = (S, p, r) => { if (S) { p.copy(S.p); r.copy(roomQ).multiply(tipQ.setFromEuler(tipE.set(0, S.yaw, 0))); } else { p.copy(handP); r.copy(handQ); } }; spot(L.a, legA, quatA); spot(L.b, legB, quatB);
@@ -3599,7 +3647,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
