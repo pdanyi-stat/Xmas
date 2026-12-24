@@ -2826,7 +2826,7 @@ function placeEyes() {
   for (const { a, p: o } of EYES) {                                       // the same sums as the moving heads
     if (ANIMALS[a].gone) { p.setXYZ(i++, 0, -50, 0); continue; } const { u } = ANIMALS[a], w = u.uAwake.value, now = clock.value + u.uPhase.value, side = u.uSway.value * w * (Math.sin(now * 0.8) + 0.4 * Math.sin(now * 1.9));
     const S = u.uSide.value, T = u.uTurn.value, B = u.uBase.value; ahead.set(S.z, 0, -S.x); eyeAt.copy(o).sub(u.uNeck.value).applyAxisAngle(ahead, T.z).applyAxisAngle(S, T.y).applyAxisAngle(UP, T.x).add(u.uNeck.value).addScaledVector(S, side).add(u.uMove.value); eyeAt.y += u.uLift.value + u.uRise.value * w * (0.8 + 0.2 * Math.sin(now * 0.6));
-    eyeAt.sub(B).applyAxisAngle(ahead, u.uSpin.value.y).applyAxisAngle(UP, u.uSpin.value.x).add(B).add(u.uBody.value); if (ANIMALS[a].baby) eyeAt.applyMatrix4(EGG.a.meshes[0].matrix); p.setXYZ(i, eyeAt.x, eyeAt.y, eyeAt.z); tint.setW(i++, (ANIMALS[a].baby ? 0.018 : 0.06) * (1 - u.uBlink.value)); }
+    eyeAt.sub(B).applyAxisAngle(ahead, u.uSpin.value.y).applyAxisAngle(UP, u.uSpin.value.x).add(B).add(u.uBody.value); if (ANIMALS[a].baby) eyeAt.applyMatrix4(EGG.a.meshes[0].matrix); if (ANIMALS[a].slid) eyeAt.applyMatrix4(ANIMALS[a].meshes[1].matrix); p.setXYZ(i, eyeAt.x, eyeAt.y, eyeAt.z); tint.setW(i++, (ANIMALS[a].baby ? 0.018 : 0.06) * (1 - u.uBlink.value)); }
   for (const t of turtles) { t.G.updateMatrixWorld(); for (const q of [-1, 1]) { eyeAt.set(q * 0.056, 0.12, 0.366).applyMatrix4(t.head.matrixWorld); p.setXYZ(i++, eyeAt.x, eyeAt.y, eyeAt.z); } }
   p.setXYZ(i++, SWITCH.x + 0.06, SWITCH.y - 0.11, SWITCH.z + 0.06); const hid = [...new Set([...ESC.band, ...ESC.riders])].flatMap(a => a.G.visible && a.G.parent !== ESC.C ? a.eyes.map(q => eyeAt.copy(q).add(a.u.uMove.value).applyMatrix4(a.G.matrixWorld).clone()) : []); for (let k = 0; k < 4; k++) { const q = hid[k]; p.setXYZ(i++, q?.x ?? 0, q?.y ?? -50, q?.z ?? 0); } p.needsUpdate = tint.needsUpdate = true;                                  // a tiny night light on the switch
 }
@@ -2961,7 +2961,7 @@ for (const ev of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ev,
 const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), wide = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); return d < 1.5 || Math.abs(swing(Math.atan2(-dx, -dz) - player.yaw)) < wide + 0.12; };
 function updatePace(dt) {
   if (TRY === 'rescue' && !NEXT.on && !ESC.phase && player.z < 4 && !ending && !paused) { startEscape({ lair: LAIRS.length + (Math.random() * OUTSIDE.length | 0) }); return; }
-  const N = NEXT; if (!N.on || ending || titled || JOB.e || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
+  const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
   if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < PACE.quiet || N.done.size < PACE.things && N.t < PACE.latest || player.z > 8 || N.idle > 60) return;
   if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
   if (N.cold === undefined) N.cold = N.gentle && Math.random() < PACE.cold || N.gentle > 4;                                   // decided once for each escape, and never twice in a row
@@ -3124,7 +3124,7 @@ function startEscape(want) {
   if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; NEXT.t = 0; NEXT.done.clear(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.been = [...ESC.been, way.i].slice(-4); const props = way.i >= LAIRS.length ? SNOWED : HIDES, picks = props.map((_, i) => i).filter(i => i !== ESC.last.hide), hide = props[want?.hide] !== undefined ? want.hide : picks[Math.random() * picks.length | 0]; ESC.last = { key, lair: way.i, hide }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
   const cold = way.i >= LAIRS.length, [px, pz, sx, sz] = way.l, d = V(sx, 0, sz).normalize(), side = V(-d.z, 0, d.x), yawTo = v => Math.atan2(v.x, v.z), curve = new THREE.CatmullRomCurve3([by(0.3), ...way.w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), len = curve.getLength();
   Object.assign(ESC, { phase: 'out', t: 0, home: key, e, R, curve, len, d, side, pot: V(px, groundAt(px, pz), pz), cold: +cold, icy: cold, near: false, told: want?.later ? 1 : 0, later: !!want?.later, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
-  const D = JOB.dishes[key]; if (D?.walk) { D.walk = null; standAt(D, 0, false); for (const q of 'ABCD') D.a.u['uStep' + q].value.set(0, 0, 0); } e.K.dish = null; ESC.nest = makeNest(e); setDish(key, ESC.nest.map(N => N.a)); setHome(key, true); swingHatch(e, 1);
+  for (const D of [JOB.dishes[key], JOB.eggs[key]]) if (D) { if (D.walk && D.W) { standAt(D, 0, false); for (const q of 'ABCD') D.a.u['uStep' + q].value.set(0, 0, 0); } stopFeeding(D); if (D.shell) D.shell.visible = D.yolk.visible = false; } e.K.dish = null; ESC.nest = makeNest(e); setDish(key, ESC.nest.map(N => N.a)); setHome(key, true); swingHatch(e, 1);
   const G = ESC.G = new THREE.Group(), K = openFloor(''); STAGE.tanks.add(G); G.add(layTracks(R.kind, curve, len));
   // What they hide behind
   const prop = props[hide]; if (cold) { ESC.P = new THREE.Group(); for (const [g, m, at] of [[drift(1.05, 0.85, 0.07, 4), 1, [0, 0, 0]], [drift(0.34, 0.28, prop ? 0.17 : 0.24, 12), 0, [side.x * 0.42 - d.x * 0.3, 0, side.z * 0.42 - d.z * 0.3]], ...prop ? [] : [[drift(0.5, 0.36, 0.42, 8), 0, [-d.x * 0.42, 0, -d.z * 0.42]]]]) { const o = new THREE.Mesh(K.add(null, g, '#f4f8ff'), new THREE.MeshBasicMaterial({ map: SNOW.maps[m], color: new THREE.Color(1.3, 1.3, 1.3), vertexColors: true, alphaTest: m ? 0.4 : 0 })); o.position.set(...at); ESC.P.add(o); }
@@ -3454,13 +3454,15 @@ CARDS.sheet = { name: 'Keeper\u2019s sheet', sub: 'How warm and how damp each an
 
 /* ════════════════════════════════════════════════════════════════════
    15K. KEEPER JOBS: THE TOOL SHELF
-   A mister, a watering can and a bowl of greens on a small shelf inside the
+   A mister, a watering can, a bowl of greens and a few eggs on a small shelf inside the
    front door. A tap picks one up and it floats low in the view, with no hand.
    Then a tap on a window walks her to its hatch: the hatch swings open, the
    tool goes in, does its work and comes out again. Nothing can go wrong.
    ════════════════════════════════════════════════════════════════════ */
+/** A hen's egg lying upright: r at its widest, one end rounder than the other. */
+const henEgg = (r, n = 20) => new THREE.LatheGeometry(Array.from({ length: 15 }, (_, i) => { const a = i / 14 * Math.PI, y = -Math.cos(a); return new THREE.Vector2(Math.max(1e-4, r * Math.sin(a) * (1 - 0.13 * y)), r * 1.32 * y); }), n);
 const SHELF = { x: 1.7, y: FL + 1.02, z: 7.55, M: null }, TOOLS = [];      // each tool: its shape, its place on the shelf, and in: 0 on the shelf to 1 in the view
-const JOB = { tool: -1, want: null, e: null, t: 0, legs: [], idle: 0, tilt: 0, was: 0, dishes: {}, sink: 0, food: null, mist: null, used: 0 };
+const JOB = { tool: -1, want: null, e: null, t: 0, legs: [], idle: 0, tilt: 0, was: 0, dishes: {}, eggs: {}, sink: 0, food: null, mist: null, used: 0 };
 const WET = 270;                                                           // how many seconds a filled dish lasts
 const meal = (t, a, bob) => { const k = swell(t, 0, 0.9, 3, 3.8), R = a.reach; return { f: R.f * k, s: R.s * k, turn: R.turn * k, u: (R.u + bob * a.s) * k + (a.feet ? 0.006 : 0.05 * a.s) * Math.sin(Math.PI * k) * Math.sin(Math.PI * k), nod: R.nod * k }; };      // a.reach, worked out by reachFor(), ends with the mouth on the food or the water
 MOVES.dine = (t, a) => meal(t, a, 0.012 * (1 + Math.sin(t * 8)));          // head right down to its dinner
@@ -3469,7 +3471,7 @@ MOVES.amble = () => ({ s: 0.022 * Math.sin(clock.value * 4.2) });          // a 
 function buildTools() {
   const S = SHELF.M = at(SHELF.x, SHELF.y, SHELF.z, -Math.PI / 2), wood = (w, h, d, x, y, z) => put(M.wood, new THREE.BoxGeometry(w, h, d).translate(x, y, z).applyMatrix4(S));
   wood(0.92, 0.028, 0.23, 0, -0.014, 0.115); wood(0.92, 0.07, 0.02, 0, -0.063, 0.01); for (const x of [-0.36, 0.36]) put(M.iron, limbGeo([[x, -0.17, 0.012], [x, -0.1, 0.05], [x, -0.035, 0.19]], () => 0.009, 8, 8).applyMatrix4(S));
-  const tag = embossed(['MIST', 'WATER', 'FOOD'], 512, 288, 74), tags = [0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(0.2, 0.0375), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setY(k, (2 - i + u.getY(k)) / 3); return g.translate(-0.29 + i * 0.29, -0.034, 0.2325).applyMatrix4(S).toNonIndexed(); }), tg = new THREE.BufferGeometry();
+  const tag = embossed(['MIST', 'WATER', 'GREENS', 'EGGS'], 512, 384, 74), tags = [0, 1, 2, 3].map(i => { const g = new THREE.PlaneGeometry(0.2, 0.0375), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setY(k, (3 - i + u.getY(k)) / 4); return g.translate(-0.345 + i * 0.23, -0.034, 0.2325).applyMatrix4(S).toNonIndexed(); }), tg = new THREE.BufferGeometry();
   for (const k of ['position', 'uv']) tg.setAttribute(k, new THREE.Float32BufferAttribute(tags.flatMap(g => [...g.attributes[k].array]), k === 'uv' ? 2 : 3)); STAGE.tanks.add(new THREE.Mesh(tg, tag));
   const lathe = (p, n = 24) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n), make = f => apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); });
   const leaf = (x, y, z, s, a, up) => new THREE.SphereGeometry(1, 8, 6).scale(s, s * 0.16, s * 0.5).rotateZ(up).rotateY(a).translate(x, y, z), GREENS = ['#6fae3f', '#8cc454', '#4f9438', '#a4cf63'];
@@ -3484,11 +3486,18 @@ function buildTools() {
     make(add => {                                                         // the bowl of greens
       add(lathe([[0.001, 0], [0.045, 0], [0.05, 0.008], [0.084, 0.05], [0.09, 0.056], [0.085, 0.058], [0.078, 0.052], [0.001, 0.045]], 30), '#c8683f'); let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
       for (let i = 0; i < 22; i++) { const a = i * 2.4, q = 0.068 * Math.sqrt(i / 22); add(leaf(Math.cos(a) * q, 0.058 + 0.034 * (1 - q / 0.07) + rnd() * 0.008, Math.sin(a) * q, 0.03 + rnd() * 0.012, a, 0.25 + rnd() * 0.3), GREENS[i % 4]); }
-      for (const [x, z] of [[0.03, 0.02], [-0.035, 0.012], [0.005, -0.04]]) add(new THREE.SphereGeometry(0.0125, 10, 8).translate(x, 0.094, z), '#e2702f'); })];
+      for (const [x, z] of [[0.03, 0.02], [-0.035, 0.012], [0.005, -0.04]]) add(new THREE.SphereGeometry(0.0125, 10, 8).translate(x, 0.094, z), '#e2702f'); }),
+    make(add => {                                                         // hens' eggs in a little straw basket
+      add(lathe([[0.001, 0], [0.05, 0], [0.056, 0.012], [0.068, 0.016], [0.066, 0.028], [0.077, 0.032], [0.074, 0.044], [0.083, 0.048], [0.078, 0.056], [0.066, 0.05], [0.001, 0.03]], 26), '#d3a558'); for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 0.03 + 0.036 * (i % 5) / 4; add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.05, 5).rotateZ(1.4).rotateY(a * 1.7).translate(Math.cos(a) * q, 0.05 + 0.003 * (i % 3), Math.sin(a) * q), i % 2 ? '#ecd089' : '#dcb765'); }
+      for (const [x, z, t, c] of [[-0.03, 0.014, 0.4, '#c98d62'], [0.031, 0.02, 2.2, '#dba77c'], [0.002, -0.034, 1.3, '#c08258']]) add(henEgg(0.029).rotateZ(1.35).rotateY(t).translate(x, 0.071, z), c); })];
   shapes.forEach((G, i) => {
-    G.traverse(o => { o.frustumCulled = false; }); STAGE.tanks.add(G); const p = V(-0.29 + i * 0.29, 0, 0.115).applyMatrix4(S), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i === 2 ? 0 : Math.PI + 0.25, 0)); G.position.copy(p); G.quaternion.copy(q); TOOLS.push({ G, p, q, in: 0, nose: [V(0, 0.189, -0.075), V(0, 0.145, -0.17), V(0, 0.07, -0.08)][i] });
-    const key = 'tool' + i, h = hotspot(key, ['Mister', 'Watering can', 'Bowl of greens'][i], p.x, p.z, 2.1, 0.28, 0.33, p.x, p.y + 0.09, p.z, -Math.PI / 2, 0.2); h.view = { x: 0.55, z: SHELF.z, yaw: -Math.PI / 2, pitch: -0.27 }; ACTS[key] = () => takeTool(i); });
-  for (const [key, R] of [['west-1', 0.07], ['west-2', 0.15], ['south-4', 0.085]]) { const e = EXHIBITS.find(e => e.id === key); JOB.dishes[key] = { e, R, wet: 0 }; setDish(key, ANIMALS.filter(a => a.key === key && !a.baby)); }
+    G.traverse(o => { o.frustumCulled = false; }); STAGE.tanks.add(G); const p = V(-0.345 + i * 0.23, 0, 0.115).applyMatrix4(S), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i > 1 ? 0 : Math.PI + 0.25, 0)); G.position.copy(p); G.quaternion.copy(q); TOOLS.push({ G, p, q, in: 0, nose: [V(0, 0.189, -0.075), V(0, 0.145, -0.17), V(0, 0.07, -0.08), V(0, 0.07, -0.08)][i] });
+    const key = 'tool' + i, h = hotspot(key, ['Mister', 'Watering can', 'Bowl of greens', 'Eggs'][i], p.x, p.z, 2.1, 0.23, 0.33, p.x, p.y + 0.09, p.z, -Math.PI / 2, 0.2); h.view = { x: 0.55, z: SHELF.z, yaw: -Math.PI / 2, pitch: -0.27 }; ACTS[key] = () => takeTool(i); });
+  const snakes = ANIMALS.filter(a => a.key && !a.slow && !a.feet && !a.frog && !a.baby).map(a => a.key), unit = new THREE.LatheGeometry([[0.86, -0.4], [0.95, 0.15], [1, 0.3], [0.9, 0.312], [0.8, 0.19], [0.001, 0.14]].map(p => new THREE.Vector2(...p)), 28), paint = new Float32Array(unit.attributes.position.count * 3);
+  for (let i = 0; i < paint.length / 3; i++) { const k = 0.72 + 0.28 * Math.max(0, unit.attributes.normal.getY(i)), c = i % 6 > 3 ? [0.37, 0.31, 0.24] : [0.8 * k, 0.73 * k, 0.61 * k]; paint.set(c, i * 3); } unit.setAttribute('color', new THREE.BufferAttribute(paint, 3));
+  const bowls = JOB.bowls = new THREE.InstancedMesh(unit, new THREE.MeshBasicMaterial({ vertexColors: true }), snakes.length); bowls.frustumCulled = false; STAGE.tanks.add(bowls);   // every snake's dish in one drawing
+  const mine = (key, R, more) => { const e = EXHIBITS.find(e => e.id === key); JOB.dishes[key] = { e, R, wet: 0, ...more }; setDish(key, ANIMALS.filter(a => a.key === key && !a.baby)); };
+  for (const key of ['south-1', 'south-4']) JOB.eggs[key] = { e: EXHIBITS.find(e => e.id === key), R: 0.05, egg: true, stage: '' }; mine('west-1', 0.07); mine('west-2', 0.15); mine('south-4', 0.085); snakes.forEach((key, n) => mine(key, 0.075, { n, pool: key === 'east-2' ? 0.16 : 0 }));   // the one by the waterfall sips from its own pool
   // The greens she drops, and the drops of mist and water: one drawing each, seen only while they are needed
   const pile = []; let r = 5; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, K = openFloor(''); for (let i = 0; i < 13; i++) { const a = i * 2.4, q = 0.75 * Math.sqrt(i / 13); pile.push(K.add(null, leaf(Math.cos(a) * q, 0.13 + 0.38 * (1 - q) + rnd() * 0.1, Math.sin(a) * q, 0.4 + rnd() * 0.14, a, (rnd() - 0.3) * 0.7), GREENS[i % 4]).toNonIndexed()); }
   const g = new THREE.BufferGeometry(); for (const k of ['position', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(pile.flatMap(p => [...p.attributes[k].array]), 3));
@@ -3498,23 +3507,117 @@ function buildTools() {
   JOB.spray = new THREE.Points(pg, new THREE.PointsMaterial({ map: toTexture(c, true, false), vertexColors: true, transparent: true, depthWrite: false, fog: false })); JOB.spray.frustumCulled = false; JOB.spray.visible = false; JOB.spray.renderOrder = 6; STAGE.tanks.add(JOB.spray);
 }
 /** Put a window's water dish where one of its animals can drink: under a tortoise's nose, or a short walk ahead of the Gila monster. */
-function setDish(key, list) {
-  const D = JOB.dishes[key]; if (!D || !list.length) return; const { e, R } = D, K = e.K, back = K.M4.clone().invert(), up = V(0, 1, 0); let best = null, low = 1e9; D.walk = null; D.sip = null;
+function setDish(key, list, D = JOB.dishes[key]) {
+  if (!D || !list.length) return; if (!list[0].slow && !list[0].feet) return snakeSpot(D, list[0]);
+  const { e, R } = D, K = e.K, back = K.M4.clone().invert(), up = V(0, 1, 0); let best = null, low = 1e9; D.walk = null; D.sip = null;
   const who = list.map(a => ({ a, c: a.spots[0].clone().applyMatrix4(back), f: a.fwd.clone().transformDirection(back), p: a.spots.map(p => p.clone().applyMatrix4(back)), n: a.u.uBase.value.clone().applyMatrix4(back) }));
-  const place = (x, z) => Math.abs(x) > e.w / 2 - 0.12 - R || z > -0.14 - R || z < 0.3 + R - K.D ? 50 : (K.room(V(x, K.y(x, z) + 0.1, z)) < 0.04 ? 6 : 0) + (K.clear(x, z, R) ? 0 : 1.5) - z * 0.3;
+  const place = (x, z) => Math.abs(x) > e.w / 2 - 0.12 - R || z > -0.14 - R || z < 0.3 + R - K.D ? 50 : (K.room(V(x, K.y(x, z) + 0.1, z)) < 0.04 ? 6 : 0) + (K.clear(x, z, R) ? 0 : 1.5) - z * 0.3 + (D.egg && Math.hypot(x - K.dish[0], z - K.dish[1]) < R + K.dish[2] + 0.04 ? 12 : 0);
   if (list[0].feet) { const w = who[0], ahead = Math.atan2(w.f.x, w.f.z);
     for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.4, -1.4]) for (const far of [0.3, 0.24, 0.36, 0.18, 0.13]) { const q = ahead + turn, dx = Math.sin(q), dz = Math.cos(q), d = far + 0.035 + R * 0.5, x = w.n.x + dx * d, z = w.n.z + dz * d; let score = place(x, z) + Math.abs(turn) * 1.3 + Math.abs(far - 0.3) * 3; if (score > low) continue;
       const W = { turn, dx: dx * far, dz: dz * far, far }, slope = []; for (const k of [0, 0.5, 1]) for (const p of w.p) { const o = strolled(W, k, w.n, p); score += Math.max(0, R + 0.1 - Math.hypot(o.x - x, o.z - z)) * (p === w.p.at(-1) && k === 1 ? 0 : 25); if (k) { const dy = K.y(o.x, o.z) - K.y(p.x, p.z), y = p.y + dy; if (k === 1) slope.push(dy); score += Math.abs(o.x) > e.w / 2 - 0.13 || o.z > -0.13 ? 6 : Math.max(0, Math.min(0.05, K.room(p)) - K.room(V(o.x, y + 0.01, o.z))) * 60; } }
       score += (Math.max(...slope) - Math.min(...slope)) * 30; if (score < low) { low = score; best = { x, z, a: w.a, W }; } } }
   else for (const w of who) for (const turn of [0.4, -0.4, 0.65, -0.65, 0.9, -0.9, 0]) for (const far of [0, 0.12, 0.3]) { const f = w.f.clone().applyAxisAngle(up, turn), d = 0.62 * w.a.s + R + far, x = w.c.x + f.x * d, z = w.c.z + f.z * d;
     const score = place(x, z) + (who.some(o => o !== w && Math.hypot(o.c.x - x, o.c.z - z) < 0.56 * o.a.s + R) ? 9 : 0) + Math.abs(Math.abs(turn) - 0.4) * 1.2 + far * 5 + (key === NEST.key && Math.hypot(x - NEST.x, z - NEST.z) < 0.33 ? 9 : 0); if (score < low) { low = score; best = { x, z, a: w.a }; } }
+  if (D.egg) { const { x, z, a, W } = best; stepping(W, who, a, back); Object.assign(D, { at: V(x, K.y(x, z), z), a, W, who: w0(who, a), yaw: 0.6 }); eggShapes(D); return; }
   const { x, z } = best, y = Math.max(K.y(x, z), ...Array.from({ length: 8 }, (_, i) => K.y(x + Math.cos(i * 0.785) * R, z + Math.sin(i * 0.785) * R))) + 0.004, H = R * 0.3; K.dish = [x, z, R];
   const bowl = K.add(null, new THREE.LatheGeometry([[R * 0.86, -0.07], [R * 0.95, H * 0.5], [R, H], [R * 0.9, H * 1.04], [R * 0.8, H * 0.62], [0.001, H * 0.45]].map(p => new THREE.Vector2(...p)), 30).translate(x, y, z), '#cdbb9c'), base = K.add(null, new THREE.CircleGeometry(R * 0.82, 30).rotateX(-Math.PI / 2).translate(x, y + H * 0.64, z), '#5f4d3c'), g = new THREE.BufferGeometry(), parts = [bowl, base].map(q => q.toNonIndexed());
   for (const k of ['position', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(parts.flatMap(q => [...q.attributes[k].array]), 3));
   if (!D.m) { D.bowl = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); D.m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.89, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7fc4d2', transparent: true, opacity: 0.72 })); STAGE.tanks.add(D.bowl, D.m); } else { D.bowl.geometry.dispose(); D.bowl.geometry = g; D.wet = 0; }
-  D.m.visible = false; D.m.position.set(x, y + H, z).applyMatrix4(K.M4); if (best.W) { const { W } = best, w = w0(who, best.a); W.paws = best.a.paws.map(q => ({ ...q, p: q.p.clone().applyMatrix4(back) })); W.way = Math.max(W.far, ...W.paws.map(q => strolled(W, 1, w.n, q.p).setY(0).distanceTo(V(q.p.x, 0, q.p.z)))); W.steps = Math.max(2, Math.ceil(W.way / 0.1)); }
-  Object.assign(D, { at: V(x, y + H, z), a: best.a, W: best.W, who: w0(who, best.a), low: y + H * 0.55, high: y + H * 0.9 });
+  D.m.visible = false; D.m.position.set(x, y + H, z).applyMatrix4(K.M4); if (best.W) stepping(best.W, who, best.a, back);
+  Object.assign(D, { at: V(x, y + H, z), a: best.a, W: best.W, who: w0(who, best.a), low: y + H * 0.55, high: y + H * 0.9 }); if (JOB.eggs[key]) setDish(key, list, JOB.eggs[key]);
 }
+function stepping(W, who, a, back) { const w = w0(who, a); W.paws = a.paws.map(q => ({ ...q, p: q.p.clone().applyMatrix4(back) })); W.way = Math.max(W.far, ...W.paws.map(q => strolled(W, 1, w.n, q.p).setY(0).distanceTo(V(q.p.x, 0, q.p.z)))); W.steps = Math.max(2, Math.ceil(W.way / 0.1)); }
+/* A snake at its dish. It pours forward along its own resting line, over the floor or down from its branch, lays its chin on the water,
+   and slides back the way it came, ending exactly where it was. The bullsnake reaches its egg the same way. */
+const EGG_R = 0.034, EGG_L = 0.045;
+/** The way from a snake's nose to x, z in its window: it turns gently, stays on top of whatever is beneath it, and stops `stop` short. Null when there is no good way. */
+function trail(O, K, R, x, z, top, floor, stop) {
+  const n = O.length, p = O[n - 1].clone(), d = p.clone().sub(O[n - 5]).normalize(), out = [], step = 0.02, want = V(0, 0, 0), axis = V(0, 0, 0), high = p.y - K.y(p.x, p.z) > 0.16; let bad = 0;
+  const rest = (q, far) => { let y = Math.max(K.under(q.x, q.z, q.y + 0.2) + R * 0.62, floor(q.x, q.z, R)); if (far > 0.1) for (let i = 0; i < n - 14; i += 3) if (Math.abs(O[i].x - q.x) < R * 1.5 && Math.abs(O[i].z - q.z) < R * 1.5 && O[i].y < q.y + R && O[i].y > q.y - R * 2.4) y = Math.max(y, O[i].y + R * 1.5); return y; };
+  for (let i = 0; i < 80; i++) {
+    const far = i * step, flat = Math.hypot(x - p.x, z - p.z); if (flat < stop && p.y < top + R * 1.6) { out.bad = bad; return out; }
+    want.set(x - p.x, top - p.y, z - p.z).normalize(); if (high && far < 0.08) want.lerp(d, 0.6); const a = want.angleTo(d); if (a > 1e-3) { axis.crossVectors(d, want); if (axis.lengthSq() < 1e-6) axis.set(0, 1, 0); d.applyAxisAngle(axis.normalize(), Math.min(a, step / (R * 2.4))).normalize(); }
+    p.addScaledVector(d, step); const y = rest(p, far); if (p.y < y) { p.y = Math.min(y, p.y + 0.03); d.y = Math.max(d.y, 0); d.normalize(); }
+    const room = K.room(p); if (far > 0.1 && room < R * 0.55) bad += room < 0 ? 1.2 : 0.25; if (p.z > -R * 1.05) bad += 1.5; if (Math.abs(p.x) > K.w / 2 - R * 1.4) bad += 2; out.push(p.clone());
+  }
+  return null;
+}
+function snakeSpot(D, a) {
+  const { e, R } = D, K = e.K, back = K.M4.clone().invert(), body = a.meshes[0], O = ringsOf(body).map(p => p.applyMatrix4(back)), r = a.make.R, H = R * 0.3, nose = O.at(-1), F = a.fwd.clone().transformDirection(back), ahead = Math.atan2(F.x, F.z), high = nose.y - K.y(nose.x, nose.z) > 0.16; stopFeeding(D);
+  let L = 0; for (let i = 1; i < O.length; i++) L += O[i].distanceTo(O[i - 1]); let best = null, low = 1e9;
+  for (const far of high ? [0.16, 0.26, 0.36, 0.48] : [0.2, 0.28, 0.38, 0.5, 0.64]) for (let i = 0; i < 16; i++) {
+    const t = (i + 1 >> 1) * (i % 2 ? 1 : -1) * 0.3927, x = nose.x + Math.sin(ahead + t) * far, z = nose.z + Math.cos(ahead + t) * far; if (Math.abs(x) > K.w / 2 - 0.12 - R || z > -0.13 - R || z < 0.3 + R - K.D) continue; let score = Math.abs(t) * 0.12 + far * 0.8 + (K.clear(x, z, R) ? 0 : 0.9) + (K.room(V(x, K.y(x, z) + 0.09, z)) < 0.05 ? 4 : 0); if (score > low) continue;
+    for (const q of O) if (q.y < K.y(x, z) + 0.2 && Math.hypot(q.x - x, q.z - z) < R + r * 1.2) { score += 3; break; } if (D.egg && Math.hypot(x - K.dish[0], z - K.dish[1]) < R + K.dish[2] + 0.05) score += 4; if (score > low) continue;
+    const y = K.y(x, z), g = D.egg ? y : D.pool ? D.pool - H * 0.9 : Math.max(...Array.from({ length: 9 }, (_, i) => K.y(x + Math.cos(i * 0.785) * R * (i && 1), z + Math.sin(i * 0.785) * R * (i && 1)))) + 0.004, top = D.egg ? y + EGG_R : g + H * 0.9;
+    const lie = D.egg ? () => -9 : D.pool ? () => D.pool - 0.006 : (X, Z, r) => { const q = Math.hypot(X - x, Z - z) / R; return q > 1.25 ? -9 : q > 0.8 ? g + H + r * 0.66 : g + H * 0.9 + r * 0.42; }, P = trail(O, K, r, x, z, top + (D.egg ? 0 : r * 0.4), lie, D.egg ? 0.06 : R * 0.42); if (!P || P.length < 4) continue;
+    const len = P.length * 0.02; score += P.bad + (len > L - 0.25 ? 9 : 0) + Math.max(0, len - far * 1.5) * 0.8; if (score < low) { low = score; best = { x, z, g, P, lie }; }
+  }
+  D.score = low; if (!best) { D.at = null; return; } const { x, z, g, P, lie } = best, up = V(0, 1, 0);
+  if (D.egg) { const q = V(x, g + EGG_R, z), f = q.clone().sub(P.at(-1)).setY(0).normalize(); for (let i = -2; i <= 3; i++) P.push(q.clone().addScaledVector(f, i * EGG_L / 3)); D.yaw = Math.atan2(f.x, f.z); }
+  else { const m = Math.min(12, P.length - 1), over = P.at(-1).y - (g + H * 0.9 + r * 0.42); if (over > 0) for (let i = 0; i < m; i++) P.at(-1 - i).y -= over * ease(m - i, 0, m); }   // chin right down on the water
+  // Smooth the way, then let it settle on the ground again
+  let W = [O.at(-3), O.at(-2), O.at(-1), ...P]; for (let q = 0; q < 5; q++) W = W.map((p, i) => i < 3 || i === W.length - 1 ? p : p.clone().multiplyScalar(2).add(W[i - 1]).add(W[i + 1]).multiplyScalar(0.25)); W = W.slice(3); W.forEach(p => { p.y = Math.max(p.y, K.under(p.x, p.z, p.y + 0.2) + r * 0.6, lie(p.x, p.z, r)); }); if (D.egg) for (let i = 1; i < 6; i++) W.at(-i).y = g + EGG_R;
+  const M = K.M4, C = [...O, ...W].map(p => p.clone().applyMatrix4(M)), A = framed(C.slice(0, O.length + 1), up, V(0, 0, 1)); let u = A[O.length - 1].u.clone();
+  for (let i = O.length; i < C.length; i++) { const d = C[Math.min(C.length - 1, i + 1)].clone().sub(C[i - 1]).normalize(); u.addScaledVector(d, -u.dot(d)).normalize(); if (Math.abs(d.y) < 0.9) { const w = up.clone().addScaledVector(d, -d.y).normalize(); if (w.dot(u) > -0.8) u.lerp(w, 0.15).normalize(); } A[i] = { c: C[i], d, s: V(0, 0, 0).crossVectors(d, u).normalize(), u: u.clone() }; }
+  A[0].at = 0; for (let i = 1; i < A.length; i++) A[i].at = A[i - 1].at + A[i].c.distanceTo(A[i - 1].c); const n = O.length, p = body.geometry.attributes.position, ring = new Float32Array(p.count * 2), wide = new Float32Array(n), tall = new Float32Array(n), v = V(0, 0, 0);
+  for (let j = 0; j < p.count; j++) { const q = A[j / 11 | 0]; v.fromBufferAttribute(p, j).sub(q.c); ring[j * 2] = v.dot(q.s); ring[j * 2 + 1] = v.dot(q.u); wide[j / 11 | 0] = Math.max(wide[j / 11 | 0], Math.hypot(ring[j * 2], ring[j * 2 + 1])); tall[j / 11 | 0] = Math.max(tall[j / 11 | 0], Math.abs(ring[j * 2 + 1])); }
+  const eye = EYES.find(o => ANIMALS[o.a] === a)?.p; let neck = n - 5; if (eye) for (let i = n - 14; i < n; i++) if (A[i].c.distanceTo(eye) < A[neck].c.distanceTo(eye)) neck = i; const q = A[neck]; Object.assign(D, { a, way: A, ring, wide, tall, n0: n, L: A[n - 1].at, len: A.at(-1).at - A[n - 1].at, neck, head: new THREE.Matrix4().makeBasis(q.s, q.u, q.d).setPosition(q.c).invert(), rest: null });
+  if (D.egg) { D.at = V(x, g, z); eggShapes(D); return; }
+  D.at = V(x, g + H, z); D.low = g + H * 0.55; D.high = g + H * 0.92; D.wet = 0; if (D.pool) { JOB.bowls.setMatrixAt(D.n, new THREE.Matrix4().makeScale(0, 0, 0)); JOB.bowls.setColorAt(D.n, new THREE.Color()); return; }
+  K.dish = [x, z, R]; JOB.bowls.setMatrixAt(D.n, new THREE.Matrix4().makeScale(R, R, R).setPosition(x, g, z).premultiply(M)); const t = K.add(null, new THREE.CircleGeometry(0.02, 6).rotateX(-Math.PI / 2).translate(x, g + 0.03, z)).attributes.color.array; JOB.bowls.setColorAt(D.n, new THREE.Color(t[0], t[1], t[2])); JOB.bowls.instanceMatrix.needsUpdate = JOB.bowls.instanceColor.needsUpdate = true;
+  if (!D.m) { D.m = new THREE.Mesh(JOB.pond ??= new THREE.CircleGeometry(0.89, 28).rotateX(-Math.PI / 2), JOB.pondM ??= new THREE.MeshBasicMaterial({ color: '#7fc4d2', transparent: true, opacity: 0.72 })); STAGE.tanks.add(D.m); } D.m.visible = false; D.m.scale.setScalar(R); D.m.position.copy(D.at).applyMatrix4(M); if (JOB.eggs[a.key]) snakeSpot(JOB.eggs[a.key], a);
+}
+/** Lay the snake d metres further along its way. lump: [how far from the tail, how big, how long]: something round inside it. */
+const slideS = V(0, 0, 0), slideU = V(0, 0, 0), slideD = V(0, 0, 0);
+function slide(D, d, lump) {
+  const { way: W, ring, wide, tall, a } = D, P = a.meshes[0].geometry.attributes.position, A = P.array; let j = 1; D.rest ||= A.slice();
+  for (let i = 0; i < D.n0; i++) {
+    const own = W[i].at, at = own + d; while (j < W.length - 1 && W[j].at < at) j++; const b = W[j], c = W[j - 1], f = Math.min(1, Math.max(0, (at - c.at) / (b.at - c.at))), g = 1 - f, x = c.c.x * g + b.c.x * f, y = c.c.y * g + b.c.y * f, z = c.c.z * g + b.c.z * f; let k = 1, h = 1;
+    if (lump) { const u = (own - lump[0]) / (lump[2] * 1.15), e = Math.abs(u) < 2 ? Math.exp(-(u ** 4)) : 0; if (e) { k += Math.max(0, lump[1] / Math.max(0.004, wide[i]) - 1) * e; h = D.egg ? 1 + Math.max(0, lump[1] / Math.max(0.004, tall[i]) - 1) * e : k; } }
+    slideS.copy(c.s).multiplyScalar(g).addScaledVector(b.s, f); slideU.copy(c.u).multiplyScalar(g).addScaledVector(b.u, f);
+    for (let q = i * 11; q < i * 11 + 11; q++) { const s = ring[q * 2] * k, u = ring[q * 2 + 1] * h; A[q * 3] = x + slideS.x * s + slideU.x * u; A[q * 3 + 1] = y + slideS.y * s + slideU.y * u; A[q * 3 + 2] = z + slideS.z * s + slideU.z * u; }
+    if (i === D.neck) { slideD.crossVectors(slideU, slideS).normalize(); const m = a.meshes[1]; m.matrixAutoUpdate = false; m.matrix.makeBasis(slideS.normalize().multiplyScalar(k), slideU.normalize().multiplyScalar(h), slideD).setPosition(x, y, z).multiply(D.head); m.matrixWorldNeedsUpdate = true; }
+  }
+  P.needsUpdate = true;
+}
+/** Back to exactly how it lay, at once. */
+function stopFeeding(D) {
+  if (D.walk && D.way && D.a) { const { a, calm } = D, m = a.meshes[1]; if (D.rest) { const p = a.meshes[0].geometry.attributes.position; p.array.set(D.rest); p.needsUpdate = true; } m.matrix.identity(); m.matrixWorldNeedsUpdate = true; if (calm) [a.u.uSway.value, a.u.uRise.value, a.u.uBreath.value] = calm; a.slid = false; a.t = 9; for (const q of a.meshes) q.frustumCulled = true; }
+  D.walk = null; D.sip = null; D.calm = null; if (D.egg) { D.stage = ''; if (D.G) D.G.visible = false; }
+}
+function slither(D, dt) {
+  const w = D.walk, { a, L, len } = D; if (a.gone || !ANIMALS.includes(a)) return stopFeeding(D); if (!D.calm && a.t < 4 && (w.wait = (w.wait || 0) + dt) < 6) return; const u = a.u, t = w.t += dt, was = t - dt, past = v => was < v && t >= v, T = Math.min(4.2, 0.9 + len / 0.21); if (!D.calm) { D.calm = [u.uSway.value, u.uRise.value, u.uBreath.value]; a.slid = true; for (const q of a.meshes) q.frustumCulled = false; }
+  let d, end, lump = null, flick = 0;
+  if (D.egg) {                                                           // up to the egg, a taste of the air, then slowly over it; down the neck, a squeeze, and home
+    const at = len - EGG_L * 2 - 0.012, t1 = T + 1.1, t2 = t1 + 3, back = t2 + 1.6; end = back + T * 1.2; d = at * ease(t, 0, T) + (len - at) * (ease(t, t1, t2) + 0.03 * Math.sin((t - t1) * 5) * swell(t, t1, t1 + 0.4, t2 - 0.5, t2)); d -= len * ease(t, back, end); flick = t > T - 1 && t < t1 - 0.1 ? Math.max(0, Math.sin((t - T) * 9)) : 0;
+    const down = 0.3 * ease(t, t2 - 0.2, t2 + 4), inside = t > t2 - 0.2; if (t > t1 - 0.2) lump = inside ? [L - EGG_L - down, EGG_R * (1.16 - 0.45 * ease(t, t2 + 2.5, t2 + 2.8) - 0.35 * ease(t, t2 + 3, end)), EGG_L * (1 + 0.5 * ease(t, t2 + 2.5, end))] : [L + len - EGG_L - d, EGG_R * 1.16, EGG_L];
+    D.G.visible = t < t2 - 0.35; if (past(t1 + 0.2)) animalSound('rustle'); if (past(t2 + 2.55)) animalSound('click');
+  } else {
+    const home = T + 6.4; end = home + T * 1.1; const sip = swell(t, T, T + 0.5, home - 0.5, home); d = len * ease(t, 0, T) * (1 - ease(t, home, end)) + 0.003 * Math.sin(t * 5.2) * sip; flick = t > 0.4 && t < T - 0.9 ? Math.max(0, Math.sin(t * 6)) : 0; if (sip) { const n = (t - T) % 1.05 / 1.05; lump = [L - 0.05 - 0.2 * n, a.make.R * (0.95 + 0.2 * Math.sin(n * Math.PI) * sip), 0.035]; }
+  }
+  const quiet = 1 - ease(t, 0, 0.5) * (1 - ease(t, end - 0.4, end)); [u.uSway, u.uRise, u.uBreath].forEach((q, i) => { q.value = D.calm[i] * quiet; }); a.t = 9; a.move = 'tuck'; u.uFlick.value = Math.max(flick, 0); u.uMove.value.multiplyScalar(quiet); u.uTurn.value.multiplyScalar(quiet); u.uTail.value.multiplyScalar(quiet); u.uBend.value *= quiet; u.uHood.value *= quiet; u.uLift.value *= quiet; u.uPuff.value *= quiet; u.uShake.value *= quiet; u.uFlat.value *= quiet;
+  if (t >= end) stopFeeding(D); else slide(D, Math.max(0, d), lump);
+}
+/* The egg: it rolls out of the basket and waits. The bullsnake swallows it and breaks it in its neck; the Gila monster cracks it and laps up the yolk, leaving the shell. */
+function eggShapes(D) {
+  const K = D.e.K; D.stage = ''; if (!D.G) {
+    const tan = '#d09a70', lay = g => g.rotateX(Math.PI / 2), flat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), F = openFloor(''), one = (list, m = flat) => { const g = new THREE.BufferGeometry(), P = list.map(([q, c]) => F.add(null, q, c).toNonIndexed()); for (const k of ['position', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(P.flatMap(q => [...q.attributes[k].array]), 3)); return new THREE.Mesh(g, m); };
+    D.G = one([[lay(henEgg(EGG_R, 24)), tan]]); STAGE.tanks.add(D.G); D.G.visible = false;
+    if (D.W) { const half = q => { const g = henEgg(EGG_R, 22), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.004) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setXYZ(i, Math.cos(a) * EGG_R, 0.004 + 0.005 * Math.sin(a * 8), Math.sin(a) * EGG_R); } g.computeVertexNormals(); return lay(g).rotateX(0.5).rotateY(q); };
+      D.shell = one([[half(2.1).translate(0.06, EGG_R * 0.75, -0.02), '#dcb08a'], [half(-1.2).translate(-0.058, EGG_R * 0.75, -0.012), '#dcb08a']]); D.yolk = one([[new THREE.CircleGeometry(0.052, 26).rotateX(-Math.PI / 2).translate(0, 0.004, 0), '#f7efd2'], [new THREE.SphereGeometry(0.026, 18, 10).scale(1, 0.42, 1).translate(0.004, 0.006, 0), '#f7ab1e']]); STAGE.tanks.add(D.shell, D.yolk); }
+  }
+  const p = D.at.clone().applyMatrix4(K.M4), rot = new THREE.Quaternion().setFromRotationMatrix(K.M4).multiply(new THREE.Quaternion().setFromAxisAngle(UP, D.yaw)); D.spot = p; for (const m of [D.G, D.shell, D.yolk]) if (m) { m.position.copy(p); m.quaternion.copy(rot); m.visible = false; m.scale.setScalar(1); } D.G.position.y += EGG_R; D.quiet = rot;
+}
+function layEgg(D) { D.stage = 'fall'; D.t = 0; D.G.visible = true; if (D.shell) D.shell.visible = D.yolk.visible = false; animalSound('rustle'); }
+const rollQ = new THREE.Quaternion();
+function eggTime(D, dt) {
+  if (!D.stage) { if (D.shell?.visible && (D.t += dt) > 45 && !inView(D.spot.x, D.spot.z)) D.shell.visible = false; return; }      // a keeper tidies up later, unseen
+  if (D.a.gone || !ANIMALS.includes(D.a)) { D.stage = ''; D.walk = null; D.G.visible = false; return; }
+  if (D.stage === 'fall') { D.t += dt; const k = Math.min(1, D.t / 0.42), rock = D.t > 0.42 ? 0.35 * Math.exp(-(D.t - 0.42) * 3) * Math.sin((D.t - 0.42) * 11) : 0; D.G.position.y = D.spot.y + EGG_R + 0.2 * (1 - k * k); D.G.quaternion.copy(D.quiet).multiply(rollQ.setFromAxisAngle(slideS.set(0, 0, 1), rock)); if (D.t > 1.5 && !JOB.dishes[D.a.key].walk) { D.stage = 'eat'; D.walk = { t: 0 }; } return; }
+  if (D.W) { amble(D, dt); if (D.yolk.visible) D.yolk.scale.setScalar(Math.max(0.01, 1 - D.lapped)); if (!D.walk) { D.stage = ''; D.t = 0; D.yolk.visible = false; } } else if (D.walk) slither(D, dt); else D.stage = '';
+}
+/** What the Gila monster's mouth may touch: the top of the egg, later the yolk. */
+const eggLevel = (K, D) => (x, z) => { const q = Math.hypot(x - D.at.x, z - D.at.z); return K.y(x, z) + (D.yolk.visible ? 0.012 : 0.004 + 2 * EGG_R * Math.sqrt(Math.max(0, 1 - (q / (EGG_L * 1.1)) ** 2)) * 0.9); };
 const w0 = (who, a) => who.find(w => w.a === a);
 /** Where a point of the Gila monster is when it has come k of the way to its dish. */
 const strolled = (W, k, n, p) => { const c = Math.cos(W.turn * k), s = Math.sin(W.turn * k), x = p.x - n.x, z = p.z - n.z; return V(n.x + W.dx * k + x * c + z * s, p.y, n.z + W.dz * k + z * c - x * s); };
@@ -3548,24 +3651,27 @@ function standAt(D, k, going) {
 }
 /** Off to the dish, two good drinks, and back to its favorite place. */
 function amble(D, dt) {
-  const w = D.walk, a = D.a; if (!w) return; if (a.gone || !ANIMALS.includes(a)) { D.walk = null; return; } const T = 1 + D.W.way * 9, was = w.t; w.t += dt; const t = w.t, sips = T + 0.2, home = sips + 8.6, past = v => was < v && t >= v;
+  const w = D.walk, a = D.a; if (!w) return; if (a.gone || !ANIMALS.includes(a)) { D.walk = null; return; } const T = 1 + D.W.way * 9, was = w.t; w.t += dt; const t = w.t, n = D.egg ? 3 : 2, level = (D.egg ? eggLevel : dishLevel)(D.e.K, D), sips = T + 0.2, home = sips + 4.3 * n, past = v => was < v && t >= v;
   const k = ease(t, 0, T) * (1 - ease(t, home, home + T * 1.25)), going = t < T - 0.1 || t > home + 0.1; if (going) { a.move = 'amble'; a.t = 1; a.fit = [1, 0, 1]; }
-  standAt(D, k, going); for (const v of [sips, sips + 4.3]) if (past(v)) { a.reach = reachFor(a, D.e.K, D.at.x, D.at.z, dishLevel(D.e.K, D), D.W); act(a, 'sip'); }
+  standAt(D, k, going); for (let i = 0; i < n; i++) if (past(sips + i * 4.3)) { a.reach = reachFor(a, D.e.K, D.at.x, D.at.z, level, D.W); act(a, 'sip'); }
+  if (D.egg) { if (past(sips + 1.7)) { D.G.visible = false; D.shell.visible = D.yolk.visible = true; animalSound('click'); } D.lapped = ease(t, sips + 5.2, home - 1.2); }
   if (a.move === 'sip') a.u.uFlick.value = Math.max(0, Math.sin(a.t * 7)) * ease(a.t, 0.9, 1.1) * (1 - ease(a.t, 2.8, 3)); if (t > home + T * 1.25) { D.walk = null; standAt(D, 0, false); for (const q of 'ABCD') a.u['uStep' + q].value.set(0, 0, 0); a.t = 9; }
 }
-const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.', 'The watering can! Tap the tortoises or the Gila monster to fill a water dish.', 'Yummy greens! Tap a tortoise window to feed them.'];
+const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.', 'The watering can! Tap a window to fill a water dish.', 'Yummy greens! Tap a tortoise window to feed them.', 'Fresh eggs! Tap the bullsnake or the Gila monster to give them one.'];
 function takeTool(i) {
   const J = JOB; if (J.e) return; J.want = null; J.idle = 0;
   if (J.tool === i) { J.tool = -1; animalSound('click'); return; }        // a second tap puts it back
   if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
-  J.tool = i; animalSound(i === 2 ? 'rustle' : 'click'); if (J.used < 3 || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; whisper(SAYS[i], 7); }
+  J.tool = i; animalSound(i > 1 ? 'rustle' : 'click'); if (J.used < 3 || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; whisper(SAYS[i], 7); }
 }
 /** Tapping a window with a tool in view. When the tool is not for that animal, a tap on the animal still gets its usual reaction. */
 function useTool(key) {
   const J = JOB, i = J.tool, a = AIR.list.find(a => a.key === key), who = called(key), e = EXHIBITS.find(e => e.id === key); if (i < 0 || J.e) return; J.idle = 0; J.want = null;
   if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { whisper('Nobody\u2019s home! Whose tracks are those?'); return; }
   if (key === NEST.key && eggBusy()) { whisper('Shh! Let\u2019s watch the egg first.'); return; }
-  if (i && (!J.dishes[key] || i === 2 && J.dishes[key].W)) { poke(key); whisper(i === 1 ? 'This water is for the tortoises and the Gila monster.' : 'These greens are for the tortoises.'); return; }
+  const for_ = i === 3 ? J.eggs[key] : J.dishes[key]; if (i && (!for_?.at || i === 2 && !MANY[key])) { poke(key); whisper(['', 'This water is for the snakes, the tortoises and the Gila monster.', 'These greens are for the tortoises.', 'These eggs are for the bullsnake and the Gila monster.'][i]); return; }
+  if (i === 1 && for_.pool) { for_.walk ||= { t: 0 }; whisper('This one has its own pool to sip from. Watch!'); return; }
+  if (i === 3 && for_.stage) { whisper(`The ${who} is still eating the last one!`); return; }
   if (!i && a.v[1] >= a.like[2] && (a.v[1] > a.like[3] || a.like[2] < 65)) { poke(key); whisper(a.v[1] > a.like[3] ? `The air is damp enough for the ${who} already.` : `The ${who} ${MANY[key] ? 'like' : 'likes'} drier air. No mist needed!`); return; }
   J.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.35 || Math.abs(swing(P.yaw - player.yaw)) > 0.3) stroll(P);
 }
@@ -3579,7 +3685,8 @@ function act(a, name) { a.move = name; a.t = 0; a.met = true; if (!a.frog) a.fit
 function startJob(e) {
   const J = JOB, i = J.tool, K = e.K, back = K.M4.clone().invert(), h = e.hatch.at.clone().applyMatrix4(back), folk = ANIMALS.filter(a => a.key === e.id && !a.gone && !a.baby), P = (x, y, z, yaw = 0) => ({ p: V(x, y, z).applyMatrix4(K.M4), yaw }), out = P(h.x, h.y - 0.07, 0.24), inn = P(h.x, h.y - 0.07, -0.26), stops = [];
   if (i === 0) { const m = folk.reduce((s, a) => s.add(a.spots[a.spots.length >> 1]), V(0, 0, 0)).multiplyScalar(1 / folk.length); J.aim = m.clone(); const l = m.applyMatrix4(back), x = h.x - 0.1, z = -0.3; stops.push({ ...P(x, h.y + 0.02, z, Math.atan2(x - l.x, z - l.z)), stay: 2.3 }); }
-  else if (i === 1) { const d = J.dishes[e.id]; J.aim = d.at.clone().applyMatrix4(K.M4); const all = folk.flatMap(a => (a.feet ? a.spots : [a.spots[0]]).map(p => [p.clone().applyMatrix4(back), a.feet ? 0.12 : a.s])); let spot = null, low = 9;
+  else if (i === 3) { const g = J.eggs[e.id], s = P(g.at.x, g.at.y + 0.26, Math.min(-0.1, g.at.z + 0.09)); stops.push({ ...s, stay: 1.5 }); }
+  else if (i === 1) { const d = J.dishes[e.id]; J.aim = d.at.clone().applyMatrix4(K.M4); const all = folk.flatMap(a => (a.slow ? [a.spots[0]] : a.spots).map(p => [p.clone().applyMatrix4(back), a.feet ? 0.12 : a.slow ? a.s : 0])); let spot = null, low = 9;
     for (const yaw of [Math.PI / 2, 0.8, 0, -0.8, -Math.PI / 2]) { const x = d.at.x + Math.sin(yaw) * 0.2, z = d.at.z + Math.cos(yaw) * 0.2, bad = all.reduce((m, [c, s]) => m + Math.max(0, 0.58 * s + 0.08 - Math.hypot(c.x - x, c.z - z)) * 8, 0) + (z > -0.1 ? 9 : 0) + Math.abs(yaw - 0.9) * 0.2; if (bad < low) { low = bad; spot = P(x, d.at.y + 0.17, z, yaw); } }   // from whichever side nobody is in the way
     stops.push({ ...spot, stay: 2.4 }); }
   else { const D = J.dishes[e.id], heaps = folk.slice(0, 3).map(a => { const c = a.spots[0].clone().applyMatrix4(back), f = a.fwd.clone().transformDirection(back), R = THREE.MathUtils.clamp(a.s * 0.17, 0.05, 0.14), s = 0.62 * a.s + R; let spot = null, low = 9; for (const t of [0, 0.35, -0.35, 0.6, -0.6]) { const q = f.clone().applyAxisAngle(V(0, 1, 0), t), x = c.x + q.x * s, z = c.z + q.z * s, bad = Math.abs(t) + (Math.hypot(x - D.at.x, z - D.at.z) < R + K.dish[2] ? 3 : 0) + (z > -0.1 ? 5 : 0) + (K.room(V(x, K.y(x, z) + 0.08, z)) < 0.02 ? 2 : 0); if (bad < low) { low = bad; spot = [x, z]; } } const [x, z] = spot; return { a, R, x, z, y: K.y(x, z) - 0.004, t: -1, left: 1, next: 0.9 }; }).sort((a, b) => b.x - a.x);
@@ -3588,15 +3695,15 @@ function startJob(e) {
   for (const s of stops) { go(was, s, 0.35 + 0.35 * was.p.distanceTo(s.p)); go(s, s, s.stay, { work: true, f: s.f }); was = s; } go(was, inn, 0.35 + 0.35 * was.p.distanceTo(inn.p)); go(inn, out, 0.5); go(out, null, 0.7); Object.assign(J, { e, t: 0, end: t, shut: legs.at(-1).t0, folk, puffs: 0, still: false, want: null }); animalSound('click');
 }
 function jobDone() {
-  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}.`][J.tool]); } J.fixed = false;
+  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
 }
 function updateTools(dt) {
   const J = JOB; if (!TOOLS.length) return;
   if (titled || ending) { if (J.e) { swingHatch(J.e, 0); J.e = null; } J.want = null; J.tool = -1; J.spray.visible = false; }
   if (!paused && !J.e && J.tool >= 0 && ((J.idle += dt) > 240 || player.z > DOOR.z || /found|carry/.test(ESC.phase))) { J.tool = -1; J.want = null; }   // it finds its own way back to the shelf
   if (J.want && !glide) { const e = EXHIBITS.find(e => e.id === J.want), P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) < 0.9 && inView(e.hatch.at.x, e.hatch.at.z)) startJob(e); else J.want = null; }
-  for (const key in J.dishes) { const d = J.dishes[key]; if (d.wet > 0) { d.wet -= dt; const k = Math.min(1, d.wet / WET); d.m.visible = d.wet > 0; d.m.position.y = d.low + (d.high - d.low) * k + EXHIBITS.find(e => e.id === key).K.M4.elements[13]; d.m.scale.setScalar(0.86 + 0.14 * k); } }
-  if (J.e) work(dt); if (J.dishes['south-4']) amble(J.dishes['south-4'], dt); dinner(dt); drops(dt);
+  for (const key in J.dishes) { const d = J.dishes[key]; if (d.wet > 0) { d.wet -= dt; const k = Math.min(1, d.wet / WET); d.m.visible = d.wet > 0; d.m.position.y = d.low + (d.high - d.low) * k + EXHIBITS.find(e => e.id === key).K.M4.elements[13]; d.m.scale.setScalar((0.86 + 0.14 * k) * (d.way ? d.R : 1)); } }
+  if (J.e) work(dt); for (const D of Object.values(J.dishes)) if (D.walk) D.way ? slither(D, dt) : amble(D, dt); for (const D of Object.values(J.eggs)) eggTime(D, dt); dinner(dt); drops(dt);
 }
 /** One job, from the hatch swinging open to its closing. */
 function work(dt) {
@@ -3606,13 +3713,14 @@ function work(dt) {
       if (A.to?.[0] === 1) A.to = null; if (A.v[1] < A.like[2]) { A.v[1] = q > 1.5 ? A.like[2] : Math.min(A.like[2], A.v[1] + 5); showAir(A); if (!wrongBy(A, 0) && !wrongBy(A, 1)) { J.fixed = true; cozy(A); } }
       if (q < 0.5) J.folk.forEach((a, n) => { const fine = a.moves.filter(m => (a.frog ? /croak|hop|balloon|tiptoe/ : a.jab && a.slow ? /gaze|agree|wonder|tower|shimmy/ : /taste|yes|look|tilt|scan|reach|sniff/).test(m)); setTimeout(() => { if (!a.gone) act(a, a.frog && !n ? 'hop' : fine[Math.random() * fine.length | 0] || 'look'); }, 500 + n * 500); }); }
     if (i === 1) { const d = J.dishes[e.id]; if (at(0.45)) { animalSound('splash'); J.pour = 0; } if (at(1.1)) animalSound('splash'); if (u > 0.6 && u < 2) d.wet = Math.max(d.wet, WET * ease(u, 0.6, 1.9)); if (at(1.9)) { d.sip = [0.6, 4.8]; } }
+    if (i === 3 && at(0.5)) { layEgg(J.eggs[e.id]); }
     if (i === 2 && at(0.35)) { L.f.t = 0; animalSound('rustle'); } }
   if (t >= J.end) jobDone();
 }
 /** Greens fall, then the tortoises nibble them away; and a drink when there is fresh water. */
 const heapM = new THREE.Matrix4(), heapQ = new THREE.Quaternion(), heapS = V(1, 1, 1), heapP = V(0, 0, 0);
 function dinner(dt) {
-  const J = JOB, F = J.food; for (const key in J.dishes) { const d = J.dishes[key]; if (d.sip) { const s = d.sip[0] -= dt; if (s < 0) { const a = d.a, c = a.spots[0], p = d.m.position; if (d.W) { d.walk ||= { t: 0 }; d.sip = null; continue; } if (ANIMALS.includes(a) && !a.gone && Math.hypot(p.x - c.x, p.z - c.z) < a.s + d.R + 0.05) { a.reach = reachFor(a, d.e.K, d.at.x, d.at.z, dishLevel(d.e.K, d)); act(a, 'sip'); } else for (const q of ANIMALS) if (q.key === key && !q.gone && !q.baby) act(q, 'gaze'); d.sip = d.sip[1] ? [d.sip[1], 0] : null; } } }
+  const J = JOB, F = J.food; for (const key in J.dishes) { const d = J.dishes[key]; if (d.sip) { const s = d.sip[0] -= dt; if (s < 0) { const a = d.a, c = a.spots[0], p = d.m.position; if (d.W || d.way) { if (J.eggs[key]?.walk || J.eggs[key]?.stage) { d.sip[0] = 1; continue; } d.walk ||= { t: 0 }; d.sip = null; continue; } if (ANIMALS.includes(a) && !a.gone && Math.hypot(p.x - c.x, p.z - c.z) < a.s + d.R + 0.05) { a.reach = reachFor(a, d.e.K, d.at.x, d.at.z, dishLevel(d.e.K, d)); act(a, 'sip'); } else for (const q of ANIMALS) if (q.key === key && !q.gone && !q.baby) act(q, 'gaze'); d.sip = d.sip[1] ? [d.sip[1], 0] : null; } } }
   for (const a of ANIMALS) if (a.reach) { const on = /dine|sip|munch/.test(a.move) && a.t < 3.9; a.swing ??= a.u.uSway.value; a.u.uSway.value += (a.swing * (on ? 0.2 : 1) - a.u.uSway.value) * (1 - Math.exp(-dt * 6)); }   // heads keep still over a meal
   if (!F) return; let any = false, wait = false;
   F.heaps.forEach((f, i) => {
@@ -3634,15 +3742,15 @@ const handP = V(0, 0, 0), handQ = new THREE.Quaternion(), tipQ = new THREE.Quate
 function floatTools(dt) {
   const J = JOB; if (!TOOLS.length) return; const calm = still.matches, near = 0.44, high = near * Math.tan(camera.fov * Math.PI / 360), wide = high * camera.aspect, k = THREE.MathUtils.clamp(wide * 2.5, 0.5, 0.95), walk = calm ? 0 : Math.min(1, glide ? 1 : Math.hypot(player.vx, player.vz) / 2.4), turned = swing(player.yaw - J.was); J.was = player.yaw;
   J.tilt += (THREE.MathUtils.clamp(calm ? 0 : turned / Math.max(dt, 0.01) * 0.12, -0.25, 0.25) - J.tilt) * (1 - Math.exp(-dt * 6));
-  const busy = J.food || Object.values(J.dishes).some(d => d.sip || d.walk); J.sink += ((busy ? 1 : 0) - J.sink) * (1 - Math.exp(-dt * 3));   // the tool ducks out of the way while somebody eats or drinks
+  const busy = J.food || Object.values(J.dishes).some(d => d.sip || d.walk) || Object.values(J.eggs).some(d => d.stage); J.sink += ((busy ? 1 : 0) - J.sink) * (1 - Math.exp(-dt * 3));   // the tool ducks out of the way while somebody eats or drinks
   TOOLS.forEach((T, i) => {
     const to = J.tool === i ? 1 : 0; if (T.in === to && !to) { if (!T.home) { T.home = true; T.G.position.copy(T.p); T.G.quaternion.copy(T.q); T.G.scale.setScalar(1); } T.G.visible = player.z < 12 && player.z > 3.5; return; } T.home = false; T.G.visible = !titled && !ending; T.in = THREE.MathUtils.clamp(T.in + (to ? dt : -dt) / 0.7, 0, 1);
-    const drop = [0.13, 0.1, 0.045][i]; handP.set(Math.min(wide * 0.52, 0.21), -high - drop * k - high * [0, 0.68, 0.3][i] * J.sink + high * (camera.aspect < 1 ? 0.62 : 0.72) + (calm ? 0 : 0.003 * Math.sin(clock.value * 1.7) + 0.006 * walk * Math.sin(clock.value * 9)), -near).applyQuaternion(camera.quaternion).add(camera.position);
-    handQ.copy(camera.quaternion).multiply(tipQ.setFromEuler(tipE.set(i === 2 ? 0.28 : 0.1, [0.5, 0.75, 0][i], J.tilt + 0.03 * walk * Math.sin(clock.value * 4.5)))); let size = k;
+    const drop = [0.13, 0.1, 0.045, 0.045][i]; handP.set(Math.min(wide * 0.52, 0.21), -high - drop * k - high * [0, 0.68, 0.3, 0.3][i] * J.sink + high * (camera.aspect < 1 ? 0.62 : 0.72) + (calm ? 0 : 0.003 * Math.sin(clock.value * 1.7) + 0.006 * walk * Math.sin(clock.value * 9)), -near).applyQuaternion(camera.quaternion).add(camera.position);
+    handQ.copy(camera.quaternion).multiply(tipQ.setFromEuler(tipE.set(i > 1 ? 0.28 : 0.1, [0.5, 0.75, 0, 0][i], J.tilt + 0.03 * walk * Math.sin(clock.value * 4.5)))); let size = k;
     if (T.in < 1) { const q = ease(T.in, 0, 1); if (!to && T.p.distanceTo(player2.set(player.x, T.p.y, player.z)) > 4) size = k * q; else { handP.lerpVectors(T.p, legA.copy(handP), q); handQ.slerpQuaternions(T.q, quatA.copy(handQ), q); size = 1 + (k - 1) * q; } }
     if (J.e && to) { const L = J.legs.find(l => J.t < l.t1) || J.legs.at(-1), q = ease(J.t, L.t0, L.t1); roomQ.setFromRotationMatrix(J.e.K.M4); const spot = (S, p, r) => { if (S) { p.copy(S.p); r.copy(roomQ).multiply(tipQ.setFromEuler(tipE.set(0, S.yaw, 0))); } else { p.copy(handP); r.copy(handQ); } }; spot(L.a, legA, quatA); spot(L.b, legB, quatB);
       handP.lerpVectors(legA, legB, q); handQ.slerpQuaternions(quatA, quatB, q); size = L.a && L.b ? 0.75 : L.a ? 0.75 + (k - 0.75) * q : k + (0.75 - k) * q;
-      if (L.work) { const u = J.t - L.t0, d = L.t1 - L.t0, tip = i === 0 ? 0.1 * (hump(u, 0.3, 0.6) + hump(u, 0.9, 1.2) + hump(u, 1.5, 1.8)) : -[0, 0.75, 1.25][i] * swell(u, 0, 0.45, d - 0.4, d); handQ.multiply(tipQ.setFromEuler(tipE.set(tip, 0, 0))); } }
+      if (L.work) { const u = J.t - L.t0, d = L.t1 - L.t0, tip = i === 0 ? 0.1 * (hump(u, 0.3, 0.6) + hump(u, 0.9, 1.2) + hump(u, 1.5, 1.8)) : -[0, 0.75, 1.25, 0.95][i] * swell(u, 0, 0.45, d - 0.4, d); handQ.multiply(tipQ.setFromEuler(tipE.set(tip, 0, 0))); } }
     T.G.position.copy(handP); T.G.quaternion.copy(handQ); T.G.scale.setScalar(Math.max(1e-4, size)); T.G.updateMatrixWorld(true); if (to) J.nose = T.nose.clone().applyMatrix4(T.G.matrixWorld);
   });
 }
@@ -3750,7 +3858,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
