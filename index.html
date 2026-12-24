@@ -136,6 +136,8 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
+const TRIAL = new URLSearchParams(location.search).get('try') === 'rescue';   // ?try=rescue: a parent's look at the cold-weather rescue. Such a visit saves nothing on the device.
+const remember = (key, text) => { if (!TRIAL) localStorage.setItem(key, text); };
 
 /* ════════════════════════════════════════════════════════════════════
    1. DIMENSIONS  (metres; +x east, +y up, +z south toward the plaza)
@@ -1569,7 +1571,7 @@ const QUESTIONS = {
 };
 const KNOWN = (() => {
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('herp-facts')) || {}; } catch { /* nothing remembered */ }
-  const save = () => { try { localStorage.setItem('herp-facts', JSON.stringify(seen)); } catch { /* not remembered */ } };
+  const save = () => { try { remember('herp-facts', JSON.stringify(seen)); } catch { /* not remembered */ } };
   const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }, had = key => seen[key] || (seen[key] = []), pairs = {};
   /** n unseen ones from each pool in turn; when they run out, the whole set starts over, though never with one that is already picked. */
   const draw = (key, pools, n, apart = () => true) => {
@@ -1994,7 +1996,7 @@ const SCENES = {
 };
 function buildTanks() {
   const site = batch; batch = new Map();                                 // terrariums get their own batches
-  for (const e of EXHIBITS) buildTank(e, SPECIES[e.id]); try { localStorage.setItem('herp-spots', JSON.stringify(seen)); } catch { /* not remembered */ }
+  for (const e of EXHIBITS) buildTank(e, SPECIES[e.id]); try { remember('herp-spots', JSON.stringify(seen)); } catch { /* not remembered */ }
   flushBatches(new Set(), STAGE.tanks); batch = site;
   const bg = new THREE.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2); const bm = instances(bg, new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }), blobs, false, STAGE.tanks); bm.receiveShadow = false; TANK_SHADOWS = bm;
   const hg = new THREE.BufferGeometry().setFromPoints(halos); STAGE.tanks.add(new THREE.Points(hg, glows(0.8, { map: haloTex, size: 1.1, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
@@ -2575,7 +2577,7 @@ function animalSound(kind) {
 }
 function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
 $('snd').addEventListener('click', () => {
-  SOUND.on = !SOUND.on; try { localStorage.setItem('herp-sound', SOUND.on ? 'on' : 'off'); } catch { /* not remembered */ }
+  SOUND.on = !SOUND.on; try { remember('herp-sound', SOUND.on ? 'on' : 'off'); } catch { /* not remembered */ }
   showSound(); if (SOUND.ctx) { SOUND.ctx.resume(); setLevel(0.15); } else startSound(); canvas.focus({ preventScroll: true });
 });
 document.addEventListener('visibilitychange', () => { if (SOUND.ctx) document.hidden ? SOUND.ctx.suspend() : SOUND.ctx.resume(); });
@@ -2908,6 +2910,7 @@ for (const ev of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ev,
 /** Is a point in front of her, near enough to notice it change? */
 const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), wide = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); return d < 1.5 || Math.abs(swing(Math.atan2(-dx, -dz) - player.yaw)) < wide + 0.12; };
 function updatePace(dt) {
+  if (TRIAL && !NEXT.on && !ESC.phase && player.z < 4 && !ending && !paused) { startEscape({ lair: LAIRS.length + (Math.random() * OUTSIDE.length | 0) }); return; }
   const N = NEXT; if (!N.on || ending || titled) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
   if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < PACE.quiet || N.done.size < PACE.things && N.t < PACE.latest || player.z > 8 || N.idle > 60) return;
   if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
@@ -3002,7 +3005,7 @@ function endEscape() {                                                    // eve
 function startEscape(want) {
   if (!want?.later) endEscape(); const keys = Object.keys(RUNAWAYS), key = want?.key || keys.filter(k => k !== ESC.last.key)[Math.random() * (keys.length - (keys.includes(ESC.last.key) ? 1 : 0)) | 0], R = RUNAWAYS[key], e = EXHIBITS.find(e => e.id === key), old = ANIMALS.find(a => a.key === key), flat = e.side === 'north' || e.side === 'south';
   const hx = e.hatch.at, by = q => flat ? [hx.x, e.face - e.out * q] : [e.face - e.out * q, hx.z], from = by(0.75), ways = (want?.lair >= LAIRS.length ? LAIRS.concat(OUTSIDE) : LAIRS).map((l, i) => { const f = 0.7071, end = [l[0] + l[2] * f * 1.05, l[1] + l[3] * f * 1.05], w = route(from, end); return { l, i, w, len: w ? w.slice(1).reduce((s, p, j) => s + Math.hypot(p[0] - w[j][0], p[1] - w[j][1]), 0) : 0 }; }).filter(w => w.w && w.len > 6 && (w.i >= LAIRS.length || w.len < 24)), fresh = ways.filter(w => w.i !== ESC.last.lair), way = ways.find(w => w.i === want?.lair) || (fresh.length ? fresh : ways)[Math.random() * (fresh.length || ways.length) | 0];
-  if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; NEXT.t = 0; NEXT.done.clear(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.last = { key, lair: way.i }; try { localStorage.setItem('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
+  if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; NEXT.t = 0; NEXT.done.clear(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.last = { key, lair: way.i }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
   const cold = way.i >= LAIRS.length, [px, pz, sx, sz] = way.l, d = V(sx, 0, sz).normalize(), side = V(-d.z, 0, d.x), yawTo = v => Math.atan2(v.x, v.z), curve = new THREE.CatmullRomCurve3([by(0.3), ...way.w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), len = curve.getLength();
   Object.assign(ESC, { phase: 'out', t: 0, home: key, e, R, curve, len, d, side, pot: V(px, groundAt(px, pz), pz), cold: +cold, icy: cold, near: false, told: want?.later ? 1 : 0, later: !!want?.later, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
   ESC.nest = makeNest(e); setHome(key, true); swingHatch(e, 1);
