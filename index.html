@@ -73,6 +73,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 #card ul{list-style:none;margin:0;padding:0}#card li{margin-bottom:8px}
 #card ul li{position:relative;padding-left:28px}
 #card ul li::before{content:"";position:absolute;left:3px;top:6px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--sea) 0 4px,var(--deep) 4.5px)}
+#card .sheet{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:.95em}#card .sheet th{text-align:left;padding:6px 8px;color:#a5281f}#card .sheet td{padding:7px 8px;border-top:2px solid #e9dfc6}#card .sheet td+td{white-space:nowrap;font-weight:600}
 #card dl{margin:0 0 14px;padding:10px 16px;border-radius:18px;background:#d9efdf}
 #card dt{color:var(--deep);font-weight:700}#card dd{margin:0}
 #card canvas{width:100%;display:block;margin:0 0 14px;border-radius:18px}
@@ -139,7 +140,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
-const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|egg)$/.test(TRY);   // ?try=rescue and ?try=egg: a parent's look at the cold-weather rescue or the hatching. Such a visit saves nothing on the device.
+const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|egg|jobs)$/.test(TRY);   // ?try=rescue, ?try=egg and ?try=jobs: a parent's look at the cold-weather rescue, the hatching or the keeper jobs. Such a visit saves nothing on the device.
 const remember = (key, text) => { if (!TRIAL) localStorage.setItem(key, text); };
 
 /* ════════════════════════════════════════════════════════════════════
@@ -824,7 +825,7 @@ function nextMove(a) {
   if (loud.has(a.move)) animalSound(a.move === 'balloon' ? 'breath' : /rattle|buzz/.test(a.move) || a.sound !== 'rattle' ? a.sound : 'hiss');
 }
 const LICKS = { wag: [1.4], tilt: [1, 2.3], swing: [0.9, 2.3], sniff: [0.5, 1.2, 1.9, 2.6], plod: [1.7] };   // when the Gila monster's tongue comes out, in seconds
-function updateAnimals(dt) { for (const a of ANIMALS) if (!a.gone) stir(a, dt, player.z < DOOR.z && Math.hypot(a.at.x - player.x, a.at.z - player.z) < 6 ? 1 : 0); }
+function updateAnimals(dt) { for (const a of ANIMALS) if (!a.gone) stir(a, a.baby ? dt : dt * lively(a.key), player.z < DOOR.z && Math.hypot(a.at.x - player.x, a.at.z - player.z) < 6 ? 1 : 0); }
 function stir(a, dt, near) {
   const u = a.u; if (!near && !u.uAwake.value) return;
   u.uAwake.value = Math.abs(near - u.uAwake.value) < 0.004 ? near : u.uAwake.value + (near - u.uAwake.value) * (1 - Math.exp(-dt * 1.6));
@@ -1323,23 +1324,21 @@ const LANES = [
 /** The turtles that eat on their rocks: which one, from which tray, and where its three tidbits land, measured from the turtle itself. */
 const MEALS = [[4, 0, [[0.4, 0.83], [0.29, 0.86], [0.5, 0.8]]], [6, 1, [[0.08, 0.86], [-0.1, 0.84], [0.22, 0.8]]], [5, 2, [[0.12, 0.85], [0.22, 0.84], [0.05, 0.8]]]];
 /* ---------- the keepers' label maker: white letters punched up out of red tape ---------- */
+function punch(g, t, x, y, w, H, size, gap = 0.1, seed = 3) {
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; rnd(); rnd();
+  const l = x + 3 + rnd() * 5, r = x + w - 3 - rnd() * 5, lean = (rnd() - 0.5) * 5, tape = () => { g.beginPath(); g.moveTo(l, y); g.lineTo(r + lean, y); g.lineTo(r - lean, y + H); g.lineTo(l + lean, y + H); g.closePath(); };
+  const f = g.createLinearGradient(0, y, 0, y + H); f.addColorStop(0, '#dc3a31'); f.addColorStop(0.16, '#c4231f'); f.addColorStop(0.82, '#b51d1b'); f.addColorStop(1, '#8a1212'); tape(); g.fillStyle = f; g.fill(); g.save(); tape(); g.clip();
+  g.fillStyle = 'rgba(255,190,170,.2)'; g.fillRect(x, y + H * 0.07, w, H * 0.045); g.fillStyle = 'rgba(70,0,0,.22)'; g.fillRect(x, y + H * 0.9, w, H * 0.03);
+  g.font = `700 ${size}px "IBM Plex Mono", "Roboto Mono", "Courier New", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const step = Math.min(size * (0.6 + gap), (r - l) * 0.94 / t.length), x0 = (l + r) / 2 - step * (t.length - 1) / 2, k = size / 100;
+  [...t].forEach((ch, j) => { if (ch === ' ') return; const p = x0 + j * step, q = y + H * 0.53 + (rnd() - 0.5) * 2.4 * k;
+    g.lineWidth = 13 * k; g.strokeStyle = 'rgba(80,4,4,.5)'; g.strokeText(ch, p + 3 * k, q + 4 * k); g.strokeStyle = 'rgba(236,104,88,.85)'; g.strokeText(ch, p - 1.5 * k, q - 2 * k);      // the tape swells round each letter
+    g.lineWidth = 5 * k; g.strokeStyle = '#f3dcd6'; g.strokeText(ch, p, q); g.fillStyle = '#fffaf6'; g.fillText(ch, p, q); });
+  g.restore(); g.textBaseline = 'alphabetic';
+}
 function embossed(lines, w, h, size, gap = 0.1) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), n = lines.length, th = h / n; let seed = lines.join('').length * 7 + 3;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  g.fillStyle = '#8c8579'; g.fillRect(0, 0, w, h);
-  lines.forEach((t, i) => {
-    const y0 = i * th + 2, H = th - 4, l = 3 + rnd() * 5, r = w - 3 - rnd() * 5, lean = (rnd() - 0.5) * 5;
-    const tape = () => { g.beginPath(); g.moveTo(l, y0); g.lineTo(r + lean, y0); g.lineTo(r - lean, y0 + H); g.lineTo(l + lean, y0 + H); g.closePath(); };
-    const f = g.createLinearGradient(0, y0, 0, y0 + H); f.addColorStop(0, '#dc3a31'); f.addColorStop(0.16, '#c4231f'); f.addColorStop(0.82, '#b51d1b'); f.addColorStop(1, '#8a1212'); tape(); g.fillStyle = f; g.fill(); g.save(); tape(); g.clip();
-    g.fillStyle = 'rgba(255,190,170,.2)'; g.fillRect(0, y0 + H * 0.07, w, H * 0.045); g.fillStyle = 'rgba(70,0,0,.22)'; g.fillRect(0, y0 + H * 0.9, w, H * 0.03);
-    g.font = `700 ${size}px "IBM Plex Mono", "Roboto Mono", "Courier New", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const step = Math.min(size * (0.6 + gap), (r - l) * 0.94 / t.length), x0 = (l + r) / 2 - step * (t.length - 1) / 2, k = size / 100;
-    [...t].forEach((ch, j) => { if (ch === ' ') return; const x = x0 + j * step, y = y0 + H * 0.53 + (rnd() - 0.5) * 2.4 * k;
-      g.lineWidth = 13 * k; g.strokeStyle = 'rgba(80,4,4,.5)'; g.strokeText(ch, x + 3 * k, y + 4 * k); g.strokeStyle = 'rgba(236,104,88,.85)'; g.strokeText(ch, x - 1.5 * k, y - 2 * k);      // the tape swells round each letter
-      g.lineWidth = 5 * k; g.strokeStyle = '#f3dcd6'; g.strokeText(ch, x, y); g.fillStyle = '#fffaf6'; g.fillText(ch, x, y); });
-    g.restore();
-  });
-  return new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#e4ddd2' });
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), n = lines.length, th = h / n; g.fillStyle = '#8c8579'; g.fillRect(0, 0, w, h);
+  lines.forEach((t, i) => punch(g, t, 0, i * th + 2, w, th - 4, size, gap, t.length * 7 + i * 5 + 3)); return new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#e4ddd2' });
 }
 
 function buildFeeding() {
@@ -3267,6 +3266,108 @@ $('cb').addEventListener('input', () => { if ($('named')) { $('named').disabled 
 $('cb').addEventListener('click', e => { const n = e.target.dataset?.name; if (n) { $('babyname').value = n; $('babyname').dispatchEvent(new Event('input', { bubbles: true })); } });
 $('cb').addEventListener('submit', e => { e.preventDefault(); const n = nameNow(); if (!n) return; EGG.name = n; document.activeElement?.blur?.(); saveEgg(); drawTag(); closeCard(); EGG.puff = 0; const a = EGG.a; a.met = false; nextMove(a); chime([659, 784, 1047]); whisper(`Hello, ${n}! Welcome to the world!`, 7); });
 
+/* ════════════════════════════════════════════════════════════════════
+   15J. KEEPER JOBS: WARM ENOUGH, DAMP ENOUGH
+   Under each window hangs a small panel with two red clock-style readouts and
+   buttons to change them. Now and then a reading drifts away from what that
+   animal likes. The keeper's sheet, on clipboards around the halls, says what
+   to aim for. An animal that is too cool or too warm only moves more slowly.
+   ════════════════════════════════════════════════════════════════════ */
+/* What each kind likes by day: air in degrees C, and how damp the air is in %. Every pair of numbers is where at least two
+   published sources agree. The snake at the waterfall
+   pool has not been identified, so it has no panel. */
+const CLIMATE = {
+  'north-1': [28, 29, 70, 75], 'north-2': [24, 26, 70, 80], 'north-3': [25, 29, 50, 60], 'north-4': [23, 24, 70, 80],
+  'east-1': [25, 27, 70, 80], 'east-3': [23, 25, 45, 60],
+  'south-1': [22, 26, 40, 50], 'south-2': [24, 27, 50, 65], 'south-3': [26, 28, 50, 65], 'south-4': [24, 27, 40, 60],
+  'west-1': [27, 29, 70, 80], 'west-2': [25, 28, 70, 80], 'west-3': [25, 27, 70, 85] };
+const MANY = { 'north-2': 'Tomato Frogs', 'west-1': 'Northern Spider Tortoises', 'west-2': 'Aldabra Tortoises' }, called = key => MANY[key] || SPECIES[key].name;
+const AIR = { list: [], w: 0.62, h: 0.3, lit: null, knobs: null, next: TRY === 'jobs' ? 5 : 45, blink: 0, tips: 0, press: null };   // next: seconds of play until a reading starts to drift
+const KNOB = [[-0.06, 0.012, 0, 1], [-0.06, -0.066, 0, -1], [0.25, 0.012, 1, 1], [0.25, -0.066, 1, -1]];   // the four buttons: x, y, which reading, which way
+const SEG = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];   // top, top left, top right, middle, bottom left, bottom right, bottom
+const wrongBy = (a, i) => { const v = a.v[i], [lo, hi] = a.like.slice(i * 2, i * 2 + 2); return v < lo ? v - lo : v > hi ? v - hi : 0; };
+function buildAir() {
+  const { w, h } = AIR, c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'), s = 1024 / w, X = x => (x + w / 2) * s, Y = y => (h / 2 - y) * s;
+  g.fillStyle = '#3b3630'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#8f8777'; g.fillRect(8, 8, c.width - 16, c.height - 16); g.fillStyle = '#a79f8d'; g.fillRect(8, 8, c.width - 16, 5);
+  for (const [i, x] of [-0.155, 0.155].entries()) {
+    punch(g, ['TEMP', 'HUMIDITY'][i], X(x - 0.135), Y(0.132), 0.27 * s, 0.056 * s, 72, 0.06, i + 3);
+    g.fillStyle = '#5d564a'; g.fillRect(X(x - 0.137), Y(0.05), 0.186 * s, 0.144 * s); g.fillStyle = '#120505'; g.fillRect(X(x - 0.13), Y(0.043), 0.172 * s, 0.13 * s); g.fillStyle = '#e02a18'; g.font = '700 58px "IBM Plex Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(i ? '%' : '\u00b0C', X(x + 0.012), Y(-0.058)); }
+  for (const q of [-1, 1]) for (const p of [-1, 1]) { g.fillStyle = '#5a5347'; g.beginPath(); g.arc(X(q * (w / 2 - 0.013)), Y(p * (h / 2 - 0.013)), 9, 0, 7); g.fill(); }
+  const some = EXHIBITS.filter(e => CLIMATE[e.id]), N = some.length, set = (geo, mat, n, order = 0) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.renderOrder = order; STAGE.tanks.add(m); return m; };
+  const face = set(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#d8d3c6', toneMapped: false }), N);
+  // One lit bar of a digit, with pointed ends; all the bars of all the panels are one shape
+  const L = 0.037, T = 0.0052, bar = new THREE.BufferGeometry(); bar.setAttribute('position', new THREE.Float32BufferAttribute([[-L / 2, 0], [-L / 2 + T, -T], [L / 2 - T, -T], [L / 2, 0], [L / 2 - T, T], [-L / 2 + T, T]].flatMap(p => [...p, 0]), 3)); bar.setIndex([0, 1, 5, 1, 2, 5, 2, 4, 5, 2, 3, 4]);
+  AIR.lit = set(bar, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, fog: false }), N * 28, 21); AIR.lit.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 84), 3);
+  // The buttons: a cream cap with an arrow on it
+  const cap = [new THREE.CylinderGeometry(0.031, 0.034, 0.014, 20).rotateX(Math.PI / 2).translate(0, 0, 0.007), new THREE.BufferGeometry().setFromPoints([[-0.018, -0.011], [0.018, -0.011], [0, 0.017]].map(p => V(...p, 0.0146)))].map((q, i) => { const n = q.index ? q.toNonIndexed() : q, p = n.attributes.position, col = []; for (let k = 0; k < p.count; k++) { const t = new THREE.Color(i ? '#8f1a16' : p.getZ(k) > 0.0139 ? '#efe6d0' : '#8d8470'); col.push(t.r, t.g, t.b); } return { p: [...p.array], col }; }), knob = new THREE.BufferGeometry();
+  knob.setAttribute('position', new THREE.Float32BufferAttribute(cap.flatMap(q => q.p), 3)); knob.setAttribute('color', new THREE.Float32BufferAttribute(cap.flatMap(q => q.col), 3)); AIR.knobs = set(knob, new THREE.MeshBasicMaterial({ vertexColors: true, color: '#dcd6c8' }), N * 4);
+  some.forEach((e, i) => {
+    const at = V(-0.84, SIGN.y + 0.07, SIGN.out - 0.065).applyMatrix4(e.K.M4), M = new THREE.Matrix4().compose(at, e.sign.quaternion, V(1, 1, 1)), on = (x, y, z, r = 0) => M.clone().multiply(new THREE.Matrix4().makeRotationZ(r).setPosition(x, y, z));
+    put(M_TRIM(), new THREE.BoxGeometry(w + 0.03, h + 0.03, 0.026).translate(0, 0, -0.0145).applyMatrix4(M)); face.setMatrixAt(i, M);
+    put(M_IRON(), limbGeo([[-0.84, SIGN.y - 0.02, 0.14], [-0.84, SIGN.y - 0.02, 0.24], [-0.84, SIGN.y + 0.04, SIGN.out - 0.08]], () => 0.013, 8, 8).applyMatrix4(e.K.M4));
+    const a = { key: e.id, i, like: CLIMATE[e.id], M, at, v: [0, 1].map(k => { const [lo, hi] = CLIMATE[e.id].slice(k * 2, k * 2 + 2); return k ? Math.round((lo + hi) / 10) * 5 : Math.round((lo + hi) / 2); }), to: null, slow: 0, told: true, was: 0 }; if (a.v[1] > a.like[3]) a.v[1] = a.like[3]; AIR.list.push(a);
+    for (let k = 0; k < 4; k++) {
+      const x = [-0.262, -0.206, 0.048, 0.104][k], y = -0.022; [[0, 2, 0], [-1, 1, 1], [1, 1, 1], [0, 0, 0], [-1, -1, 1], [1, -1, 1], [0, -2, 0]].forEach(([p, q, up], n) => AIR.lit.setMatrixAt(i * 28 + k * 7 + n, on(x + p * 0.0205 + q * 0.0024, y + q * 0.0205, 0.004, up ? Math.PI / 2 - 0.11 : 0))); }
+    KNOB.forEach(([x, y, , way], k) => AIR.knobs.setMatrixAt(i * 4 + k, on(x, y, 0.001, way < 0 ? Math.PI : 0)));
+    const hot = hotspot('air ' + e.id, 'Warmth and damp', at.x, at.z, 1.75, w, h + 0.02, at.x, at.y, at.z, 0, 0.06); hot.facing = 2; hot.inside = true; hot.proxy.quaternion.copy(e.sign.quaternion); hot.proxy.updateMatrixWorld();
+    const stand = V(-0.62, 0, 1.12).applyMatrix4(e.K.M4), yaw = Math.atan2(stand.x - at.x, stand.z - at.z); hot.view = { x: stand.x, z: stand.z, yaw, pitch: -0.62 }; ACTS[hot.key] = p => p && pressAir(a);
+    showAir(a); });
+  buildSheets();
+}
+const M_TRIM = () => M.trim, M_IRON = () => M.iron;
+/** Put a panel's two numbers up in lights. Only the bars change, so this costs almost nothing. */
+const LED = [new THREE.Color('#2b0705'), new THREE.Color('#ff2d14')];
+function showAir(a, dim = 0) {
+  const d = [a.v[0] / 10 | 0, a.v[0] % 10, a.v[1] / 10 | 0, a.v[1] % 10]; for (let k = 0; k < 4; k++) { const off = dim >> (k >> 1) & 1; for (let n = 0; n < 7; n++) AIR.lit.setColorAt(a.i * 28 + k * 7 + n, LED[off ? 0 : +SEG[d[k]][n]]); }
+  AIR.lit.instanceColor.needsUpdate = true;
+}
+const hop3 = V(0, 0, 0), flat3 = new THREE.Matrix4(), RED = new THREE.Plane();
+/** A tap on a panel presses the nearest button. */
+function pressAir(a) {
+  RED.setFromNormalAndCoplanarPoint(hop3.setFromMatrixColumn(a.M, 2), a.at); if (!ray.ray.intersectPlane(RED, hop3)) return; hop3.applyMatrix4(flat3.copy(a.M).invert());
+  let best = -1, near = 0.075; KNOB.forEach(([x, y], k) => { const d = Math.hypot(hop3.x - x, hop3.y - y); if (d < near) { near = d; best = k; } }); if (best < 0) return;
+  const [x, y, what, way] = KNOB[best], step = what ? 5 : 1, bad = wrongBy(a, 0) || wrongBy(a, 1); a.to = null; a.v[what] = THREE.MathUtils.clamp(a.v[what] + way * step, 10, what ? 95 : 40); animalSound('click'); showAir(a);
+  AIR.press = { a, k: best, t: 0, m: a.M.clone().multiply(new THREE.Matrix4().makeRotationZ(way < 0 ? Math.PI : 0).setPosition(x, y, 0.001)) }; AIR.next = Math.max(AIR.next, 25);
+  if (bad && !wrongBy(a, 0) && !wrongBy(a, 1)) cozy(a);
+}
+function cozy(a) { a.told = true; whisper(`Just right! The ${called(a.key)} can get cozy now.`); chime([523, 659, 784]); worked(a.key); for (const q of ANIMALS) if (q.key === a.key && !q.gone && !q.baby) { q.met = false; nextMove(q); } }
+/** A job done counts as something she did, for the egg and for the pace of the escapes. */
+function worked(key) { warmed('job ' + key); if (NEXT.on) NEXT.done.add('job ' + key); }
+/** What is wrong, in a few words. */
+function wrongWords(a) { const t = wrongBy(a, 0), h = wrongBy(a, 1), who = called(a.key); return (t < 0 ? `Brr! It is too cold for the ${who}.` : t > 0 ? `Phew! It is too warm for the ${who}.` : h < 0 ? `The air is too dry for the ${who}.` : `The air is too damp for the ${who}.`) + (AIR.tips < 3 ? ' Check the keeper\u2019s sheet!' : ''); }
+const airBusy = () => !!ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || eggBusy();
+function updateAir(dt) {
+  const A = AIR; if (titled || ending || !A.lit) return; const inn = player.z < DOOR.z;
+  if (A.press) { const P = A.press, d = Math.sin(Math.min(1, (P.t += dt) / 0.22) * Math.PI) * 0.008; A.knobs.setMatrixAt(P.a.i * 4 + P.k, flat3.copy(P.m).multiply(new THREE.Matrix4().makeTranslation(0, 0, -d))); A.knobs.instanceMatrix.needsUpdate = true; if (P.t > 0.22) A.press = null; }
+  if (paused) return; const off = A.list.filter(a => a.to || wrongBy(a, 0) || wrongBy(a, 1)), trial = TRY === 'jobs';
+  if (inn && !airBusy() && off.length < (trial ? 3 : 2) && (A.next -= dt) < 0) {      // now and then one reading, never more than two at a time, starts to creep away
+    const free = A.list.filter(a => !off.includes(a) && a !== A.last && Math.hypot(a.at.x - player.x, a.at.z - player.z) > 2.6), a = free[Math.random() * free.length | 0]; A.next = trial ? 12 : 150 + Math.random() * 120;
+    if (a) { const damp = Math.random() < 0.4 ? 1 : 0, way = Math.random() < (damp ? 0.8 : 0.7) ? -1 : 1, [lo, hi] = a.like.slice(damp * 2, damp * 2 + 2), by = damp ? 5 * (2 + (Math.random() * 2 | 0)) : 3 + (Math.random() * 3 | 0); a.to = [damp, way < 0 ? lo - by : hi + by]; a.wait = 0; a.told = false; A.last = a; }
+  }
+  A.blink += dt; const beat = A.blink % 1.1 < 0.38;
+  for (const a of off) {
+    if (a.to && (a.wait -= dt) < 0) { const [k, v] = a.to, step = k ? 5 : 1; a.wait = trial ? 0.8 : 3; a.v[k] += Math.sign(v - a.v[k]) * step; if (a.v[k] === v) a.to = null; showAir(a, a.was); }
+    const far = Math.hypot(a.at.x - player.x, a.at.z - player.z), dim = beat && far < 9 ? (wrongBy(a, 0) ? 1 : 0) + (wrongBy(a, 1) ? 2 : 0) : 0; if (dim !== a.was) { a.was = dim; showAir(a, dim); }
+    if (!a.told && !a.to && far < 1.9 && !glide && inView(a.at.x, a.at.z) && (wrongBy(a, 0) || wrongBy(a, 1))) { a.told = true; whisper(wrongWords(a), 7); A.tips++; }
+  }
+  for (const a of A.list) { const bad = !!(wrongBy(a, 0) || wrongBy(a, 1)); if (!bad && a.was) { a.was = 0; showAir(a); } a.slow += ((bad ? 1 : 0) - a.slow) * (1 - Math.exp(-dt * 0.8)); }
+}
+/** How lively the animals in a window are: 1 when it suits them, about half as quick when it does not. */
+const lively = key => { const a = AIR.list.find(a => a.key === key); return a ? 1 - 0.5 * a.slow : 1; };
+/** Clipboards with the keeper's sheet: one by the front door and one in each hall. */
+const SHEETS = [[1.7, 7.55, -Math.PI / 2], [5, -6.86, 0], [-5, 6.86, Math.PI], [8.86, 3.1, -Math.PI / 2], [-8.86, 3.1, Math.PI / 2]];
+const ORDER = Object.keys(CLIMATE);
+function buildSheets() {
+  const w = 0.3, h = 0.42, c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d'), F = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', H = c.height;
+  const draw = () => { g.fillStyle = '#a5713f'; g.fillRect(0, 0, 512, H); g.fillStyle = '#fbf6e6'; g.fillRect(24, 40, 464, H - 62); g.fillStyle = '#b9c0bd'; g.fillRect(166, 12, 180, 50); g.fillStyle = '#7f8a86'; g.fillRect(166, 52, 180, 10); g.beginPath(); g.arc(256, 30, 11, 0, 7); g.fill();
+    g.fillStyle = '#a5281f'; g.font = `600 47px ${F}`; g.textAlign = 'center'; g.fillText('Keeper\u2019s sheet', 256, 122, 440); g.fillStyle = '#26303a';
+    ORDER.forEach((k, i) => { const y = 166 + i * 40, [a, b, p, q] = CLIMATE[k]; if (i % 2) { g.fillStyle = '#e6efdf'; g.fillRect(30, y - 28, 452, 40); } g.fillStyle = '#26303a'; g.textAlign = 'left'; g.font = `500 25px ${F}`; g.fillText(called(k), 38, y, 220); g.font = `600 25px ${F}`; g.textAlign = 'right'; g.fillText(`${a}\u2013${b}\u00b0C`, 372, y); g.fillText(`${p}\u2013${q}%`, 474, y); }); };
+  draw(); const map = toTexture(c, true, false), mat = new THREE.MeshBasicMaterial({ map, color: '#dcd6c8' }), m = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, h), mat, SHEETS.length); m.frustumCulled = false; scene.add(m); document.fonts.load('600 40px Fredoka').finally(() => { draw(); map.needsUpdate = true; });
+  SHEETS.forEach(([x, z, yaw], i) => { const y = FL + (i ? 1.5 : 1.72), M4 = at(x + Math.sin(yaw) * 0.022, y, z + Math.cos(yaw) * 0.022, yaw); m.setMatrixAt(i, M4); put(M.wood, new THREE.BoxGeometry(w + 0.012, h + 0.012, 0.018).translate(0, 0, -0.011).applyMatrix4(M4));
+    const key = 'sheet' + (i || ''), s = hotspot(key, 'Keeper\u2019s sheet', x, z, 2.1, w + 0.08, h + 0.08, x + Math.sin(yaw) * 0.04, y, z + Math.cos(yaw) * 0.04, yaw, 0.1); s.inside = true; s.view = { x: x + Math.sin(yaw) * 1.05, z: z + Math.cos(yaw) * 1.05, yaw, pitch: -0.1 }; if (i) ACTS[key] = () => openCard('sheet'); });
+}
+CARDS.sheet = { name: 'Keeper\u2019s sheet', sub: 'How warm and how damp each animal likes it', html: `<table class="sheet"><thead><tr><th>Animal</th><th>Temp</th><th>Humidity</th></tr></thead><tbody>${ORDER.map(k => { const [a, b, p, q] = CLIMATE[k]; return `<tr><td>${called(k)}</td><td>${a} to ${b} \u00b0C</td><td>${p} to ${q} %</td></tr>`; }).join('')}</tbody></table><p>Is a red number blinking under a window? Press the arrows until it matches this sheet.</p>` };
+
 /* Title card: a slow drift across the sunlit facade until the visitor begins */
 let titleT = 0, titled = true;
 function begin() {
@@ -3278,7 +3379,7 @@ $('begin').addEventListener('click', begin);
 /* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
 function resize() {
@@ -3298,7 +3399,7 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateAir(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFinds(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
@@ -3355,7 +3456,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
