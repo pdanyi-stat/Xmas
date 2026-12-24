@@ -531,10 +531,12 @@ function rockGeo(sx, sy, sz, k, seg = 26) {
 }
 /** Smooth normals across the seam and poles of sphere and tube geometry. */
 function weldNormals(g) {
-  g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, m = new Map();
-  for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 1e4)).join();   // whole numbers, so that -0 and 0 meet along a seam
-    (m.get(k) || m.set(k, []).get(k)).push(i); }
-  for (const l of m.values()) if (l.length > 1) { const v = V(0, 0, 0); for (const i of l) v.add(V(n.getX(i), n.getY(i), n.getZ(i))); v.normalize(); for (const i of l) n.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); const P = g.attributes.position.array, n = g.attributes.normal.array, N = P.length / 3, Q = new Int32Array(N * 3), next = new Int32Array(N).fill(-1), root = new Int32Array(N), first = new Map();
+  for (let i = 0; i < N * 3; i++) Q[i] = Math.round(P[i] * 1e4);           // whole numbers, so that -0 and 0 meet along a seam
+  for (let i = 0; i < N; i++) { const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2], k = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); let j = first.get(k) ?? -1, end = -1; while (j >= 0 && (Q[j * 3] !== x || Q[j * 3 + 1] !== y || Q[j * 3 + 2] !== z)) { end = j; j = next[j]; }
+    if (j < 0) { root[i] = i; if (end < 0) first.set(k, i); else next[end] = i; } else { root[i] = j; for (let c = 0; c < 3; c++) n[j * 3 + c] += n[i * 3 + c]; root[j] = ~j; } }   // a meeting point is marked, and gathers what comes to it
+  for (let i = 0; i < N; i++) if (root[i] < 0) { const l = Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1; for (let c = 0; c < 3; c++) n[i * 3 + c] /= l; }
+  for (let i = 0; i < N; i++) { const j = root[i]; if (j >= 0 && j !== i) for (let c = 0; c < 3; c++) n[i * 3 + c] = n[j * 3 + c]; }
 }
 /** Tube through points with a radius function r(t); squash flattens it vertically, warp(t) widens it sideways. */
 function limbGeo(pts, r, seg = 40, rad = 8, squash = 1, warp = null) {
@@ -629,29 +631,45 @@ function turtleShape(k = 1) {
   const all = [...P, ...P.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x * k, y * k));
   s.setFromPoints(new THREE.SplineCurve([...all, all[0]]).getPoints(90)); return s;
 }
-/** Smooth, leathery back of a softshell turtle: olive with soft spots and a pale edge. */
-const softBack = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), k = g.createRadialGradient(256, 256, 20, 256, 256, 256);
-  for (const [t, v] of [[0, '#8ea35e'], [0.6, '#7d9552'], [0.84, '#93a565'], [0.9, '#efe6b4'], [1, '#f6eec4']]) k.addColorStop(t, v); g.fillStyle = k; g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 120; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 205, q = 5 + rnd() * 13; g.fillStyle = i % 3 ? 'rgba(70,92,44,.3)' : 'rgba(226,226,150,.34)'; g.beginPath(); g.ellipse(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, q, q * 0.75, a, 0, 7); g.fill(); }
-  return toTexture(c, true, false);
+/** A softshell turtle's skin, painted once: a leathery olive back with a pale line down the middle, wavy pale markings edged in dark and fine
+    creases towards a pale rim; and a second picture for the rest: the striped neck and speckled head on the left, a webbed foot on the right. */
+const [softBack, softSkin] = (() => {
+  const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, [c, g] = cv(1024, 1024), k = g.createRadialGradient(512, 512, 30, 512, 512, 512), T = 6.2832;
+  for (const [t, v] of [[0, '#8b9a5c'], [0.45, '#76874c'], [0.8, '#85955a'], [0.88, '#b9b57c'], [0.93, '#efe4b2'], [1, '#f3e9c0']]) k.addColorStop(t, v); g.fillStyle = k; g.fillRect(0, 0, 1024, 1024); g.lineCap = g.lineJoin = 'round';
+  const at = (a, r) => [512 + Math.sin(a) * r, 512 + Math.cos(a) * r], line = (g, P, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); P.forEach((p, i) => { if (!i) g.moveTo(...p); else { const q = P[i - 1]; g.quadraticCurveTo(...q, (q[0] + p[0]) / 2, (q[1] + p[1]) / 2); } }); g.stroke(); }, pale = (P, w) => { g.filter = 'blur(5px)'; line(g, P, w * 2.4 + 16, 'rgba(50,62,28,.2)'); g.filter = 'blur(3px)'; line(g, P, w * 2.2, 'rgba(192,192,120,.34)'); g.filter = 'none'; };
+  for (let i = 0; i < 520; i++) { const [x, y] = at(rnd() * T, Math.sqrt(rnd()) * 425), q = 6 + rnd() * 20; g.fillStyle = i % 2 ? 'rgba(50,66,28,.24)' : 'rgba(182,186,114,.2)'; g.beginPath(); g.ellipse(x, y, q, q * 0.7, rnd() * 3, 0, 7); g.fill(); }
+  // Wavy markings, the same on both sides but for a wobble, fanning out from the middle line
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a = s * (0.42 + i * 0.44), r0 = 70 + (i * 53 % 90), r1 = 270 + (i * 97 % 110), w = 7 + (i * 5 % 6); pale(Array.from({ length: 7 }, (_, j) => at(a + s * (0.1 * Math.sin(j * 1.1 + i * 1.7) + 0.03 * j) + 0.03 * rnd(), r0 + (r1 - r0) * j / 6)), w); }
+  pale(Array.from({ length: 9 }, (_, j) => [512 + 7 * Math.sin(j * 1.9), 170 + j * 88]), 12);
+  for (let i = 0; i < 150; i++) { const a = i / 150 * T, r = 418 + rnd() * 18; line(g, [at(a, r), at(a + 0.012, r + 34), at(a, r + 62 + rnd() * 24)], 2.2, 'rgba(96,92,48,.28)'); }   // creases of the soft rim
+  for (let i = 0; i < 1500; i++) { const [x, y] = at(rnd() * T, Math.sqrt(rnd()) * 445); g.fillStyle = i % 3 ? 'rgba(40,52,22,.42)' : 'rgba(232,228,170,.34)'; g.beginPath(); g.arc(x, y, 1.2 + rnd() * 2, 0, 7); g.fill(); }
+  // Along the picture runs the animal from neck to nose; its back is a quarter of the way down, its throat three quarters
+  const [e, q] = cv(512, 256), m = q.createLinearGradient(0, 0, 0, 256); for (const [t, v] of [[0, '#93a066'], [0.25, '#76854c'], [0.5, '#93a066'], [0.75, '#cfca98'], [1, '#93a066']]) m.addColorStop(t, v); q.fillStyle = m; q.fillRect(0, 0, 512, 256); q.lineCap = 'round';
+  const both = (P, w) => { for (const s of [-1, 1]) for (const up of [0, 256]) { const Q = P.map(([x, y]) => [x, 64 + s * y + up]); line(q, Q, w + 4, 'rgba(48,60,28,.5)'); line(q, Q, w, 'rgba(222,216,152,.85)'); } };
+  both([[0, 40], [50, 34], [100, 22], [150, 7], [176, 2]], 6); both([[0, 62], [80, 58], [160, 46], [215, 30], [250, 20]], 5); both([[0, 18], [40, 15], [80, 8], [104, 2]], 4);   // the V on its neck
+  for (let i = 0; i < 260; i++) { const x = rnd() * 330, y = rnd() * 256; q.fillStyle = x > 170 && i % 3 ? 'rgba(226,220,160,.55)' : 'rgba(46,58,26,.42)'; q.beginPath(); q.arc(x, y, 1 + rnd() * 2, 0, 7); q.fill(); }
+  q.fillStyle = '#7d8c50'; q.fillRect(340, 0, 172, 256); for (let i = 0; i < 5; i++) { const x = 426 + (i - 2) * 14, X = 426 + (i - 2) * 33; line(q, [[x, 20], [(x + X) / 2, 120], [X, 250]], 11, 'rgba(54,68,32,.45)'); line(q, [[x, 20], [(x + X) / 2, 120], [X, 250]], 5, 'rgba(206,204,140,.7)'); }
+  for (let i = 0; i < 130; i++) { q.fillStyle = 'rgba(46,58,26,.35)'; q.beginPath(); q.arc(344 + rnd() * 164, rnd() * 256, 1 + rnd() * 2.2, 0, 7); q.fill(); }
+  return [toTexture(c, true, false), toTexture(e, true, false)];
 })();
-const SOFT = { back: inn('#8b8d78', 0.62, 0.35, { map: softBack, side: THREE.DoubleSide }), skin: inn('#66753f', 0.6, 0.4), eye: inn('#0f130c', 0.12, 1.4) };
+const SOFT = { back: inn('#b9b8a2', 0.62, 0.35, { map: softBack, side: THREE.DoubleSide }), skin: inn('#b9b8a2', 0.6, 0.4, { map: softSkin }), eye: inn('#0f130c', 0.12, 1.4) };
+/** Lay a shape onto part of the skin picture: f gives the new place for each point. */
+const onSkin = (g, f) => { const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, ...f(u.getX(i), u.getY(i), p, i)); return g; };
 /** Softshell turtle one unit long in the shell, facing +z. The head and feet are separate so that they can move. */
 function softshell() {
   const G = new THREE.Group(), mesh = (g, m, to = G) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; to.add(o); return o; };
   const b = new THREE.RingGeometry(0.001, 1, 56, 18), p = b.attributes.position; b.rotateX(-Math.PI / 2);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.min(1, Math.hypot(x, z)), a = Math.atan2(x, z); p.setXYZ(i, x * 0.41, 0.05 + 0.15 * Math.pow(1 - r * r, 0.62) + 0.012 * Math.sin(a * 9) * Math.max(0, r - 0.8) * 5, z * 0.5); }
   b.computeVertexNormals(); mesh(b, SOFT.back).castShadow = true;
-  const belly = new THREE.SphereGeometry(1, 28, 10); belly.scale(0.35, 0.06, 0.43); belly.translate(0, 0.05, 0); mesh(belly, SOFT.skin);
+  const belly = new THREE.SphereGeometry(1, 28, 10); belly.scale(0.35, 0.06, 0.43); belly.translate(0, 0.05, 0); mesh(onSkin(belly, u => [0.02 + 0.03 * u, 0.25]), SOFT.skin);
   // Long neck, narrow head and the little snorkel nose
   const head = new THREE.Group(); head.position.set(0, 0.09, 0.4); G.add(head);
-  mesh(limbGeo([[0, 0, -0.06], [0, 0.03, 0.12], [0, 0.07, 0.26], [0, 0.085, 0.38], [0, 0.075, 0.47], [0, 0.07, 0.52]], t => t < 0.5 ? (0.075 - 0.03 * t) * (0.45 + 0.55 * THREE.MathUtils.smoothstep(t, 0, 0.14)) : t < 0.8 ? 0.06 + 0.022 * Math.sin((t - 0.5) / 0.3 * Math.PI) : Math.max(0.014, 0.06 - (t - 0.8) * 0.23), 40, 14), SOFT.skin, head);
+  mesh(onSkin(limbGeo([[0, 0, -0.06], [0, 0.03, 0.12], [0, 0.07, 0.26], [0, 0.085, 0.38], [0, 0.075, 0.47], [0, 0.07, 0.52]], t => t < 0.5 ? (0.075 - 0.03 * t) * (0.45 + 0.55 * THREE.MathUtils.smoothstep(t, 0, 0.14)) : t < 0.8 ? 0.06 + 0.022 * Math.sin((t - 0.5) / 0.3 * Math.PI) : Math.max(0.014, 0.06 - (t - 0.8) * 0.23), 40, 14), (u, v) => [0.005 + u * 0.63, 1 - v]), SOFT.skin, head);
   for (const q of [-1, 1]) { const e = new THREE.SphereGeometry(0.021, 12, 8); e.translate(q * 0.052, 0.12, 0.36); mesh(e, SOFT.eye, head); }
   // Loose neck skin that unrolls from under the shell when the head reaches out, with a round joint where the two meet
-  const joint = mesh(new THREE.SphereGeometry(0.074, 14, 10), SOFT.skin, head), sleeve = mesh(limbGeo([[0, 0, 0], [0, 0, 0.5], [0, 0, 1]], t => 0.074, 6, 14), SOFT.skin); sleeve.position.set(0, 0.09, 0.3); sleeve.visible = joint.visible = false;
+  const joint = mesh(onSkin(new THREE.SphereGeometry(0.074, 14, 10), () => [0.01, 0.98]), SOFT.skin, head), sleeve = mesh(onSkin(limbGeo([[0, 0, 0], [0, 0, 0.5], [0, 0, 1]], t => 0.074, 6, 14), (u, v) => [0.005, 1 - v]), SOFT.skin); sleeve.position.set(0, 0.09, 0.3); sleeve.visible = joint.visible = false;
   const feet = [[1, 0.27, 0.9], [-1, 0.27, 0.9], [1, -0.3, 2.2], [-1, -0.3, 2.2]].map(([q, z, a]) => {
-    const f = new THREE.Group(), g = new THREE.SphereGeometry(1, 18, 10); g.scale(0.075, 0.025, 0.16); g.translate(0, 0, 0.13); f.position.set(q * 0.28, 0.05, z); f.userData = { q, rest: q * a, front: z > 0 }; f.rotation.order = 'YXZ'; f.rotation.y = f.userData.rest; mesh(g, SOFT.skin, f); G.add(f); return f; });
+    const f = new THREE.Group(), g = new THREE.SphereGeometry(1, 18, 10); g.scale(0.075, 0.025, 0.16); g.translate(0, 0, 0.13); onSkin(g, (u, v, p, i) => [0.83 + p.getX(i) / 0.075 * 0.15, 0.98 - (p.getZ(i) + 0.03) / 0.32 * 0.96]); f.position.set(q * 0.28, 0.05, z); f.userData = { q, rest: q * a, front: z > 0 }; f.rotation.order = 'YXZ'; f.rotation.y = f.userData.rest; mesh(g, SOFT.skin, f); G.add(f); return f; });
   return { G, head, feet, sleeve, joint };
 }
 /** Santa hat for a softshell's head: a floppy red cone with a furry white brim and pompom. */
@@ -1689,14 +1707,15 @@ const poolWater = waterMat('#33301c', 0.55, 1.3, [3, 2]), cascades = [];
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 2, 32, 32, 32); k.addColorStop(0, 'rgba(0,0,0,.62)'); k.addColorStop(0.5, 'rgba(0,0,0,.35)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); return toTexture(c, true, false); })();
 const blobs = [], halos = []; let TANK_SHADOWS = null;
 /** Beaded skin: salmon and black bands with ragged edges and a black face; the bottom fifth is the darker leg skin. */
-const beads = () => {
+let beaded = null; const beads = () => {
+  if (beaded) return beaded;                                             // painted once, for the lizard in the window and the one on the loose
   const W = 1024, H = 640, S = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#3a221b'; g.fillRect(0, 0, W, H); g.fillStyle = '#1d1412'; g.fillRect(0, S, W, H - S);
   const bands = [[0.035, 0.022], [0.125, 0.024], [0.215, 0.024], [0.305, 0.024], [0.4, 0.024], [0.5, 0.03], [0.605, 0.032], [0.71, 0.03], [0.805, 0.022]];
   const dark = (t, v) => { const a = v * Math.PI * 2; if (t > 0.925 + 0.012 * Math.sin(a * 3 + 1)) return true; for (const [i, [m, w]] of bands.entries()) { const d = Math.abs(t - m - 0.011 * Math.sin(a * 3 + i * 2.1) - 0.007 * Math.sin(a * 7 + i * 1.3)) / w; if (d < 1) return !(i > 4 && d < 0.34 && Math.sin(a * 5 + i * 2.6) > 0.1); if (i > 4 && d < 1.45 && Math.sin(a * 6 + i) > 0.62) return true; } return false; };
   for (let row = 0; row < 80; row++) for (let k = 0; k < 129; k++) {
     const x = (k + row % 2 * 0.5) * 8, y = row * 8 + 4, leg = y > S, no = leg ? rnd() > 0.2 + 0.12 * Math.sin(x * 0.06) : dark(x / W, y / S), l = rnd() * 9 - 4;
     g.fillStyle = no ? `hsl(18 18% ${11 + l * 0.6}%)` : `hsl(${17 + l * 0.7} 78% ${64 + l}%)`; g.beginPath(); g.arc(x, y, 3.9, 0, 7); g.fill(); g.fillStyle = no ? 'rgba(255,225,205,.2)' : 'rgba(255,244,226,.55)'; g.beginPath(); g.arc(x - 1, y + 1.2, 1.3, 0, 7); g.fill(); }
-  return toTexture(c, true);
+  return beaded = toTexture(c, true);
 };
 /** One shape from many, keeping their colours and live values. */
 function fuse(parts) {
@@ -2730,7 +2749,7 @@ function updateFinds(dt) {
     else { F.H.rotation.set(0.1 * Math.sin(h * 5) * wag, 0.32 * Math.sin(h * 3.6) * wag, 0.14 * Math.sin(h * 3.6) * wag); F.tongue.scale.z = Math.max(0.01, wag ? wag * Math.abs(Math.sin(h * 5.2)) : hello * Math.abs(Math.sin(t * 5.2))); F.tongue.visible = F.tongue.scale.z > 0.05; }
   }
 }
-const flakeTex = () => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), k = g.createRadialGradient(16, 16, 2, 16, 16, 16); k.addColorStop(0, '#fff'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 32, 32); return toTexture(c, true, false); };
+let flake = null; const flakeTex = () => { if (flake) return flake; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), k = g.createRadialGradient(16, 16, 2, 16, 16, 16); k.addColorStop(0, '#fff'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 32, 32); return flake = toTexture(c, true, false); };
 ACTS.snow = () => {
   if (Math.hypot(player.x - SNOW.x, player.z - SNOW.z) > 9) return;
   if (!SNOW.made) { SNOW.made = true; SNOW.t = 0; animalSound('crunch'); } else if (SNOW.t > 2.4 && SNOW.hop > 1.5) { SNOW.hop = 0; animalSound('crunch'); }
@@ -2985,7 +3004,7 @@ function addRunaway(kind, size, old) {
   const K = openFloor('runaway'), eyes0 = EYES.length, L = kind === 'snake' ? LEN : 0, hooded = old.key === 'north-1' ? 0.75 : 0;
   if (kind === 'frog') tomatoFrog(K, 0, 0, 0, size, size > 1 ? '#fff2ea' : '#e8b89a'); else if (kind === 'tortoise') tortoise(K, 0, 0, -Math.PI / 2, size, starShell, '#c9a65a');
   else if (kind === 'gila') gilaMonster(K, () => [[0.03, 0, -0.34], [-0.03, 0, -0.17], [0, 0, 0], [0.02, 0, 0.16], [0, 0, 0.32]]);
-  else if (kind === 'held') { const R = THREE.MathUtils.clamp(old.make.R * 0.95, 0.036, 0.055), up = R - 0.044; layOut(K, [[-0.05, -0.8, 0.3], [-0.03, -0.42, 0.22], [0, -0.1, 0.13], [0.01, 0.035, 0], [0, 0.062, -0.13], [-0.035, 0.09, -0.28], [-0.01, 0.13, -0.4], [0, 0.14, -0.47]].map(q => [q[0], q[1] + up, q[2]]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }   // draped over the fork
+  else if (kind === 'held') { const R = ESC.R0 = THREE.MathUtils.clamp(old.make.R * 0.95, 0.036, 0.055), up = R - 0.044; layOut(K, [[-0.05, -0.8, 0.3], [-0.03, -0.42, 0.22], [0, -0.1, 0.13], [0.01, 0.035, 0], [0, 0.062, -0.13], [-0.035, 0.09, -0.28], [-0.01, 0.13, -0.4], [0, 0.14, -0.47]].map(q => [q[0], q[1] + up, q[2]]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }   // draped over the fork
   else { const R = THREE.MathUtils.clamp(old.r, 0.042, 0.052); layOut(K, Array.from({ length: 26 }, (_, i) => [0, R * 0.84 + (i > 22 ? (i - 22) * 0.012 : 0), (i / 25 - 0.5) * L]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }
   const a = ANIMALS.pop(), G = new THREE.Group(); a.eyes = EYES.splice(eyes0).map(e => e.p); G.add(...a.meshes, kind === 'snake' ? softSpot(0, 0, 0.09, L * 0.45) : softSpot(0, 0, 0.25 * size, 0.25 * size)); STAGE.tanks.add(G); for (const m of a.meshes) m.frustumCulled = false;
   a.shade = G.children.at(-1); if (kind === 'tortoise') a.shade.scale.set(size * 1.4, 1, size * 1.7);
@@ -3008,6 +3027,7 @@ function carrier(K, snake) {
   }
 }
 /** Tracks along a path: prints for feet, a winding line for a snake. All of it is one shape. */
+const PRINTS = {};                                                       // each kind of track is painted once
 function layTracks(kind, c, len) {
   const S = kind === 'snake', cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), blob = (x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
   if (S) { const k = g.createLinearGradient(0, 0, 128, 0); for (const [t, o] of [[0, 0], [0.22, 0.85], [0.5, 0.5], [0.78, 0.85], [1, 0]]) k.addColorStop(t, `rgba(255,244,214,${o})`); g.fillStyle = k; g.fillRect(0, 0, 128, 128); }
@@ -3023,7 +3043,7 @@ function layTracks(kind, c, len) {
   else { const step = kind === 'frog' ? 0.52 : 0.21, r = kind === 'frog' ? 0.095 : 0.068, foot = (s, o) => quad(at(s, o - r, -r), at(s, o + r, -r), at(s, o - r, r), at(s, o + r, r)); let n = 0; for (let s = 0.2; s < len - 0.1; s += step, n++) if (lost(s)) continue; else if (kind === 'frog') { const o = 0.16 * Math.sin(n * 1.9); foot(s, o - 0.13); foot(s, o + 0.13); } else foot(s, (n % 2 ? 1 : -1) * 0.115); }
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   b.setAttribute('color', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => i % 3 ? [] : pos[i + 2] > 9.3 ? [0.3, 0.38, 0.48] : [1, 1, 1]), 3));   // pale on the dark floor, dark on the pale stone
-  const m = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ map: toTexture(cv, true, false), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8, color: '#cfc6b4', polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 })); m.renderOrder = 2; m.gaps = gaps; return m;
+  const m = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ map: PRINTS[kind] ??= toTexture(cv, true, false), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8, color: '#cfc6b4', polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 })); m.renderOrder = 2; m.gaps = gaps; return m;
 }
 /** Show or hide the animals of an exhibit, with their shadows. */
 function setHome(key, gone) {
@@ -3045,12 +3065,57 @@ function makeNest(e) {
 const discard = a => { for (const m of a.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } };
 /** She has brought one back: the new one takes over from the one that ran away, for good. */
 function moveIn(N) {
-  const i = ANIMALS.indexOf(N.old); ANIMALS[i] = N.a; EYES.filter(q => q.a === i).forEach((q, k) => { q.p = N.eyes[k]; }); discard(N.old); for (const m of N.a.meshes) m.visible = true; N.t = 0; N.a.u.uAwake.value = 1; animalSound(N.a.frog ? 'croak' : 'rustle');
+  const i = ANIMALS.indexOf(N.old); ANIMALS[i] = N.a; EYES.filter(q => q.a === i).forEach((q, k) => { q.p = N.eyes[k]; }); discard(N.old); for (const m of N.a.meshes) m.visible = true;
   if (N.shadows.length) { ESC.slots.forEach((s, k) => { blobs[s] = N.shadows[k] || new THREE.Matrix4().makeScale(0, 0, 0); TANK_SHADOWS.setMatrixAt(s, blobs[s]); }); TANK_SHADOWS.instanceMatrix.needsUpdate = true; }
 }
-const popUp = (N, k) => { for (const m of N.a.meshes) { m.scale.setScalar(k); m.position.copy(N.at).multiplyScalar(1 - k); } };
+/* The way home is one unbroken motion. The animal that will live in the window leaves the tray itself, starting exactly where the carried
+   one was, and ends exactly where it will rest, so nothing is ever swapped in view. A snake pours along a path: off the fork, through the hatch, into its coil. */
+const TRIP = { all: 1.7, coil: 2.6, lag: 0.5 };                           // seconds for one animal, for a snake, and between two
+const ringsOf = (m, M) => { const p = m.geometry.attributes.position, n = p.count / 11, v = V(0, 0, 0); return Array.from({ length: n }, (_, i) => { const c = V(0, 0, 0); for (let j = 0; j < 10; j++) c.add(v.fromBufferAttribute(p, i * 11 + j)); c.multiplyScalar(0.1); return M ? c.applyMatrix4(M) : c; }); };
+/** Which way is sideways and up at each point of a line, as limbGeo() has it. */
+function framed(P, up, back) { let last = back; return P.map((c, i) => { const d = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize(), s = V(0, 0, 0).crossVectors(d, Math.abs(d.dot(up)) > 0.95 ? last : up).normalize(), u = V(0, 0, 0).crossVectors(s, d); last = u; return { c, d, s, u }; }); }
+const meanTint = m => { const c = m.geometry.attributes.color, q = [0, 0, 0]; for (let i = 0; i < c.array.length; i++) q[i % 3] += c.array[i] / c.count; return q; };
+function takeOff(N, a, i) {
+  const G = a.G, hole = ESC.e.hatch.at, out = V(0, 0, 1).transformDirection(ESC.e.K.M4), F = N.fly = { t: 0, T: a.L || a.kind === 'held' ? TRIP.coil : TRIP.all, i }, b1 = N.a.u.uBase.value.clone(); G.updateWorldMatrix(true, true);
+  const was = meanTint(a.meshes[0]), will = meanTint(N.a.meshes[0]), col = a.meshes[0].material.color; F.from = was.map((v, k) => v * [col.r, col.g, col.b][k] / Math.max(0.01, will[k]));
+  if (a.kind === 'held') {
+    const M = a.meshes[0].matrixWorld, k = G.getWorldScale(V(0, 0, 0)).x * ESC.R0 / N.old.make.R, e = M.elements, own = ringsOf(N.a.meshes[0]), held = ringsOf(a.meshes[0], M), Y = V(0, 1, 0), Z = V(0, 0, 1), end = framed(own, Y, Z), start = framed(held, V(e[4], e[5], e[6]).normalize(), V(e[8], e[9], e[10]).normalize());
+    const bend = new THREE.CatmullRomCurve3([held.at(-1), hole.clone().addScaledVector(out, 0.26).setY(hole.y + 0.03), hole.clone(), own[0].clone().lerp(hole, 0.45).setY(Math.max(own[0].y + 0.1, hole.y - 0.02)), own[0]], false, 'centripetal'), n = 50, mid = Array.from({ length: n - 1 }, (_, j) => bend.getPointAt((j + 1) / n)), through = framed([held.at(-1), ...mid, own[0]], Y, start.at(-1).u).slice(1, -1);
+    const W = F.way = [...start.map(q => ({ ...q, k })), ...through.map((q, j) => ({ ...q, k: k + (1 - k) * ease(j, 0, n * 0.8) })), ...end.map(q => ({ ...q, k: 1 }))]; W[0].at = 0; for (let j = 1; j < W.length; j++) W[j].at = W[j - 1].at + W[j].c.distanceTo(W[j - 1].c) * 2 / (W[j].k + W[j - 1].k);
+    F.L0 = W[start.length - 1].at; F.end = W.at(-1).at; F.L1 = F.end - W[W.length - end.length].at; const p = N.a.meshes[0].geometry.attributes.position; F.rest = p.array.slice(); F.ring = new Float32Array(p.count * 2); const v = V(0, 0, 0); for (let j = 0; j < p.count; j++) { const q = end[j / 11 | 0]; v.fromBufferAttribute(p, j).sub(q.c); F.ring[j * 2] = v.dot(q.s); F.ring[j * 2 + 1] = v.dot(q.u); }
+    F.neck = own.length - 5; const q = end[F.neck]; F.head = new THREE.Matrix4().makeBasis(q.s, q.u, q.d).setPosition(q.c).invert();
+  } else {
+    const f = a.fwd.clone().transformDirection(G.matrixWorld), g = N.a.fwd, w = a.u.uBase.value.clone().applyMatrix4(G.matrixWorld), grow = ESC.R.kind === 'gila' ? 1 : N.old.make.s / a.make.s;
+    F.k = G.getWorldScale(V(0, 0, 0)).x / grow; F.yaw = swing(Math.atan2(f.x, f.z) - Math.atan2(g.x, g.z)); F.tilt = new THREE.Quaternion().setFromAxisAngle(upright, -F.yaw).multiply(G.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion().setFromAxisAngle(upright, Math.atan2(a.fwd.x, a.fwd.z) - Math.atan2(g.x, g.z))); F.b1 = b1;
+    const wide = ESC.R.kind === 'frog' ? 0.27 * N.old.make.s : ESC.R.kind === 'gila' ? 0.13 : 0.42 * N.old.make.s, fit = F.fit = Math.min(0.9, 0.125 / wide), low = hole.clone().setY(hole.y - 0.1);
+    F.way = new THREE.CatmullRomCurve3([w, w.clone().lerp(low, 0.12).setY(w.y + 0.07), low.clone().addScaledVector(out, 0.24).setY(low.y + 0.02), low, b1.clone().lerp(low, 0.45).setY(Math.max(b1.y + 0.07, low.y + 0.02)), b1], false, 'centripetal'); const all = F.way.getLength(), inside = new THREE.CatmullRomCurve3(F.way.points.slice(3), false, 'centripetal').getLength(); F.gate = 1 - inside / all;
+    // A long lizard also bends from the shape it had on the tray to the shape it rests in
+    if (ESC.R.kind === 'gila') { const turn = Math.atan2(g.x, g.z) - Math.atan2(a.fwd.x, a.fwd.z), Q = new THREE.Matrix4().makeRotationY(turn).setPosition(b1).multiply(new THREE.Matrix4().makeTranslation(a.u.uBase.value.clone().negate())); F.bend = N.a.meshes.map((m, j) => { const p = m.geometry.attributes.position, o = a.meshes[j]?.geometry.attributes.position; return o?.count === p.count ? { p, a: o.clone().applyMatrix4(Q).array, b: p.array.slice() } : null; }).filter(Boolean); }
+  }
+  N.t = 0; for (const m of N.a.meshes) { m.frustumCulled = false; m.matrixAutoUpdate = true; } moveIn(N); N.a.gone = true; N.a.u.uAwake.value = 0; N.a.t = 9; G.visible = false; animalSound(a.frog ? 'croak' : 'rustle'); fly(N, 0);
+}
+const flyQ = new THREE.Quaternion(), flyM = new THREE.Matrix4(), flyV = V(0, 0, 0), upright = V(0, 1, 0);
+function fly(N, dt) {
+  const F = N.fly, u = Math.min(1, (F.t += dt) / F.T), go = u * u * (3 - 2 * u) * 0.75 + u * 0.25, tint = ease(u, 0.1, 0.8); if (u === 1) return land(N);
+  for (const m of N.a.meshes) m.material.color.setRGB(...F.from.map(v => v + (1 - v) * tint)); if (N.shadows.length) { const k = ease(u, 0.6, 1); ESC.slots.forEach((s, j) => { if (N.shadows[j]) TANK_SHADOWS.setMatrixAt(s, flyM.copy(N.shadows[j]).scale(flyV.setScalar(Math.max(1e-3, k)))); }); TANK_SHADOWS.instanceMatrix.needsUpdate = true; }
+  if (F.ring) {
+    const W = F.way, head = F.L0 + (F.end - F.L0) * go, L = F.L0 + (F.L1 - F.L0) * go, p = N.a.meshes[0].geometry.attributes.position, n = p.count / 11, A = p.array; let j = 1;
+    for (let i = 0; i < n; i++) { const at = head - L * (1 - i / (n - 1)); while (j < W.length - 1 && W[j].at < at) j++; const b = W[j], a = W[j - 1], f = Math.min(1, Math.max(0, (at - a.at) / (b.at - a.at))), g = 1 - f, k = a.k * g + b.k * f, c = [a.c.x * g + b.c.x * f, a.c.y * g + b.c.y * f, a.c.z * g + b.c.z * f], s = [(a.s.x * g + b.s.x * f) * k, (a.s.y * g + b.s.y * f) * k, (a.s.z * g + b.s.z * f) * k], w = [(a.u.x * g + b.u.x * f) * k, (a.u.y * g + b.u.y * f) * k, (a.u.z * g + b.u.z * f) * k];
+      for (let q = i * 11; q < i * 11 + 11; q++) { const x = F.ring[q * 2], y = F.ring[q * 2 + 1]; A[q * 3] = c[0] + s[0] * x + w[0] * y; A[q * 3 + 1] = c[1] + s[1] * x + w[1] * y; A[q * 3 + 2] = c[2] + s[2] * x + w[2] * y; }
+      if (i === F.neck) { const S = V(...s).normalize(), D = V(0, 0, 0).lerpVectors(a.d, b.d, f).normalize(), U = V(0, 0, 0).crossVectors(S, D).normalize(); flyM.makeBasis(S.multiplyScalar(k), U.multiplyScalar(k), D.multiplyScalar(k)).setPosition(...c).multiply(F.head).decompose(N.a.meshes[1].position, N.a.meshes[1].quaternion, N.a.meshes[1].scale); } }
+    p.needsUpdate = true; return;
+  }
+  const b = F.way.getPointAt(go), k = go < F.gate ? F.k + (F.fit - F.k) * ease(go, 0, F.gate) : F.fit + (1 - F.fit) * ease(go, F.gate, 1); flyQ.setFromAxisAngle(upright, F.yaw * (1 - ease(go, F.gate, 0.98))); const Q = flyQ.clone().multiply(new THREE.Quaternion().slerp(F.tilt, 1 - ease(go, 0, 0.5)));
+  for (const m of N.a.meshes) { m.quaternion.copy(Q); m.scale.setScalar(k); m.position.copy(F.b1).multiplyScalar(-k).applyQuaternion(Q).add(b); }
+  if (F.bend) { const q = ease(go, 0.45, 1); for (const B of F.bend) { const A = B.p.array; for (let i = 0; i < A.length; i++) A[i] = B.a[i] + (B.b[i] - B.a[i]) * q; B.p.needsUpdate = true; } }
+}
+/** Down on its resting spot, exactly as it was built. */
+function land(N) {
+  const F = N.fly; if (!F) return; N.fly = null; if (F.ring) { const p = N.a.meshes[0].geometry.attributes.position; p.array.set(F.rest); p.needsUpdate = true; } for (const B of F.bend || []) { B.p.array.set(B.b); B.p.needsUpdate = true; }
+  for (const m of N.a.meshes) { m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); m.material.color.setRGB(1, 1, 1); m.frustumCulled = true; } if (N.shadows.length) { ESC.slots.forEach((s, j) => { if (N.shadows[j]) TANK_SHADOWS.setMatrixAt(s, N.shadows[j]); }); TANK_SHADOWS.instanceMatrix.needsUpdate = true; } N.a.gone = false;
+}
 function endEscape() {                                                    // everything as it was before
-  if (!ESC.phase) return; ESC.phase = ''; const moved = ESC.nest.some(N => N.t < 0); if (ESC.G) { ESC.G.removeFromParent(); ESC.G.traverse(o => { o.geometry?.dispose(); }); } setHome(ESC.home, false); swingHatch(ESC.e, 0); for (const N of ESC.nest) if (N.t < 0) discard(N.a); else popUp(N, 1); ESC.nest = []; if (moved) setDish(ESC.home, ANIMALS.filter(a => a.key === ESC.home && !a.baby)); $('chill').classList.remove('on');
+  if (!ESC.phase) return; ESC.phase = ''; const moved = ESC.nest.some(N => N.t < 0); if (ESC.G) { ESC.G.removeFromParent(); ESC.G.traverse(o => { o.geometry?.dispose(); }); } setHome(ESC.home, false); swingHatch(ESC.e, 0); for (const N of ESC.nest) if (N.t < 0) discard(N.a); else land(N); ESC.nest = []; if (moved) setDish(ESC.home, ANIMALS.filter(a => a.key === ESC.home && !a.baby)); $('chill').classList.remove('on');
   for (const a of ESC.riders.concat(ESC.band)) { a.G.removeFromParent(); for (const m of a.G.children) { m.geometry.dispose(); m.material.dispose(); } } for (const h of ESC.hots) { hotspots.splice(hotspots.indexOf(h), 1); scene.remove(h.proxy); h.proxy.geometry.dispose(); } if (ESC.C) { scene.remove(ESC.C); ESC.C.children[0].geometry.dispose(); } ESC.band = []; ESC.riders = []; ESC.hots = []; ESC.G = ESC.C = null;
 }
 function startEscape(want) {
@@ -3084,6 +3149,7 @@ function startEscape(want) {
   else ESC.band.forEach((a, i) => { const q = i ? 1 : -1; a.seat = R.kind === 'gila' ? [0, 0.013, 0, Math.PI, 1] : R.kind === 'frog' ? [q * (i ? 0.24 : 0.17), 0.013, i ? -0.06 : 0.02, Math.PI + q * -0.12, 0.9] : [q * 0.2, 0.013, i ? -0.04 : 0.02, Math.PI - q * 0.1, 0.9]; ESC.riders.push(a); });
   const spot = (key, label, p, w, h, view) => { const s = hotspot(key, label, p.x, p.z, 3.1, w, h, p.x, p.y + h / 2, p.z, yawTo(d), w); s.view = view; s.when = () => ESC.phase && player.z < DOOR.z === s.inside && clearWay([player.x, player.z], [view.x, view.z]); ESC.hots.push(s); };
   const see = (p, x, z, pitch) => ({ x, z, yaw: Math.atan2(x - p.x, z - p.z), pitch }), far = camera.aspect < 1 ? 2.3 : 2.05; spot('lair', prop ? prop[0] : 'Little pile of snow', ESC.pot, 1.1, 1, see(ESC.pot, px + d.x * far, pz + d.z * far, -0.5));
+  for (const o of [G, ESC.C, ...ESC.band.map(a => a.G), ...ESC.riders.map(a => a.G)]) prepare(o); for (const N of ESC.nest) for (const m of N.a.meshes) prepare(m);
   const back = [[-bt.x, -bt.z], [bt.x, bt.z]].map(v => [ESC.B.position.x + v[0] * 1.4 + toPath.x, ESC.B.position.z + v[1] * 1.4 + toPath.z]).find(q => clearWay(q, q)) || [bp.x, bp.z]; spot('spill', 'Bucket', ESC.B.position, 0.5, 0.36, see(ESC.B.position, back[0], back[1], -0.75));
 }
 ACTS.spill = () => { if (ESC.spill > 1.2) { ESC.spill = 0; animalSound('rustle'); animalSound('click'); } };
@@ -3124,15 +3190,14 @@ function updateEscape(dt) {
     for (const a of E.riders) if (a.t > 6 + a.lag * 4) nextMove(a);
     if (E.t > 45 && E.told < 9 && inn && !ending && !paused) { E.told = 9; whisper('Can you find the window with the little door open?'); }
   } else if (E.phase === 'in') {                                           // through the hatch, then down onto the safe spot just inside
-    let done = true; E.riders.forEach((a, i) => { const t = E.t - i * 0.45, N = E.nest[i], k = THREE.MathUtils.clamp(t / 0.8, 0, 1), d = THREE.MathUtils.clamp((t - 0.8) / 0.4, 0, 1); if (N.t < 0.6) done = false; if (t <= 0 || N.t >= 0) return; if (a.G.parent !== STAGE.tanks) leave(a);
-      if (k < 1) arc(a.from, E.e.hatch.at, k, 0.12, a.G.position); else a.G.position.lerpVectors(E.e.hatch.at, N.at, d); a.G.scale.setScalar(k < 1 ? a.size0 * (1 - k) + 0.42 * k : 0.42 - 0.2 * d); if (d === 1) { a.G.visible = false; moveIn(N); if (!i) sparkle(N.at); } });
-    if (done) { E.held = Math.max(0, E.held - dt * 2.5); E.C.visible = E.held > 0; if (!E.held) { E.phase = 'safe'; E.t = 0; NEXT.t = 0; NEXT.done.clear(); } }
+    E.riders.forEach((a, i) => { const N = E.nest[i]; if (N.t < 0 && E.t > 0.12 + i * TRIP.lag) { if (still.matches) { N.t = 0; a.G.visible = false; moveIn(N); if (!i) sparkle(N.at); } else takeOff(N, a, i); } });   // a moment to finish what it was doing
+    for (const N of E.nest) if (N.fly) { fly(N, dt); if (!N.fly) { animalSound('rustle'); if (N === E.nest[0]) sparkle(N.at); } }
+    if (E.nest.every(N => N.t >= 0 && !(N.fly?.t < 0.45))) { E.held = Math.max(0, E.held - dt * 1.8); E.C.visible = E.held > 0; if (!E.held && E.nest.every(N => !N.fly)) { E.phase = 'safe'; E.t = 0; NEXT.t = 0; NEXT.done.clear(); } }
   } else if (E.phase === 'safe') {
     const past = v => E.t - dt < v && E.t >= v; if (E.open) swingHatch(E.e, E.open = 1 - ease(E.t, 0.4, 1)); if (past(1)) { animalSound('click'); chime([523, 659, 784, 659, 784, 1047]); for (const a of ANIMALS) if (a.key === E.home && !a.baby) { a.met = false; nextMove(a); } }
     const trail = E.G.children[0]; trail.material.opacity = 0.8 * (1 - ease(E.t, 0.5, 3)); trail.visible = E.t < 3; for (const o of [E.P, E.B, E.crumbs]) if (o.visible && E.t > 1 && ((o.position.x - player.x) * -Math.sin(player.yaw) + (o.position.z - player.z) * -Math.cos(player.yaw) < 0 || E.t > 60)) { o.visible = false; for (const h of E.hots) if (o === E.P ? h.key === 'lair' : h.key === 'spill') h.when = () => false; }
     if (E.t > 4 && !E.thanked && !paused && !ending && !glide) { E.thanked = true; const { who } = E.R; CARDS.keeper.sub = E.icy ? `You saved the ${who} from the cold!` : `You found the ${who}!`; openCard('keeper'); }
   }
-  for (const N of E.nest) if (N.t >= 0 && N.t < 1.2) { N.t += dt; popUp(N, still.matches || N.t >= 1.2 ? 1 : 0.35 + 0.65 * springy(N.t, 9, 5)); }
   const S = E.stars; S.visible = E.puffT < 1.5 && !calm; if (S.visible) { const u = E.puffT, q = S.geometry.attributes.position; E.v.forEach((v, i) => q.setXYZ(i, v[0] * u * 1.4 + v[0] * 0.25, Math.max(0.03, 0.4 + v[1] * u * 1.5 - 2.2 * u * u), v[2] * u * 1.4 + v[2] * 0.25)); q.needsUpdate = true; S.material.opacity = 1 - ease(u, 0.8, 1.5); }
   for (const a of new Set([...E.band, ...E.riders])) if (a.G.visible) { stir(a, dt, a.G.parent === E.C || inn && Math.hypot(a.G.position.x - player.x, a.G.position.z - player.z) < 7 ? 1 : 0); if (a.G.parent === E.C || E.phase === 'in') continue; a.shade.position.y = 0.012 + E.pot.y - a.G.position.y; a.shade.visible = a.G.position.y < E.pot.y + 0.7 && !(E.icy && E.phase === 'out'); }
 }
@@ -3148,8 +3213,7 @@ function chilly(dt) {
 function board(a) {
   a.in = true; if (a.L) { a.G.visible = false; a = ESC.riders[0]; a.G.visible = true; } const [x, y, z, yaw, k] = a.seat; ESC.C.add(a.G); a.moves = CALM[ESC.R.kind].split(' '); a.left = []; a.G.position.set(x, y, z); a.G.rotation.set(0, yaw, 0); a.G.scale.setScalar(k); a.shade.visible = false; a.met = true; nextMove(a); animalSound('rustle');
 }
-function leave(a) { STAGE.tanks.attach(a.G); a.from.copy(a.G.position); a.size0 = a.G.scale.x; animalSound(a.frog ? 'croak' : 'rustle'); }
-function putHome() { if (ESC.phase !== 'carry') return; ESC.phase = 'in'; ESC.t = 0; ESC.C.updateMatrixWorld(true); }
+function putHome() { if (ESC.phase !== 'carry') return; ESC.phase = 'in'; ESC.t = 0; for (const a of ESC.riders) a.t = 9; }
 /** Hold the bucket low in the view, swinging a little as she turns and walks. */
 function carryAlong(dt) {
   const C = ESC.C; if (!C?.visible) return; if (ending || titled) { C.scale.setScalar(1e-4); return; }
@@ -3625,6 +3689,17 @@ function update(dt) {
   camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); floatTools(dt); updateLights(dt);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
+/* Getting ready ahead of time. The first time something is drawn, its shapes and pictures have to be sent to the graphics chip, which on a tablet
+   can make the walk catch its breath: more than a hundred things at once at the front steps. So while she reads the opening screen or strolls
+   outside, everything still out of sight is drawn once, a few at a time, into a single dot in the corner. */
+const READY = { list: [], done: new WeakSet(), eye: null, on: false };
+function prepare(root = scene) { root.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && !o.userData.hot && !READY.done.has(o)) { READY.done.add(o); READY.list.push(o); } }); }
+function makeReady(n) {
+  const some = READY.list.splice(-n).filter(o => { let q = o; while (q.parent) q = q.parent; return q === scene; }); if (!some.length) return; const eye = READY.eye ||= camera.clone(), seen = []; eye.layers.set(1);
+  scene.traverse(o => { if (o.isLight) o.layers.enable(1); }); for (const o of some) { o.layers.enable(1); seen.push([o, 'frustumCulled', o.frustumCulled]); o.frustumCulled = false; for (let q = o; q; q = q.parent) if (!q.visible) { seen.push([q, 'visible', false]); q.visible = true; } }
+  renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, eye); renderer.setScissorTest(false); renderer.autoClear = true;
+  for (const [o, k, v] of seen.reverse()) o[k] = v; for (const o of some) o.layers.disable(1); skip = Math.max(skip, 3);   // these frames say nothing about how fast the device is
+}
 /* Light mode, for slower tablets and phones: the same scene with simpler surfaces. The hall
    lamps and shadows stay, but bumps, reflections and sheen go, and the sky and ceiling light
    become a formula instead of texture lookups. It switches on for graphics chips known to be
@@ -3652,7 +3727,7 @@ function goLite() {
       shadow = mix(mix(texture2DCompare(shadowMap, at, shadowCoord.z), texture2DCompare(shadowMap, at + vec2(one.x, 0.), shadowCoord.z), part.x), mix(texture2DCompare(shadowMap, at + vec2(0., one.y), shadowCoord.z), texture2DCompare(shadowMap, at + one, shadowCoord.z), part.x), part.y);`);
   renderer.shadowMap.type = THREE.BasicShadowMap;
   scene.traverse(o => { if (o.isMesh) { lighten(o, made); kept.add(o.material); } }); for (const m of kept) m.needsUpdate = true;
-  dpr = Math.min(dpr, 1); resize();
+  dpr = Math.min(dpr, 1); resize(); READY.done = new WeakSet(); READY.list = []; if (READY.on) prepare();   // simpler surfaces are new to the chip too
 }
 if (want.has('lite') || (!want.has('full') && /Mali-(4|T|G3|G5|G6[0-8]|G7[1-6])|Adreno \(TM\) ([1-5]\d\d|6[01]\d)\b|PowerVR|SwiftShader|llvmpipe/i.test(chip))) goLite();
 
@@ -3666,16 +3741,16 @@ function frame(now) {
   if (lite && !veil2.hidden && !wiped) { requestAnimationFrame(frame); return; }   // behind an open card the view holds still, so the card itself moves smoothly
   if (TOUR.hold && !wiped) { requestAnimationFrame(frame); return; }                 // nothing shows behind the goodbye
   STAGE.front.visible = player.z > 4 || titled;                          // the banner cannot be seen from the halls
-  renderer.render(scene, camera); wiped = false; if (raw < 0.5 && --skip < 0) pace.push(raw);
+  renderer.render(scene, camera); if (READY.list.length && !paused) makeReady(player.z > 17 ? 4 : 2); wiped = false; if (raw < 0.5 && --skip < 0) pace.push(raw);
   requestAnimationFrame(frame);
 }
-renderer.shadowMap.needsUpdate = true;
+renderer.shadowMap.needsUpdate = true; prepare(); READY.on = true;
 update(0); renderer.render(scene, camera);                               // the first picture is ready before the opening screen shows
 document.getElementById('msg').remove(); $('title').hidden = false; $('begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
