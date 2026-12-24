@@ -643,7 +643,7 @@ function softshell() {
   // Loose neck skin that unrolls from under the shell when the head reaches out, with a round joint where the two meet
   const joint = mesh(new THREE.SphereGeometry(0.074, 14, 10), SOFT.skin, head), sleeve = mesh(limbGeo([[0, 0, 0], [0, 0, 0.5], [0, 0, 1]], t => 0.074, 6, 14), SOFT.skin); sleeve.position.set(0, 0.09, 0.3); sleeve.visible = joint.visible = false;
   const feet = [[1, 0.27, 0.9], [-1, 0.27, 0.9], [1, -0.3, 2.2], [-1, -0.3, 2.2]].map(([q, z, a]) => {
-    const f = new THREE.Group(), g = new THREE.SphereGeometry(1, 18, 10); g.scale(0.075, 0.025, 0.16); g.translate(0, 0, 0.13); f.position.set(q * 0.28, 0.05, z); f.userData = { q, rest: q * a, front: z > 0 }; f.rotation.y = f.userData.rest; mesh(g, SOFT.skin, f); G.add(f); return f; });
+    const f = new THREE.Group(), g = new THREE.SphereGeometry(1, 18, 10); g.scale(0.075, 0.025, 0.16); g.translate(0, 0, 0.13); f.position.set(q * 0.28, 0.05, z); f.userData = { q, rest: q * a, front: z > 0 }; f.rotation.order = 'YXZ'; f.rotation.y = f.userData.rest; mesh(g, SOFT.skin, f); G.add(f); return f; });
   return { G, head, feet, sleeve, joint };
 }
 /** Santa hat for a softshell's head: a floppy red cone with a furry white brim and pompom. */
@@ -683,22 +683,29 @@ const along = (limb, r0, r1, R, t0, t1, n, sway = 0.5) => { const c = new THREE.
    only animals near the visitor are awake, so this stays light on tablets.
    ════════════════════════════════════════════════════════════════════ */
 const EYE = '#0c0a08', ANIMALS = [], EYES = [];                // eyes are kept for when the lights go out
-/** Prepare an animal. `body` and `bits` are meshes sharing one set of numbers; live.x is how freely a point moves (0 body, 1 head, below 0 towards the tip of a tail), live.y marks tongue (1) or eyelid (-1). */
+/** Prepare an animal. `body` and `bits` are meshes sharing one set of numbers; live.x is how freely a point moves (0 body, 1 head, below 0 towards the tip of a tail, -2 a leg), live.y marks tongue (1) or eyelid (-1). */
 function enliven(K, o, meshes) {
-  const w = v => V(...v).applyMatrix4(K.M4), d = v => V(...v).transformDirection(K.M4), n = v => ({ value: v });
-  const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uMove: n(V(0, 0, 0)), uStepA: n(V(0, 0, 0)), uStepB: n(V(0, 0, 0)), uPuff: n(0), uShake: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()) };
+  const v0 = V(0, 0, 0), back = K.M4.clone().invert(), w = v => V(...v).applyMatrix4(K.M4), d = v => V(...v).transformDirection(K.M4), n = v => ({ value: v });
+  const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uMove: n(V(0, 0, 0)), uStepA: n(V(0, 0, 0)), uStepB: n(V(0, 0, 0)), uPuff: n(0), uShake: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()),
+    uTurn: n(V(0, 0, 0)), uNeck: n(w(o.head.map((v, i) => v - o.fwd[i] * (o.neck || 0.1)))), uBend: n(0), uTail: n(V(0, 0, 0)), uHood: n(0), uHoodAt: n(new THREE.Vector2(...(o.hood || [0, 1]))), uFlat: n(0), uGulp: n(new THREE.Vector2(0, 0)), uLift: n(0), uPerk: n(0.23), uBody: n(V(0, 0, 0)), uSpin: n(new THREE.Vector2(0, 0)), uBase: n(w(o.base || o.head)) };
   for (const m of meshes) {
     m.material.onBeforeCompile = h => { Object.assign(h.uniforms, u); h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove, uStepA, uStepB;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove, uStepA, uStepB, uTurn, uNeck, uTail, uBody, uBase; uniform float uBend, uHood, uFlat, uLift; uniform vec2 uHoodAt, uGulp, uSpin; uniform float uPerk;
+      vec3 spin(vec3 p, vec3 k, float a) { return p * cos(a) + cross(k, p) * sin(a) + k * dot(k, p) * (1. - cos(a)); }`).replace('#include <begin_vertex>', `#include <begin_vertex>
       if (live.y > .5) transformed = mix(uHead, transformed, uFlick); if (live.y < -.5) transformed.y = mix(transformed.y, uHead.y, uBlink);
       float limb = clamp((abs(live.y) - .1) / .3, 0., 1.); if (abs(live.y) < .5) transformed += limb * (live.y > 0. ? uStepA : uStepB);   // a lizard's front feet
-      float head = max(live.x, 0.), tail = max(-live.x, 0.), loose = head * head, now = uT + uPhase;
+      float head = max(live.x, 0.), tail = clamp(-live.x, 0., 1.), loose = head * head, now = uT + uPhase; vec3 up = vec3(0., 1., 0.), ahead = cross(up, uSide);
+      float bend = smoothstep(.35, 1., head); vec3 q = transformed - uNeck; q = spin(q, ahead, uTurn.z * bend); q = spin(q, uSide, uTurn.y * bend); transformed = uNeck + spin(q, up, uTurn.x * bend);   // turn, nod and tilt the head on its neck
+      transformed += uSide * (uBend * sin(head * 6.283) + uHood * dot(normal, uSide) * exp(-pow((uv.x - uHoodAt.x) / uHoodAt.y, 2.))) + up * uLift * (1. - tail);
+      transformed += ((normal + up) * uGulp.y * exp(-pow((uv.x - uGulp.x) / .045, 2.)) + (normal * vec3(1., -.35, 1.)) * uFlat * (1. - head)) * (1. - tail);   // a bulge that travels along the body; a body pressed flat
+      transformed += tail * tail * uTail * (1. - step(1.5, -live.x));
       transformed += (normal + vec3(0., 1., 0.)) * (uBreath * uAwake * (.5 + .5 * sin(now * 1.7)) + uPuff) * (1. - head) * (1. - tail);   // the underside stays on the ground
       transformed += loose * (uSide * uSway * uAwake * (sin(now * .8) + .4 * sin(now * 1.9)) + uMove + vec3(0., uRise * uAwake * (.8 + .2 * sin(now * .6)), 0.));
-      transformed += tail * tail * uShake * (vec3(0., .23, 0.) + uSide * .03 * sin(uT * 75.)) + normal * .011 * tail * uShake;`); };
+      transformed += tail * tail * uShake * (vec3(0., uPerk, 0.) + uSide * .03 * sin(uT * 75.)) + normal * .011 * tail * uShake;
+      transformed = uBase + uBody + spin(spin(transformed - uBase, ahead, uSpin.y), up, uSpin.x);`); };   // the whole animal at once: a hop, a shuffle
     m.material.customProgramCacheKey = () => 'living';
   }
-  ANIMALS.push({ key: K.key, u, feet: o.feet, spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, jab: o.jab, lift: o.lift || 0.06, big: o.big || 1, fwd: d(o.fwd).normalize(), moves: o.moves || ['tuck'], move: 'tuck', at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5 });
+  ANIMALS.push({ key: K.key, u, meshes, feet: o.feet, spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, jab: o.jab, lift: o.lift || 0.06, big: o.big || 1, fwd: d(o.fwd).normalize(), moves: [...o.moves[0]], spare: [...(o.moves[1] || [])], move: 'tuck', fits: {}, nape: o.nape && w(o.nape), trunk: (o.trunk || []).map(w), room: q => K.room(v0.copy(q).applyMatrix4(back)), s: o.s || 1, r: o.r || 0.04, wagged: new THREE.Vector2(), pose: { f: 0, s: 0, u: 0, turn: 0, nod: 0, tilt: 0, bend: 0, spin: 0, roll: 0, body: 0, lift: 0, puff: 0, shake: 0, hood: 0, flat: 0 }, at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5 });
 }
 /** Mark every point of a shape with its live values. */
 function mark(g, f) { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) a.set(f(i, p), i * 2); g.setAttribute('live', new THREE.BufferAttribute(a, 2)); return g; }
@@ -712,44 +719,111 @@ function trinkets(K, list) {
 /** Forked tongue from point p along direction f, sized to the animal. */
 const forked = (p, f, R) => { const at = (l, q) => [p.x + f.x * l - f.z * q, p.y + f.y * l, p.z + f.z * l + f.x * q], r = () => R * 0.075; return [limbGeo([at(0, 0), at(R, 0), at(R * 2, 0)], r, 3, 5), ...[-1, 1].map(q => limbGeo([at(R * 1.9, 0), at(R * 2.5, q * R * 0.2), at(R * 3.1, q * R * 0.6)], r, 3, 5))].map(g => [g, '#ff3a55', 1, 1]); };
 const ease = THREE.MathUtils.smoothstep;
-/** What an animal can do when tapped. Each gives [forward, sideways, up, body swell, tail shake] at t seconds; the numbers are metres apart from the last two. */
-const swell = (t, a, b, c, d) => ease(t, a, b) * (1 - ease(t, c, d));
+const swell = (t, a, b, c, d) => ease(t, a, b) * (1 - ease(t, c, d)), hump = (t, a, b) => t > a && t < b ? Math.sin((t - a) / (b - a) * Math.PI) : 0;
+/** What an animal can do when tapped, at t seconds. In metres: f forward, s sideways, u up (all of the head), bend an S in the neck, tail [along the side, up], body [up] for the whole animal, lift for all but its legs.
+    In radians: turn, nod (chin up) and tilt of the head, spin and roll of the whole animal. puff and shake swell the body and shake a rattle; hood, flat and gulp [place, size] change its shape. */
 const MOVES = {
-  tuck: (t, a) => { const k = swell(t, 0, 0.35, 1.3, 2.7); return [a.jab * k, 0, a.jab * 0.3 * k, 0, 0]; },                               // tortoises pull in and wait
-  lunge: (t, a) => { const k = swell(t, 0, 0.16, 0.25, 1.2); return [a.jab * k, 0, a.jab * 0.3 * k, 0, 0]; },                             // lean out and back
-  rise: (t, a) => { const k = swell(t, 0, 0.6, 1.6, 2.8); return [-0.02 * k, 0, a.lift * k, 1.5 * k, 0]; },                               // stand up tall
-  dance: (t, a) => { const k = swell(t, 0, 0.5, 2.2, 3.2); return [0, 0.075 * Math.sin(t * 4.2) * k, a.lift * 0.4 * k, 0, 0]; },           // sway from side to side
-  look: t => { const k = swell(t, 0, 0.5, 1.6, 2.6); return [0, 0.1 * k, 0.015 * k, 0, 0]; },                                            // turn to one side
-  shy: t => { const k = swell(t, 0, 0.3, 1.4, 2.8); return [-0.07 * k, 0, 0.004 * k, 0, 0]; },                                          // draw back
-  taste: t => { const k = swell(t, 0, 0.7, 1.9, 2.9); return [0.05 * k, 0, 0.025 * k, 0, 0]; },                                            // come closer, tongue flicking
-  swing: t => { const k = swell(t, 0, 0.6, 2.9, 3.7); return [0.01 * k, 0.15 * Math.sin(t * 2.3) * k, 0.02 * k, 0, 0]; },                      // a heavy lizard looks slowly left, then right
-  sniff: t => { const k = swell(t, 0, 0.6, 2.7, 3.6); return [0.045 * k, 0.02 * Math.sin(t * 1.7) * k, (0.035 + 0.012 * Math.sin(t * 5)) * k, 0, 0]; },   // chin up, tasting the air
-  plod: t => { const k = swell(t, 0.2, 1, 2.4, 3.5); return [0.035 * k, 0.035 * Math.sin(t * 2.6) * k, 0.008 * k, 0, 0]; },                  // one front foot forward, then the other
-  puff: t => { const k = swell(t, 0, 0.7, 1.4, 2.6); return [0, 0, 0.012 * k, 3.2 * k, 0]; },                                             // take a big breath
-  balloon: (t, a) => { const k = swell(t, 0, 0.9, 2.1, 2.9) * (1 + 0.05 * Math.sin(t * 11)); return [0, 0, a.lift * k, 15 * k, 0]; },             // the frog fills up like a balloon, holds, then lets go
-  croak: (t, a) => { const k = swell(t, 0, 0.1, 1.5, 1.9) * Math.abs(Math.sin(t * 5.4)); return [0, 0, a.lift * 0.3 * k, 4.5 * k, 0]; },      // quick puffs in time with its call
-  zap: (t, a) => { const k = swell(t, 0, 0.12, 0.35, 0.8); return [0, 0, a.lift * 0.08 * k, k, 0]; },                                   // out flies the tongue
-  rattle: (t, a) => { const k = swell(t, 0, 0.3, 1.3, 2.4); return [-0.02 * k, 0, a.lift * 0.5 * k, 0, k]; }                               // tail up and shaking
+  // Snakes
+  lunge: (t, a) => { const k = swell(t, 0, 0.16, 0.25, 1.2); return { f: a.jab * k, u: a.jab * 0.3 * k }; },                              // lean out and back
+  feint: (t, a) => { const k = Math.max(swell(t, 0, 0.14, 0.2, 0.55), swell(t, 0.8, 0.94, 1, 1.35), swell(t, 1.7, 1.84, 2, 2.9)); return { f: a.jab * 0.8 * k, u: 0.03 * k, turn: 0.4 * k * (t < 0.7 ? 1 : t < 1.5 ? -1 : 0) }; },   // left, right, middle
+  rise: (t, a) => { const k = swell(t, 0, 0.6, 1.6, 2.8); return { f: -0.02 * k, u: a.lift * k, puff: 1.5 * k }; },                        // stand up tall
+  dance: (t, a) => { const k = swell(t, 0, 0.5, 2.2, 3.2); return { s: 0.075 * Math.sin(t * 4.2) * k, u: a.lift * 0.4 * k }; },             // sway from side to side
+  flare: (t, a) => { const k = swell(t, 0, 0.35, 2.3, 3.2); return { u: a.lift * 0.45 * k, f: -0.03 * k, hood: 0.06 * k, turn: 0.3 * Math.sin(t * 1.9) * k }; },   // a cobra spreads its hood wide
+  bow: (t, a) => { const k = swell(t, 0, 0.6, 2.6, 3.5); return { u: a.lift * 0.75 * k, nod: -0.75 * Math.max(hump(t, 0.7, 1.6), hump(t, 1.7, 2.6)) }; },          // up tall, then two polite bows
+  eight: t => { const k = swell(t, 0, 0.6, 2.7, 3.6); return { s: 0.095 * Math.sin(t * 2.6) * k, u: (0.055 + 0.04 * Math.sin(t * 5.2)) * k, tilt: 0.4 * Math.cos(t * 2.6) * k }; },   // the nose draws a figure eight
+  periscope: t => { const k = swell(t, 0, 0.7, 2.8, 3.6); return { u: 0.13 * k, turn: 0.85 * Math.sin((t - 0.6) * 2.7) * ease(t, 0.6, 0.9) * k }; },              // straight up, a look each way
+  peek: t => { const k = swell(t, 0, 1.3, 1.9, 2.1); return { u: 0.09 * k, f: -0.055 * swell(t, 1.9, 2.1, 2.6, 3.6), nod: 0.25 * k }; },  // slowly up... and quickly back
+  look: t => { const k = swell(t, 0, 0.5, 1.6, 2.6); return { s: 0.1 * k, u: 0.015 * k, turn: -0.5 * k }; },                               // turn to one side
+  scan: t => { const k = swell(t, 0, 0.5, 2.9, 3.7); return { u: 0.03 * k, turn: 0.95 * Math.sin(t * 2) * k }; },                         // looks all the way left, then all the way right
+  yes: t => { const k = swell(t, 0, 0.3, 1.9, 2.4); return { u: 0.045 * k, nod: 0.5 * Math.sin(t * 8) * k }; },                           // nods
+  nono: t => { const k = swell(t, 0, 0.3, 1.7, 2.3); return { u: 0.035 * k, turn: 0.6 * Math.sin(t * 9) * k }; },                         // shakes its head
+  tilt: t => { const k = swell(t, 0, 0.4, 2.6, 3.3), q = 1 - 2 * ease(t, 1.3, 1.7); return { u: 0.05 * k, s: 0.05 * q * k, tilt: 0.8 * q * k, turn: 0.25 * q * k }; },   // puzzled: one way, then the other
+  shy: t => { const k = swell(t, 0, 0.3, 1.4, 2.8); return { f: -0.07 * k, u: 0.004 * k }; },                                             // draw back
+  taste: t => { const k = swell(t, 0, 0.7, 1.9, 2.9); return { f: 0.05 * k, u: 0.025 * k }; },                                            // come closer, tongue flicking
+  reach: t => { const k = swell(t, 0, 1.2, 2.2, 3.5); return { f: 0.075 * k, u: 0.085 * k, nod: 0.35 * k }; },                            // a long slow stretch
+  coil: t => { const k = swell(t, 0, 0.45, 2.2, 3.2); return { f: -0.055 * k, u: 0.08 * k, bend: 0.036 * k, puff: k }; },                  // neck drawn back in an S
+  wriggle: t => { const k = swell(t, 0, 0.3, 2.2, 3); return { u: 0.02 * k, bend: 0.05 * Math.sin(t * 6.5) * k, s: 0.03 * Math.sin(t * 6.5 + 1) * k }; },     // ripples its neck
+  gulp: t => { const k = swell(t, 0, 0.3, 3, 3.5); return { gulp: [0.9 - 0.82 * ease(t, 0.1, 3.4), 0.7 * k], u: 0.02 * swell(t, 0, 0.3, 0.7, 1.4) }; },            // a lump slides down from neck to tail
+  hug: (t, a) => { const k = Math.max(swell(t, 0, 0.5, 0.8, 1.4), swell(t, 1.4, 1.9, 2.3, 3.2)); return { puff: 4 * k, f: -0.03 * k }; },   // two slow squeezes
+  wave: t => { const k = swell(t, 0, 0.6, 2.7, 3.5); return { tail: [0.09 * Math.sin(t * 5) * k, 0.17 * k], turn: -0.3 * k, u: 0.035 * k, s: 0.045 * Math.sin(t * 5) * k }; },           // waves with its tail
+  lure: t => { const k = swell(t, 0, 0.5, 2.8, 3.6); return { tail: [(0.03 * Math.sin(t * 13) + 0.05 * Math.sin(t * 2)) * k, 0.1 * k], u: 0.03 * k, tilt: 0.5 * k }; },   // wiggles the tip of its tail like a worm
+  flatten: t => { const k = swell(t, 0, 0.6, 2.2, 3.3); return { flat: 0.8 * k, u: 0.012 * k, f: -0.02 * k }; },                         // presses itself wide
+  huff: t => { const k = Math.max(hump(t, 0, 0.9), hump(t, 0.95, 1.85), hump(t, 1.9, 3.1)); return { puff: 5 * k, u: 0.015 * k }; },        // three deep breaths
+  puff: t => { const k = swell(t, 0, 0.7, 1.4, 2.6); return { u: 0.012 * k, puff: 3.2 * k }; },                                           // one big breath
+  rattle: (t, a) => { const k = swell(t, 0, 0.3, 1.3, 2.4); return { f: -0.02 * k, u: a.lift * 0.5 * k, shake: k }; },                    // tail up and shaking
+  buzz: t => { const k = Math.max(hump(t, 0, 0.55), hump(t, 0.75, 1.3), hump(t, 1.5, 2.6)); return { shake: 0.8 * k, turn: 0.45 * Math.sin(t * 2.4) * swell(t, 0, 0.3, 2.4, 3) }; },   // three short buzzes
+  // The Gila monster
+  swing: t => { const k = swell(t, 0, 0.6, 2.9, 3.7); return { f: 0.01 * k, s: 0.15 * Math.sin(t * 2.3) * k, u: 0.02 * k }; },               // a heavy lizard looks slowly left, then right
+  sniff: t => { const k = swell(t, 0, 0.6, 2.7, 3.6); return { f: 0.045 * k, s: 0.02 * Math.sin(t * 1.7) * k, u: (0.035 + 0.012 * Math.sin(t * 5)) * k, nod: 0.25 * k }; },   // chin up, tasting the air
+  plod: t => { const k = swell(t, 0.2, 1, 2.4, 3.5); return { f: 0.035 * k, s: 0.035 * Math.sin(t * 2.6) * k, u: 0.008 * k }; },           // one front foot forward, then the other
+  dig: t => { const k = swell(t, 0, 0.4, 2.5, 3.2); return { s: 0.02 * Math.sin(t * 7) * k, u: 0.012 * k, nod: -0.12 * k }; },             // scratches at the ground, foot after foot
+  wag: t => { const k = swell(t, 0, 0.5, 2.8, 3.6); return { tail: [0.2 * Math.sin(t * 3.4) * k, 0.03 * k], s: -0.03 * Math.sin(t * 3.4) * k }; },   // sweeps its fat tail
+  // Tomato frogs
+  balloon: (t, a) => { const k = swell(t, 0, 0.9, 2.1, 2.9) * (1 + 0.05 * Math.sin(t * 11)); return { u: a.lift * k, puff: 15 * k }; },      // the frog fills up like a balloon, holds, then lets go
+  croak: (t, a) => { const k = swell(t, 0, 0.1, 1.5, 1.9) * Math.abs(Math.sin(t * 5.4)); return { u: a.lift * 0.3 * k, puff: 4.5 * k }; },   // quick puffs in time with its call
+  zap: (t, a) => { const k = swell(t, 0, 0.12, 0.35, 0.8); return { u: a.lift * 0.08 * k, puff: k }; },                                   // out flies the tongue
+  hop: (t, a) => ({ body: 1.5 * a.lift * hump(t, 0.25, 0.7) + 0.9 * a.lift * hump(t, 0.95, 1.3), lift: -0.2 * a.lift * Math.max(hump(t, 0, 0.3), hump(t, 0.7, 0.95), hump(t, 1.3, 1.6)) }),   // a big hop and a little one
+  pivot: (t, a) => ({ spin: 0.75 * (ease(t, 0.1, 0.4) - 2 * ease(t, 1.2, 1.55) + ease(t, 2.4, 2.75)), body: 0.45 * a.lift * Math.max(hump(t, 0.1, 0.4), hump(t, 1.2, 1.55), hump(t, 2.4, 2.75)) }),   // hops round to look one way, then the other
+  hideeyes: (t, a) => { const k = Math.max(swell(t, 0, 0.25, 0.8, 1.05), swell(t, 1.4, 1.6, 2, 2.3)); return { u: -0.3 * a.lift * k }; },    // eyes sink out of sight and pop up again
+  tiptoe: (t, a) => { const k = swell(t, 0, 0.7, 2.2, 3); return { lift: 0.42 * a.lift * k, roll: 0.09 * Math.sin(t * 4) * k }; },         // stands up on its legs and rocks
+  // Tortoises; every length is a share of their size
+  tuck: (t, a) => { const k = swell(t, 0, 0.35, 1.3, 2.7); return { f: a.jab * k, u: a.jab * 0.3 * k }; },                               // pull in and wait
+  boo: (t, a) => { const k = swell(t, 0, 0.3, 3, 3.5) * (1 - 0.6 * hump(t, 0.8, 1.6) - 0.75 * hump(t, 1.8, 2.7)); return { f: a.jab * k, u: a.jab * 0.3 * k }; },   // hide, peep, hide, peep
+  tower: (t, a) => { const k = swell(t, 0, 1, 2.6, 3.6); return { body: 0.055 * a.s * k, f: -0.05 * a.s * k, u: 0.17 * a.s * k, nod: 0.3 * k }; },   // stands tall with its neck stretched up
+  munch: (t, a) => { const k = swell(t, 0, 0.9, 2.8, 3.7); return { f: 0.03 * a.s * k, u: (-0.13 + 0.025 * Math.sin(t * 9)) * a.s * k, nod: -0.5 * k }; },   // head down for a nibble
+  gaze: (t, a) => { const k = swell(t, 0, 0.7, 2.9, 3.7); return { s: 0.15 * Math.sin(t * 1.9) * a.s * k, turn: -0.75 * Math.sin(t * 1.9) * k }; },   // a slow look round, one side then the other
+  agree: (t, a) => { const k = swell(t, 0, 0.4, 2.6, 3.3); return { u: (0.05 + 0.06 * Math.sin(t * 5)) * a.s * k, nod: 0.3 * Math.sin(t * 5) * k }; },   // slow, wise nods
+  wonder: (t, a) => { const k = swell(t, 0, 0.5, 2.8, 3.6), q = 1 - 2 * ease(t, 1.4, 1.9); return { u: 0.07 * a.s * k, tilt: 0.75 * q * k, s: 0.05 * a.s * q * k }; },   // head on one side
+  shimmy: (t, a) => { const k = swell(t, 0, 0.3, 1.9, 2.6); return { body: 0.03 * a.s * k, roll: 0.09 * Math.sin(t * 9) * k, u: 0.02 * a.s * k }; },   // wiggles its shell
+  strain: (t, a) => { const k = swell(t, 0, 1, 2.1, 3.3); return { f: 0.09 * a.s * k, u: 0.05 * a.s * k }; }                              // neck out as far as it goes
 };
-const HABITS = [[/cobra/i, 'rise dance lunge'], [/mamba/i, 'rise look lunge'], [/rattle|diamondback/i, 'rattle shy lunge'], [/bullsnake/i, 'puff rattle lunge'], [/viper/i, 'puff shy lunge'], [/python|boa/i, 'taste look shy'], [/gila/i, 'swing sniff plod puff'], [/./, 'taste lunge shy']];
-const habits = name => HABITS.find(h => h[0].test(name))[1].split(' ');
-const quiet = new Set(['swing', 'sniff', 'plod', 'shy', 'look', 'taste', 'dance', 'zap']);
+const HABITS = [[/cobra/i, 'rise flare dance bow lunge eight'], [/mamba/i, 'periscope lunge peek wave yes reach'], [/timber/i, 'rattle coil shy nono lunge peek | buzz tilt huff flatten'], [/diamondback/i, 'rattle buzz flatten feint scan coil | nono huff'], [/bullsnake/i, 'puff rattle nono feint reach wriggle | yes'],
+  [/armenian/i, 'coil huff lunge look wriggle yes | gulp flatten tilt lure'], [/gaboon/i, 'huff lure flatten shy scan lunge'], [/python/i, 'taste gulp look reach shy yes'], [/boa/i, 'lure hug taste eight tilt shy'], [/gila/i, 'swing sniff plod puff dig wag tilt'],
+  [/frog/i, 'balloon croak zap hop pivot hideeyes tiptoe'], [/aldabra/i, 'tuck tower munch gaze agree wonder'], [/spider/i, 'boo shimmy strain gaze munch tuck'], [/./, 'taste scan wave shy lunge eight | yes tilt']];
+const habits = name => HABITS.find(h => h[0].test(name))[1].split(' | ').map(l => l.split(' '));   // its moves, then spares for when it lies where one of them has no room
+const loud = new Set('lunge rise flare coil feint huff puff rattle buzz balloon croak'.split(' '));
+/** How much of a move there is room for here, as [share of its reach, extra lift, which side to use]: the head, neck and tail stay clear of rocks, branches, ground and glass. Worked out once, at the tap. */
+function roomFor(a, name) {
+  const R = a.r * 0.9, S = a.u.uSide.value, F = a.fwd, head = a.u.uHead.value, neck = a.u.uNeck.value, n = head.distanceTo(neck), q = V(0, 0, 0);
+  const gap = q => { let d = 1; for (const p of a.trunk) d = Math.min(d, p.distanceToSquared(q)); return Math.sqrt(d) - a.r * 1.6; };   // to its own coils, which it may touch but not pass through
+  const parts = [[head, 1, 0, 1], [neck, 0.67, -0.9, 0]].concat(a.nape ? [[a.nape, 0.06, 1, 0]] : []), rest = parts.map(p => Math.min(a.room(p[0]), R)), near = parts.map(p => Math.min(gap(p[0]), 0)), tip = a.spots[0], tipRest = Math.min(a.room(tip), 0.02), poses = [];
+  for (let t = 0.15; t < 3.5; t += 0.27) poses.push(MOVES[name](t, a));
+  if (a.nape && poses.some(m => m.bend) && q.copy(neck).sub(a.nape).normalize().dot(F) < 0.9) return null;   // a neck that is already curled can't make an S
+  const fits = (k, e, way) => poses.every(m => {
+    if (m.shake && !a.boxed && a.room(q.copy(tip).setY(tip.y + 0.23 * m.shake)) < tipRest - 0.004) return false;
+    if (m.tail && !a.boxed && a.room(q.copy(tip).addScaledVector(S, m.tail[0] * k * a.big).setY(tip.y + m.tail[1] * k * a.big)) < tipRest - 0.004) return false;
+    if (m.tail && a.feet && a.room(q.copy(a.spots[1]).addScaledVector(S, m.tail[0] * 0.4 * k * a.big)) < 0.02) return false;
+    const busy = Math.abs(m.f || 0) + Math.abs(m.s || 0) + Math.abs(m.u || 0) + Math.abs(m.nod || 0) * n + Math.abs(m.turn || 0) * n + Math.abs(m.bend || 0); if (busy < 0.012) return true;
+    return parts.every(([p, w, b, tipped], i) => { const up = m.u || 0;
+      q.copy(p).addScaledVector(F, (m.f || 0) * w * k * a.big).addScaledVector(S, ((m.s || 0) * w + (m.bend || 0) * b - Math.sin(m.turn || 0) * n * tipped) * k * way * a.big); q.y += (up < 0 ? up * k : up) * w * a.big + Math.sin(m.nod || 0) * n * tipped * k + (e + (m.body || 0)) * w;
+      return gap(q) >= near[i] - 0.004 && a.room(q) >= rest[i] - 0.004; }); });
+  for (const k of [1, 0.7, 0.4, 0.2]) for (const e of a.nape ? [0, 0.04, 0.08] : [0, 0.025, 0.05]) for (const way of [1, -1]) if (fits(k, e, way)) return [k, e, way];
+  return null;
+}
 /** The first tap shows an animal's own special move; after that it never does the same thing twice running. */
 function nextMove(a) {
-  const rest = a.moves.filter(m => m !== a.move); a.move = a.met && rest.length ? rest[Math.random() * rest.length | 0] : a.moves[0]; a.met = true; a.t = 0;
-  if (!quiet.has(a.move)) animalSound(a.move === 'balloon' ? 'breath' : a.move === 'rattle' || a.sound !== 'rattle' ? a.sound : 'hiss');
+  if (!a.left?.length) a.left = a.moves.filter(m => m !== a.move);          // every move gets its turn before any comes round again
+  a.move = a.met ? a.left.splice(Math.random() * a.left.length | 0, 1)[0] : a.moves[0]; if (!a.met) a.left = a.moves.slice(1);
+  while (!a.frog && !(a.fit = a.fits[a.move] ??= roomFor(a, a.move) || (/rattle|buzz/.test(a.move) || a.moves.length < 3 ? [0.2, 0, 1] : false))) {   // no room for this one here: a spare takes its place
+    const extra = a.spare.shift(); a.moves = a.moves.filter(m => m !== a.move); if (extra) { a.moves.push(extra); a.move = extra; } else a.move = a.left.shift() || a.moves[0]; }
+  a.met = true; a.t = 0;
+  if (loud.has(a.move)) animalSound(a.move === 'balloon' ? 'breath' : /rattle|buzz/.test(a.move) || a.sound !== 'rattle' ? a.sound : 'hiss');
 }
-const LICKS = { swing: [0.9, 2.3], sniff: [0.5, 1.2, 1.9, 2.6], plod: [1.7] };   // when the Gila monster's tongue comes out, in seconds
+const LICKS = { wag: [1.4], tilt: [1, 2.3], swing: [0.9, 2.3], sniff: [0.5, 1.2, 1.9, 2.6], plod: [1.7] };   // when the Gila monster's tongue comes out, in seconds
 function updateAnimals(dt) {
   for (const a of ANIMALS) {
     const u = a.u, near = player.z < DOOR.z && Math.hypot(a.at.x - player.x, a.at.z - player.z) < 6 ? 1 : 0; if (!near && !u.uAwake.value) continue;
     u.uAwake.value = Math.abs(near - u.uAwake.value) < 0.004 ? near : u.uAwake.value + (near - u.uAwake.value) * (1 - Math.exp(-dt * 1.6));
     if ((a.wait -= dt) < 0) { a.wait = 3 + Math.random() * 6; a.idle = 0; } a.idle += dt; a.t += dt;
     const wave = (t, len) => t < len ? Math.sin(t / len * Math.PI) * (0.8 + 0.2 * Math.sin(t * 38)) : 0;
-    u.uFlick.value = a.frog ? (a.move === 'zap' ? wave(a.t - 0.08, 0.42) : 0) : a.feet ? Math.max(wave(a.idle, 0.7), ...(LICKS[a.move] || []).map(s => wave(a.t - s, 0.6))) : Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), a.move === 'taste' ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.slow ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 1.3, 1.7)) : 0);
-    if (a.feet) for (const [step, s] of [[u.uStepA.value, 0.1], [u.uStepB.value, 0.95]]) { const t = a.move === 'plod' && a.t < 4 ? a.t - s : 0, k = ease(t, 0, 0.6) * (1 - ease(t, 1.9, 2.5)), up = t > 0 && t < 0.6 ? Math.sin(t / 0.6 * Math.PI) : t > 1.9 && t < 2.5 ? Math.sin((t - 1.9) / 0.6 * Math.PI) : 0; step.set(a.fwd.x * 0.085 * k, 0.07 * up, a.fwd.z * 0.085 * k); }
-    const [f, side, up, puff, shake] = a.t < 4 ? MOVES[a.move](a.t, a).map(v => v * a.big) : [0, 0, 0, 0, 0], k = 1 - Math.exp(-dt * 16), S = u.uSide.value, m = u.uMove.value;   // eased, so one move can cut into another
-    m.x += (a.fwd.x * f + S.x * side - m.x) * k; m.y += (up - m.y) * k; m.z += (a.fwd.z * f + S.z * side - m.z) * k; u.uPuff.value += (puff * u.uBreath.value - u.uPuff.value) * k; u.uShake.value += (shake - u.uShake.value) * k;
+    u.uFlick.value = a.frog ? (a.move === 'zap' ? wave(a.t - 0.08, 0.42) : 0) : a.feet ? Math.max(wave(a.idle, 0.7), ...(LICKS[a.move] || []).map(s => wave(a.t - s, 0.6))) : Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), /taste|reach/.test(a.move) ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.move === 'hideeyes' ? Math.max(swell(a.t, 0, 0.25, 0.8, 1.05), swell(a.t, 1.4, 1.6, 2, 2.3)) : 0, a.slow && /tuck|boo/.test(a.move) ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 0.7, 1)) : 0);
+    if (a.feet) for (const [step, s] of [[u.uStepA.value, 0.1], [u.uStepB.value, 0.95]]) { const t = a.move === 'plod' && a.t < 4 ? a.t - s : 0, k = ease(t, 0, 0.6) * (1 - ease(t, 1.9, 2.5)), up = Math.max(hump(t, 0, 0.6), hump(t, 1.9, 2.5)); if (a.move === 'dig') { const w = swell(a.t, 0, 0.3, 2.5, 3), q = a.t * 7 + (s > 0.5 ? Math.PI : 0); step.set(a.fwd.x * 0.045 * Math.cos(q) * w, 0.045 * Math.max(0, Math.sin(q)) * w, a.fwd.z * 0.045 * Math.cos(q) * w); } else step.set(a.fwd.x * 0.085 * k, 0.07 * up, a.fwd.z * 0.085 * k); }
+    const now = a.t < 4 ? MOVES[a.move](a.t, a) : {}, p = a.pose, k = 1 - Math.exp(-dt * 16);                                         // eased, so one move can cut into another
+    if (a.fit) { const [part, extra, way] = a.fit, on = Math.min(1, (Math.abs(now.f || 0) + Math.abs(now.s || 0) + Math.abs(now.bend || 0) + Math.abs(now.turn || 0) * 0.1) * 20); for (const q of ['f', 's', 'turn', 'nod', 'bend']) if (now[q]) now[q] *= part; for (const q of ['s', 'turn', 'bend', 'tilt']) if (now[q]) now[q] *= way; if (now.u < 0) now.u *= part; if (extra) now.u = (now.u || 0) + extra * on; if (now.tail) now.tail = now.tail.map(v => v * part); }
+    for (const q in p) p[q] += ((now[q] || 0) * a.big - p[q]) * k;
+    const S = u.uSide.value; u.uMove.value.set(a.fwd.x * p.f + S.x * p.s, p.u, a.fwd.z * p.f + S.z * p.s); u.uTurn.value.set(p.turn, p.nod, p.tilt); u.uSpin.value.set(p.spin, p.roll); u.uBody.value.y = p.body;
+    u.uPuff.value = p.puff * u.uBreath.value; u.uShake.value = p.shake; u.uBend.value = p.bend; u.uHood.value = p.hood; u.uLift.value = p.lift; u.uFlat.value = p.flat * a.r; u.uGulp.value.y *= 1 - k;
+    if (now.gulp) u.uGulp.value.set(now.gulp[0], now.gulp[1] * a.r); if (now.tail && !a.boxed) a.wagged.fromArray(now.tail); else a.wagged.multiplyScalar(1 - k); u.uTail.value.set(S.x * a.wagged.x, a.wagged.y, S.z * a.wagged.x);
   }
 }
 /** React to a tap that lands on an animal in this exhibit, or on an island turtle. Uses the ray that pick() just aimed. */
@@ -757,7 +831,7 @@ function poke(key) {
   let best = null, near = 1e9; const hit = (p, size) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(p)) / size; if (d < 1 && d < near) { near = d; return true; } return false; };
   if (key) { for (const a of ANIMALS) if (a.key === key) for (const p of a.spots) if (hit(p, a.size)) best = a; }
   else if (player.z < DOOR.z) for (const t of turtles) if (t.G.position.distanceTo(camera.position) < 7 && hit(t.G.position, 0.42 * t.G.scale.x)) best = t;
-  if (!best) return false; if (best.t > 1) { if (best.moves) nextMove(best); else { best.t = 0; animalSound(best.sound); } } return true;
+  if (!best) return false; if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -1210,7 +1284,7 @@ function buildHabitat() {
   for (const [x, z] of [[-1.1, -1.2], [0.6, -0.9], [-1.9, -1.5], [1.4, -0.6], [-0.7, -0.1]]) P('spray', x, z, 7, 0.95, { lo: 0.1, hi: 0.8, spread: 0.12, color: '#dbe8b4' });
   for (const [x, z] of [[4.55, 0.7], [-4.7, 2.7], [4.55, -1.1], [-2.9, -2.68]]) rosette('isle', 'grass', x, Y(x, z), z, 6, 0.95, { lo: 0.05, hi: 0.4, color: '#dfe8a8' });
   // Seven softshells: one paddling round each corner pool, clear of the rocks, and three resting on rocks that face the rail
-  const T = (s, o) => { const t = Object.assign(softshell(), { t: 9, k: 0, sound: o.v ? 'splash' : null }); t.G.scale.setScalar(s); STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
+  const T = (s, o) => { const t = Object.assign(softshell(), { t: 9, k: 0, sound: o.v ? 'splash' : null }); t.G.scale.setScalar(s); if (o.v) t.G.rotation.order = 'YXZ'; STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
   for (const [cx, cz, rx, rz, s, v, a] of [[-3.52, 1.88, 0.72, 0.42, 0.92, 0.3, 0], [3.96, 1.94, 0.42, 0.46, 0.8, -0.32, 2], [-4.04, -2.14, 0.42, 0.34, 0.64, -0.3, 4], [3.78, -2.22, 0.6, 0.2, 0.64, 0.32, 1]]) T(s, { cx, cz, rx, rz, v, a });
   santaHat(turtles[0].head);                                             // the biggest swimmer is dressed for Christmas
   const ray = new THREE.Raycaster(), crest = (x, z) => { ray.set(V(x, F + 3, z), V(0, -1, 0)); return Math.max(Y(x, z), ...ray.intersectObjects(seats, false).map(h => h.point.y)); }; topAt = crest;
@@ -1325,19 +1399,51 @@ function updateHabitat(dt) {
   clock.value += dt; updateFeeding(dt); moveTurtles(dt);
   for (const t of turtles) { const z = t.head.position.z; if (t.sleeve.visible = t.joint.visible = z > 0.405) t.sleeve.scale.z = z - 0.3; }
 }
+/** What a tapped turtle can do: z, nod (down) and turn of the head, sink, pitch (nose down) and roll of a swimmer, and how far each foot lifts [front, front, back, back]. */
+const ROCK_TURNS = {
+  tuck: () => ({}),                                                      // the head goes in; see `poked` below
+  crane: t => { const k = swell(t, 0, 1, 2.4, 3.4); return { nod: -0.62 * k, turn: 0.35 * Math.sin(t * 2) * k }; },                       // neck up high for a look round
+  wave: t => { const k = swell(t, 0, 0.4, 2.3, 2.9); return { turn: 0.4 * k, feet: [(0.75 + 0.35 * Math.sin(t * 9)) * k, 0, 0, 0] }; },   // hello!
+  starfish: t => { const k = swell(t, 0, 0.8, 2.6, 3.4); return { nod: -0.25 * k, feet: [0.55 * k, 0.55 * k, 0.55 * k, 0.55 * k] }; },   // all four feet up in the warm light
+  airswim: t => { const k = swell(t, 0, 0.4, 2.4, 3), q = i => (0.4 + 0.4 * Math.sin(t * 7 + i * Math.PI)) * k; return { nod: -0.1 * k, feet: [q(0), q(1), q(1), q(0)] }; },   // paddling without any water
+  peer: t => { const k = swell(t, 0, 0.6, 2.9, 3.6); return { turn: 1.05 * Math.sin(t * 2) * k, nod: -0.12 * k }; },                     // looks back over each shoulder
+  nods: t => { const k = swell(t, 0, 0.3, 2, 2.6); return { nod: (-0.22 + 0.3 * Math.sin(t * 7)) * k }; } };
+const SWIM_TURNS = {
+  scoot: () => ({}),                                                     // hurries off
+  dive: t => { const k = swell(t, 0.1, 0.8, 1.5, 2.6); return { sink: 0.14 * k, pitch: 0.4 * hump(t, 0, 1) - 0.35 * hump(t, 1.5, 2.7) }; },   // under and up again
+  snorkel: t => { const k = swell(t, 0, 0.7, 2.4, 3.2); return { nod: -0.65 * k, pitch: -0.13 * k }; },                                  // nose up for a breath
+  duck: t => { const k = swell(t, 0, 0.5, 2.1, 2.9); return { nod: (0.55 + 0.12 * Math.sin(t * 6)) * k, pitch: 0.1 * k }; },               // head under, looking for a snack
+  splash: t => { const k = swell(t, 0, 0.2, 1.8, 2.3), q = (0.5 + 0.5 * Math.sin(t * 16)) * k; return { feet: [0.9 * q, 0.9 * q, 0, 0], pitch: -0.1 * k }; },   // slaps the water with both front feet
+  rock: t => ({ roll: 0.24 * Math.sin(t * 5) * swell(t, 0, 0.3, 2, 2.9) }),                                                              // tips from side to side
+  twirl: t => ({ roll: 0.12 * hump(t, 0, 1.9) }) };                                                                                     // once right round
+/** The swimmer in the narrow corner has rocks too close for diving or twirling. */
+function pokeTurtle(t) {
+  const all = Object.keys(t.v ? SWIM_TURNS : ROCK_TURNS).filter(m => t !== turtles[3] || !/dive|twirl/.test(m)), busy = t.lane && t.mode !== 'loop';
+  if (!t.left?.length) t.left = all.filter(m => m !== t.move);
+  t.move = busy ? all[0] : t.left.splice(t.met ? Math.random() * t.left.length | 0 : 0, 1)[0]; t.met = true; t.t = 0; t.rung = 0; if (/scoot|dive|twirl/.test(t.move)) animalSound(t.sound);
+}
+/** Ease a turtle into whatever its tap calls for. */
+function poseTurtle(t, dt) {
+  const p = t.pose ||= { nod: 0, turn: 0, sink: 0, pitch: 0, roll: 0, feet: [0, 0, 0, 0] }, now = t.move && t.t < 4 ? (t.v ? SWIM_TURNS : ROCK_TURNS)[t.move](t.t) : {}, k = 1 - Math.exp(-dt * 14);
+  for (const q in p) if (q !== 'feet') p[q] += ((now[q] || 0) - p[q]) * k;
+  t.feet.forEach((f, i) => { p.feet[i] += ((now.feet?.[i] || 0) - p.feet[i]) * k; f.rotation.x = -p.feet[i]; });
+  if (t.v) { const beats = { splash: [0.25, 0.8, 1.4], dive: [0.5, 2.1], twirl: [0.7] }[t.move] || []; if (t.t > beats[t.rung]) { t.rung++; ripple(t.G.position.x, t.G.position.z, 0.75 * t.G.scale.x); if (t.move === 'splash') animalSound('splash'); } }
+  return p;
+}
 function moveTurtles(dt) {
   const c = clock.value;
   for (const t of turtles) {
-    t.t += dt; const poked = t.v ? 1 - ease(t.t, 0.8, 2.4) : ease(t.t, 0, 0.35) * (1 - ease(t.t, 1.3, 2.7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
-    if (!t.v) { t.head.position.z = 0.4 - 0.3 * poked; t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a), 0.42 * Math.sin(c * 0.37 + t.a * 2), 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
+    t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 16));   // a tapped swimmer hurries off; a resting turtle tucks its head in
+    if (!t.v) { t.head.position.z = 0.4 - 0.3 * poked; const calm = 1 - Math.min(1, Math.abs(p.nod) * 3 + Math.abs(p.turn) * 2); t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a) * calm + p.nod, 0.42 * Math.sin(c * 0.37 + t.a * 2) * calm + p.turn, 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
     if (t.lane) {                                                        // one that comes for food
-      if (t.mode === 'loop' && FEED.bits.some(b => b.lane === t.lane && b.on)) { if ((t.idle += dt) > t.lane.wait) { t.mode = 'go'; t.step = 0; t.speed = 0.18; } }
-      if (t.mode !== 'loop' && updateFeeder(t, dt, c)) { for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.2 + t.speed * 0.7) * Math.sin(t.k + t.cx + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI)); continue; }
+      if (t.mode === 'loop' && FEED.bits.some(b => b.lane === t.lane && b.on) && (t.move !== 'twirl' || t.t > 2)) { if ((t.idle += dt) > t.lane.wait) { t.mode = 'go'; t.step = 0; t.speed = 0.18; } }
+      t.G.rotation.x = p.pitch; t.G.rotation.z = p.roll; if (t.mode !== 'loop' && updateFeeder(t, dt, c)) { t.G.position.y -= p.sink * t.G.scale.x; for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.2 + t.speed * 0.7) * Math.sin(t.k + t.cx + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI)); continue; }
     }
     t.a += dt * t.v * (1 + 1.5 * poked); t.k += dt * (2.3 + 5 * poked); const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = t.k + t.cx;
     t.G.position.set(t.cx + Math.sin(t.a) * t.rx, WATER - 0.085 * t.G.scale.x + 0.006 * Math.sin(c * 1.3 + t.cx), t.cz + Math.cos(t.a) * t.rz); t.G.rotation.y = Math.atan2(dx, dz);
     t.head.rotation.set(-0.1, 0.2 * Math.sin(k * 0.4), 0);
     if (t.lane) { const f = Math.exp(-dt * 1.1); t.ox *= f; t.oz *= f; t.oy *= f; t.G.position.x += t.ox; t.G.position.z += t.oz; t.G.rotation.y += t.oy; t.x = t.G.position.x; t.z = t.G.position.z; t.yaw = t.G.rotation.y; t.head.position.z += (0.4 - t.head.position.z) * (1 - f); t.tuck = 0; }   // ease back into the loop
+    t.G.position.y -= p.sink * t.G.scale.x; t.head.rotation.x += p.nod; if (t.move === 'twirl' && t.t < 2) { t.G.rotation.y += Math.sign(t.v) * Math.PI * 2 * ease(t.t, 0.1, 1.9); t.head.position.z -= 0.2 * hump(t.t, 0, 2); }
     for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * 0.42 * Math.sin(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
   }
 }
@@ -1586,8 +1692,8 @@ function tomatoFrog(K, x, z, yaw, s, tint) {
   const loose = v => Math.max(...[-1, 1].map(q => 1 - S(v.distanceTo(brow(q)), 0.18, 0.6)));
   const body = new THREE.SphereGeometry(1, 60, 40), p = body.attributes.position, live = []; for (let i = 0; i < p.count; i++) { const v = V(p.getX(i), p.getY(i), p.getZ(i)); live.push(loose(v)); const o = skin(v); p.setXYZ(i, o.x, o.y, o.z); } weldNormals(body);
   const piece = (g, f) => parts.push(K.add(null, mark(place(g), f), tint).toNonIndexed()); piece(body, i => [live[i], 0]);
-  // Legs keep still (live.x = -1) and each foot meets the ground where it stands
-  const limb = (pts, rad, seg = 16, around = 12) => { const g = limbGeo(pts.map(([a, b, c]) => [a, b + S(0.09 - b, 0, 0.07) * (level(a, c) - y - 0.004) / s, c]), rad, seg, around), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.6 + 0.3 * u.getX(i), 0.66 + 0.2 * u.getY(i)); piece(g, () => [-1, 0]); };
+  // Legs keep still (live.x = -2) and each foot meets the ground where it stands
+  const limb = (pts, rad, seg = 16, around = 12) => { const g = limbGeo(pts.map(([a, b, c]) => [a, b + S(0.09 - b, 0, 0.07) * (level(a, c) - y - 0.004) / s, c]), rad, seg, around), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.6 + 0.3 * u.getX(i), 0.66 + 0.2 * u.getY(i)); piece(g, () => [-2, 0]); };
   const toes = (a, c, dir, n, len, r) => { for (let i = 0; i < n; i++) { const w = dir + (i - (n - 1) / 2) * 0.42, l = len * (1 - 0.13 * Math.abs(i - n / 2)), at = (t, h) => [a + Math.sin(w) * l * t, h, c + Math.cos(w) * l * t]; limb([at(0, 0.014), at(0.5, 0.012), at(1, 0.007)], t => r * (1 - 0.35 * t) + (t > 0.85 ? 0.0015 : 0), 7, 7); } };
   const palm = (a, c, k) => limb([[a, 0.016, c - 0.022 * k], [a, 0.017, c], [a, 0.013, c + 0.024 * k]], t => 0.021 * k * Math.sin(0.35 + t * 2.4), 8, 10);
   for (const q of [-1, 1]) {
@@ -1598,7 +1704,7 @@ function tomatoFrog(K, x, z, yaw, s, tint) {
   const eyes = [-1, 1].flatMap(q => { const o = skin(brow(q)), d = V(q * 0.5, 0.1, 0.82).normalize(), ball = (r, a, b, k, c) => { const g = new THREE.SphereGeometry(r, 16, 12); g.scale(1, b, 1); g.translate(o.x - q * 0.004 + d.x * a, o.y - 0.012 + d.y * a + k, o.z - 0.002 + d.z * a); return [place(g), c, 1, -1]; };
     return [ball(0.032, 0, 1, 0, '#e0a62c'), ball(0.0225, 0.0135, 0.8, 0, EYE), ball(0.006, 0.0335, 1, 0.009, '#ffffff')]; });
   const lip = [x + N * 0.196 * s, y + 0.092 * s, z + C * 0.196 * s], tongue = place(limbGeo([[0, 0.092, 0.17], [0, 0.1, 0.26], [0, 0.092, 0.35]], t => 0.011 + 0.008 * S(t, 0.7, 0.95), 12, 9, 0.6));
-  enliven(K, { head: lip, fwd: [N, 0, C], breath: 0.0036 * s, sway: 0, jab: 0, lift: 0.1 * s, moves: ['balloon', 'croak', 'zap'], size: 0.24 * s, spots: [[x, y + 0.11 * s, z]], sound: 'croak' }, [mesh, trinkets(K, [...eyes, [tongue, '#ff6f86', 1, 1]])]); ANIMALS.at(-1).frog = true;
+  enliven(K, { head: lip, fwd: [N, 0, C], breath: 0.0036 * s, sway: 0, jab: 0, lift: 0.1 * s, base: [x, y, z], moves: habits('Frog'), size: 0.24 * s, spots: [[x, y + 0.11 * s, z]], sound: 'croak' }, [mesh, trinkets(K, [...eyes, [tongue, '#ff6f86', 1, 1]])]); ANIMALS.at(-1).frog = true;
 }
 /** Banded Gila monster: broad flat head, heavy low body, fat tail, and short legs with clawed feet. */
 function gilaMonster(K, way) {
@@ -1609,12 +1715,12 @@ function gilaMonster(K, way) {
   const spine = t => { const p = path.getPointAt(t); p.y = K.y(p.x, p.z) + look(HT, t) + 0.022 * S(t, 0.36, 0.5) + 0.03 * S(t, 0.82, 0.95); return p; };
   const N = 60, body = (limbGeo(Array.from({ length: N + 1 }, (_, i) => spine(i / N).toArray()), t => look(HT, t), 110, 26, 1, t => look(WD, t) / look(HT, t))), loose = t => S(t, 0.74, 1), parts = [];
   const piece = (g, live, leg) => { g = K.add(null, mark(g, live), '#ffffff'); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) leg ? u.setXY(i, u.getX(i) * 0.2 + leg * 0.23, 0.01 + u.getY(i) * 0.17) : u.setY(i, 0.2 + 0.8 * u.getY(i)); parts.push(g.toNonIndexed()); };
-  const bu = body.attributes.uv; piece(body, i => [loose(bu.getX(i)), 0]);
-  // Legs: shoulder, elbow out to the side, then a flat foot with five clawed toes. live.x = -1 keeps them still while the body breathes.
+  const bu = body.attributes.uv; piece(body, i => [loose(bu.getX(i)) - 0.96 * (1 - S(bu.getX(i), 0, 0.4)), 0]);
+  // Legs: shoulder, elbow out to the side, then a flat foot with five clawed toes. live.x = -2 keeps them still while the body breathes.
   let leg = 0; for (const [t, reach, step] of [[0.765, 1, 0.07], [0.765, -1, -0.02], [0.475, 1, -0.03], [0.475, -1, 0.05]]) {
     leg++; const c = spine(t), f = path.getTangentAt(t), s = V(-f.z * reach, 0, f.x * reach), w = look(WD, t), side = t < 0.6 ? 0 : reach, on = (a, b, y) => { const p = c.clone().addScaledVector(s, a).addScaledVector(f, b); p.y = y + K.y(p.x, p.z); return p; };
-    const out3 = t > 0.6 ? 1 : -1, knee = on(w + 0.055, -0.025 * out3 + step * 0.3, 0.07), foot = on(w + 0.085, step + 0.03, 0.02), still = () => [-1, side * 0.4];
-    piece((limbGeo([on(w * 0.35, 0, 0.07).toArray(), on(w * 0.85, 0, 0.075).toArray(), knee.toArray(), foot.toArray(), on(w + 0.092, step + 0.055, 0.014).toArray()], q => 0.04 - 0.013 * q - 0.011 * S(q, 0.85, 1), 22, 12)), i => [-1, side * (0.1 + 0.3 * S(Math.floor(i / 13) / 22, 0.15, 0.7))], leg);
+    const out3 = t > 0.6 ? 1 : -1, knee = on(w + 0.055, -0.025 * out3 + step * 0.3, 0.07), foot = on(w + 0.085, step + 0.03, 0.02), still = () => [-2, side * 0.4];
+    piece((limbGeo([on(w * 0.35, 0, 0.07).toArray(), on(w * 0.85, 0, 0.075).toArray(), knee.toArray(), foot.toArray(), on(w + 0.092, step + 0.055, 0.014).toArray()], q => 0.04 - 0.013 * q - 0.011 * S(q, 0.85, 1), 22, 12)), i => [-2, side * (0.1 + 0.3 * S(Math.floor(i / 13) / 22, 0.15, 0.7))], leg);
     for (let k = -2; k <= 2; k++) { const a = k * 0.42 + 0.35, dx = Math.sin(a), dz = Math.cos(a), at = (l, y) => on(w + 0.09 + dx * l, step + 0.045 + dz * l, y).toArray(); piece((limbGeo([at(0, 0.014), at(0.032, 0.015), at(0.055, 0.009), at(0.072, 0.004)], q => 0.0115 * (1 - 0.35 * q) * (q > 0.75 ? 1.6 - q * 1.45 : 1) + 0.001, 9, 7)), still, leg); }
     K.shadow(foot.x, foot.z, 0.06, 0.05);
   }
@@ -1649,7 +1755,14 @@ function buildTank(e, d) {
       fix.push((path[a][3] || 0) * (1 - f) + (path[a + 1][3] || 0) * f); rest.push(fix[i] === 1 ? p.y : Math.max(under(p.x, p.z) + r * 0.84, under(p.x + sx, p.z + sz) + r * 0.6, under(p.x - sx, p.z - sz) + r * 0.6) - 0.003); out.push([p.x, Math.max(0, p.y - base[a] * (1 - f) - base[a + 1] * f), p.z, p.y]); }
     let y = rest; for (let q = 0; q < 5; q++) y = y.map((v, i) => i && i < N ? Math.max(rest[i], (y[i - 1] + y[i + 1]) / 2) : v);
     return out.map((p, i) => { const w = fix[i], lie = y[i] + p[1]; if (w < 0.5 && p[1] < 0.03 && i % 4 === 1 && L > 0) K.shadow(p[0], p[2], R * 1.25, R * 1.25); return [p[0], w === 1 ? p[3] : Math.max(rest[i], lie * (1 - w) + p[3] * w), p[2]]; }); };
-  const K = { w, h, D, key: e.id, under,
+  const tops = new Map(), K = { w, h, D, key: e.id, under,
+    /** Clear space around a point: how far it is from the ground, a rock, a branch or the glass; below 0 when inside one. */
+    room(q) {
+      let d = Math.min(q.y - K.y(q.x, q.z), -0.01 - q.z);
+      const cell = Math.round(q.x * 70) + 1000 * Math.round(q.z * 70);         // rock heights are looked up once for each small square
+      if (!tops.has(cell)) { let y = -9; for (const o of rocks) if (Math.abs(q.x - o.x) < o.r && Math.abs(q.z - o.z) < o.r) { ray.set(V(q.x, 3, q.z), V(0, -1, 0)); y = Math.max(y, ray.intersectObject(o.m, false)[0]?.point.y ?? -9); } tops.set(cell, y); }
+      d = Math.min(d, q.y - tops.get(cell)); for (const l of limbs) for (const [p, r] of l) d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) - r);
+      return d; },
     /** True when a circle on the floor is clear of rocks, branches, plants and the other animals, and nothing hides it. */
     clear(x, z, q) {
       return Math.abs(x) < w / 2 - 0.1 - q && z < -0.17 - q && z > 0.3 + q - D && !rocks.some(o => { const a = x - o.x, b = z - o.z; return Math.hypot((a * o.c - b * o.n) / (o.sx * 1.12 + q), (a * o.n + b * o.c) / (o.sz * 1.12 + q)) < 1; }) && !limbs.some(l => l.some(([p, b]) => Math.hypot(x - p.x, z - p.z) < b + q))
@@ -1685,7 +1798,7 @@ function buildTank(e, d) {
       const tip = Math.min(0.3, 0.26 / c.getLength()), m = K.mesh(mark(g, i => [THREE.MathUtils.smoothstep(uv.getX(i), from, 1) - 1 + THREE.MathUtils.smoothstep(uv.getX(i), 0, tip), 0]), skin, '#ffffff'), nose = H.clone().addScaledVector(t, -R * 0.1);
       const E = 1 - R * 1.35 / c.getLength(), o = c.getPointAt(E), q0 = girth(R, c.getLength())(E), up = V(0, 0, 0).crossVectors(s, t).normalize();
       const eyes = [-1, 1].flatMap(q => { const ball = (r, out, y, f, tint) => { const p = o.clone().addScaledVector(s, q * q0 * out).addScaledVector(up, q0 * y).addScaledVector(t, R * f); return [new THREE.SphereGeometry(R * r, 9, 7).translate(p.x, p.y, p.z), tint, 0.97, 0]; }; return [ball(0.19, 0.88, 0.42, 0, EYE), ball(0.055, 1.08, 0.58, 0.05, '#ffffff')]; });
-      enliven(K, { head: nose.toArray(), fwd: [t.x, 0, t.z], breath: R * 0.07, sway: 0.028, rise: hood ? 0.07 : 0.014, jab: 0.085, lift: hood ? 0.13 : 0.06, moves: habits(d.name), size: Math.max(0.1, R * 2.4), spots: Array.from({ length: 18 }, (_, i) => c.getPointAt(i / 17).toArray()), sound: /rattle|diamondback/i.test(d.name) ? 'rattle' : 'hiss' }, [m, trinkets(K, [...eyes, ...forked(nose, t, R)])]); return m; },
+      enliven(K, { head: nose.toArray(), fwd: [t.x, 0, t.z], breath: R * 0.07, sway: 0.028, rise: hood ? 0.07 : 0.014, jab: 0.085, lift: hood ? 0.13 : 0.06, r: R, trunk: Array.from({ length: Math.ceil(c.getLength() / 0.03) }, (_, i) => i * 0.03 / c.getLength()).filter(t => t < 1 - 0.34 / c.getLength()).map(t => c.getPointAt(t).toArray()), nape: c.getPointAt(1 - Math.min(0.4, 0.243 / c.getLength())).toArray(), hood: hood ? [1 - Math.min(0.12, R * 5.2 / c.getLength()) - hood * 0.013, 0.028 * hood] : null, moves: habits(d.name), size: Math.max(0.1, R * 2.4), spots: Array.from({ length: 18 }, (_, i) => c.getPointAt(i / 17).toArray()), sound: /rattle|diamondback/i.test(d.name) ? 'rattle' : 'hiss' }, [m, trinkets(K, [...eyes, ...forked(nose, t, R)])]); return m; },
   };
   // Curved backdrop: straight sides, rounded back corners
   const paint = (kind, lift = 0) => { const r = Math.min(0.5, D * 0.4), X = w / 2 - 0.006, P = [[-X, 0.1], [-X, -D + r]]; for (let i = 1; i < 8; i++) { const a = i / 8 * Math.PI / 2; P.push([-X + r - Math.cos(a) * r, -D + r - Math.sin(a) * r]); } P.push([-X + r, -D]); const n = P.length; for (let i = n - 1; i >= 0; i--) P.push([-P[i][0], P[i][1]]);
@@ -1706,12 +1819,12 @@ const wander = (x0, x1, y, z, amp, n, k = 0) => Array.from({ length: n }, (_, i)
 function tortoise(K, x, z, yaw, s, shell = shellSkin, hide = '#c2b5a4', sink = 0) {
   const ground = (lx, lz) => K.y(x + (lx * Math.cos(yaw) + lz * Math.sin(yaw)) * s, z + (lz * Math.cos(yaw) - lx * Math.sin(yaw)) * s), feet = [[0.34, 0.27], [0.34, -0.27], [-0.34, 0.25], [-0.34, -0.25]], y = feet.reduce((q, [a, b]) => q + ground(a * 1.18, b * 1.12) / 4, 0) - sink * s, dome = new THREE.SphereGeometry(1, 44, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), p = dome.attributes.position, u = dome.attributes.uv; const place = g => { g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y, z); return g; };
   for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), rim = Y < 0.12 ? 1 + 0.1 * Math.min(1, (0.12 - Y) * 5) : 1, r = Math.acos(THREE.MathUtils.clamp(Y, -1, 1)) / (Math.PI * 0.62), a = Math.atan2(Z, X); u.setXY(i, 0.5 + Math.cos(a) * r * 0.49, 0.5 + Math.sin(a) * r * 0.49); const l = 1 + 0.03 * Math.cos(a * 11) * r; p.setXYZ(i, X * 0.52 * rim * l, 0.2 + Math.max(-0.35, Y) * 0.36, Z * 0.39 * rim * l); }
-  weldNormals(dome); K.mesh(place(dome), shell, '#ffffff');
+  weldNormals(dome); const back = K.mesh(place(dome), shell, '#ffffff');
   const part = (pts, r, seg = 16, sq = 1) => { const g = place(limbGeo(pts, r, seg, 12, sq)); K.add(TK.rock, g, hide); };
   for (const [lx, lz] of feet) part([[lx * 0.8, 0.22, lz * 0.8], [lx * 1.12, 0.12, lz * 1.08], [lx * 1.18, (ground(lx * 1.18, lz * 1.12) - y) / s - 0.012, lz * 1.12]], t => 0.088 * (t > 0.96 ? 0.75 : 1) * (1 - 0.12 * Math.sin(t * 3)));
   const neck = limbGeo([[0.36, 0.2, 0], [0.54, 0.24, 0], [0.66, 0.31, 0], [0.75, 0.33, 0], [0.82, 0.31, 0]], t => t < 0.6 ? 0.062 : 0.062 + 0.02 * Math.sin((t - 0.6) / 0.4 * Math.PI) - 0.045 * Math.pow(Math.max(0, t - 0.82) / 0.18, 2), 30, 12, 0.92), nuv = neck.attributes.uv; mark(neck, i => [THREE.MathUtils.smoothstep(nuv.getX(i), 0.05, 0.8), 0]);
   const eyes = [-1, 1].map(q => [place(new THREE.SphereGeometry(0.016, 10, 8).translate(0.755, 0.35, q * 0.068)), EYE, 1, -1]), f = [Math.cos(yaw), 0, -Math.sin(yaw)]; K.shadow(x, z, s * 0.62, s * 0.5);
-  enliven(K, { head: [x + f[0] * 0.755 * s, y + 0.35 * s, z + f[2] * 0.755 * s], fwd: f, sway: 0.06 * s, rise: 0.03 * s, jab: -0.24 * s, size: 0.52 * s, spots: [[x, y + 0.25 * s, z], [x + f[0] * 0.6 * s, y + 0.3 * s, z + f[2] * 0.6 * s]], slow: true }, [K.mesh(place(neck), T_ROCK.map, hide), trinkets(K, eyes)]);
+  enliven(K, { head: [x + f[0] * 0.755 * s, y + 0.35 * s, z + f[2] * 0.755 * s], fwd: f, sway: 0.06 * s, rise: 0.03 * s, jab: -0.24 * s, size: 0.52 * s, spots: [[x, y + 0.25 * s, z], [x + f[0] * 0.6 * s, y + 0.3 * s, z + f[2] * 0.6 * s]], slow: true, s, r: 0.06 * s, neck: 0.2 * s, base: [x, y, z], moves: habits(shell === starShell ? 'Spider' : 'Aldabra') }, [back, K.mesh(place(neck), T_ROCK.map, hide), trinkets(K, eyes)]);
 }
 const shellSkin = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#a08c69'; g.fillRect(0, 0, 512, 512);
   const sc = (x, y, r, sq = 1, n = 6, a0 = 0) => { for (let k = 0; k < 6; k++) { const f = 1 - k * 0.14; g.fillStyle = k % 2 ? '#5d5a57' : '#4b4a4b'; if (k === 5) g.fillStyle = '#77706a'; g.beginPath(); for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283; g.lineTo(x + Math.cos(a) * r * f, y + Math.sin(a) * r * f * sq); } g.fill(); } };
@@ -1741,7 +1854,7 @@ function fromLog(K, a, b, r, R, skin, bend = 1, hood = 0, tint = '#c9ab84') {
   for (let i = 1; i < 6; i++) K.shadow(a[0] + (b[0] - a[0]) * i / 6, a[1] + (b[1] - a[1]) * i / 6, r * 1.3, r * 1.3);
   const s = V(-d.z, 0, d.x).multiplyScalar(bend), in0 = Math.max(0.05, 1 - 0.55 / l), low = t => { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; return [x, K.y(x, z) + r * 0.8 - r * 0.8 + R + 0.008, z, 1]; }, out = (f, q, y = 0) => [b[0] + d.x * f + s.x * q, y, b[1] + d.z * f + s.z * q];
   const go = hood ? [out(0.12, 0.02), out(0.2, 0.07, 0.03), out(0.24, 0.1, 0.13), out(0.25, 0.11, 0.24), out(0.29, 0.12, 0.3), out(0.36, 0.13, 0.3)] : [out(0.12, 0.02), out(0.22, 0.09), out(0.31, 0.2), out(0.42, 0.24), out(0.52, 0.17, 0.02)];
-  K.snake([low(in0), low((in0 + 1) / 2), low(0.98), ...go], R, skin, hood);
+  K.snake([low(in0), low((in0 + 1) / 2), low(0.98), ...go], R, skin, hood); ANIMALS.at(-1).boxed = true; ANIMALS.at(-1).u.uPerk.value = 0;   // its tail is inside the log and stays down
 }
 const any = (...ways) => ways[Math.random() * ways.length | 0](), facing = () => -0.3 - Math.random() * 2.5;   // tortoises face the glass more or less
 const SCENES = {
@@ -2629,12 +2742,13 @@ function buildDark() {
   for (let i = 0; i < n; i++) tint.set(i === n - 1 ? [1, 0.5, 0.12, 0.05] : i >= EYES.length ? [0.45, 1, 0.55, 0.055] : [[1, 0.72, 0.2], [0.75, 1, 0.35], [1, 0.52, 0.2]][EYES[i].a % 3].concat(0.06), i * 4);
   for (const m of [dark, eyes]) { m.frustumCulled = false; m.visible = false; scene.add(m); } dark.renderOrder = 20; eyes.renderOrder = 21;
 }
-const eyeAt = V(0, 0, 0);
+const eyeAt = V(0, 0, 0), ahead = V(0, 0, 0), UP = V(0, 1, 0);
 function placeEyes() {
   const p = eyes.geometry.attributes.position, tint = eyes.geometry.attributes.tint; let i = 0;
   for (const { a, p: o } of EYES) {                                       // the same sums as the moving heads
     const { u } = ANIMALS[a], w = u.uAwake.value, now = clock.value + u.uPhase.value, side = u.uSway.value * w * (Math.sin(now * 0.8) + 0.4 * Math.sin(now * 1.9));
-    p.setXYZ(i, o.x + u.uSide.value.x * side + u.uMove.value.x, o.y + u.uMove.value.y + u.uRise.value * w * (0.8 + 0.2 * Math.sin(now * 0.6)), o.z + u.uSide.value.z * side + u.uMove.value.z); tint.setW(i++, 0.06 * (1 - u.uBlink.value)); }
+    const S = u.uSide.value, T = u.uTurn.value, B = u.uBase.value; ahead.set(S.z, 0, -S.x); eyeAt.copy(o).sub(u.uNeck.value).applyAxisAngle(ahead, T.z).applyAxisAngle(S, T.y).applyAxisAngle(UP, T.x).add(u.uNeck.value).addScaledVector(S, side).add(u.uMove.value); eyeAt.y += u.uLift.value + u.uRise.value * w * (0.8 + 0.2 * Math.sin(now * 0.6));
+    eyeAt.sub(B).applyAxisAngle(ahead, u.uSpin.value.y).applyAxisAngle(UP, u.uSpin.value.x).add(B).add(u.uBody.value); p.setXYZ(i, eyeAt.x, eyeAt.y, eyeAt.z); tint.setW(i++, 0.06 * (1 - u.uBlink.value)); }
   for (const t of turtles) { t.G.updateMatrixWorld(); for (const q of [-1, 1]) { eyeAt.set(q * 0.056, 0.12, 0.366).applyMatrix4(t.head.matrixWorld); p.setXYZ(i++, eyeAt.x, eyeAt.y, eyeAt.z); } }
   p.setXYZ(i, SWITCH.x + 0.06, SWITCH.y - 0.11, SWITCH.z + 0.06); p.needsUpdate = tint.needsUpdate = true;                                  // a tiny night light on the switch
 }
@@ -2833,7 +2947,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
