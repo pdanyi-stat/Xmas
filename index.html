@@ -1705,7 +1705,7 @@ function tomatoFrog(K, x, z, yaw, s, tint) {
   const eyes = [-1, 1].flatMap(q => { const o = skin(brow(q)), d = V(q * 0.5, 0.1, 0.82).normalize(), ball = (r, a, b, k, c) => { const g = new THREE.SphereGeometry(r, 16, 12); g.scale(1, b, 1); g.translate(o.x - q * 0.004 + d.x * a, o.y - 0.012 + d.y * a + k, o.z - 0.002 + d.z * a); return [place(g), c, 1, -1]; };
     return [ball(0.032, 0, 1, 0, '#e0a62c'), ball(0.0225, 0.0135, 0.8, 0, EYE), ball(0.006, 0.0335, 1, 0.009, '#ffffff')]; });
   const lip = [x + N * 0.196 * s, y + 0.092 * s, z + C * 0.196 * s], tongue = place(limbGeo([[0, 0.092, 0.17], [0, 0.1, 0.26], [0, 0.092, 0.35]], t => 0.011 + 0.008 * S(t, 0.7, 0.95), 12, 9, 0.6));
-  enliven(K, { head: lip, fwd: [N, 0, C], breath: 0.0036 * s, sway: 0, jab: 0, lift: 0.1 * s, base: [x, y, z], moves: habits('Frog'), size: 0.24 * s, spots: [[x, y + 0.11 * s, z]], sound: 'croak' }, [mesh, trinkets(K, [...eyes, [tongue, '#ff6f86', 1, 1]])]); ANIMALS.at(-1).frog = true;
+  enliven(K, { head: lip, fwd: [N, 0, C], breath: 0.0036 * s, sway: 0, jab: 0, lift: 0.1 * s, base: [x, y, z], moves: habits('Frog'), size: 0.24 * s, spots: [[x, y + 0.11 * s, z]], sound: 'croak' }, [mesh, trinkets(K, [...eyes, [tongue, '#ff6f86', 1, 1]])]); Object.assign(ANIMALS.at(-1), { frog: true, make: { s, tint } });
 }
 /** Banded Gila monster: broad flat head, heavy low body, fat tail, and short legs with clawed feet. */
 function gilaMonster(K, way) {
@@ -1801,13 +1801,13 @@ function buildTank(e, d) {
     pond(x, z, a, b) { const y = Math.max(...[[0, 0], [a, 0], [-a, 0], [0, b], [0, -b], [a * 0.7, b * 0.7], [-a * 0.7, b * 0.7], [a * 0.7, -b * 0.7], [-a * 0.7, -b * 0.7]].map(([p, q]) => K.y(x + p, z + q))) + 0.012, g = new THREE.CircleGeometry(1, 48), p = g.attributes.position; for (let i = 1; i < p.count; i++) { const t = Math.atan2(p.getY(i), p.getX(i)), k = 1 + 0.09 * Math.sin(t * 3 + 1) + 0.05 * Math.sin(t * 5); p.setXY(i, p.getX(i) * k, p.getY(i) * k); }
       g.rotateX(-Math.PI / 2); g.scale(a, 1, b); g.translate(x, y, z); const mud = g.clone(); mud.scale(1, 1, 1); K.add(TK.sand, mud.translate(0, -0.004, 0), '#7d6447'); g.applyMatrix4(M4); const m = new THREE.Mesh(g, poolWater); m.renderOrder = 1; STAGE.tanks.add(m); },
     mesh(g, map, tint) { const m = new THREE.Mesh(add(null, g, tint), new THREE.MeshBasicMaterial({ map, vertexColors: true })); STAGE.tanks.add(m); return m; },
-    snake(path, R, skin, hood = 0) { return layOut(K, settle(path, R), R, skin, hood, d.name); },
+    snake(path, R, skin, hood = 0) { const m = layOut(K, settle(path, R), R, skin, hood, d.name); ANIMALS.at(-1).make = { R, skin, hood }; return m; },
   };
   // Curved backdrop: straight sides, rounded back corners
   const paint = (kind, lift = 0) => { const r = Math.min(0.5, D * 0.4), X = w / 2 - 0.006, P = [[-X, 0.1], [-X, -D + r]]; for (let i = 1; i < 8; i++) { const a = i / 8 * Math.PI / 2; P.push([-X + r - Math.cos(a) * r, -D + r - Math.sin(a) * r]); } P.push([-X + r, -D]); const n = P.length; for (let i = n - 1; i >= 0; i--) P.push([-P[i][0], P[i][1]]);
     const len = [0]; for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const pos = [], uv = [], col = [], idx = []; P.forEach(([x, z], i) => { for (let j = 0; j < 5; j++) { const v = j / 4, k = 0.62 + 0.42 * Math.exp(-(((x - lamp.x) / (w * 0.42)) ** 2)) * (0.45 + 0.55 * v); pos.push(x, v * h, z); uv.push(len[i] / len.at(-1), lift + v * (1 - lift)); col.push(k, k * 0.96, k * 0.88); if (i && j) { const a = i * 5 + j; idx.push(a - 6, a - 1, a - 5, a - 5, a - 1, a); } } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.applyMatrix4(M4); STAGE.tanks.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: mural(kind), vertexColors: true, side: THREE.DoubleSide }))); };
-  K.paint = paint; K.M4 = M4; K.add = add; SCENES[d.scene](K);
+  K.paint = paint; K.M4 = M4; K.add = add; K.empty = () => { taken.length = 0; }; SCENES[d.scene](K); e.K = K;
   // Heat lamp with its glow
   for (const lx of w > 4 ? [-w * 0.24, w * 0.24] : [lamp.x]) { const z = -D * 0.42, shadeG = new THREE.LatheGeometry([[0.03, 0.12], [0.045, 0.1], [0.06, 0.05], [0.115, -0.03], [0.118, -0.045]].map(p => new THREE.Vector2(...p)), 20); shadeG.translate(lx, h - 0.09, z); add(TK.plain, shadeG, '#35302b'); const b = new THREE.SphereGeometry(0.07, 14, 8); b.scale(1, 0.5, 1); b.translate(lx, h - 0.125, z); b.applyMatrix4(M4); put(TK.lamp, b); halos.push(V(lx, h - 0.15, z).applyMatrix4(M4)); }
   // Its sign hangs just under the window, tilted up for reading, on two small brackets
@@ -1843,7 +1843,7 @@ function tortoise(K, x, z, yaw, s, shell = shellSkin, hide = '#c2b5a4', sink = 0
   if (small) { flushBatches(new Set(), own); batch = site; }
   const neck = limbGeo([[0.36, 0.2, 0], [0.54, 0.24, 0], [0.66, 0.31, 0], [0.75, 0.33, 0], [0.82, 0.31, 0]], t => t < 0.6 ? 0.062 : 0.062 + 0.02 * Math.sin((t - 0.6) / 0.4 * Math.PI) - 0.045 * Math.pow(Math.max(0, t - 0.82) / 0.18, 2), 30, 12, 0.92), nuv = neck.attributes.uv; mark(neck, i => [THREE.MathUtils.smoothstep(nuv.getX(i), 0.05, 0.8), 0]);
   const eyes = [-1, 1].map(q => [place(new THREE.SphereGeometry(0.016, 10, 8).translate(0.755, 0.35, q * 0.068)), EYE, 1, -1]), f = [Math.cos(yaw), 0, -Math.sin(yaw)]; K.shadow(x, z, s * 0.62, s * 0.5);
-  enliven(K, { head: [x + f[0] * 0.755 * s, y + 0.35 * s, z + f[2] * 0.755 * s], fwd: f, sway: 0.06 * s, rise: 0.03 * s, jab: -0.24 * s, size: 0.52 * s, spots: [[x, y + 0.25 * s, z], [x + f[0] * 0.6 * s, y + 0.3 * s, z + f[2] * 0.6 * s]], slow: true, s, r: 0.06 * s, neck: 0.2 * s, base: [x, y, z], moves: habits(shell === starShell ? 'Spider' : 'Aldabra') }, [back, K.mesh(place(neck), T_ROCK.map, hide), trinkets(K, eyes)]); if (small) { const m = own.children[0]; STAGE.tanks.add(m); ANIMALS.at(-1).meshes.push(m); }
+  enliven(K, { head: [x + f[0] * 0.755 * s, y + 0.35 * s, z + f[2] * 0.755 * s], fwd: f, sway: 0.06 * s, rise: 0.03 * s, jab: -0.24 * s, size: 0.52 * s, spots: [[x, y + 0.25 * s, z], [x + f[0] * 0.6 * s, y + 0.3 * s, z + f[2] * 0.6 * s]], slow: true, s, r: 0.06 * s, neck: 0.2 * s, base: [x, y, z], moves: habits(shell === starShell ? 'Spider' : 'Aldabra') }, [back, K.mesh(place(neck), T_ROCK.map, hide), trinkets(K, eyes)]); if (small) { const m = own.children[0]; STAGE.tanks.add(m); ANIMALS.at(-1).meshes.push(m); } ANIMALS.at(-1).make = { s, shell, hide };
 }
 const shellSkin = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#a08c69'; g.fillRect(0, 0, 512, 512);
   const sc = (x, y, r, sq = 1, n = 6, a0 = 0) => { for (let k = 0; k < 6; k++) { const f = 1 - k * 0.14; g.fillStyle = k % 2 ? '#5d5a57' : '#4b4a4b'; if (k === 5) g.fillStyle = '#77706a'; g.beginPath(); for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283; g.lineTo(x + Math.cos(a) * r * f, y + Math.sin(a) * r * f * sq); } g.fill(); } };
@@ -1866,7 +1866,7 @@ const over = (x, z, sx, sz, f, up = 0.02) => [[x - f * (sx + 0.42), 0, z + 0.1],
 const skirt = (x, z, sx, sz, f, up = 0.02) => [[x - f * sx * 0.5, 0, z - sz - 0.2], [x - f * sx * 0.1, 0, z - sz - 0.13], [x + f * sx * 0.4, 0, z - sz - 0.2], [x + f * (sx + 0.05), 0, z - sz - 0.1], [x + f * (sx + 0.17), 0, z], [x + f * (sx + 0.1), 0, z + sz * 0.8], [x + f * sx * 0.7, 0, z + sz + 0.13], [x + f * sx * 0.3, up, z + sz + 0.2]];
 /** A hollow log on the ground from a to b, with a snake sliding out of its end at b. */
 function fromLog(K, a, b, r, R, skin, bend = 1, hood = 0, tint = '#c9ab84') {
-  const d = V(b[0] - a[0], 0, b[1] - a[1]), l = d.length(), n = Math.ceil(l / 0.1), at = i => { const x = a[0] + d.x * i / n, z = a[1] + d.z * i / n; return [x, K.y(x, z) + r * 0.8, z]; }, bark = Array.from({ length: n + 1 }, (_, i) => at(i)); d.normalize();
+  const d = V(b[0] - a[0], 0, b[1] - a[1]), l = d.length(), n = Math.ceil(l / 0.1), at = i => { const x = a[0] + d.x * i / n, z = a[1] + d.z * i / n; return [x, K.y(x, z) + r * 0.8, z]; }, bark = Array.from({ length: n + 1 }, (_, i) => at(i)); d.normalize(); K.log = { a, d, l, r };
   const tube = (q, inside) => { const g = limbGeo(bark, t => q * (1 + 0.045 * Math.sin(t * 9 + a[0] * 7) + (inside ? 0 : 0.02 * Math.sin(t * 21))), 30, 18); if (inside) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; weldNormals(g); } K.add(TK.log, g, inside ? '#4a3524' : tint); };
   tube(r); tube(r * 0.84, true);
   for (const [e, q] of [[bark.at(-1), 1], [bark[0], -1]]) { const ring = new THREE.RingGeometry(r * 0.8, r * 1.03, 24, 1); ring.lookAt(d.clone().multiplyScalar(q)); ring.translate(e[0], e[1], e[2]); K.add(TK.log, ring, '#e6cfa6'); }
@@ -2351,8 +2351,8 @@ const $ = id => document.getElementById(id), veil2 = $('veil'), card2 = $('card'
 let paused = true, near = null, backTo = null, openedAt = 0, shown = null;
 const ACTS = {};                               // things that do something instead of opening a card
 function openCard(key, at) {
-  if (ACTS[key]) { if (veil2.hidden && !paused) ACTS[key](at); return; }
-  const sp = SPECIES[key], d = sp || CARDS[key]; if (!d || !veil2.hidden) return;
+  if (ACTS[key]) { if (veil2.hidden && !paused) { did(key); ACTS[key](at); } return; }
+  const sp = SPECIES[key], d = sp || CARDS[key]; if (!d || !veil2.hidden) return; did(key);
   release(); glide = null; looked = true; hideHint();
   $('ct').textContent = d.name; $('cs').textContent = sp ? sp.range : d.sub; const b = $('cb');
   if (sp) {                                   // species card, built from the same record as its screen
@@ -2368,7 +2368,7 @@ function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; 
 let ending = false;
 $('cb').addEventListener('click', e => {
   if (!ending && e.target.closest('.palbox,#asker')) {                      // the welcome characters share three questions for the real tour
-    const show = $('ask').hidden, b = $('asker'); $('ask').hidden = !show; if (show) $('asks').replaceChildren(...KNOWN.ask().map(t => Object.assign(document.createElement('li'), { textContent: t }))); card2.querySelector('.lead').hidden = show; b.textContent = ASKER[+show]; b.setAttribute('aria-expanded', show); return;
+    did('ask'); const show = $('ask').hidden, b = $('asker'); $('ask').hidden = !show; if (show) $('asks').replaceChildren(...KNOWN.ask().map(t => Object.assign(document.createElement('li'), { textContent: t }))); card2.querySelector('.lead').hidden = show; b.textContent = ASKER[+show]; b.setAttribute('aria-expanded', show); return;
   }
   if (e.target.id !== 'gotour' || ending) return;
   ending = true; card2.classList.add('grinning'); card2.scrollTo(0, 0); card2.focus({ preventScroll: true });
@@ -2383,7 +2383,7 @@ function goodbye() {
 $('again').addEventListener('click', () => {
   if (!$('end').classList.contains('last')) return;
   ending = false; TOUR.t = -1; TOUR.hold = false; swingTour(0); document.documentElement.classList.remove('touring'); paused = false; release(); setLights(true); LIGHTS.k = 0; Object.assign(player, { ...PRESETS.reset, vx: 0, vz: 0, y: groundAt(PRESETS.reset.x, PRESETS.reset.z) }); canvas.focus({ preventScroll: true });
-  try { startEscape(); } catch (e) { console.warn(e); endEscape(); }     // the surprise of a second visit; never in the way of the walk itself
+  NEXT.on = true; try { startEscape(); } catch (e) { console.warn(e); endEscape(); }     // the surprise of a second visit; never in the way of the walk itself
   $('end').className = ''; setTimeout(() => { if (!ending) $('end').hidden = true; }, 1700);
 });
 veil2.addEventListener('click', e => { if (e.detail && performance.now() - openedAt < 350) e.stopPropagation(); }, true);   // the tap that opened a card must not also press what appears under it
@@ -2897,8 +2897,24 @@ const RUNAWAYS = {                                                       // ever
   'north-1': ['snake', 'king cobra'], 'north-3': ['snake', 'black mamba'], 'east-3': ['snake', 'Armenian viper'], 'south-2': ['snake', 'timber rattlesnake'], 'south-3': ['snake', 'diamondback rattlesnake'], 'west-3': ['snake', 'Gaboon viper'] };
 for (const k in RUNAWAYS) { const [kind, who] = RUNAWAYS[k]; RUNAWAYS[k] = { kind, who, it: /s$/.test(who) ? 'them' : 'it' }; }
 const CALM = { snake: 'taste scan tilt yes look', frog: 'croak hideeyes tiptoe balloon', tortoise: 'gaze agree wonder strain', gila: 'swing sniff tilt wag' };   // what they do while she holds them: nothing sudden
+/** When another one gets out, after the first: change the pace here. Times are in seconds, and only count while somebody is playing. */
+const PACE = { quiet: 300, things: 8, latest: 720 };                      // at least this long, then this many different things done; or simply this long
+const NEXT = { on: false, t: 0, done: new Set(), idle: 0, still: 0, tries: 0 }, FUN = new Set(['feed', 'feed2', 'feed3', 'snow', 'snowsnake', 'gift', 'kiosk', 'island', 'ask']);
+/** Something she did: a sign read, turtles fed, a question asked, a surprise found. Each counts once. */
+function did(key) { if (NEXT.on && (SPECIES[key] || FUN.has(key))) NEXT.done.add(key); }
+for (const ev of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ev, () => { NEXT.idle = 0; }, { capture: true, passive: true });
+/** Is a point in front of her, near enough to notice it change? */
+const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), wide = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); return d < 1.5 || Math.abs(swing(Math.atan2(-dx, -dz) - player.yaw)) < wide + 0.12; };
+function updatePace(dt) {
+  const N = NEXT; if (!N.on || ending || titled) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
+  if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < PACE.quiet || N.done.size < PACE.things && N.t < PACE.latest || player.z > 8 || N.idle > 60) return;
+  if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
+  const keys = Object.keys(RUNAWAYS).filter(k => !ESC.recent.includes(k)), key = keys[Math.random() * keys.length | 0], lair = Math.random() * LAIRS.length | 0, e = EXHIBITS.find(e => e.id === key);
+  if (lair === ESC.last.lair || key === shown || inView(e.hatch.at.x, e.hatch.at.z) || inView(LAIRS[lair][0], LAIRS[lair][1])) return;   // never the window she is looking at
+  startEscape({ key, lair, later: true });
+}
 const LAIRS = [[-8.1, -6.1, 1, 1], [8.1, -6.1, -1, 1], [-8.1, 6.1, 1, -1], [8.1, 6.1, -1, -1], [-5.9, 3.9, -1, 1], [5.9, 3.9, 1, 1], [-5.9, -3.9, -1, -1], [5.9, -3.9, 1, -1]];   // the hall corners and the island's corners: x, z, and which way is out
-const ESC = { phase: '', t: 0, home: null, band: [], riders: [], G: null, C: null, hots: [], last: {} };
+const ESC = { phase: '', t: 0, home: null, band: [], riders: [], nest: [], slots: [], recent: [], G: null, C: null, hots: [], last: {} };
 try { ESC.last = JSON.parse(localStorage.getItem('herp-escape')) || {}; } catch { /* any runaway will do */ }
 const LEN = 1.4, WAVE = 7;                                               // a runaway snake's length, and how tightly it winds
 /** Everything a terrarium gives an animal, on a plain floor around the origin. The group it ends up in can then be moved freely. */
@@ -2915,7 +2931,7 @@ function addRunaway(kind, size, old) {
   const K = openFloor('runaway'), eyes0 = EYES.length, L = kind === 'snake' ? LEN : 0, hooded = old.key === 'north-1' ? 0.75 : 0;
   if (kind === 'frog') tomatoFrog(K, 0, 0, 0, size, size > 1 ? '#fff2ea' : '#e8b89a'); else if (kind === 'tortoise') tortoise(K, 0, 0, -Math.PI / 2, size, starShell, '#c9a65a');
   else if (kind === 'gila') gilaMonster(K, () => [[0.03, 0, -0.34], [-0.03, 0, -0.17], [0, 0, 0], [0.02, 0, 0.16], [0, 0, 0.32]]);
-  else if (kind === 'held') layOut(K, [[-0.05, -0.8, 0.3], [-0.03, -0.42, 0.22], [0, -0.1, 0.13], [0.01, 0.035, 0], [0, 0.062, -0.13], [-0.035, 0.09, -0.28], [-0.01, 0.13, -0.4], [0, 0.14, -0.47]], 0.044, old.meshes[0].material.map, hooded, SPECIES[old.key].name);   // draped over the fork
+  else if (kind === 'held') { const R = THREE.MathUtils.clamp(old.make.R * 0.95, 0.036, 0.055), up = R - 0.044; layOut(K, [[-0.05, -0.8, 0.3], [-0.03, -0.42, 0.22], [0, -0.1, 0.13], [0.01, 0.035, 0], [0, 0.062, -0.13], [-0.035, 0.09, -0.28], [-0.01, 0.13, -0.4], [0, 0.14, -0.47]].map(q => [q[0], q[1] + up, q[2]]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }   // draped over the fork
   else { const R = THREE.MathUtils.clamp(old.r, 0.042, 0.052); layOut(K, Array.from({ length: 26 }, (_, i) => [0, R * 0.84 + (i > 22 ? (i - 22) * 0.012 : 0), (i / 25 - 0.5) * L]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }
   const a = ANIMALS.pop(), G = new THREE.Group(); a.eyes = EYES.splice(eyes0).map(e => e.p); G.add(...a.meshes, kind === 'snake' ? softSpot(0, 0, 0.09, L * 0.45) : softSpot(0, 0, 0.25 * size, 0.25 * size)); STAGE.tanks.add(G); for (const m of a.meshes) m.frustumCulled = false;
   a.shade = G.children.at(-1); if (kind === 'tortoise') a.shade.scale.set(size * 1.4, 1, size * 1.7);
@@ -2952,20 +2968,39 @@ function layTracks(kind, c, len) {
 }
 /** Show or hide the animals of an exhibit, with their shadows. */
 function setHome(key, gone) {
-  const list = ANIMALS.filter(a => a.key === key), m = new THREE.Matrix4(), p = V(0, 0, 0); for (const a of list) { a.gone = gone; for (const o of a.meshes) o.visible = !gone; }
-  blobs.forEach((b, i) => { p.setFromMatrixPosition(b); if (list.some(a => a.spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.22 && Math.abs(q.y - p.y) < 0.4))) TANK_SHADOWS.setMatrixAt(i, gone ? m.makeScale(0, 0, 0) : b); }); TANK_SHADOWS.instanceMatrix.needsUpdate = true;
+  const list = ANIMALS.filter(a => a.key === key), m = new THREE.Matrix4(), p = V(0, 0, 0); if (gone) ESC.slots = []; for (const a of list) { a.gone = gone; for (const o of a.meshes) o.visible = !gone; }
+  blobs.forEach((b, i) => { p.setFromMatrixPosition(b); if (list.some(a => a.spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.22 && Math.abs(q.y - p.y) < 0.4))) { TANK_SHADOWS.setMatrixAt(i, gone ? m.makeScale(0, 0, 0) : b); if (gone) ESC.slots.push(i); } }); TANK_SHADOWS.instanceMatrix.needsUpdate = true;
 }
+/** The safe spot: the same animals again, resting on the open floor nearest their hatch. Kept out of sight until she brings them back. */
+function makeNest(e) {
+  const K = e.K, old = ANIMALS.filter(a => a.key === e.id), kind = RUNAWAYS[e.id].kind, n0 = ANIMALS.length, e0 = EYES.length, b0 = blobs.length, X = e.w / 2 - 0.25; K.empty();
+  /** The spot nearest the hatch, with rocks and plants in the way counting as distance.  */
+  const cells = new Map(), log = K.log, blocked = (x, z, q) => { const a = Math.round(x * 28), b = Math.round(z * 28), id = a * 1000 + b; if (!cells.has(id)) { const X = a / 28, Z = b / 28; let d = K.room(V(X, K.y(X, Z) + 0.12, Z)); if (log) { const t = THREE.MathUtils.clamp(((X - log.a[0]) * log.d.x + (Z - log.a[1]) * log.d.z) / log.l, 0, 1), s = t * log.l; d = Math.min(d, Math.hypot(X - log.a[0] - log.d.x * s, Z - log.a[1] - log.d.z * s) - log.r); } cells.set(id, d); } return cells.get(id) < q; };
+  const place = (make, q) => { let best = null, low = 99; for (let i = 0; i < 25; i++) for (let j = 0; j < 14; j++) { const P = make(X - i * 0.06, -0.24 - j * 0.05), mid = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[2] / P.length], [0, 0]); if (P.some(p => p[0] > e.w / 2 - 0.1 - q || p[0] < 0.1 + q - e.w / 2 || p[2] > -0.15 - q || p[2] < 0.3 + q - K.D)) continue;
+    const far = Math.hypot(mid[0] - X, (mid[1] + 0.4) * 0.8); if (far >= low) continue; const score = far + P.reduce((s, p) => s + (blocked(p[0], p[2], q) ? 5 : K.clear(p[0], p[2], q) ? 0 : 0.7), 0) / P.length + (mid[1] < -0.5 && (blocked(mid[0], mid[1] + 0.33, 0.02) || blocked(mid[0], mid[1] + 0.45, 0.02)) ? 0.5 : 0); if (score < low) { low = score; best = P; } } return best; };
+  if (kind === 'snake') { const { R, skin, hood } = old[0].make, P = place((x, z) => curled(x - 0.1, z - 0.2, 0.05, R, R > 0.055 ? 1.7 : 2.3), Math.min(0.1, R * 1.2)), n = Math.round(P.length * 0.6), c = [0, 2].map(k => P.slice(0, n).reduce((s, p) => s + p[k] / n, 0)); K.shadow(c[0], c[1], R * 5.4, R * 4.9); K.snake(P.map(p => [p[0], K.y(p[0], p[2]) + R * 0.84 + p[1], p[2], 1]), R, skin, hood); }
+  else if (kind === 'gila') { const P = place((x, z) => [[-0.42, -0.36], [-0.3, -0.38], [-0.13, -0.33], [-0.02, -0.23], [0.02, -0.1], [0.03, 0.04]].map(([a, b]) => [x + a, 0, z + b]), 0.1); gilaMonster(K, () => P); }
+  else { const q = old.map(a => a.make.s * (kind === 'frog' ? 0.27 : 0.6)), gap = q[0] + q[1] + 0.02, P = place((x, z) => [[x, 0, z], [x - gap, 0, z - 0.05]], Math.min(0.11, Math.max(...q) * 0.95)); old.forEach((a, i) => { const m = a.make, [x, , z] = P[i]; kind === 'frog' ? tomatoFrog(K, x, z, i ? 0.25 : -0.2, m.s, m.tint) : tortoise(K, x, z, -Math.PI / 2 + (i ? 0.3 : -0.25), m.s, m.shell, m.hide); }); }
+  const eyes = EYES.splice(e0), shadows = blobs.splice(b0); return ANIMALS.splice(n0).map((a, i) => { for (const m of a.meshes) m.visible = false; return { a, old: old[i], eyes: eyes.filter(q => q.a === n0 + i).map(q => q.p), shadows: i ? [] : shadows, at: a.u.uBase.value.clone().setY(a.spots.reduce((y, p) => Math.min(y, p.y), 9) - 0.03), t: -1 }; });
+}
+const discard = a => { for (const m of a.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } };
+/** She has brought one back: the new one takes over from the one that ran away, for good. */
+function moveIn(N) {
+  const i = ANIMALS.indexOf(N.old); ANIMALS[i] = N.a; EYES.filter(q => q.a === i).forEach((q, k) => { q.p = N.eyes[k]; }); discard(N.old); for (const m of N.a.meshes) m.visible = true; N.t = 0; N.a.u.uAwake.value = 1; animalSound(N.a.frog ? 'croak' : 'rustle');
+  if (N.shadows.length) { ESC.slots.forEach((s, k) => { blobs[s] = N.shadows[k] || new THREE.Matrix4().makeScale(0, 0, 0); TANK_SHADOWS.setMatrixAt(s, blobs[s]); }); TANK_SHADOWS.instanceMatrix.needsUpdate = true; }
+}
+const popUp = (N, k) => { for (const m of N.a.meshes) { m.scale.setScalar(k); m.position.copy(N.at).multiplyScalar(1 - k); } };
 function endEscape() {                                                    // everything as it was before
-  if (!ESC.phase) return; ESC.phase = ''; if (ESC.G) { STAGE.tanks.remove(ESC.G); ESC.G.traverse(o => { o.geometry?.dispose(); }); } setHome(ESC.home, false); swingHatch(ESC.e, 0);
+  if (!ESC.phase) return; ESC.phase = ''; if (ESC.G) { STAGE.tanks.remove(ESC.G); ESC.G.traverse(o => { o.geometry?.dispose(); }); } setHome(ESC.home, false); swingHatch(ESC.e, 0); for (const N of ESC.nest) if (N.t < 0) discard(N.a); else popUp(N, 1); ESC.nest = [];
   for (const a of ESC.riders.concat(ESC.band)) { a.G.removeFromParent(); for (const m of a.G.children) { m.geometry.dispose(); m.material.dispose(); } } for (const h of ESC.hots) { hotspots.splice(hotspots.indexOf(h), 1); scene.remove(h.proxy); h.proxy.geometry.dispose(); } if (ESC.C) { scene.remove(ESC.C); ESC.C.children[0].geometry.dispose(); } ESC.band = []; ESC.riders = []; ESC.hots = []; ESC.G = ESC.C = null;
 }
 function startEscape(want) {
-  endEscape(); const keys = Object.keys(RUNAWAYS), key = want?.key || keys.filter(k => k !== ESC.last.key)[Math.random() * (keys.length - (keys.includes(ESC.last.key) ? 1 : 0)) | 0], R = RUNAWAYS[key], e = EXHIBITS.find(e => e.id === key), old = ANIMALS.find(a => a.key === key), flat = e.side === 'north' || e.side === 'south';
+  if (!want?.later) endEscape(); const keys = Object.keys(RUNAWAYS), key = want?.key || keys.filter(k => k !== ESC.last.key)[Math.random() * (keys.length - (keys.includes(ESC.last.key) ? 1 : 0)) | 0], R = RUNAWAYS[key], e = EXHIBITS.find(e => e.id === key), old = ANIMALS.find(a => a.key === key), flat = e.side === 'north' || e.side === 'south';
   const hx = e.hatch.at, by = q => flat ? [hx.x, e.face - e.out * q] : [e.face - e.out * q, hx.z], from = by(0.75), ways = LAIRS.map((l, i) => { const f = 0.7071, end = [l[0] + l[2] * f * 1.05, l[1] + l[3] * f * 1.05], w = route(from, end); return { l, i, w, len: w ? w.slice(1).reduce((s, p, j) => s + Math.hypot(p[0] - w[j][0], p[1] - w[j][1]), 0) : 0 }; }).filter(w => w.w && w.len > 6 && w.len < 24), fresh = ways.filter(w => w.i !== ESC.last.lair), way = ways.find(w => w.i === want?.lair) || (fresh.length ? fresh : ways)[Math.random() * (fresh.length || ways.length) | 0];
-  if (!way) return; ESC.last = { key, lair: way.i }; try { localStorage.setItem('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
+  if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; NEXT.t = 0; NEXT.done.clear(); ESC.recent = [...ESC.recent, key].slice(-6); ESC.last = { key, lair: way.i }; try { localStorage.setItem('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
   const [px, pz, sx, sz] = way.l, d = V(sx, 0, sz).normalize(), side = V(-d.z, 0, d.x), yawTo = v => Math.atan2(v.x, v.z), curve = new THREE.CatmullRomCurve3([by(0.3), ...way.w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), len = curve.getLength();
-  Object.assign(ESC, { phase: 'out', t: 0, home: key, e, R, curve, len, d, side, pot: V(px, FL, pz), told: 0, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
-  setHome(key, true); swingHatch(e, 1);
+  Object.assign(ESC, { phase: 'out', t: 0, home: key, e, R, curve, len, d, side, pot: V(px, FL, pz), told: want?.later ? 1 : 0, later: !!want?.later, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
+  ESC.nest = makeNest(e); setHome(key, true); swingHatch(e, 1);
   const G = ESC.G = new THREE.Group(), K = openFloor(''); STAGE.tanks.add(G); G.add(layTracks(R.kind, curve, len));
   // The plant pot
   ESC.P = apart(() => { K.add(TK.plain, new THREE.LatheGeometry([[0.001, 0], [0.2, 0], [0.215, 0.02], [0.285, 0.32], [0.32, 0.33], [0.325, 0.41], [0.29, 0.415], [0.275, 0.36], [0.001, 0.35]].map(p => new THREE.Vector2(...p)), 30), '#c8683f'); K.add(TK.plain, new THREE.CircleGeometry(0.28, 24).rotateX(-Math.PI / 2).translate(0, 0.362, 0), '#4a3526');
@@ -3013,10 +3048,11 @@ const arc = (a, b, k, h, out) => out.lerpVectors(a, b, k).setY(a.y + (b.y - a.y)
 function updateEscape(dt) {
   const E = ESC; if (!E.phase) return; const calm = still.matches, inn = player.z < DOOR.z, kind = E.R.kind; E.t += dt; E.shake += dt; E.spill += dt; E.puffT += dt;
   if (E.phase === 'out' && inn && !ending && !paused) {
-    if (!E.told) { if (player.z < 8.4) { E.told = 1; whisper('Uh-oh, Emmie! Somebody got out! Can you find them?'); chime([392, 330]); } } else E.seek += dt;
+    if (!E.told) { if (player.z < 8.4) { E.told = 1; whisper('Uh-oh, Emmie! Somebody got out! Can you find them?'); chime([392, 330]); } } else { const was = E.seek; E.seek += dt; const past = v => E.later && was < v && E.seek >= v; if (past(0.6)) animalSound('click'); if (past(1)) animalSound('rustle'); if (past(1.6)) animalSound('click'); if (past(4)) whisper('Did you hear that? Somebody got out again!'); }
     if (E.told < 2 && E.seek > 60) { E.told = 2; whisper('Do you see any tracks on the floor?'); } if (E.told < 3 && E.seek > 150) { E.told = 3; whisper('Listen for something rustling by a plant pot.'); }
     const near = Math.hypot(player.x - E.pot.x, player.z - E.pot.z); if (near < (E.told > 2 ? 9 : 5.5) && (E.rustle -= dt) < 0) { E.rustle = 3.5 + Math.random() * 3; E.shake = 0; animalSound('rustle'); for (const a of E.band) { a.move = kind === 'frog' ? 'hideeyes' : kind === 'tortoise' ? 'strain' : 'wave'; a.fit = [1, 0, 1]; a.met = false; a.t = 0; } }
   }
+  if (E.later && E.phase === 'out') E.G.children[0].material.opacity = 0.8 * ease(E.t, 0, 4);
   const jig = E.shake < 1.1 ? (1 - E.shake / 1.1) * Math.sin(E.shake * 26) : 0; E.P.rotation.z = calm ? 0 : 0.07 * jig; const tip = E.spill < 1.2 ? (1 - E.spill / 1.2) * Math.sin(E.spill * 13) : 0; E.B.children[0].rotation.z = 0.5 * tip;
   if (E.phase === 'found') {
     for (const a of E.band) { if (a.in || a.leapt) continue; const k = THREE.MathUtils.clamp((E.t - a.lag * 0.5) / 0.75, 0, 1); arc(a.from, a.to, k, 0.45 + (a.frogPot ? 0 : 0.15), a.G.position); a.G.rotation.y = a.yaw + swing(a.toYaw - a.yaw) * ease(k, 0, 1); if (a.L) a.u.uWave.value.y = 14 * k * (1 - 0.5 * k); if (k === 1 && !a.out) { a.out = true; a.met = false; nextMove(a); } }
@@ -3026,14 +3062,16 @@ function updateEscape(dt) {
   } else if (E.phase === 'carry') {
     for (const a of E.riders) if (a.t > 6 + a.lag * 4) nextMove(a);
     if (E.t > 45 && E.told < 9 && inn && !ending && !paused) { E.told = 9; whisper('Can you find the window with the little door open?'); }
-  } else if (E.phase === 'in') {
-    let done = true; E.riders.forEach((a, i) => { const k = THREE.MathUtils.clamp((E.t - i * 0.4) / 0.8, 0, 1); if (k < 1) done = false; if (k > 0 && a.G.parent !== STAGE.tanks) leave(a); if (k > 0) { arc(a.from, E.e.hatch.at, k, 0.12, a.G.position); a.G.scale.setScalar(a.size0 * (1 - k) + 0.42 * k); if (k === 1) a.G.visible = false; } });
-    if (done) { E.held = Math.max(0, E.held - dt * 2.5); E.C.visible = E.held > 0; if (!E.held) { E.phase = 'safe'; E.t = 0; setHome(E.home, false); sparkle(V(E.e.hatch.at.x, E.e.hatch.at.y - 0.4, E.e.hatch.at.z)); animalSound('rustle'); } }
+  } else if (E.phase === 'in') {                                           // through the hatch, then down onto the safe spot just inside
+    let done = true; E.riders.forEach((a, i) => { const t = E.t - i * 0.45, N = E.nest[i], k = THREE.MathUtils.clamp(t / 0.8, 0, 1), d = THREE.MathUtils.clamp((t - 0.8) / 0.4, 0, 1); if (N.t < 0.6) done = false; if (t <= 0 || N.t >= 0) return; if (a.G.parent !== STAGE.tanks) leave(a);
+      if (k < 1) arc(a.from, E.e.hatch.at, k, 0.12, a.G.position); else a.G.position.lerpVectors(E.e.hatch.at, N.at, d); a.G.scale.setScalar(k < 1 ? a.size0 * (1 - k) + 0.42 * k : 0.42 - 0.2 * d); if (d === 1) { a.G.visible = false; moveIn(N); if (!i) sparkle(N.at); } });
+    if (done) { E.held = Math.max(0, E.held - dt * 2.5); E.C.visible = E.held > 0; if (!E.held) { E.phase = 'safe'; E.t = 0; NEXT.t = 0; NEXT.done.clear(); } }
   } else if (E.phase === 'safe') {
     const past = v => E.t - dt < v && E.t >= v; if (E.open) swingHatch(E.e, E.open = 1 - ease(E.t, 0.4, 1)); if (past(1)) { animalSound('click'); chime([523, 659, 784, 659, 784, 1047]); for (const a of ANIMALS) if (a.key === E.home) { a.met = false; nextMove(a); } }
     const trail = E.G.children[0]; trail.material.opacity = 0.8 * (1 - ease(E.t, 0.5, 3)); trail.visible = E.t < 3; for (const o of [E.P, E.B, E.crumbs]) if (o.visible && E.t > 1 && ((o.position.x - player.x) * -Math.sin(player.yaw) + (o.position.z - player.z) * -Math.cos(player.yaw) < 0 || E.t > 60)) { o.visible = false; for (const h of E.hots) if (o === E.P ? h.key === 'lair' : h.key === 'spill') h.when = () => false; }
     if (E.t > 4 && !E.thanked && !paused && !ending && !glide) { E.thanked = true; const { who } = E.R; CARDS.keeper.sub = `You found the ${who}!`; openCard('keeper'); }
   }
+  for (const N of E.nest) if (N.t >= 0 && N.t < 1.2) { N.t += dt; popUp(N, still.matches || N.t >= 1.2 ? 1 : 0.35 + 0.65 * springy(N.t, 9, 5)); }
   const S = E.stars; S.visible = E.puffT < 1.5 && !calm; if (S.visible) { const u = E.puffT, q = S.geometry.attributes.position; E.v.forEach((v, i) => q.setXYZ(i, v[0] * u * 1.4 + v[0] * 0.25, Math.max(0.03, 0.4 + v[1] * u * 1.5 - 2.2 * u * u), v[2] * u * 1.4 + v[2] * 0.25)); q.needsUpdate = true; S.material.opacity = 1 - ease(u, 0.8, 1.5); }
   for (const a of new Set([...E.band, ...E.riders])) if (a.G.visible) { stir(a, dt, a.G.parent === E.C || inn && Math.hypot(a.G.position.x - player.x, a.G.position.z - player.z) < 7 ? 1 : 0); if (a.G.parent === E.C || E.phase === 'in') continue; a.shade.position.y = 0.012 - (a.G.position.y - (a.G.position.y > FL + 1 ? a.G.position.y : FL)); a.shade.visible = a.G.position.y < FL + 0.7; }
 }
@@ -3084,7 +3122,7 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEscape(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEscape(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFinds(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
@@ -3141,7 +3179,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { ESC, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
