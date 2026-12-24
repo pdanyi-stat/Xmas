@@ -24,27 +24,17 @@ button:focus,.go:focus,#card:focus{outline:none}
 [data-input=key] button:focus,[data-input=key] .go:focus{box-shadow:inset 0 -4px 0 currentColor}
 svg{width:22px;height:22px;display:block;margin:auto;pointer-events:none}
 
-/* bottom bar */
-#bar{position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;background:rgba(38,46,54,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:6px;max-width:calc(100vw - 20px)}
-#zone{font-weight:700;padding:0 14px;white-space:nowrap;min-width:142px}
-#tips{color:#d5dcd6;font-size:14px;padding-right:12px;white-space:nowrap}
-#bar button{min-height:44px;padding:0 15px;background:rgba(244,237,220,.13);white-space:nowrap}
-#bar button:hover,#fast:hover{background:var(--sea);color:#16201c}
-@media(max-width:940px){#tips{display:none}.touch #tips{display:block}}
-@media(max-width:620px){#bar{display:grid;grid-template-columns:repeat(4,auto);width:calc(100vw - 20px)}#zone{grid-column:1/3;min-width:0;padding:2px 0 0 8px}#tips{display:block;grid-column:3/5;text-align:right;padding:2px 8px 0 0;font-size:13px}#bar button{padding:0 4px;font-size:14px}}
-
 /* touch controls */
-#pad{position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));bottom:calc(76px + env(safe-area-inset-bottom));display:none;grid-template:repeat(2,44px)/repeat(3,44px);gap:5px}#pad button,#fast{opacity:.6}#pad .on,#fast.on{opacity:1}#pad svg{width:20px}
-#fast{position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));display:none;width:66px;height:44px;font-size:14px}
+#pad{position:fixed;z-index:2;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));display:none;grid-template:repeat(2,44px)/repeat(3,44px);gap:5px}#pad button,#fast{opacity:.6}#pad .on,#fast.on{opacity:1}#pad svg{width:20px}
+#fast{position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:none;width:66px;height:44px;font-size:14px}
 .touch #pad{display:grid}.touch #fast{display:block}#pad button{touch-action:none}
 #pad [data-k=f]{grid-area:1/2}#pad [data-k=l]{grid-area:2/1}#pad [data-k=b]{grid-area:2/2}#pad [data-k=r]{grid-area:2/3}
-@media(max-width:620px){#pad,#fast{bottom:calc(104px + env(safe-area-inset-bottom))}}
 
 #snd{position:fixed;z-index:2;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:56px;height:56px}
-.touch #snd{bottom:calc(138px + env(safe-area-inset-bottom))}@media(max-width:620px){.touch #snd{bottom:calc(166px + env(safe-area-inset-bottom))}}
+.touch #snd{bottom:calc(68px + env(safe-area-inset-bottom))}
 #snd.off .waves,#snd:not(.off) .cross{display:none}
 
-body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))}
+body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 /* title card */
 #title{position:fixed;inset:0;z-index:5;display:grid;place-items:end center;padding:20px 16px calc(5vh + env(safe-area-inset-bottom));background:linear-gradient(transparent 42%,rgba(20,28,34,.5));transition:opacity .7s}
@@ -87,7 +77,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
 #shut{position:absolute;top:14px;right:14px;width:46px;height:46px}
 @keyframes in{from{opacity:0}}
 /* light mode: blurring a moving 3D view is costly, so panels are solid instead */
-.lite #bar,.lite #title>div,.lite #card{-webkit-backdrop-filter:none;backdrop-filter:none}.lite #bar{background:rgba(38,46,54,.86)}.lite #title>div{background:rgba(38,46,54,.84)}.lite #card{background:linear-gradient(160deg,#34404a,#1e262d)}
+.lite #title>div,.lite #card{-webkit-backdrop-filter:none;backdrop-filter:none}.lite #title>div{background:rgba(38,46,54,.84)}.lite #card{background:linear-gradient(160deg,#34404a,#1e262d)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">
@@ -97,14 +87,6 @@ body:not(.touch) #hint{top:auto;bottom:calc(144px + env(safe-area-inset-bottom))
 <body>
 <canvas id="view" tabindex="0" aria-label="3D view of the Herpetarium"></canvas>
 <div id="hint" class="cut" hidden></div>
-<nav id="bar" class="cut" aria-label="Walk controls" hidden>
-  <span id="zone" role="status">Front Plaza</span>
-  <span id="tips">Click to walk, drag to look</span>
-  <button class="cut" data-go="plaza">Plaza</button>
-  <button class="cut" data-go="atrium">Atrium</button>
-  <button class="cut" data-go="tour">Tour Door</button>
-  <button class="cut" data-go="reset">Reset View</button>
-</nav>
 <div id="pad" hidden>
   <button class="cut" data-k="f" aria-label="Walk forward"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 5l8 13H4z"/></svg></button>
   <button class="cut" data-k="l" aria-label="Step left"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 12l13-8v16z"/></svg></button>
@@ -1159,7 +1141,7 @@ function isleHeight(x, z) {
   h = Math.min(h, THREE.MathUtils.lerp(h, -0.74 + 0.06 * m, Math.max(S(z + 0.25 * n, 1.9, 2.18), S(-x + 0.25 * n, 3.92, 4.2))));
   const e = Math.min(4.86 - Math.abs(x), 2.86 - Math.abs(z)); return THREE.MathUtils.lerp(-0.82, h, S(e, 0.05, 0.5));
 }
-const turtles = [];
+const turtles = []; let topAt = null;            // height of the ground or rock at a point of the island
 function buildHabitat() {
   const F = FL, NX = 110, NZ = 68, g = new THREE.PlaneGeometry(9.76, 5.76, NX, NZ); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, isleHeight(p.getX(i), p.getZ(i)));
@@ -1185,15 +1167,16 @@ function buildHabitat() {
   const T = (s, o) => { const t = Object.assign(softshell(), { t: 9, k: 0, sound: o.v ? 'splash' : null }); t.G.scale.setScalar(s); STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
   for (const [cx, cz, rx, rz, s, v, a] of [[-3.52, 1.88, 0.72, 0.42, 0.92, 0.3, 0], [3.96, 1.94, 0.42, 0.46, 0.8, -0.32, 2], [-4.04, -2.14, 0.42, 0.34, 0.64, -0.3, 4], [3.78, -2.22, 0.6, 0.2, 0.64, 0.32, 1]]) T(s, { cx, cz, rx, rz, v, a });
   santaHat(turtles[0].head);                                             // the biggest swimmer is dressed for Christmas
-  const ray = new THREE.Raycaster(), crest = (x, z) => { ray.set(V(x, F + 3, z), V(0, -1, 0)); return Math.max(Y(x, z), ...ray.intersectObjects(seats, false).map(h => h.point.y)); };
+  const ray = new THREE.Raycaster(), crest = (x, z) => { ray.set(V(x, F + 3, z), V(0, -1, 0)); return Math.max(Y(x, z), ...ray.intersectObjects(seats, false).map(h => h.point.y)); }; topAt = crest;
   for (const [x, z, yaw, s] of [[-0.25, 0.85, 0.45, 0.95], [2.4, 0.1, 0.95, 0.82], [1.2, -1.9, 2.7, 0.8]]) {
     const { G } = T(s, { a: x }), d = 0.26 * s, n = V(crest(x - d, z) - crest(x + d, z), 2 * d, crest(x, z - d) - crest(x, z + d)).normalize();
     G.position.set(x, (crest(x, z) + Math.max(crest(x - d, z) + crest(x + d, z), crest(x, z - d) + crest(x, z + d)) / 2) / 2 - 0.012, z); G.quaternion.setFromUnitVectors(V(0, 1, 0), n).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw));
   }
 }
 /* Feeding time: tidbits from the tray on the rail land in front of three waiting places, one for each turtle that can swim there.
-   A swimmer follows its own waypoints through open water, so it never meets a rock or a neighbour. Every number is fixed: nine tidbits
-   of three crumbs, drawn in one go, however often the tray is tapped. */
+   A swimmer follows its own waypoints through open water, so it never meets a rock or a neighbour. The turtle resting
+   nearest the tray gets its own share on the rock. Every number is fixed: twelve tidbits of three crumbs, drawn in one go, however
+   often the tray is tapped. */
 const TRAY = { x: -2, z: 3.01 };
 const FEED = { bits: [], crumbs: null, rings: [], ring: 0 };
 /** Waypoints from the loop to the waiting place, where each turtle's mouth goes, and the waypoint it may not pass until the hat turtle is in place. */
@@ -1209,27 +1192,31 @@ function buildFeeding() {
   for (let i = 0; i < 190; i++) { const u = h(i) * 2 - 1, v = h(i + 200) * 2 - 1; put(food, new THREE.SphereGeometry(0.0085 + 0.003 * h(i + 400), 7, 5), x + u * 0.175, y + 0.024 + 0.024 * (1 - u * u) * (1 - v * v), z + v * 0.082); }
   const c = document.createElement('canvas'); c.width = 512; c.height = 112; const g = c.getContext('2d'); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, 512, 112); g.fillStyle = '#f6eed9'; g.font = '700 74px "IBM Plex Sans", system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('Turtle food', 256, 82, 480);
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.083), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#e6dfd0' })); label.position.set(x, y + 0.031, z + 0.1255); STAGE.site.add(label);
-  FEED.crumbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 8, 6).scale(1, 0.7, 1), food, 27); FEED.crumbs.frustumCulled = false; FEED.crumbs.visible = false; STAGE.site.add(FEED.crumbs);
+  FEED.crumbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 8, 6).scale(1, 0.7, 1), food, 36); FEED.crumbs.frustumCulled = false; FEED.crumbs.visible = false; STAGE.site.add(FEED.crumbs);
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff6e0', transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 2; m.userData.t = 9; STAGE.site.add(m); FEED.rings.push(m); }
   LANES.forEach((L, k) => {
     const T = turtles[k], end = L.way.at(-1), dx = L.mouth[0] - end[0], dz = L.mouth[1] - end[1], d = Math.hypot(dx, dz); L.yaw = Math.atan2(dx, dz); L.T = T;
     Object.assign(T, { lane: L, mode: 'loop', step: 0, idle: 0, speed: 0, bite: 0, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0 });
     for (let i = 0; i < 3; i++) FEED.bits.push({ lane: L, i, on: false, t: 0, left: 0, x: L.mouth[0] + dz / d * (i - 1) * 0.13, z: L.mouth[1] - dx / d * (i - 1) * 0.13 });
   });
+  const T = turtles[4], lane = { T, rock: true }; T.meal = lane; T.bite = 0; T.G.updateMatrixWorld();
+  for (let i = 0; i < 3; i++) { const p = T.G.localToWorld(V([0.4, 0.29, 0.5][i], 0, [0.83, 0.86, 0.8][i])), b = { lane, i, on: false, t: 0, left: 0, x: p.x, z: p.z }; b.tops = [0, 1, 2].map(j => { const [x, z] = crumbSpot(b, 9 + i, j); return topAt(x, z) + 0.013; }); b.y = Math.max(...b.tops); FEED.bits.push(b); }
 }
+/** Where crumb j of tidbit n comes to rest. */
+const crumbSpot = (b, n, j) => { const a = b.i * 1.3 + n + j * 2.1; return [b.x + Math.sin(a) * 0.036, b.z + Math.cos(a) * 0.036, a]; };
 function ripple(x, z, size) { const m = FEED.rings[FEED.ring++ % 3]; m.position.set(x, WATER + 0.006, z); m.userData.t = 0; m.userData.size = size; }
-/** Toss one tidbit to each turtle that still has room for more. False when there is plenty on the water already. */
-function tossFood() {
-  let n = 0; for (const L of LANES) { const b = FEED.bits.find(b => b.lane === L && !b.on); if (b) { b.on = true; b.left = 3; b.t = -0.12 * n++; } } return n > 0;
+/** Toss one tidbit to each swimmer that still has room for more, or to the turtle on the rock. */
+function tossFood(rock) {
+  let n = 0; for (const L of rock ? [turtles[4].meal] : LANES) { const b = FEED.bits.find(b => b.lane === L && !b.on); if (b) { b.on = true; b.left = 3; b.t = -0.12 * n++; } }
 }
 const FLY = 0.85, crumbAt = new THREE.Matrix4();
 function updateFeeding(dt) {
   let any = false;
   FEED.bits.forEach((b, n) => {
-    if (b.on) { const was = b.t; b.t += dt; any = true; if (was < FLY && b.t >= FLY) { ripple(b.x, b.z, 0.2); if (b.lane === LANES[0]) animalSound('splash'); } }
+    if (b.on) { const was = b.t; b.t += dt; any = true; if (was < FLY && b.t >= FLY && !b.lane.rock) { ripple(b.x, b.z, 0.2); if (b.lane === LANES[0]) animalSound('splash'); } }
     for (let j = 0; j < 3; j++) {
-      const a = b.i * 1.3 + n + j * 2.1, k = THREE.MathUtils.clamp(b.t / FLY, 0, 1), x = b.x + Math.sin(a) * 0.036, z = b.z + Math.cos(a) * 0.036, y0 = FL + 1.12, show = b.on && j < b.left && b.t > 0 ? 1 : 0;   // out of the tray in a low arc, then afloat
-      crumbAt.makeScale(show, show, show); crumbAt.setPosition(THREE.MathUtils.lerp(TRAY.x + 0.06 * Math.sin(a), x, k), k < 1 ? THREE.MathUtils.lerp(y0, WATER, k) + 1.5 * k * (1 - k) : WATER + 0.006 + 0.004 * Math.sin(clock.value * 2.1 + a), THREE.MathUtils.lerp(TRAY.z - 0.1, z, k)); FEED.crumbs.setMatrixAt(n * 3 + j, crumbAt);
+      const [x, z, a] = crumbSpot(b, n, j), k = THREE.MathUtils.clamp(b.t / FLY, 0, 1), end = b.tops ? b.tops[j] : WATER, y0 = FL + 1.12, show = b.on && j < b.left && b.t > 0 ? 1 : 0;   // out of the tray in a low arc, then afloat
+      crumbAt.makeScale(show, show, show); crumbAt.setPosition(THREE.MathUtils.lerp(TRAY.x + 0.06 * Math.sin(a), x, k), k < 1 ? THREE.MathUtils.lerp(y0, end, k) + 1.5 * k * (1 - k) : b.tops ? end : WATER + 0.006 + 0.004 * Math.sin(clock.value * 2.1 + a), THREE.MathUtils.lerp(TRAY.z - 0.1, z, k)); FEED.crumbs.setMatrixAt(n * 3 + j, crumbAt);
     }
   });
   if (any || FEED.crumbs.visible) FEED.crumbs.instanceMatrix.needsUpdate = true; FEED.crumbs.visible = any;
@@ -1271,12 +1258,21 @@ function updateFeeder(t, dt, c) {
   const q = 1 - Math.exp(-dt * 7); t.tuck = (t.tuck || 0) + (tuck - (t.tuck || 0)) * q; t.head.position.z = 0.4 - 0.28 * t.tuck + reach; t.head.rotation.x += (-0.1 + dip - t.head.rotation.x) * q; t.head.rotation.y += (look - t.head.rotation.y) * q;
   return true;
 }
+const morsel = new THREE.Vector3();
+/** The resting turtle stretches its long neck to a tidbit on the rock, eats it crumb by crumb, and settles back. */
+function nibbleOnRock(t, dt, poked) {
+  const b = FEED.bits.find(b => b.lane === t.meal && b.on && b.t > FLY + 0.5); if (!b) { t.bite = 0; return; }
+  t.bite += dt; const k = ease(t.bite, 0, 1.5) * (1 - ease(t.bite, 4.2, 5.4)) * (1 - poked), nod = t.bite > 1.5 && t.bite < 4.2 ? Math.sin((t.bite - 1.5) / 0.9 * 6.283) : 0;
+  t.G.updateMatrixWorld(); const p = t.G.worldToLocal(morsel.set(b.x, b.y, b.z)), z = p.z - 0.4, y = 0.09 - p.y, flat = Math.hypot(p.x, z), mix = THREE.MathUtils.lerp, h = t.head;
+  h.position.z = mix(h.position.z, 0.4 + Math.hypot(flat, y) - 0.53 + 0.02 * nod, k); h.rotation.x = mix(h.rotation.x, Math.atan2(y, flat) + 0.1 + 0.05 * nod, k); h.rotation.y = mix(h.rotation.y, Math.atan2(p.x, z), k);
+  b.left = Math.min(b.left, 3 - Math.floor(THREE.MathUtils.clamp((t.bite - 1.5 + 0.25) / 0.9, 0, 3))); if (t.bite > 5.4) { b.on = false; b.t = 0; t.bite = 0; }
+}
 function updateHabitat(dt) {
   clock.value += dt; updateFeeding(dt);
   const c = clock.value;
   for (const t of turtles) {
     t.t += dt; const poked = t.v ? 1 - ease(t.t, 0.8, 2.4) : ease(t.t, 0, 0.35) * (1 - ease(t.t, 1.3, 2.7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
-    if (!t.v) { t.head.position.z = 0.4 - 0.3 * poked; t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a), 0.42 * Math.sin(c * 0.37 + t.a * 2), 0); continue; }   // resting: a slow look around
+    if (!t.v) { t.head.position.z = 0.4 - 0.3 * poked; t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a), 0.42 * Math.sin(c * 0.37 + t.a * 2), 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
     if (t.lane) {                                                        // one that comes for food
       if (t.mode === 'loop' && FEED.bits.some(b => b.lane === t.lane && b.on)) { if ((t.idle += dt) > t.lane.wait) { t.mode = 'go'; t.step = 0; t.speed = 0.18; } }
       if (t.mode !== 'loop' && updateFeeder(t, dt, c)) { for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.2 + t.speed * 0.7) * Math.sin(t.k + t.cx + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI)); continue; }
@@ -1751,7 +1747,7 @@ canvas.addEventListener('pointermove', e => { if (!drag && !paused && e.pointerT
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 // Touch buttons
-const touchUi = () => { document.body.classList.add('touch'); document.getElementById('tips').textContent = 'Tap to walk, drag to look'; };
+const touchUi = () => { document.body.classList.add('touch'); };
 if (coarse) touchUi();
 for (const b of document.querySelectorAll('#pad button')) {
   const k = b.dataset.k;
@@ -1801,7 +1797,7 @@ function updatePlayer(dt) {
 /* ════════════════════════════════════════════════════════════════════
    15. ZONES AND HINTS
    ════════════════════════════════════════════════════════════════════ */
-const zoneEl = document.getElementById('zone'), hintEl = document.getElementById('hint');
+const hintEl = document.getElementById('hint');
 function zoneAt(x, z) {
   if (z > RAMP_END || (z > 9.2 && Math.abs(x) > BLOCK)) return 'Front Plaza';
   if (z > 9.2) return 'Portico Steps';
@@ -1809,8 +1805,6 @@ function zoneAt(x, z) {
   const dx = Math.abs(x) - ISLE.x, dz = Math.abs(z) - ISLE.z;
   return dz >= dx ? (z < 0 ? 'North Gallery' : 'South Gallery') : (x < 0 ? 'West Gallery' : 'East Gallery');
 }
-let zone = '';
-function updateZone() { const z = zoneAt(player.x, player.z); if (z !== zone) zoneEl.textContent = zone = z; }
 hintEl.textContent = coarse ? 'Tap the floor to walk there. Tap an animal to go and see it, then tap it again to say hello. Drag to look around.' : 'Click the floor to walk there. Click an animal to go and see it, then click it again to say hello. Drag to look around. The arrow keys work too.';
 let said = 0, hintGone = false, looked = false;
 /** The hint stays until the first walk. */
@@ -1914,7 +1908,7 @@ function buildHotspots() {
     g.save(); g.translate(800, 340); g.rotate(0.5); g.scale(980, -980); g.fillStyle = '#8fae93'; g.beginPath(); turtleShape().getPoints().forEach(p => g.lineTo(p.x, p.y)); g.fill(); g.fillStyle = '#5d7d68'; g.beginPath(); g.ellipse(0, -0.005, 0.1, 0.128, 0, 0, 7); g.fill(); g.restore(); });
   pf.position.z = 0.017; P.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.48, 0.03), M.trim), pf); scene.add(P); for (const x of [-0.28, 0.28]) put(M.iron, limbGeo([[x, FL + 1.03, 3], [x, FL + 1.1, 3.02], [x, FL + 1.17, 3.06]], () => 0.014, 6, 8));
   hotspot('island', 'Island plaque', 0, 3.1, 2.5, 0.8, 0.45, 0, FL + 1.19, 3.08, 0, 0.36);
-  const dish = hotspot('feed', 'Turtle food', TRAY.x, 2.9, 2.4, 0.62, 0.42, TRAY.x, FL + 1.16, 3.05, 0, 0.4); dish.facing = 0.45;
+  const dish = hotspot('feed', 'Turtle food', TRAY.x, 2.9, 2.4, 0.56, 0.16, TRAY.x, FL + 1.09, 3.03, 0, 0.36); dish.facing = 0.45;
   // Every terrarium has its glass, and a sign that opens its card
   for (const e of EXHIBITS) { const flat = e.side === 'north' || e.side === 'south', d = e.face - e.out * 0.05; hotspot(e.id, e.info.name, flat ? e.c : d, flat ? d : e.c, 3, e.w, e.h, flat ? e.c : d, e.y0 + e.h / 2, flat ? d : e.c, flat ? 0 : Math.PI / 2); const h = hotspots.at(-1); h.half = e.w / 2; h.flat = flat;
     h.plate = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.4, 0.16)); h.plate.visible = false; h.plate.position.copy(e.sign.position); h.plate.quaternion.copy(e.sign.quaternion); scene.add(h.plate); h.plate.updateMatrixWorld(); h.plate.userData.hot = Object.assign(Object.create(h), { sign: true }); }
@@ -1994,8 +1988,8 @@ CARDS.tour = { name: 'Welcome Emmie!', sub: '', html: `<div class="palbox">${CAR
 const $ = id => document.getElementById(id), veil2 = $('veil'), card2 = $('card');
 let paused = true, near = null, backTo = null, openedAt = 0;
 const ACTS = {};                               // things that do something instead of opening a card
-function openCard(key) {
-  if (ACTS[key]) { if (veil2.hidden && !paused) ACTS[key](); return; }
+function openCard(key, at) {
+  if (ACTS[key]) { if (veil2.hidden && !paused) ACTS[key](at); return; }
   const sp = SPECIES[key], d = sp || CARDS[key]; if (!d || !veil2.hidden) return;
   release(); glide = null; looked = true; hideHint();
   $('ct').textContent = d.name; $('cs').textContent = sp ? sp.range : d.sub; const b = $('cb');
@@ -2041,10 +2035,10 @@ addEventListener('keydown', e => {
 addEventListener('pointerdown', () => { document.documentElement.dataset.input = 'pointer'; }, true);
 
 /* Picking: what a click or tap lands on */
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.far = 11;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); ray.far = 11; let touched = null;             // where the last tap met what it hit
 function pick(cx, cy) {
   ndc.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2); ray.setFromCamera(ndc, camera); const here = player.z < DOOR.z;
-  return ray.intersectObjects(hotspots.filter(h => h.inside === here).flatMap(h => h.plate ? [h.proxy, h.plate] : [h.proxy]), false)[0]?.object.userData.hot || null;
+  const hit = ray.intersectObjects(hotspots.filter(h => h.inside === here).flatMap(h => h.plate ? [h.proxy, h.plate] : [h.proxy]), false)[0]; touched = hit?.point; return hit?.object.userData.hot || null;
 }
 /** What the E key would use. Nothing is announced on screen: finding things is part of the fun. */
 function updateNear() {
@@ -2054,7 +2048,7 @@ function updateNear() {
   near = best;
 }
 
-/* Quick jumps: the camera walks a clear route through the building to each preset */
+/* Set views: the camera walks a clear route through the building to each preset */
 const PRESETS = { plaza: { x: 0, z: 18.6, yaw: 0, pitch: 0.13 }, atrium: { x: 0, z: 5.7, yaw: 0, pitch: 0.06 }, tour: { x: 0, z: -4.6, yaw: 0, pitch: -0.15 }, reset: { x: 0, z: 24.5, yaw: 0, pitch: 0.06 } };
 const NODES = [[0, 18.6], [0, 24.5], [0, 16.2], [0, 11.2], [0, 5.7], [7.1, 5.1], [7.1, 0], [7.1, -5.1], [-2.5, -3.95], [0, -4.6], [-7.1, -5.1], [-7.1, 0], [-7.1, 5.1], [-9.5, 15.6], [9, 15.8], [-9, 22], [9, 23]];
 /** True when a straight walk between two points touches nothing solid (the doors will open, so they do not count). */
@@ -2075,7 +2069,7 @@ function route(from, to) {                    // Dijkstra over the few waypoints
 }
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const goTo = name => { if (!paused) walkTo(PRESETS[name]); };
-/** Walk to a view {x, z, yaw, pitch}. A stroll goes at walking pace; the buttons are brisker. */
+/** Walk to a view {x, z, yaw, pitch}. A stroll goes at walking pace; a longer way is brisker. */
 function walkTo(P, stroll = false) {
   const from = [player.x, player.z], path = still.matches ? null : route(from, [P.x, P.z]);
   if (!path) { if (stroll && !still.matches) return false; Object.assign(player, { ...P, vx: 0, vz: 0, y: groundAt(P.x, P.z) }); return true; }
@@ -2092,13 +2086,13 @@ function tap(cx, cy) {
   if (hot?.sign) return openCard(hot.key);
   if (poke(hot?.key)) return;                 // tapping an animal gets a reaction; tapping the glass beside it just brings her closer
   if (hot?.plate) { const P = viewOf(hot); if (P && Math.hypot(P.x - player.x, P.z - player.z) > 0.5) stroll(P); return; }
-  if (hot) return openCard(hot.key);
+  if (hot) return openCard(hot.key, touched);
   const p = floorAt(); if (p) stroll({ x: p[0], z: p[1], pitch: -0.05 });
 }
 function stroll(P) { if (!walkTo(P, true)) return; looked = true; hideHint(); footprint.t = 0; footprint.m.position.set(P.x, groundAt(P.x, P.z) + 0.03, P.z); }
 /** Where to stand for a good look at a sign or an animal. */
 function viewOf(h) {
-  if (h.key === 'tour') return PRESETS.tour; if (h.key === 'island') return { x: 0, z: 5, yaw: 0, pitch: -0.2 }; if (h.key === 'feed') return { x: TRAY.x, z: 3.72, yaw: 0.42, pitch: camera.aspect < 1 ? -0.78 : -0.92 }; if (h.key === 'lights') return { x: -0.1, z: h.z, yaw: Math.PI / 2, pitch: 0 };
+  if (h.key === 'tour') return PRESETS.tour; if (h.key === 'island') return { x: 0, z: 5, yaw: 0, pitch: -0.2 }; if (h.key === 'feed') return camera.aspect < 1 ? { x: TRAY.x + 0.15, z: 3.72, yaw: 0.3, pitch: -1 } : { x: TRAY.x, z: 3.72, yaw: 0.42, pitch: -1 }; if (h.key === 'lights') return { x: -0.1, z: h.z, yaw: Math.PI / 2, pitch: 0 };
   if (h.key === 'kiosk') return { x: h.x - 0.9, z: h.z + 2.01, yaw: -0.42, pitch: -0.05 }; if (h.key === 'snow') return { x: h.x + 1.25, z: h.z + 1.9, yaw: 0.58, pitch: -0.38 };
   const e = EXHIBITS.find(e => e.id === h.key); if (!e) return null; let aim = V(0, e.y0 + 0.35, 0), close = 1e9; h.flat ? aim.set(e.c, aim.y, e.face + e.out * 0.6) : aim.set(e.face + e.out * 0.6, aim.y, e.c);
   if (!h.sign) for (const a of ANIMALS) if (a.key === h.key) for (const p of a.spots) { const d = ray.ray.distanceSqToPoint(p); if (d < close) { close = d; aim = p; } }   // the animal nearest the tap
@@ -2132,7 +2126,6 @@ function updateGlide(dt) {
   else player.yaw = turn(player.yaw, g.P.yaw, S(g.t, 0.72, 1) * (g.t >= 1 ? 1 : 1 - Math.exp(-dt * 9))); player.pitch = THREE.MathUtils.lerp(g.pitch, g.P.pitch, e);
   player.vx = player.vz = 0; player.y += (groundAt(player.x, player.z) - player.y) * (1 - Math.exp(-dt * 14)); if (g.t >= 1) { player.yaw = g.P.yaw; player.pitch = g.P.pitch; glide = null; }
 }
-for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => { goTo(b.dataset.go); canvas.focus({ preventScroll: true }); });
 
 /* ════════════════════════════════════════════════════════════════════
    15D. SOUND: A CHRISTMAS TUNE OUTSIDE, A RAINFOREST INSIDE
@@ -2312,10 +2305,13 @@ ACTS.lights = () => { if (Math.hypot(player.x - SWITCH.x, player.z - SWITCH.z) <
 function setLights(on) {
   if (on === LIGHTS.on) return; LIGHTS.on = on; LIGHTS.t = 0; LIGHTS.lever.rotation.z = on ? 0.5 : -0.5; animalSound('click');
 }
-ACTS.feed = () => {
+/** The left of the tray, as she sees it, feeds the swimmers; the right side feeds the turtle on the rock. */
+ACTS.feed = at => {
   if (Math.hypot(player.x - TRAY.x, player.z - TRAY.z) > 3.2) return;
-  const P = viewOf({ key: 'feed' }); if (Math.hypot(player.x - P.x, player.z - P.z) > 0.8 || Math.abs(player.pitch - P.pitch) > 0.3 || Math.abs(swing(player.yaw - P.yaw)) > 0.7) walkTo(P, true);   // lean over the rail for a good view
-  tossFood();
+  const turn = swing(player.yaw), facing = turn < -0.6 && turn > -1.4, side = at ? (at.x - TRAY.x) * Math.cos(turn) - (at.z - TRAY.z) * Math.sin(turn) : -1;
+  const rock = side > (facing ? -0.06 : 0.03), P = rock ? { x: -2.42, z: 3.72, yaw: -0.95, pitch: camera.aspect < 1 ? -0.56 : -0.6 } : viewOf({ key: 'feed' });
+  if (Math.hypot(player.x - P.x, player.z - P.z) > (rock ? 0.35 : 0.8) || Math.abs(player.pitch - P.pitch) > 0.3 || Math.abs(swing(player.yaw - P.yaw)) > (rock ? 0.3 : 0.7)) walkTo(P, true);   // lean over the rail for a good view
+  tossFood(rock);
 };
 function whisper(text) { hintGone = true; hintEl.textContent = text; hintEl.hidden = false; hintEl.style.opacity = 1; clearTimeout(said); said = setTimeout(() => hintEl.style.opacity = 0, 5500); }
 const beamMat = new THREE.ShaderMaterial({
@@ -2367,7 +2363,7 @@ function updateLights(dt) {
 /* Title card: a slow drift across the sunlit facade until the visitor begins */
 let titleT = 0, titled = true;
 function begin() {
-  if (!titled) return; titled = false; paused = false; $('title').classList.add('out'); setTimeout(() => $('title').hidden = true, 750); startSound(); for (const id of ['bar', 'pad', 'fast', 'snd', 'hint']) $(id).hidden = false; canvas.focus({ preventScroll: true });
+  if (!titled) return; titled = false; paused = false; $('title').classList.add('out'); setTimeout(() => $('title').hidden = true, 750); startSound(); for (const id of ['pad', 'fast', 'snd', 'hint']) $(id).hidden = false; canvas.focus({ preventScroll: true });
   Object.assign(player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y, pitch: camera.rotation.x }); goTo('reset');
 }
 $('begin').addEventListener('click', begin);
@@ -2390,7 +2386,7 @@ addEventListener('resize', resize); resize();
 let inside = 0, lean = 0;
 function update(dt) {
   if (!paused) glide ? updateGlide(dt) : updatePlayer(dt);
-  updateDoors(dt); updateZone(); if (!paused) updateNear();
+  updateDoors(dt); if (!paused) updateNear();
   for (let i = 0; i < pulse.length; i++) { const t = (clock.value * 0.38 + i / 3) % 1; pulse[i].scale.setScalar(0.45 + t * 0.95); pulse[i].material.opacity = 0.8 * Math.sin(t * Math.PI); }
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
