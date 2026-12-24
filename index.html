@@ -3496,13 +3496,13 @@ function takeTool(i) {
   if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
   J.tool = i; animalSound(i === 2 ? 'rustle' : 'click'); if (J.used < 3 || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; whisper(SAYS[i], 7); }
 }
-/** Tapping a window with a tool in view. */
+/** Tapping a window with a tool in view. When the tool is not for that animal, a tap on the animal still gets its usual reaction. */
 function useTool(key) {
   const J = JOB, i = J.tool, a = AIR.list.find(a => a.key === key), who = called(key), e = EXHIBITS.find(e => e.id === key); if (i < 0 || J.e) return; J.idle = 0; J.want = null;
   if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { whisper('Nobody\u2019s home! Whose tracks are those?'); return; }
   if (key === NEST.key && eggBusy()) { whisper('Shh! Let\u2019s watch the egg first.'); return; }
-  if (i && !J.dishes[key]) { whisper(i === 1 ? 'This water is for the tortoises and the Gila monster.' : 'These greens are for the tortoises.'); return; }
-  if (!i && a.v[1] >= a.like[2] && (a.v[1] > a.like[3] || a.like[2] < 65)) { whisper(a.v[1] > a.like[3] ? `The air is damp enough for the ${who} already.` : `The ${who} ${MANY[key] ? 'like' : 'likes'} drier air. No mist needed!`); return; }
+  if (i && (!J.dishes[key] || i === 2 && J.dishes[key].W)) { poke(key); whisper(i === 1 ? 'This water is for the tortoises and the Gila monster.' : 'These greens are for the tortoises.'); return; }
+  if (!i && a.v[1] >= a.like[2] && (a.v[1] > a.like[3] || a.like[2] < 65)) { poke(key); whisper(a.v[1] > a.like[3] ? `The air is damp enough for the ${who} already.` : `The ${who} ${MANY[key] ? 'like' : 'likes'} drier air. No mist needed!`); return; }
   J.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.35 || Math.abs(swing(P.yaw - player.yaw)) > 0.3) stroll(P);
 }
 /** Where to stand to see both the hatch and the animals. */
