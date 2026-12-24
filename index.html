@@ -793,7 +793,7 @@ const MOVES = {
   burrow: (t, a) => { const k = swell(t, 0, 1.3, 2.3, 3.6); return { body: -0.17 * a.s * k, roll: 0.09 * Math.sin(t * 11) * swell(t, 0, 0.3, 1.3, 1.7), f: -0.06 * a.s * k }; }   // wriggles down into the sand                            // neck out as far as it goes
 };
 const HABITS = [[/cobra/i, 'rise flare dance bow lunge eight'], [/mamba/i, 'periscope lunge peek wave yes reach'], [/timber/i, 'rattle coil shy nono lunge peek | buzz tilt huff flatten'], [/diamondback/i, 'rattle buzz flatten feint scan coil | nono huff'], [/bullsnake/i, 'puff rattle nono feint reach wriggle | yes'],
-  [/armenian/i, 'coil huff lunge look wriggle yes | gulp flatten tilt lure'], [/gaboon/i, 'huff lure flatten shy scan lunge'], [/python/i, 'taste gulp look reach shy yes'], [/boa/i, 'lure hug taste eight tilt shy'], [/gila/i, 'swing sniff plod puff dig wag tilt'],
+  [/blunt/i, 'look flatten huff scan lunge gulp | yes coil tilt taste'], [/armenian/i, 'coil huff lunge look wriggle yes | gulp flatten tilt lure'], [/gaboon/i, 'huff lure flatten shy scan lunge'], [/python/i, 'taste gulp look reach shy yes'], [/boa/i, 'lure hug taste eight tilt shy'], [/gila/i, 'swing sniff plod puff dig wag tilt'],
   [/frog/i, 'balloon croak zap hop pivot hideeyes tiptoe'], [/hatchling/i, 'lookup waddle hiccup boo topple burrow | gaze munch'], [/aldabra/i, 'tuck tower munch gaze agree wonder'], [/spider/i, 'boo shimmy strain gaze munch tuck'], [/./, 'taste scan wave shy lunge eight | yes tilt']];
 const habits = name => HABITS.find(h => h[0].test(name))[1].split(' | ').map(l => l.split(' '));   // its moves, then spares for when it lies where one of them has no room
 const loud = new Set('lunge rise flare coil feint huff puff rattle buzz balloon croak'.split(' '));
@@ -1541,7 +1541,7 @@ const SPECIES = {
   'north-3': { name: 'Black Mamba', range: 'Africa', at: [28, -10], habitat: 'Grassy places and woods', scene: 'woodland' },
   'north-4': { name: "Boelen's Python", range: 'New Guinea', at: [141, -5], habitat: 'Mountain forests', scene: 'montane' },
   'east-1': { name: 'Jamaican Boa', range: 'Jamaica', at: [-77, 18], habitat: 'Forests and wetlands', scene: 'jungle' },
-  'east-2': { name: 'Waterfall Pool', range: 'Warm, rainy places', at: null, habitat: 'Wet rocks beside a pool', scene: 'pool' },
+  'east-2': { name: 'Caucasus Blunt-nosed Viper', range: 'Middle East and Western Asia', at: [45, 40], habitat: 'Rocky mountains and river valleys', scene: 'pool' },
   'east-3': { name: 'Armenian Viper', range: 'Western Asia', at: [45, 40], habitat: 'High, rocky hills', scene: 'rocky' },
   'south-1': { name: 'Bullsnake', range: 'Missouri and the Great Plains', at: [-97, 40], habitat: 'Prairies and fields', scene: 'prairie' },
   'south-2': { name: 'Timber Rattlesnake', range: 'The eastern United States', at: [-84, 38], habitat: 'Rocky hills with lots of trees', scene: 'woodland2' },
@@ -1570,7 +1570,7 @@ const FACTS = {
     night: { 11: 'It is very good at hiding, so it is hard to find in the wild.', 13: 'It lives mostly on the forest floor, but it can climb trees.' } },
   'east-1': { day: { 1: 'It can grow about seven feet long.', 2: 'It is the biggest hunter on land found only in Jamaica.', 3: 'It has no venom.', 5: 'Its front half is yellow or greenish, and its tail is almost black.', 7: 'It is a great climber and spends a lot of time in trees.', 9: 'Its babies are born live. They do not hatch from eggs in a nest.', 10: 'A mother can have 40 babies at once!', 11: 'People in Jamaica call it “nanka” or “yellow snake.”', 12: 'It helps farmers by eating rats and mice.', 13: 'Its colors help it hide among leaves and branches.', 14: 'Its scales shine with rainbow colors in the light.', 15: 'Boas have tiny bits of back legs left over from long, long ago.', 16: 'It smells with its forked tongue.', 17: 'It can live for more than 20 years.', 18: 'Young ones eat small lizards and frogs. Grown-ups catch bigger meals.' },
     night: { 4: 'It is mostly awake at night.', 6: 'It can hang from a cave entrance by its tail to catch bats.', 8: 'In the daytime, it hides in trees, caves and cracks in rocks.', n1: 'After dark, it slips out of its hiding place to look for food.' } },
-  'east-2': { day: { 1: 'The waterfall keeps the air nice and damp.', 2: 'Snakes swim by wiggling from side to side.', 3: 'Snakes have no eyelids. A clear scale covers each eye.', 4: 'Snakes smell by flicking out their tongues.', 5: 'Snakes shed their old skin, often all in one piece.', 6: 'A snake’s skin is dry. It is not slimy!', 8: 'Snakes keep growing for as long as they live.', 9: 'There are more than 3,000 kinds of snakes.', 10: 'Snakes live on every continent except Antarctica.', 11: 'Snakes swallow their food whole. They cannot chew!', 12: 'A snake can have hundreds of bones in its back.', 13: 'The smallest snake in the world is only about four inches long.', 15: 'Snake scales are made of the same stuff as your fingernails.', 16: 'Most snakes lay eggs, but some have live babies.', 17: 'A snake’s jaws can stretch wide enough to swallow something bigger than its own head.' },
+  'east-2': { day: { 2: 'Snakes swim by wiggling from side to side.', 3: 'Snakes have no eyelids. A clear scale covers each eye.', 4: 'Snakes smell by flicking out their tongues.', 5: 'Snakes shed their old skin, often all in one piece.', 6: 'A snake’s skin is dry. It is not slimy!', 8: 'Snakes keep growing for as long as they live.', 9: 'There are more than 3,000 kinds of snakes.', 10: 'Snakes live on every continent except Antarctica.', 11: 'Snakes swallow their food whole. They cannot chew!', 12: 'A snake can have hundreds of bones in its back.', 13: 'The smallest snake in the world is only about four inches long.', 15: 'Snake scales are made of the same stuff as your fingernails.', 16: 'Most snakes lay eggs, but some have live babies.', 17: 'A snake’s jaws can stretch wide enough to swallow something bigger than its own head.' },
     night: { 7: 'Snakes have no ears on the outside. They can feel the ground shake.', 14: 'A snake’s eyes turn cloudy just before it sheds its skin.', n1: 'Snakes sleep with their eyes open, because they have no eyelids to close.' } },
   'east-3': { day: { 1: 'Its babies are born live. They do not hatch from eggs in a nest.', 2: 'It uses rocks as hiding places.', 3: 'A mother can have as many as 18 babies at once.', 4: 'It lives high in rocky mountains.', 5: 'It has raised scales over its eyes that look like eyebrows.', 6: 'It has orange or yellow spots on a gray back.', 7: 'It can grow about three feet long.', 8: 'Males grow longer than females.', 10: 'Rock piles made by farmers are great homes for it.', 12: 'Saint Louis Zoo scientists study this snake in the mountains of Armenia.', 13: 'Scientists use tiny radio trackers to learn where it goes.', 14: 'It is named after a naturalist called Gustav Radde.', 15: 'It smells by flicking its tongue in and out.', 16: 'It belongs to a group called “mountain vipers.”' },
     night: { 9: 'Groups of them share the same winter den.', 11: 'It spends part of the summer near farm fields, then heads back to its rocky den in fall.' } },
@@ -1940,9 +1940,9 @@ const SCENES = {
     const t = toTexture(c, true), fm = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.75, side: THREE.DoubleSide }); cascades.push(t);
     const fall = limbGeo([[0.02, 0.86, B + 0.1], [0.02, 0.84, B + 0.26], [0.01, 0.6, B + 0.33], [0, 0.45, B + 0.36], [0, 0.4, B + 0.45], [0, 0.12, B + 0.52]], () => 0.24, 26, 14, 0.09), uv = fall.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * 2, 1 - uv.getX(i)); fall.applyMatrix4(K.M4); const fall3 = new THREE.Mesh(fall, fm); fall3.renderOrder = 2; STAGE.tanks.add(fall3);
     const w = new THREE.PlaneGeometry(K.w, K.D); w.rotateX(-Math.PI / 2); w.translate(0, 0.16, -K.D / 2); w.applyMatrix4(K.M4); const wm = new THREE.Mesh(w, poolWater); wm.renderOrder = 1; STAGE.tanks.add(wm);
-    const one = snakeSkin('blotch', '#8a7a4c', '#2b2418', '#4a3f26', '#c4b684'), two = snakeSkin('blotch', '#7a6c48', '#221d13', '#40361f', '#b3a577');
-    const swim = (x, z, l, f, a = 0) => K.snake(wander(-l, l, 0.152, 0, 0.075, 16).map((p, i) => [x + f * p[0] * Math.cos(a) - p[2] * Math.sin(a), p[1] + (i > 13 ? 0.012 * (i - 13) : 0), z + p[2] * Math.cos(a) + f * p[0] * Math.sin(a), 1]), 0.036, one);
-    const ledge = () => K.snake([[1.12, 0, -1.08], [1.2, 0, -1.2], [1.32, 0, -1.22], [1.38, 0, -1.1], [1.46, 0, -1.02], [1.57, 0, -1.08], [1.6, 0, -1.2], [1.5, 0, -1.28]].reverse().concat([[1.08, 0, -0.98], [1.18, 0.01, -0.93], [1.27, 0.02, -0.94]]), 0.028, two), f = either();
+    const one = snakeSkin('blotch', '#b9ab90', '#4a3324', '#7d634a', '#d9cfb8'), two = snakeSkin('blotch', '#a4977f', '#402c20', '#6f5843', '#cabfa8');
+    const swim = (x, z, l, f, a = 0) => K.snake(wander(-l, l, 0.152, 0, 0.075, 16).map((p, i) => [x + f * p[0] * Math.cos(a) - p[2] * Math.sin(a), p[1] + (i > 13 ? 0.012 * (i - 13) : 0), z + p[2] * Math.cos(a) + f * p[0] * Math.sin(a), 1]), 0.043, one);
+    const ledge = () => K.snake([[1.12, 0, -1.08], [1.2, 0, -1.2], [1.32, 0, -1.22], [1.38, 0, -1.1], [1.46, 0, -1.02], [1.57, 0, -1.08], [1.6, 0, -1.2], [1.5, 0, -1.28]].reverse().concat([[1.08, 0, -0.98], [1.18, 0.01, -0.93], [1.27, 0.02, -0.94]]), 0.032, two), f = either();
     setups(K, () => { swim(0, -0.66, 0.8, f); ledge(); },                                                                                                              // one swims, one basks
       () => { const log = [[-1.35, 0.1, -0.62], [-0.6, 0.27, -0.78], [0.2, 0.4, -0.8], [0.95, 0.62, -0.9]]; K.limb(log, 0.085, 0.05, '#a58868'); K.snake(along(log, 0.085, 0.05, 0.036, 0.1, 0.85, 15, 0.7), 0.036, one); K.snake(wander(-0.5, 0.5, 0.152, -0.38, 0.05, 12).map(p => [p[0] + 0.7, p[1], p[2], 1]), 0.028, two); },   // up on driftwood
       () => { K.snake(over(-1.8, -0.9, 0.34, 0.3, 1).slice(2), 0.036, one); K.snake(wander(0.55, -0.55, 0.152, -0.5, 0.06, 13).map(p => [p[0] + 0.55, p[1], p[2], 1]), 0.028, two); },     // sliding off the rock into the water
@@ -2479,6 +2479,7 @@ function walkTo(P, stroll = false) {
 const gap = h => Math.hypot((h.flat === true ? THREE.MathUtils.clamp(player.x, h.x - h.half, h.x + h.half) : h.x) - player.x, (h.flat === false ? THREE.MathUtils.clamp(player.z, h.z - h.half, h.z + h.half) : h.z) - player.z);
 function tap(cx, cy) {
   const hot = pick(cx, cy); if (ESC.phase === 'carry' && pokeRunaway()) return;
+  if (JOB.tool >= 0 && hot?.plate && !hot.sign) return useTool(hot.key);
   if (hot && (hot.sign ? Math.hypot(hot.plate.position.x - player.x, hot.plate.position.z - player.z) > 2.2 : gap(hot) > hot.reach)) { const P = viewOf(hot); if (P) { stroll(P); return; } }
   if (hot?.sign) return openCard(hot.key);
   if (poke(hot?.key)) return;                 // tapping an animal gets a reaction; tapping the glass beside it just brings her closer
@@ -2941,7 +2942,7 @@ for (const ev of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ev,
 const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), wide = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); return d < 1.5 || Math.abs(swing(Math.atan2(-dx, -dz) - player.yaw)) < wide + 0.12; };
 function updatePace(dt) {
   if (TRY === 'rescue' && !NEXT.on && !ESC.phase && player.z < 4 && !ending && !paused) { startEscape({ lair: LAIRS.length + (Math.random() * OUTSIDE.length | 0) }); return; }
-  const N = NEXT; if (!N.on || ending || titled || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
+  const N = NEXT; if (!N.on || ending || titled || JOB.e || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
   if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < PACE.quiet || N.done.size < PACE.things && N.t < PACE.latest || player.z > 8 || N.idle > 60) return;
   if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
   if (N.cold === undefined) N.cold = N.gentle && Math.random() < PACE.cold || N.gentle > 4;                                   // decided once for each escape, and never twice in a row
@@ -3013,7 +3014,7 @@ function setHome(key, gone) {
 function makeNest(e) {
   const K = e.K, old = ANIMALS.filter(a => a.key === e.id && !a.baby), kind = RUNAWAYS[e.id].kind, n0 = ANIMALS.length, e0 = EYES.length, b0 = blobs.length, X = e.w / 2 - 0.25; K.empty();
   /** The spot nearest the hatch, with rocks and plants in the way counting as distance.  */
-  const cells = new Map(), log = K.log, blocked = (x, z, q) => { const a = Math.round(x * 28), b = Math.round(z * 28), id = a * 1000 + b; if (!cells.has(id)) { const X = a / 28, Z = b / 28; let d = K.room(V(X, K.y(X, Z) + 0.12, Z)); if (log) { const t = THREE.MathUtils.clamp(((X - log.a[0]) * log.d.x + (Z - log.a[1]) * log.d.z) / log.l, 0, 1), s = t * log.l; d = Math.min(d, Math.hypot(X - log.a[0] - log.d.x * s, Z - log.a[1] - log.d.z * s) - log.r); } cells.set(id, d); } return cells.get(id) < q; };
+  const cells = new Map(), log = K.log, blocked = (x, z, q) => { const a = Math.round(x * 28), b = Math.round(z * 28), id = a * 1000 + b; if (!cells.has(id)) { const X = a / 28, Z = b / 28; let d = K.room(V(X, K.y(X, Z) + 0.12, Z)); if (log) { const t = THREE.MathUtils.clamp(((X - log.a[0]) * log.d.x + (Z - log.a[1]) * log.d.z) / log.l, 0, 1), s = t * log.l; d = Math.min(d, Math.hypot(X - log.a[0] - log.d.x * s, Z - log.a[1] - log.d.z * s) - log.r); } if (K.dish) d = Math.min(d, Math.hypot(X - K.dish[0], Z - K.dish[1]) - K.dish[2]); cells.set(id, d); } return cells.get(id) < q; };
   const place = (make, q) => { let best = null, low = 99; for (let i = 0; i < 25; i++) for (let j = 0; j < 14; j++) { const P = make(X - i * 0.06, -0.24 - j * 0.05), mid = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[2] / P.length], [0, 0]); if (P.some(p => p[0] > e.w / 2 - 0.1 - q || p[0] < 0.1 + q - e.w / 2 || p[2] > -0.15 - q || p[2] < 0.3 + q - K.D)) continue;
     const far = Math.hypot(mid[0] - X, (mid[1] + 0.4) * 0.8); if (far >= low) continue; const score = far + P.reduce((s, p) => s + (blocked(p[0], p[2], q) ? 5 : K.clear(p[0], p[2], q) ? 0 : 0.7), 0) / P.length + (mid[1] < -0.5 && (blocked(mid[0], mid[1] + 0.33, 0.02) || blocked(mid[0], mid[1] + 0.45, 0.02)) ? 0.5 : 0); if (score < low) { low = score; best = P; } } return best; };
   if (kind === 'snake') { const { R, skin, hood } = old[0].make, P = place((x, z) => curled(x - 0.1, z - 0.2, 0.05, R, R > 0.055 ? 1.7 : 2.3), Math.min(0.1, R * 1.2)), n = Math.round(P.length * 0.6), c = [0, 2].map(k => P.slice(0, n).reduce((s, p) => s + p[k] / n, 0)); K.shadow(c[0], c[1], R * 5.4, R * 4.9); K.snake(P.map(p => [p[0], K.y(p[0], p[2]) + R * 0.84 + p[1], p[2], 1]), R, skin, hood); }
@@ -3233,7 +3234,7 @@ function updateEgg(dt) {
   if (E.stage === 'baby') { if (E.puff < 1.6) stars(dt); if (!E.met && E.t > 2.6 && free && TRY !== 'rescue' && E.born) { E.met = true; openCard('baby'); } return; }
   if (E.stage === 'egg') {
     if (E.on && free && TRY === 'egg' && E.t > 25) E.n = E.need;
-    if (E.on && E.n >= E.need && free && player.z < 8 && (!ESC.phase || ESC.phase === 'safe' && ESC.thanked) && !glide) { E.stage = 'wobble'; E.t = 0; E.wait = 0.5; E.told = 1; E.away = 0; whisper(ALERT, 11, true); chime([659, 784, 659, 880]); }
+    if (E.on && E.n >= E.need && free && player.z < 8 && (!ESC.phase || ESC.phase === 'safe' && ESC.thanked) && !glide && !JOB.e) { E.stage = 'wobble'; E.t = 0; E.wait = 0.5; E.told = 1; E.away = 0; whisper(ALERT, 11, true); chime([659, 784, 659, 880]); }
   }
   const near = free && player.z < DOOR.z && Math.hypot(player.x - E.spot.x, player.z - E.spot.z) < 3.4 && inView(E.spot.x, E.spot.z), busy = eggBusy();
   if (!busy) { E.egg.rotation.z = calm ? 0 : 0.05 * Math.sin(E.push * 14) * Math.exp(-E.push * 4); return; }
@@ -3274,11 +3275,10 @@ $('cb').addEventListener('submit', e => { e.preventDefault(); const n = nameNow(
    to aim for. An animal that is too cool or too warm only moves more slowly.
    ════════════════════════════════════════════════════════════════════ */
 /* What each kind likes by day: air in degrees C, and how damp the air is in %. Every pair of numbers is where at least two
-   published sources agree. The snake at the waterfall
-   pool has not been identified, so it has no panel. */
+   published sources agree. */
 const CLIMATE = {
   'north-1': [28, 29, 70, 75], 'north-2': [24, 26, 70, 80], 'north-3': [25, 29, 50, 60], 'north-4': [23, 24, 70, 80],
-  'east-1': [25, 27, 70, 80], 'east-3': [23, 25, 45, 60],
+  'east-1': [25, 27, 70, 80], 'east-2': [24, 28, 45, 60], 'east-3': [23, 25, 45, 60],
   'south-1': [22, 26, 40, 50], 'south-2': [24, 27, 50, 65], 'south-3': [26, 28, 50, 65], 'south-4': [24, 27, 40, 60],
   'west-1': [27, 29, 70, 80], 'west-2': [25, 28, 70, 80], 'west-3': [25, 27, 70, 85] };
 const MANY = { 'north-2': 'Tomato Frogs', 'west-1': 'Northern Spider Tortoises', 'west-2': 'Aldabra Tortoises' }, called = key => MANY[key] || SPECIES[key].name;
@@ -3335,7 +3335,7 @@ function cozy(a) { a.told = true; whisper(`Just right! The ${called(a.key)} can 
 function worked(key) { warmed('job ' + key); if (NEXT.on) NEXT.done.add('job ' + key); }
 /** What is wrong, in a few words. */
 function wrongWords(a) { const t = wrongBy(a, 0), h = wrongBy(a, 1), who = called(a.key); return (t < 0 ? `Brr! It is too cold for the ${who}.` : t > 0 ? `Phew! It is too warm for the ${who}.` : h < 0 ? `The air is too dry for the ${who}.` : `The air is too damp for the ${who}.`) + (AIR.tips < 3 ? ' Check the keeper\u2019s sheet!' : ''); }
-const airBusy = () => !!ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || eggBusy();
+const airBusy = () => !!JOB.e || !!ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || eggBusy();
 function updateAir(dt) {
   const A = AIR; if (titled || ending || !A.lit) return; const inn = player.z < DOOR.z;
   if (A.press) { const P = A.press, d = Math.sin(Math.min(1, (P.t += dt) / 0.22) * Math.PI) * 0.008; A.knobs.setMatrixAt(P.a.i * 4 + P.k, flat3.copy(P.m).multiply(new THREE.Matrix4().makeTranslation(0, 0, -d))); A.knobs.instanceMatrix.needsUpdate = true; if (P.t > 0.22) A.press = null; }
@@ -3368,6 +3368,149 @@ function buildSheets() {
 }
 CARDS.sheet = { name: 'Keeper\u2019s sheet', sub: 'How warm and how damp each animal likes it', html: `<table class="sheet"><thead><tr><th>Animal</th><th>Temp</th><th>Humidity</th></tr></thead><tbody>${ORDER.map(k => { const [a, b, p, q] = CLIMATE[k]; return `<tr><td>${called(k)}</td><td>${a} to ${b} \u00b0C</td><td>${p} to ${q} %</td></tr>`; }).join('')}</tbody></table><p>Is a red number blinking under a window? Press the arrows until it matches this sheet.</p>` };
 
+/* ════════════════════════════════════════════════════════════════════
+   15K. KEEPER JOBS: THE TOOL SHELF
+   A mister, a watering can and a bowl of greens on a small shelf inside the
+   front door. A tap picks one up and it floats low in the view, with no hand.
+   Then a tap on a window walks her to its hatch: the hatch swings open, the
+   tool goes in, does its work and comes out again. Nothing can go wrong.
+   ════════════════════════════════════════════════════════════════════ */
+const SHELF = { x: 1.7, y: FL + 1.02, z: 7.55, M: null }, TOOLS = [];      // each tool: its shape, its place on the shelf, and in: 0 on the shelf to 1 in the view
+const JOB = { tool: -1, want: null, e: null, t: 0, legs: [], idle: 0, tilt: 0, was: 0, dishes: {}, food: null, mist: null, used: 0 };
+const WET = 270;                                                           // how many seconds a filled dish lasts
+MOVES.dine = (t, a) => { const k = swell(t, 0, 0.7, 3, 3.8); return { f: 0.04 * a.s * k, u: (-0.17 + 0.03 * Math.sin(t * 8)) * a.s * k, nod: -0.62 * k }; };   // head right down to its dinner
+MOVES.sip = (t, a) => { const k = swell(t, 0, 0.7, 3, 3.8); return { f: 0.02 * a.s * k, s: 0.2 * a.s * k, turn: -0.5 * k, u: (-0.15 + 0.02 * Math.sin(t * 6)) * a.s * k, nod: -0.6 * k }; };   // round to the side, for a drink
+function buildTools() {
+  const S = SHELF.M = at(SHELF.x, SHELF.y, SHELF.z, -Math.PI / 2), wood = (w, h, d, x, y, z) => put(M.wood, new THREE.BoxGeometry(w, h, d).translate(x, y, z).applyMatrix4(S));
+  wood(0.92, 0.028, 0.23, 0, -0.014, 0.115); wood(0.92, 0.07, 0.02, 0, -0.063, 0.01); for (const x of [-0.36, 0.36]) put(M.iron, limbGeo([[x, -0.17, 0.012], [x, -0.1, 0.05], [x, -0.035, 0.19]], () => 0.009, 8, 8).applyMatrix4(S));
+  const tag = embossed(['MIST', 'WATER', 'FOOD'], 512, 288, 74), tags = [0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(0.2, 0.0375), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setY(k, (2 - i + u.getY(k)) / 3); return g.translate(-0.29 + i * 0.29, -0.034, 0.2325).applyMatrix4(S).toNonIndexed(); }), tg = new THREE.BufferGeometry();
+  for (const k of ['position', 'uv']) tg.setAttribute(k, new THREE.Float32BufferAttribute(tags.flatMap(g => [...g.attributes[k].array]), k === 'uv' ? 2 : 3)); STAGE.tanks.add(new THREE.Mesh(tg, tag));
+  const lathe = (p, n = 24) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n), make = f => apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); });
+  const leaf = (x, y, z, s, a, up) => new THREE.SphereGeometry(1, 8, 6).scale(s, s * 0.16, s * 0.5).rotateZ(up).rotateY(a).translate(x, y, z), GREENS = ['#6fae3f', '#8cc454', '#4f9438', '#a4cf63'];
+  const shapes = [
+    make(add => {                                                         // the mister, pointing away from her
+      add(lathe([[0.001, 0], [0.043, 0], [0.047, 0.006], [0.047, 0.078]]), '#4fa7c4'); add(lathe([[0.047, 0.078], [0.047, 0.1], [0.038, 0.125], [0.017, 0.142], [0.015, 0.155]]), '#d5eef0');
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.022, 16).translate(0, 0.164, 0), '#c8443a'); add(new THREE.BoxGeometry(0.028, 0.026, 0.085).translate(0, 0.187, -0.012), '#d9544a'); add(new THREE.CylinderGeometry(0.009, 0.012, 0.018, 12).rotateX(Math.PI / 2).translate(0, 0.189, -0.062), '#fbf6e6'); add(limbGeo([[0, 0.18, -0.03], [0, 0.155, -0.05], [0, 0.132, -0.046]], () => 0.0055, 8, 8), '#fbf6e6'); }),
+    make(add => {                                                         // the watering can
+      add(lathe([[0.001, 0], [0.062, 0], [0.066, 0.006], [0.06, 0.1], [0.052, 0.112], [0.047, 0.112], [0.044, 0.1], [0.001, 0.094]]), '#3f8f74'); add(new THREE.TorusGeometry(0.063, 0.004, 8, 28).rotateX(Math.PI / 2).translate(0, 0.03, 0), '#a6dcc0');
+      add(limbGeo([[0, 0.03, -0.055], [0, 0.07, -0.105], [0, 0.125, -0.15]], t => 0.016 - 0.007 * t, 12, 10), '#3f8f74'); add(new THREE.CylinderGeometry(0.023, 0.01, 0.024, 16).rotateX(-0.85).translate(0, 0.136, -0.159), '#a6dcc0');
+      add(limbGeo([[0, 0.105, -0.045], [0, 0.15, -0.032], [0, 0.175, 0.005], [0, 0.168, 0.05], [0, 0.135, 0.085], [0, 0.095, 0.098], [0, 0.055, 0.09], [0, 0.03, 0.06]], () => 0.0075, 40, 8), '#2f7560'); }),
+    make(add => {                                                         // the bowl of greens
+      add(lathe([[0.001, 0], [0.045, 0], [0.05, 0.008], [0.084, 0.05], [0.09, 0.056], [0.085, 0.058], [0.078, 0.052], [0.001, 0.045]], 30), '#c8683f'); let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+      for (let i = 0; i < 22; i++) { const a = i * 2.4, q = 0.068 * Math.sqrt(i / 22); add(leaf(Math.cos(a) * q, 0.058 + 0.034 * (1 - q / 0.07) + rnd() * 0.008, Math.sin(a) * q, 0.03 + rnd() * 0.012, a, 0.25 + rnd() * 0.3), GREENS[i % 4]); }
+      for (const [x, z] of [[0.03, 0.02], [-0.035, 0.012], [0.005, -0.04]]) add(new THREE.SphereGeometry(0.0125, 10, 8).translate(x, 0.094, z), '#e2702f'); })];
+  shapes.forEach((G, i) => {
+    G.traverse(o => { o.frustumCulled = false; }); STAGE.tanks.add(G); const p = V(-0.29 + i * 0.29, 0, 0.115).applyMatrix4(S), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i === 2 ? 0 : Math.PI + 0.25, 0)); G.position.copy(p); G.quaternion.copy(q); TOOLS.push({ G, p, q, in: 0, nose: [V(0, 0.189, -0.075), V(0, 0.145, -0.17), V(0, 0.07, -0.08)][i] });
+    const key = 'tool' + i, h = hotspot(key, ['Mister', 'Watering can', 'Bowl of greens'][i], p.x, p.z, 2.1, 0.28, 0.33, p.x, p.y + 0.09, p.z, -Math.PI / 2, 0.2); h.view = { x: 0.55, z: SHELF.z, yaw: -Math.PI / 2, pitch: -0.27 }; ACTS[key] = () => takeTool(i); });
+  // A water dish for each of the two tortoise windows, right under somebody's nose
+  for (const [key, R] of [['west-1', 0.07], ['west-2', 0.15]]) {
+    const e = EXHIBITS.find(e => e.id === key), K = e.K, back = K.M4.clone().invert(), who = ANIMALS.filter(a => a.key === key && !a.baby).map(a => ({ a, c: a.spots[0].clone().applyMatrix4(back), f: a.fwd.clone().transformDirection(back) })); let best = null, low = 1e9;
+    for (const w of who) for (const turn of [0.4, -0.4, 0.65, -0.65, 0.9, -0.9, 0]) for (const far of [0, 0.12, 0.3]) { const f = w.f.clone().applyAxisAngle(V(0, 1, 0), turn), d = 0.62 * w.a.s + R + far, x = w.c.x + f.x * d, z = w.c.z + f.z * d; if (Math.abs(x) > e.w / 2 - 0.12 - R || z > -0.14 - R || z < 0.3 + R - K.D) continue;
+      const hit = who.some(o => o !== w && Math.hypot(o.c.x - x, o.c.z - z) < 0.56 * o.a.s + R), score = (hit ? 9 : 0) + (K.room(V(x, K.y(x, z) + 0.1, z)) < 0.04 ? 6 : 0) + (K.clear(x, z, R) ? 0 : 1.5) + Math.abs(Math.abs(turn) - 0.4) * 1.2 + far * 5 - z * 0.3 + (key === NEST.key && Math.hypot(x - NEST.x, z - NEST.z) < 0.33 ? 9 : 0); if (score < low) { low = score; best = { x, z, a: w.a }; } }
+    const { x, z } = best, ring = Array.from({ length: 8 }, (_, i) => K.y(x + Math.cos(i * 0.785) * R, z + Math.sin(i * 0.785) * R)), y = Math.max(...ring, K.y(x, z)) + 0.004, H = R * 0.3; K.dish = [x, z, R];
+    K.add(TK.rock, lathe([[R * 0.86, -0.07], [R * 0.95, H * 0.5], [R, H], [R * 0.9, H * 1.04], [R * 0.8, H * 0.62], [0.001, H * 0.45]], 30).translate(x, y, z), '#e6d6bb'); K.add(TK.plain, new THREE.CircleGeometry(R * 0.82, 30).rotateX(-Math.PI / 2).translate(x, y + H * 0.64, z), '#7d6a55'); K.shadow(x, z, R * 1.05, R * 1.05);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.89, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7fc4d2', transparent: true, opacity: 0.72 })); m.visible = false; m.position.set(x, y + H, z).applyMatrix4(K.M4); STAGE.tanks.add(m); JOB.dishes[key] = { m, wet: 0, at: V(x, y + H, z), a: best.a, low: y + H * 0.55, high: y + H * 0.9 };
+  }
+  // The greens she drops, and the drops of mist and water: one drawing each, seen only while they are needed
+  const pile = []; let r = 5; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, K = openFloor(''); for (let i = 0; i < 13; i++) { const a = i * 2.4, q = 0.75 * Math.sqrt(i / 13); pile.push(K.add(null, leaf(Math.cos(a) * q, 0.13 + 0.38 * (1 - q) + rnd() * 0.1, Math.sin(a) * q, 0.4 + rnd() * 0.14, a, (rnd() - 0.3) * 0.7), GREENS[i % 4]).toNonIndexed()); }
+  const g = new THREE.BufferGeometry(); for (const k of ['position', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(pile.flatMap(p => [...p.attributes[k].array]), 3));
+  const heap = JOB.heap = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true }), 3); heap.frustumCulled = false; heap.visible = false; STAGE.tanks.add(heap);
+  const n = 36, pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), glow = x.createRadialGradient(32, 32, 2, 32, 32, 32); glow.addColorStop(0, 'rgba(255,255,255,1)'); glow.addColorStop(0.45, 'rgba(255,255,255,.45)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = glow; x.fillRect(0, 0, 64, 64); JOB.seeds = Array.from({ length: n }, () => [0, 0, 0, 0].map(() => Math.random() * 2 - 1));
+  JOB.spray = new THREE.Points(pg, new THREE.PointsMaterial({ map: toTexture(c, true, false), vertexColors: true, transparent: true, depthWrite: false, fog: false })); JOB.spray.frustumCulled = false; JOB.spray.visible = false; JOB.spray.renderOrder = 6; STAGE.tanks.add(JOB.spray);
+}
+const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.', 'The watering can! Tap a tortoise window to fill their water dish.', 'Yummy greens! Tap a tortoise window to feed them.'];
+function takeTool(i) {
+  const J = JOB; if (J.e) return; J.want = null; J.idle = 0;
+  if (J.tool === i) { J.tool = -1; animalSound('click'); return; }        // a second tap puts it back
+  if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
+  J.tool = i; animalSound(i === 2 ? 'rustle' : 'click'); if (J.used < 3 || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; whisper(SAYS[i], 7); }
+}
+/** Tapping a window with a tool in view. */
+function useTool(key) {
+  const J = JOB, i = J.tool, a = AIR.list.find(a => a.key === key), who = called(key), e = EXHIBITS.find(e => e.id === key); if (i < 0 || J.e) return; J.idle = 0; J.want = null;
+  if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { whisper('Nobody\u2019s home! Whose tracks are those?'); return; }
+  if (key === NEST.key && eggBusy()) { whisper('Shh! Let\u2019s watch the egg first.'); return; }
+  if (i && !J.dishes[key]) { whisper(i === 1 ? 'This water is for the tortoises.' : 'These greens are for the tortoises.'); return; }
+  if (!i && a.v[1] >= a.like[2] && (a.v[1] > a.like[3] || a.like[2] < 65)) { whisper(a.v[1] > a.like[3] ? `The air is damp enough for the ${who} already.` : `The ${who} ${MANY[key] ? 'like' : 'likes'} drier air. No mist needed!`); return; }
+  J.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.35 || Math.abs(swing(P.yaw - player.yaw)) > 0.3) stroll(P);
+}
+/** Where to stand to see both the hatch and the animals. */
+function jobView(e) {
+  const back = e.K.M4.clone().invert(), h = e.hatch.at.clone().applyMatrix4(back), list = ANIMALS.filter(a => a.key === e.id && !a.gone && !a.baby), m = list.reduce((s, a) => s.add(a.spots[a.spots.length >> 1]), V(0, 0, 0)).multiplyScalar(1 / Math.max(1, list.length)).applyMatrix4(back), tall = camera.aspect < 1;
+  const mx = THREE.MathUtils.clamp(m.x, h.x - 1.5, h.x), x = h.x + (mx - h.x) * 0.6, z = tall ? 1.85 : 1.4, aim = V(x, h.y + 0.02, -0.25), p = V(x, 0, z).applyMatrix4(e.K.M4), q = aim.applyMatrix4(e.K.M4); return { x: p.x, z: p.z, yaw: Math.atan2(p.x - q.x, p.z - q.z), pitch: Math.atan2(q.y - FL - player.eye, Math.hypot(q.x - p.x, q.z - p.z)) + (tall ? 0.02 : 0.05) };
+}
+/** Make an animal do one certain thing. */
+function act(a, name) { a.move = name; a.t = 0; a.met = true; if (!a.frog) a.fit = name === 'dine' ? [1, 0, 1] : a.fits[name] ??= roomFor(a, name) || [0.2, 0, 1]; }
+function startJob(e) {
+  const J = JOB, i = J.tool, K = e.K, back = K.M4.clone().invert(), h = e.hatch.at.clone().applyMatrix4(back), folk = ANIMALS.filter(a => a.key === e.id && !a.gone && !a.baby), P = (x, y, z, yaw = 0) => ({ p: V(x, y, z).applyMatrix4(K.M4), yaw }), out = P(h.x, h.y - 0.07, 0.24), inn = P(h.x, h.y - 0.07, -0.26), stops = [];
+  if (i === 0) { const m = folk.reduce((s, a) => s.add(a.spots[a.spots.length >> 1]), V(0, 0, 0)).multiplyScalar(1 / folk.length); J.aim = m.clone(); const l = m.applyMatrix4(back), x = h.x - 0.1, z = -0.3; stops.push({ ...P(x, h.y + 0.02, z, Math.atan2(x - l.x, z - l.z)), stay: 2.3 }); }
+  else if (i === 1) { const d = J.dishes[e.id]; J.aim = d.at.clone().applyMatrix4(K.M4); const all = folk.map(a => [a.spots[0].clone().applyMatrix4(back), a.s]); let spot = null, low = 9;
+    for (const yaw of [Math.PI / 2, 0.8, 0, -0.8, -Math.PI / 2]) { const x = d.at.x + Math.sin(yaw) * 0.2, z = d.at.z + Math.cos(yaw) * 0.2, bad = all.reduce((m, [c, s]) => m + Math.max(0, 0.58 * s + 0.08 - Math.hypot(c.x - x, c.z - z)) * 8, 0) + (z > -0.1 ? 9 : 0) + Math.abs(yaw - 0.9) * 0.2; if (bad < low) { low = bad; spot = P(x, d.at.y + 0.17, z, yaw); } }   // from whichever side nobody is in the way
+    stops.push({ ...spot, stay: 2.4 }); }
+  else { const D = J.dishes[e.id], heaps = folk.slice(0, 3).map(a => { const c = a.spots[0].clone().applyMatrix4(back), f = a.fwd.clone().transformDirection(back), R = THREE.MathUtils.clamp(a.s * 0.17, 0.05, 0.14), s = 0.62 * a.s + R; let spot = null, low = 9; for (const t of [0, 0.35, -0.35, 0.6, -0.6]) { const q = f.clone().applyAxisAngle(V(0, 1, 0), t), x = c.x + q.x * s, z = c.z + q.z * s, bad = Math.abs(t) + (Math.hypot(x - D.at.x, z - D.at.z) < R + K.dish[2] ? 3 : 0) + (z > -0.1 ? 5 : 0) + (K.room(V(x, K.y(x, z) + 0.08, z)) < 0.02 ? 2 : 0); if (bad < low) { low = bad; spot = [x, z]; } } const [x, z] = spot; return { a, R, x, z, y: K.y(x, z) - 0.004, t: -1, left: 1, next: 0.9 }; }).sort((a, b) => b.x - a.x);
+    J.food = { M: K.M4, heaps }; J.heap.visible = false; for (const f of heaps) stops.push({ ...P(f.x, f.y + 0.24 + f.R, Math.min(f.z + 0.1, -0.1)), stay: 1.1, f }); }
+  let t = 0.35; const legs = J.legs = [], go = (a, b, d, more = {}) => { legs.push({ a, b, t0: t, t1: t += d, ...more }); }; go(null, out, 0.75); go(out, inn, 0.5); let was = inn;
+  for (const s of stops) { go(was, s, 0.35 + 0.35 * was.p.distanceTo(s.p)); go(s, s, s.stay, { work: true, f: s.f }); was = s; } go(was, inn, 0.35 + 0.35 * was.p.distanceTo(inn.p)); go(inn, out, 0.5); go(out, null, 0.7); Object.assign(J, { e, t: 0, end: t, shut: legs.at(-1).t0, folk, puffs: 0, still: false, want: null }); animalSound('click');
+}
+function jobDone() {
+  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}.`][J.tool]); } J.fixed = false;
+}
+function updateTools(dt) {
+  const J = JOB; if (!TOOLS.length) return;
+  if (titled || ending) { if (J.e) { swingHatch(J.e, 0); J.e = null; } J.want = null; J.tool = -1; J.spray.visible = false; }
+  if (!paused && !J.e && J.tool >= 0 && ((J.idle += dt) > 240 || player.z > DOOR.z || /found|carry/.test(ESC.phase))) { J.tool = -1; J.want = null; }   // it finds its own way back to the shelf
+  if (J.want && !glide) { const e = EXHIBITS.find(e => e.id === J.want), P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) < 0.9 && inView(e.hatch.at.x, e.hatch.at.z)) startJob(e); else J.want = null; }
+  for (const key in J.dishes) { const d = J.dishes[key]; if (d.wet > 0) { d.wet -= dt; const k = Math.min(1, d.wet / WET); d.m.visible = d.wet > 0; d.m.position.y = d.low + (d.high - d.low) * k + EXHIBITS.find(e => e.id === key).K.M4.elements[13]; d.m.scale.setScalar(0.86 + 0.14 * k); } }
+  if (J.e) work(dt); dinner(dt); drops(dt);
+}
+/** One job, from the hatch swinging open to its closing. */
+function work(dt) {
+  const J = JOB, t = J.t += dt, was = t - dt, e = J.e, i = J.tool, L = J.legs.find(l => l.work && t >= l.t0 && t < l.t1), A = AIR.list.find(a => a.key === e.id); swingHatch(e, ease(t, 0, 0.5) * (1 - ease(t, J.shut + 0.05, J.shut + 0.6)));
+  if (L) { const u = t - L.t0, v = was - L.t0, at = q => v < q && u >= q;
+    if (i === 0) for (const q of [0.35, 0.95, 1.55]) if (at(q)) { animalSound('breath'); J.puffs++; J.mist = { kind: 0, t: 0, n: J.puffs - 1 }; J.mists = J.mists?.filter(m => m.t < 1.9) || []; J.mists.push({ t: 0, from: J.nose.clone(), group: (J.puffs - 1) % 3 });
+      if (A.to?.[0] === 1) A.to = null; if (A.v[1] < A.like[2]) { A.v[1] = q > 1.5 ? A.like[2] : Math.min(A.like[2], A.v[1] + 5); showAir(A); if (!wrongBy(A, 0) && !wrongBy(A, 1)) { J.fixed = true; cozy(A); } }
+      if (q < 0.5) J.folk.forEach((a, n) => { const fine = a.moves.filter(m => (a.frog ? /croak|hop|balloon|tiptoe/ : a.jab && a.slow ? /gaze|agree|wonder|tower|shimmy/ : /taste|yes|look|tilt|scan|reach|sniff/).test(m)); setTimeout(() => { if (!a.gone) act(a, a.frog && !n ? 'hop' : fine[Math.random() * fine.length | 0] || 'look'); }, 500 + n * 500); }); }
+    if (i === 1) { const d = J.dishes[e.id]; if (at(0.45)) { animalSound('splash'); J.pour = 0; } if (at(1.1)) animalSound('splash'); if (u > 0.6 && u < 2) d.wet = Math.max(d.wet, WET * ease(u, 0.6, 1.9)); if (at(1.9)) { d.sip = [0.6, 4.8]; } }
+    if (i === 2 && at(0.35)) { L.f.t = 0; animalSound('rustle'); } }
+  if (t >= J.end) jobDone();
+}
+/** Greens fall, then the tortoises nibble them away; and a drink when there is fresh water. */
+const heapM = new THREE.Matrix4(), heapQ = new THREE.Quaternion(), heapS = V(1, 1, 1), heapP = V(0, 0, 0);
+function dinner(dt) {
+  const J = JOB, F = J.food; for (const key in J.dishes) { const d = J.dishes[key]; if (d.sip) { const s = d.sip[0] -= dt; if (s < 0) { const a = d.a, c = a.spots[0], p = d.m.position; if (ANIMALS.includes(a) && !a.gone && Math.hypot(p.x - c.x, p.z - c.z) < a.s + 0.1) { act(a, 'sip'); a.fit = [1, 0, a.u.uSide.value.dot(heapP.copy(p).sub(c)) < 0 ? -1 : 1]; } else for (const q of ANIMALS) if (q.key === key && !q.gone && !q.baby) act(q, 'gaze'); d.sip = d.sip[1] ? [d.sip[1], 0] : null; } } }
+  if (!F) return; let any = false, wait = false;
+  F.heaps.forEach((f, i) => {
+    if (f.t < 0) { wait = true; heapS.setScalar(0); } else { f.t += dt; const fall = Math.min(1, f.t / 0.5), here = !f.a.gone && ANIMALS.includes(f.a); if (f.t > 1 && f.left > 0) { any = true; if (here && (f.next -= dt) < 0) { act(f.a, 'dine'); f.next = 4.4; f.bites = (f.bites || 0) + 1; } if (here && f.a.move === 'dine' && f.a.t > 0.6 && f.a.t < 3.3) f.left -= dt / 7.6; else if (!here) f.left -= dt / 3; } else if (f.left > 0) any = true;
+      const k = f.left <= 0.05 ? 0 : 0.45 + 0.55 * f.left; heapS.set(f.R * k, f.R * k * (0.5 + 0.5 * f.left), f.R * k); heapP.set(f.x, f.y + 0.24 * (1 - fall * fall), f.z); }
+    J.heap.setMatrixAt(i, heapM.compose(heapP, heapQ, heapS).premultiply(F.M)); });
+  for (let i = F.heaps.length; i < 3; i++) J.heap.setMatrixAt(i, heapM.makeScale(0, 0, 0)); J.heap.instanceMatrix.needsUpdate = true; J.heap.visible = any; if (!any && !wait && !J.e) J.food = null;
+}
+/** Mist drifts out in three soft puffs; water falls from the can in drops. */
+function drops(dt) {
+  const J = JOB, S = J.spray, L = J.e && J.tool === 1 && J.legs.find(l => l.work), pour = L ? J.t - L.t0 - 0.45 : -1, P = S.geometry.attributes.position, C = S.geometry.attributes.color; J.mists = (J.mists || []).filter(m => (m.t += dt) < 1.9); const wet = pour > 0 && pour < 2.1; if (!wet && !J.mists.length) { S.visible = false; return; }
+  S.visible = true; S.material.size = wet ? 0.05 : 0.3; for (let i = 0; i < 36; i++) { const [a, b, c, d] = J.seeds[i]; let k = 0;
+    if (wet) { const u = (pour * 2.4 + i / 36) % 1, on = pour - u / 2.4; if (on > 0 && on < 1.55) { k = 0.95; heapP.lerpVectors(J.nose, J.aim, u); heapP.y = J.nose.y + (J.aim.y - J.nose.y) * u * u; heapP.x += a * 0.022; heapP.z += b * 0.022; P.setXYZ(i, heapP.x, heapP.y, heapP.z); } }
+    else { const m = J.mists.find(m => m.group === i % 3); if (m) { const u = m.t, far = Math.min(1.1, m.from.distanceTo(J.aim) + 0.15) * (0.55 + 0.45 * Math.abs(d)); heapP.copy(J.aim).sub(m.from).normalize().multiplyScalar(far * (1 - Math.exp(-2.4 * u))).add(m.from); const w = 0.05 + 0.2 * Math.min(1, u); P.setXYZ(i, heapP.x + a * w, heapP.y + b * w * 0.6 + 0.05 - 0.05 * u * u, heapP.z + c * w); k = 0.42 * ease(u, 0, 0.15) * (1 - ease(u, 0.7, 1.85)); } }
+    C.setXYZW(i, wet ? 0.7 : 0.93, wet ? 0.9 : 0.97, 1, k); } P.needsUpdate = C.needsUpdate = true;
+}
+/** Where every tool is this moment: on the shelf, floating low in the view, or on its way through a hatch. Runs once the camera has been placed. */
+const handP = V(0, 0, 0), handQ = new THREE.Quaternion(), tipQ = new THREE.Quaternion(), tipE = new THREE.Euler(0, 0, 0, 'YXZ'), roomQ = new THREE.Quaternion(), legA = V(0, 0, 0), legB = V(0, 0, 0), quatA = new THREE.Quaternion(), quatB = new THREE.Quaternion();
+function floatTools(dt) {
+  const J = JOB; if (!TOOLS.length) return; const calm = still.matches, near = 0.44, high = near * Math.tan(camera.fov * Math.PI / 360), wide = high * camera.aspect, k = THREE.MathUtils.clamp(wide * 2.5, 0.5, 0.95), walk = calm ? 0 : Math.min(1, glide ? 1 : Math.hypot(player.vx, player.vz) / 2.4), turned = swing(player.yaw - J.was); J.was = player.yaw;
+  J.tilt += (THREE.MathUtils.clamp(calm ? 0 : turned / Math.max(dt, 0.01) * 0.12, -0.25, 0.25) - J.tilt) * (1 - Math.exp(-dt * 6));
+  TOOLS.forEach((T, i) => {
+    const to = J.tool === i ? 1 : 0; if (T.in === to && !to) { if (!T.home) { T.home = true; T.G.position.copy(T.p); T.G.quaternion.copy(T.q); T.G.scale.setScalar(1); } T.G.visible = player.z < 12 && player.z > 3.5; return; } T.home = false; T.G.visible = !titled && !ending; T.in = THREE.MathUtils.clamp(T.in + (to ? dt : -dt) / 0.7, 0, 1);
+    const drop = [0.13, 0.1, 0.045][i]; handP.set(Math.min(wide * 0.52, 0.21), -high - drop * k + high * (camera.aspect < 1 ? 0.62 : 0.72) + (calm ? 0 : 0.003 * Math.sin(clock.value * 1.7) + 0.006 * walk * Math.sin(clock.value * 9)), -near).applyQuaternion(camera.quaternion).add(camera.position);
+    handQ.copy(camera.quaternion).multiply(tipQ.setFromEuler(tipE.set(i === 2 ? 0.28 : 0.1, [0.5, 0.75, 0][i], J.tilt + 0.03 * walk * Math.sin(clock.value * 4.5)))); let size = k;
+    if (T.in < 1) { const q = ease(T.in, 0, 1); if (!to && T.p.distanceTo(player2.set(player.x, T.p.y, player.z)) > 4) size = k * q; else { handP.lerpVectors(T.p, legA.copy(handP), q); handQ.slerpQuaternions(T.q, quatA.copy(handQ), q); size = 1 + (k - 1) * q; } }
+    if (J.e && to) { const L = J.legs.find(l => J.t < l.t1) || J.legs.at(-1), q = ease(J.t, L.t0, L.t1); roomQ.setFromRotationMatrix(J.e.K.M4); const spot = (S, p, r) => { if (S) { p.copy(S.p); r.copy(roomQ).multiply(tipQ.setFromEuler(tipE.set(0, S.yaw, 0))); } else { p.copy(handP); r.copy(handQ); } }; spot(L.a, legA, quatA); spot(L.b, legB, quatB);
+      handP.lerpVectors(legA, legB, q); handQ.slerpQuaternions(quatA, quatB, q); size = L.a && L.b ? 0.75 : L.a ? 0.75 + (k - 0.75) * q : k + (0.75 - k) * q;
+      if (L.work) { const u = J.t - L.t0, d = L.t1 - L.t0, tip = i === 0 ? 0.1 * (hump(u, 0.3, 0.6) + hump(u, 0.9, 1.2) + hump(u, 1.5, 1.8)) : -[0, 0.75, 1.25][i] * swell(u, 0, 0.45, d - 0.4, d); handQ.multiply(tipQ.setFromEuler(tipE.set(tip, 0, 0))); } }
+    T.G.position.copy(handP); T.G.quaternion.copy(handQ); T.G.scale.setScalar(Math.max(1e-4, size)); T.G.updateMatrixWorld(true); if (to) J.nose = T.nose.clone().applyMatrix4(T.G.matrixWorld);
+  });
+}
+const player2 = V(0, 0, 0);
 /* Title card: a slow drift across the sunlit facade until the visitor begins */
 let titleT = 0, titled = true;
 function begin() {
@@ -3379,7 +3522,7 @@ $('begin').addEventListener('click', begin);
 /* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
 function resize() {
@@ -3399,13 +3542,13 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateAir(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateAir(dt); updateTools(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFinds(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
   const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && ax < 0.75) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
   lean += (0.62 * free * S(-player.pitch, 0.15, 0.5) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
-  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); updateLights(dt);
+  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); floatTools(dt); updateLights(dt);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
 /* Light mode, for slower tablets and phones: the same scene with simpler surfaces. The hall
@@ -3456,7 +3599,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
