@@ -691,17 +691,17 @@ const along = (limb, r0, r1, R, t0, t1, n, sway = 0.5) => { const c = new THREE.
    only animals near the visitor are awake, so this stays light on tablets.
    ════════════════════════════════════════════════════════════════════ */
 const EYE = '#0c0a08', ANIMALS = [], EYES = [];                // eyes are kept for when the lights go out
-/** Prepare an animal. `body` and `bits` are meshes sharing one set of numbers; live.x is how freely a point moves (0 body, 1 head, below 0 towards the tip of a tail, -2 a leg), live.y marks tongue (1) or eyelid (-1). */
+/** Prepare an animal. `body` and `bits` are meshes sharing one set of numbers; live.x is how freely a point moves (0 body, 1 head, below 0 towards the tip of a tail, -2 a leg, -3 a lizard's back leg), live.y marks tongue (1) or eyelid (-1). */
 function enliven(K, o, meshes) {
   const v0 = V(0, 0, 0), back = K.M4.clone().invert(), w = v => V(...v).applyMatrix4(K.M4), d = v => V(...v).transformDirection(K.M4), n = v => ({ value: v });
-  const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uMove: n(V(0, 0, 0)), uStepA: n(V(0, 0, 0)), uStepB: n(V(0, 0, 0)), uPuff: n(0), uShake: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()),
+  const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uMove: n(V(0, 0, 0)), uStepA: n(V(0, 0, 0)), uStepB: n(V(0, 0, 0)), uStepC: n(V(0, 0, 0)), uStepD: n(V(0, 0, 0)), uPuff: n(0), uShake: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()),
     uTurn: n(V(0, 0, 0)), uNeck: n(w(o.head.map((v, i) => v - o.fwd[i] * (o.neck || 0.1)))), uBend: n(0), uTail: n(V(0, 0, 0)), uHood: n(0), uHoodAt: n(new THREE.Vector2(...(o.hood || [0, 1]))), uFlat: n(0), uGulp: n(new THREE.Vector2(0, 0)), uLift: n(0), uPerk: n(0.23), uBody: n(V(0, 0, 0)), uSpin: n(new THREE.Vector2(0, 0)), uBase: n(w(o.base || o.head)), uWave: n(V(0, 0, 0)) };
   for (const m of meshes) {
     m.material.onBeforeCompile = h => { Object.assign(h.uniforms, u); h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove, uStepA, uStepB, uTurn, uNeck, uTail, uBody, uBase; uniform float uBend, uHood, uFlat, uLift; uniform vec2 uHoodAt, uGulp, uSpin; uniform float uPerk; uniform vec3 uWave;
+      attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove, uStepA, uStepB, uStepC, uStepD, uTurn, uNeck, uTail, uBody, uBase; uniform float uBend, uHood, uFlat, uLift; uniform vec2 uHoodAt, uGulp, uSpin; uniform float uPerk; uniform vec3 uWave;
       vec3 spin(vec3 p, vec3 k, float a) { return p * cos(a) + cross(k, p) * sin(a) + k * dot(k, p) * (1. - cos(a)); }`).replace('#include <begin_vertex>', `#include <begin_vertex>
       if (live.y > .5) transformed = mix(uHead, transformed, uFlick); if (live.y < -.5) transformed.y = mix(transformed.y, uHead.y, uBlink);
-      float limb = clamp((abs(live.y) - .1) / .3, 0., 1.); if (abs(live.y) < .5) transformed += limb * (live.y > 0. ? uStepA : uStepB);   // a lizard's front feet
+      float limb = clamp((abs(live.y) - .1) / .3, 0., 1.); if (abs(live.y) < .5) transformed += limb * (live.x < -2.5 ? (live.y > 0. ? uStepC : uStepD) : live.y > 0. ? uStepA : uStepB);   // a lizard's feet, front and back
       float head = max(live.x, 0.), tail = clamp(-live.x, 0., 1.), loose = head * head, now = uT + uPhase; vec3 up = vec3(0., 1., 0.), ahead = cross(up, uSide);
       float bend = smoothstep(.35, 1., head); vec3 q = transformed - uNeck; q = spin(q, ahead, uTurn.z * bend); q = spin(q, uSide, uTurn.y * bend); transformed = uNeck + spin(q, up, uTurn.x * bend);   // turn, nod and tilt the head on its neck
       transformed += uSide * (uBend * sin(head * 6.283) + uHood * dot(normal, uSide) * exp(-pow((uv.x - uHoodAt.x) / uHoodAt.y, 2.))) + up * uLift * (1. - tail);
@@ -714,7 +714,7 @@ function enliven(K, o, meshes) {
       transformed = uBase + uBody + spin(spin(transformed - uBase, ahead, uSpin.y), up, uSpin.x);`); };   // the whole animal at once: a hop, a shuffle
     m.material.customProgramCacheKey = () => 'living';
   }
-  ANIMALS.push({ key: K.key, u, meshes, feet: o.feet, spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, jab: o.jab, lift: o.lift || 0.06, big: o.big || 1, fwd: d(o.fwd).normalize(), moves: [...o.moves[0]], spare: [...(o.moves[1] || [])], move: 'tuck', fits: {}, nape: o.nape && w(o.nape), trunk: (o.trunk || []).map(w), room: q => K.room(v0.copy(q).applyMatrix4(back)), s: o.s || 1, r: o.r || 0.04, wagged: new THREE.Vector2(), pose: { f: 0, s: 0, u: 0, turn: 0, nod: 0, tilt: 0, bend: 0, spin: 0, roll: 0, body: 0, lift: 0, puff: 0, shake: 0, hood: 0, flat: 0 }, at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5 });
+  ANIMALS.push({ key: K.key, u, meshes, feet: o.feet, paws: (o.paws || []).map(q => ({ ...q, p: w(q.p) })), spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, jab: o.jab, lift: o.lift || 0.06, big: o.big || 1, fwd: d(o.fwd).normalize(), moves: [...o.moves[0]], spare: [...(o.moves[1] || [])], move: 'tuck', fits: {}, nape: o.nape && w(o.nape), trunk: (o.trunk || []).map(w), room: q => K.room(v0.copy(q).applyMatrix4(back)), s: o.s || 1, r: o.r || 0.04, wagged: new THREE.Vector2(), pose: { f: 0, s: 0, u: 0, turn: 0, nod: 0, tilt: 0, bend: 0, spin: 0, roll: 0, body: 0, lift: 0, puff: 0, shake: 0, hood: 0, flat: 0 }, at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5 });
 }
 /** Mark every point of a shape with its live values. */
 function mark(g, f) { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) a.set(f(i, p), i * 2); g.setAttribute('live', new THREE.BufferAttribute(a, 2)); return g; }
@@ -1750,10 +1750,10 @@ function gilaMonster(K, way) {
   const piece = (g, live, leg) => { g = K.add(null, mark(g, live), '#ffffff'); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) leg ? u.setXY(i, u.getX(i) * 0.2 + leg * 0.23, 0.01 + u.getY(i) * 0.17) : u.setY(i, 0.2 + 0.8 * u.getY(i)); parts.push(g.toNonIndexed()); };
   const bu = body.attributes.uv; piece(body, i => [loose(bu.getX(i)) - 0.96 * (1 - S(bu.getX(i), 0, 0.4)), 0]);
   // Legs: shoulder, elbow out to the side, then a flat foot with five clawed toes. live.x = -2 keeps them still while the body breathes.
-  let leg = 0; for (const [t, reach, step] of [[0.765, 1, 0.07], [0.765, -1, -0.02], [0.475, 1, -0.03], [0.475, -1, 0.05]]) {
-    leg++; const c = spine(t), f = path.getTangentAt(t), s = V(-f.z * reach, 0, f.x * reach), w = look(WD, t), side = t < 0.6 ? 0 : reach, on = (a, b, y) => { const p = c.clone().addScaledVector(s, a).addScaledVector(f, b); p.y = y + K.y(p.x, p.z); return p; };
-    const out3 = t > 0.6 ? 1 : -1, knee = on(w + 0.055, -0.025 * out3 + step * 0.3, 0.07), foot = on(w + 0.085, step + 0.03, 0.02), still = () => [-2, side * 0.4];
-    piece((limbGeo([on(w * 0.35, 0, 0.07).toArray(), on(w * 0.85, 0, 0.075).toArray(), knee.toArray(), foot.toArray(), on(w + 0.092, step + 0.055, 0.014).toArray()], q => 0.04 - 0.013 * q - 0.011 * S(q, 0.85, 1), 22, 12)), i => [-2, side * (0.1 + 0.3 * S(Math.floor(i / 13) / 22, 0.15, 0.7))], leg);
+  let leg = 0; const paws = []; for (const [t, reach, step] of [[0.765, 1, 0.07], [0.765, -1, -0.02], [0.475, 1, -0.03], [0.475, -1, 0.05]]) {
+    leg++; const c = spine(t), f = path.getTangentAt(t), s = V(-f.z * reach, 0, f.x * reach), w = look(WD, t), side = reach, kind = t < 0.6 ? -3 : -2, on = (a, b, y) => { const p = c.clone().addScaledVector(s, a).addScaledVector(f, b); p.y = y + K.y(p.x, p.z); return p; };
+    const out3 = t > 0.6 ? 1 : -1, knee = on(w + 0.055, -0.025 * out3 + step * 0.3, 0.07), foot = on(w + 0.085, step + 0.03, 0.02), still = () => [kind, side * 0.4]; paws.push({ p: foot.toArray(), hind: t < 0.6, side });
+    piece((limbGeo([on(w * 0.35, 0, 0.07).toArray(), on(w * 0.85, 0, 0.075).toArray(), knee.toArray(), foot.toArray(), on(w + 0.092, step + 0.055, 0.014).toArray()], q => 0.04 - 0.013 * q - 0.011 * S(q, 0.85, 1), 22, 12)), i => [kind, side * (0.1 + 0.3 * S(Math.floor(i / 13) / 22, 0.15, 0.7))], leg);
     for (let k = -2; k <= 2; k++) { const a = k * 0.42 + 0.35, dx = Math.sin(a), dz = Math.cos(a), at = (l, y) => on(w + 0.09 + dx * l, step + 0.045 + dz * l, y).toArray(); piece((limbGeo([at(0, 0.014), at(0.032, 0.015), at(0.055, 0.009), at(0.072, 0.004)], q => 0.0115 * (1 - 0.35 * q) * (q > 0.75 ? 1.6 - q * 1.45 : 1) + 0.001, 9, 7)), still, leg); }
     K.shadow(foot.x, foot.z, 0.06, 0.05);
   }
@@ -1762,7 +1762,7 @@ function gilaMonster(K, way) {
   // Small dark eyes with a glint, set where the head is widest
   const E = 0.925, e = spine(E), f = path.getTangentAt(0.95), s = V(-f.z, 0, f.x), eyes = [1, -1].flatMap(q => { const o = e.clone().addScaledVector(s, q * look(WD, E) * 0.8); o.y += look(HT, E) * 0.62; const ball = (r, d, y, c) => [new THREE.SphereGeometry(r, 10, 8).translate(o.x + s.x * q * d + f.x * d * 0.4, o.y + y, o.z + s.z * q * d + f.z * d * 0.4), c, loose(E), 0]; return [ball(0.0145, -0.002, -0.001, '#c98a62'), ball(0.0115, 0.0045, 0.001, EYE), ball(0.0036, 0.013, 0.008, '#ffffff')]; });
   const nose = spine(0.995), spots = Array.from({ length: 9 }, (_, i) => spine(0.1 + i * 0.105).toArray());
-  enliven(K, { head: nose.toArray(), fwd: [f.x, 0, f.z], breath: 0.0032, sway: 0.022, rise: 0.008, jab: 0.05, big: 1.2, moves: habits('Gila'), feet: true, size: 0.17, spots, sound: 'hiss' }, [skin, trinkets(K, [...eyes, ...forked(nose, f, 0.045)])]);
+  enliven(K, { head: nose.toArray(), fwd: [f.x, 0, f.z], breath: 0.0032, sway: 0.022, rise: 0.008, jab: 0.05, big: 1.2, moves: habits('Gila'), feet: true, paws, size: 0.17, spots, sound: 'hiss' }, [skin, trinkets(K, [...eyes, ...forked(nose, f, 0.045)])]);
 }
 /** A snake along points that already rest on something, with its eyes and tongue. */
 function layOut(K, pts, R, skin, hood, name) {
@@ -2051,7 +2051,7 @@ sky.renderOrder = -1; scene.add(sky);
 /** Painted contact shadows on the floors: cheap, soft, and free per frame. */
 function buildFloorShading() {
   const layer = (w, d, y, z, draw) => { const S = 32, c = document.createElement('canvas'); c.width = w * S; c.height = d * S; const g = c.getContext('2d'); g.scale(S, S); g.translate(w / 2, d / 2 - z); g.shadowColor = '#000'; draw(g, S);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); scene.add(m); };
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); scene.add(m); };
   layer(18.6, 16.2, FL + 0.004, 1, (g, S) => {
     g.fillStyle = 'rgba(0,0,0,.75)'; g.shadowBlur = 0.9 * S; g.beginPath(); g.rect(-20, -20, 40, 40); g.rect(-9, -7, 18, 14); g.rect(-1.7, 6.9, 3.4, 2.4); g.fill('evenodd');
     g.fillStyle = 'rgba(0,0,0,.8)'; g.shadowBlur = 0.7 * S; g.fillRect(-5.2, -3.2, 10.4, 6.4); g.shadowBlur = 0.35 * S; for (const [x, z] of COLUMNS) g.fillRect(x - 0.3, z - 0.3, 0.6, 0.6);
@@ -3003,7 +3003,7 @@ function layTracks(kind, c, len) {
   else { const step = kind === 'frog' ? 0.52 : 0.21, r = kind === 'frog' ? 0.095 : 0.05, foot = (s, o) => quad(at(s, o - r, -r), at(s, o + r, -r), at(s, o - r, r), at(s, o + r, r)); let n = 0; for (let s = 0.2; s < len - 0.1; s += step, n++) if (kind === 'frog') { const o = 0.16 * Math.sin(n * 1.9); foot(s, o - 0.13); foot(s, o + 0.13); } else foot(s, (n % 2 ? 1 : -1) * 0.115); }
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   b.setAttribute('color', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => i % 3 ? [] : pos[i + 2] > 9.3 ? [0.3, 0.38, 0.48] : [1, 1, 1]), 3));   // pale on the dark floor, dark on the pale stone
-  const m = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ map: toTexture(cv, true, false), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8, color: '#cfc6b4', polygonOffset: true, polygonOffsetFactor: -4 })); m.renderOrder = 2; return m;
+  const m = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ map: toTexture(cv, true, false), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8, color: '#cfc6b4', polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 })); m.renderOrder = 2; return m;
 }
 /** Show or hide the animals of an exhibit, with their shadows. */
 function setHome(key, gone) {
@@ -3039,7 +3039,7 @@ function startEscape(want) {
   if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; NEXT.t = 0; NEXT.done.clear(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.last = { key, lair: way.i }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
   const cold = way.i >= LAIRS.length, [px, pz, sx, sz] = way.l, d = V(sx, 0, sz).normalize(), side = V(-d.z, 0, d.x), yawTo = v => Math.atan2(v.x, v.z), curve = new THREE.CatmullRomCurve3([by(0.3), ...way.w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), len = curve.getLength();
   Object.assign(ESC, { phase: 'out', t: 0, home: key, e, R, curve, len, d, side, pot: V(px, groundAt(px, pz), pz), cold: +cold, icy: cold, near: false, told: want?.later ? 1 : 0, later: !!want?.later, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
-  const D = JOB.dishes[key]; if (D?.walk) { D.walk = null; standAt(D, 0, false); } e.K.dish = null; ESC.nest = makeNest(e); setDish(key, ESC.nest.map(N => N.a)); setHome(key, true); swingHatch(e, 1);
+  const D = JOB.dishes[key]; if (D?.walk) { D.walk = null; standAt(D, 0, false); for (const q of 'ABCD') D.a.u['uStep' + q].value.set(0, 0, 0); } e.K.dish = null; ESC.nest = makeNest(e); setDish(key, ESC.nest.map(N => N.a)); setHome(key, true); swingHatch(e, 1);
   const G = ESC.G = new THREE.Group(), K = openFloor(''); STAGE.tanks.add(G); G.add(layTracks(R.kind, curve, len));
   // The plant pot
   if (cold) { ESC.P = new THREE.Group(); for (const [g, m, at] of [[drift(1.05, 0.85, 0.07, 4), 1, [0, 0, 0]], [drift(0.5, 0.36, 0.42, 8), 0, [-d.x * 0.42, 0, -d.z * 0.42]], [drift(0.34, 0.28, 0.24, 12), 0, [side.x * 0.42 - d.x * 0.3, 0, side.z * 0.42 - d.z * 0.3]]]) { const o = new THREE.Mesh(K.add(null, g, '#f4f8ff'), new THREE.MeshBasicMaterial({ map: SNOW.maps[m], color: new THREE.Color(1.3, 1.3, 1.3), vertexColors: true, alphaTest: m ? 0.4 : 0 })); o.position.set(...at); ESC.P.add(o); } }
@@ -3428,7 +3428,8 @@ function setDish(key, list) {
   const bowl = K.add(null, new THREE.LatheGeometry([[R * 0.86, -0.07], [R * 0.95, H * 0.5], [R, H], [R * 0.9, H * 1.04], [R * 0.8, H * 0.62], [0.001, H * 0.45]].map(p => new THREE.Vector2(...p)), 30).translate(x, y, z), '#cdbb9c'), base = K.add(null, new THREE.CircleGeometry(R * 0.82, 30).rotateX(-Math.PI / 2).translate(x, y + H * 0.64, z), '#5f4d3c'), g = new THREE.BufferGeometry(), parts = [bowl, base].map(q => q.toNonIndexed());
   for (const k of ['position', 'color']) g.setAttribute(k, new THREE.Float32BufferAttribute(parts.flatMap(q => [...q.attributes[k].array]), 3));
   if (!D.m) { D.bowl = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); D.m = new THREE.Mesh(new THREE.CircleGeometry(R * 0.89, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7fc4d2', transparent: true, opacity: 0.72 })); STAGE.tanks.add(D.bowl, D.m); } else { D.bowl.geometry.dispose(); D.bowl.geometry = g; D.wet = 0; }
-  D.m.visible = false; D.m.position.set(x, y + H, z).applyMatrix4(K.M4); Object.assign(D, { at: V(x, y + H, z), a: best.a, W: best.W, who: w0(who, best.a), low: y + H * 0.55, high: y + H * 0.9 });
+  D.m.visible = false; D.m.position.set(x, y + H, z).applyMatrix4(K.M4); if (best.W) { const { W } = best, w = w0(who, best.a); W.paws = best.a.paws.map(q => ({ ...q, p: q.p.clone().applyMatrix4(back) })); W.way = Math.max(W.far, ...W.paws.map(q => strolled(W, 1, w.n, q.p).setY(0).distanceTo(V(q.p.x, 0, q.p.z)))); W.steps = Math.max(2, Math.ceil(W.way / 0.1)); }
+  Object.assign(D, { at: V(x, y + H, z), a: best.a, W: best.W, who: w0(who, best.a), low: y + H * 0.55, high: y + H * 0.9 });
 }
 const w0 = (who, a) => who.find(w => w.a === a);
 /** Where a point of the Gila monster is when it has come k of the way to its dish. */
@@ -3454,16 +3455,19 @@ const dishLevel = (K, D) => (x, z) => { const r = Math.hypot(x - D.at.x, z - D.a
 /** The Gila monster on its way: k from 0, where it was, to 1, at the dish. */
 function standAt(D, k, going) {
   const { a, W, who, e } = D, u = a.u, K = e.K; if (!W.lift) { W.lift = Array.from({ length: 9 }, (_, i) => Math.max(0, ...who.p.map(p => { const o = strolled(W, i / 8, who.n, p); return K.y(o.x, o.z) - K.y(p.x, p.z); })) ); W.sink = Array.from({ length: 9 }, (_, i) => who.p.reduce((s, p) => { const o = strolled(W, i / 8, who.n, p); return s + (K.y(o.x, o.z) - K.y(p.x, p.z)) / who.p.length; }, 0)); W.shades = blobs.flatMap((b, i) => { const p = V(0, 0, 0).setFromMatrixPosition(b); return i < TANK_SHADOWS.count && a.spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.22 && Math.abs(q.y - p.y) < 0.4) ? [i] : []; }); W.eyes = EYES.filter(q => q.a === ANIMALS.indexOf(a)); }
-  const i = Math.min(7, k * 8 | 0), mix = L => L[i] + (L[i + 1] - L[i]) * (k * 8 - i), rot = K.M4, B = heapP.set(W.dx * k, 0, W.dz * k).transformDirection(rot).multiplyScalar(W.far * k), wag = going ? 0.045 * Math.sin(clock.value * 4.2 + 1.6) : 0; W.dy = mix(W.sink) * 0.3 + mix(W.lift) * 0.7;
-  u.uBody.value.set(B.x, a.pose.body + W.dy, B.z); u.uSpin.value.x = a.pose.spin + W.turn * k + wag; if (going) { const S = u.uSide.value, t = 0.05 * Math.sin(clock.value * 4.2 + 2.8); u.uTail.value.set(S.x * t, 0, S.z * t); for (const [v, o] of [[u.uStepA.value, 0], [u.uStepB.value, Math.PI]]) { const q = clock.value * 4.2 + o; v.set(a.fwd.x * 0.045 * Math.cos(q), 0.035 * Math.max(0, Math.sin(q)), a.fwd.z * 0.045 * Math.cos(q)); } }
+  const i = Math.min(7, k * 8 | 0), mix = L => L[i] + (L[i + 1] - L[i]) * (k * 8 - i), rot = K.M4, B = heapP.set(W.dx * k, 0, W.dz * k).transformDirection(rot).multiplyScalar(W.far * k), busy = Math.min(1, 6 * k * (1 - k)), wag = 0.04 * busy * Math.sin(k * W.steps * Math.PI * 2 + 0.6); W.dy = mix(W.sink) * 0.3 + mix(W.lift) * 0.7;
+  u.uBody.value.set(B.x, a.pose.body + W.dy, B.z); u.uSpin.value.x = a.pose.spin + W.turn * k + wag; const S = u.uSide.value, t = 0.05 * busy * Math.sin(k * W.steps * Math.PI * 2 + 1.8); u.uTail.value.set(S.x * t, 0, S.z * t);
+  // Each foot stands still on the sand while the body passes over it, then lifts and swings on to its next spot, one front foot together with the back foot across from it
+  for (const q of W.paws) { const o = q.hind === q.side > 0 ? 0.5 : 0, s = k * W.steps + o, c = Math.floor(s), r = s - c, spot = i => strolled(W, i - o < 0.01 ? 0 : i >= W.steps ? 1 : Math.min(1, (i + 0.25 - o) / W.steps), who.n, q.p), g = spot(c).lerp(spot(c + 1), ease(r, 0.5, 1)), lift = 0.032 * hump(r, 0.5, 1);
+    const y = K.y(g.x, g.z) - K.y(q.p.x, q.p.z) + lift - W.dy - a.pose.body; g.setY(0).applyMatrix4(rot).sub(u.uBase.value).sub(B).applyAxisAngle(UP, -u.uSpin.value.x).add(u.uBase.value).sub(legA.copy(q.p).applyMatrix4(rot)).setY(y); (q.hind ? (q.side > 0 ? u.uStepC : u.uStepD) : q.side > 0 ? u.uStepA : u.uStepB).value.copy(g); }
   const spin = new THREE.Matrix4().makeTranslation(u.uBase.value.x + B.x, W.dy, u.uBase.value.z + B.z).multiply(new THREE.Matrix4().makeRotationY(W.turn * k)).multiply(new THREE.Matrix4().makeTranslation(-u.uBase.value.x, 0, -u.uBase.value.z)); for (const n of W.shades) TANK_SHADOWS.setMatrixAt(n, spin.clone().multiply(blobs[n])); TANK_SHADOWS.instanceMatrix.needsUpdate = true;
 }
 /** Off to the dish, two good drinks, and back to its favorite place. */
 function amble(D, dt) {
-  const w = D.walk, a = D.a; if (!w) return; if (a.gone || !ANIMALS.includes(a)) { D.walk = null; return; } const T = 0.9 + D.W.far * 9, was = w.t; w.t += dt; const t = w.t, sips = T + 0.2, home = sips + 8.6, past = v => was < v && t >= v;
+  const w = D.walk, a = D.a; if (!w) return; if (a.gone || !ANIMALS.includes(a)) { D.walk = null; return; } const T = 1 + D.W.way * 9, was = w.t; w.t += dt; const t = w.t, sips = T + 0.2, home = sips + 8.6, past = v => was < v && t >= v;
   const k = ease(t, 0, T) * (1 - ease(t, home, home + T * 1.25)), going = t < T - 0.1 || t > home + 0.1; if (going) { a.move = 'amble'; a.t = 1; a.fit = [1, 0, 1]; }
   standAt(D, k, going); for (const v of [sips, sips + 4.3]) if (past(v)) { a.reach = reachFor(a, D.e.K, D.at.x, D.at.z, dishLevel(D.e.K, D), D.W); act(a, 'sip'); }
-  if (a.move === 'sip') a.u.uFlick.value = Math.max(0, Math.sin(a.t * 7)) * ease(a.t, 0.9, 1.1) * (1 - ease(a.t, 2.8, 3)); if (t > home + T * 1.25) { D.walk = null; standAt(D, 0, false); a.t = 9; }
+  if (a.move === 'sip') a.u.uFlick.value = Math.max(0, Math.sin(a.t * 7)) * ease(a.t, 0.9, 1.1) * (1 - ease(a.t, 2.8, 3)); if (t > home + T * 1.25) { D.walk = null; standAt(D, 0, false); for (const q of 'ABCD') a.u['uStep' + q].value.set(0, 0, 0); a.t = 9; }
 }
 const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.', 'The watering can! Tap the tortoises or the Gila monster to fill a water dish.', 'Yummy greens! Tap a tortoise window to feed them.'];
 function takeTool(i) {
@@ -3573,7 +3577,9 @@ $('begin').addEventListener('click', begin);
 buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
+let wiped = false;                             // a new size empties the picture until the next drawing
 function resize() {
+  wiped = true;
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
   camera.aspect = w / h;                      // keep at least 58 degrees across on tall phones
@@ -3630,19 +3636,21 @@ function goLite() {
 }
 if (want.has('lite') || (!want.has('full') && /Mali-(4|T|G3|G5|G6[0-8]|G7[1-6])|Adreno \(TM\) ([1-5]\d\d|6[01]\d)\b|PowerVR|SwiftShader|llvmpipe/i.test(chip))) goLite();
 
-let last = 0, slow = 0, frames = -20, running = true;
+let last = 0, skip = 20, running = true; const pace = [];
 function frame(now) {
   if (!running) return;
   const raw = (now - last) / 1000, dt = Math.min(Math.max(raw, 0), 0.1); last = now;   // clamped, so a stall never throws the walker through a wall
-  update(dt);
-  if (lite && !veil2.hidden) { requestAnimationFrame(frame); return; }   // behind an open card the view holds still, so the card itself moves smoothly
-  if (TOUR.hold) { requestAnimationFrame(frame); return; }                 // nothing shows behind the goodbye
+  if (pace.length === 40) {                                              // on a slow device: simpler surfaces first, then less sharpness. Always before drawing, because a new size wipes the picture
+    const usual = pace.sort((a, b) => a - b)[20]; pace.length = 0; if (usual > 0.026) { if (!lite && !want.has('full')) { goLite(); skip = 20; } else if (dpr > 0.65) { dpr = Math.max(0.65, dpr * Math.max(0.6, Math.sqrt(0.021 / usual))); resize(); } } }
+  update(dt); const wide = titled ? 0.5 : player.z > 12 ? 0.15 : 0.08; if (camera.near !== wide) { camera.near = wide; camera.updateProjectionMatrix(); }   // distant surfaces stay apart better when nothing needs to be drawn right by her nose
+  if (lite && !veil2.hidden && !wiped) { requestAnimationFrame(frame); return; }   // behind an open card the view holds still, so the card itself moves smoothly
+  if (TOUR.hold && !wiped) { requestAnimationFrame(frame); return; }                 // nothing shows behind the goodbye
   STAGE.front.visible = player.z > 4 || titled;                          // the banner cannot be seen from the halls
-  renderer.render(scene, camera);
-  if (raw < 0.5 && ++frames > 0) { slow += raw; if (frames === 40) { if (slow / 40 > 0.026) { if (!lite && !want.has('full')) { goLite(); frames = -20; } else if (dpr > 0.65) { dpr = Math.max(0.65, dpr * 0.85); resize(); } } slow = 0; frames = Math.min(frames, 0); } }   // on a slow device: simpler surfaces first, then less sharpness
+  renderer.render(scene, camera); wiped = false; if (raw < 0.5 && --skip < 0) pace.push(raw);
   requestAnimationFrame(frame);
 }
 renderer.shadowMap.needsUpdate = true;
+update(0); renderer.render(scene, camera);                               // the first picture is ready before the opening screen shows
 document.getElementById('msg').remove(); $('title').hidden = false; $('begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
 
