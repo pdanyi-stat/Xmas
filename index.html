@@ -1322,14 +1322,33 @@ const LANES = [
   { way: [[3.3, -2.42], [2.62, -2.46]], mouth: [2.2, -2.49], gate: 9, wait: 0.6, pace: 0.3, tray: TRAYS[1] }];
 /** The turtles that eat on their rocks: which one, from which tray, and where its three tidbits land, measured from the turtle itself. */
 const MEALS = [[4, 0, [[0.4, 0.83], [0.29, 0.86], [0.5, 0.8]]], [6, 1, [[0.08, 0.86], [-0.1, 0.84], [0.22, 0.8]]], [5, 2, [[0.12, 0.85], [0.22, 0.84], [0.05, 0.8]]]];
+/* ---------- the keepers' label maker: white letters punched up out of red tape ---------- */
+function embossed(lines, w, h, size, gap = 0.1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), n = lines.length, th = h / n; let seed = lines.join('').length * 7 + 3;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  g.fillStyle = '#8c8579'; g.fillRect(0, 0, w, h);
+  lines.forEach((t, i) => {
+    const y0 = i * th + 2, H = th - 4, l = 3 + rnd() * 5, r = w - 3 - rnd() * 5, lean = (rnd() - 0.5) * 5;
+    const tape = () => { g.beginPath(); g.moveTo(l, y0); g.lineTo(r + lean, y0); g.lineTo(r - lean, y0 + H); g.lineTo(l + lean, y0 + H); g.closePath(); };
+    const f = g.createLinearGradient(0, y0, 0, y0 + H); f.addColorStop(0, '#dc3a31'); f.addColorStop(0.16, '#c4231f'); f.addColorStop(0.82, '#b51d1b'); f.addColorStop(1, '#8a1212'); tape(); g.fillStyle = f; g.fill(); g.save(); tape(); g.clip();
+    g.fillStyle = 'rgba(255,190,170,.2)'; g.fillRect(0, y0 + H * 0.07, w, H * 0.045); g.fillStyle = 'rgba(70,0,0,.22)'; g.fillRect(0, y0 + H * 0.9, w, H * 0.03);
+    g.font = `700 ${size}px "IBM Plex Mono", "Roboto Mono", "Courier New", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const step = Math.min(size * (0.6 + gap), (r - l) * 0.94 / t.length), x0 = (l + r) / 2 - step * (t.length - 1) / 2, k = size / 100;
+    [...t].forEach((ch, j) => { if (ch === ' ') return; const x = x0 + j * step, y = y0 + H * 0.53 + (rnd() - 0.5) * 2.4 * k;
+      g.lineWidth = 13 * k; g.strokeStyle = 'rgba(80,4,4,.5)'; g.strokeText(ch, x + 3 * k, y + 4 * k); g.strokeStyle = 'rgba(236,104,88,.85)'; g.strokeText(ch, x - 1.5 * k, y - 2 * k);      // the tape swells round each letter
+      g.lineWidth = 5 * k; g.strokeStyle = '#f3dcd6'; g.strokeText(ch, x, y); g.fillStyle = '#fffaf6'; g.fillText(ch, x, y); });
+    g.restore();
+  });
+  return new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#e4ddd2' });
+}
+
 function buildFeeding() {
   const x = 0, z = 0, y = FL + 1.06, W = 0.2, site = batch, kit = batch = new Map();          // a wooden tray that sits on the top rail, made once and set down in each place
   soft(M.wood, x - W, x + W, y, y + 0.02, z - 0.12, z + 0.12, 0.006); soft(M.wood, x - W, x + W, y + 0.012, y + 0.06, z - 0.12, z - 0.1, 0.006); soft(M.wood, x - W, x + W, y - 0.03, y + 0.09, z + 0.1, z + 0.124, 0.008);
   for (const s of [-1, 1]) soft(M.wood, x + s * (W - 0.01) - 0.01, x + s * (W - 0.01) + 0.01, y + 0.012, y + 0.06, z - 0.115, z + 0.115, 0.006);
   const food = inn('#6b3413', 0.9, 0.4), h = i => { const v = Math.sin(i * 127.1 + 4) * 43758.5; return v - Math.floor(v); };
   for (let i = 0; i < 190; i++) { const u = h(i) * 2 - 1, v = h(i + 200) * 2 - 1; put(food, new THREE.SphereGeometry(0.0085 + 0.003 * h(i + 400), 7, 5), x + u * 0.175, y + 0.024 + 0.024 * (1 - u * u) * (1 - v * v), z + v * 0.082); }
-  const c = document.createElement('canvas'); c.width = 512; c.height = 112; const g = c.getContext('2d'); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, 512, 112); g.fillStyle = '#f6eed9'; g.font = '700 74px "IBM Plex Sans", system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('Turtle food', 256, 82, 480);
-  const sticker = new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#e6dfd0' }); batch = site;
+  const sticker = embossed(['TURTLE FOOD'], 512, 112, 78); batch = site;
   for (const T of TRAYS) {
     const M4 = at(T.x, 0, T.z, T.yaw); for (const [m, list] of kit) for (const g of list) put(m, g.clone().applyMatrix4(M4));
     const label = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.083), sticker); label.position.set(0, y + 0.031, 0.1255).applyMatrix4(M4); label.rotation.y = T.yaw; STAGE.site.add(label); }
@@ -2740,8 +2759,8 @@ function buildSwitch() {
   const { x, y, z } = SWITCH; put(M.cream, new THREE.BoxGeometry(0.03, 0.34, 0.24), x + 0.01, y, z); put(M.trim, new THREE.BoxGeometry(0.012, 0.15, 0.07), x + 0.027, y, z);
   for (const q of [-1, 1]) { const g = new THREE.SphereGeometry(0.011, 10, 8); put(M.brass, g, x + 0.026, y + q * 0.13, z); }
   const L = LIGHTS.lever = new THREE.Group(); L.position.set(x + 0.03, y, z); const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.075, 4, 12).rotateZ(-Math.PI / 2).translate(0.04, 0, 0), M.cream); L.add(h); L.rotation.z = 0.5; scene.add(L);
-  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, 512, 160); g.fillStyle = '#f6eed9'; g.font = '700 104px "IBM Plex Sans", system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('LIGHTS', 256, 116);
-  put(M.trim, new THREE.BoxGeometry(0.03, 0.17, 0.5), x + 0.005, y + 0.34, z); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.144), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#d8d2c6' })); s.rotation.y = Math.PI / 2; s.position.set(x + 0.028, y + 0.34, z); scene.add(s);
+  
+  put(M.trim, new THREE.BoxGeometry(0.03, 0.17, 0.5), x + 0.005, y + 0.34, z); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.144), embossed(['LIGHTS'], 512, 160, 118, 0.06)); s.rotation.y = Math.PI / 2; s.position.set(x + 0.028, y + 0.34, z); scene.add(s);
   LIGHTS.hot = hotspot('lights', 'Light switch', x, z, 2.7, 0.12, 0.8, x + 0.05, y + 0.12, z, 0, 0.62); LIGHTS.hot.facing = 0.2;
 }
 ACTS.lights = () => { if (Math.hypot(player.x - SWITCH.x, player.z - SWITCH.z) < 5) setLights(!LIGHTS.on); };
@@ -3187,8 +3206,8 @@ function drawTag() {
 function buildLampSwitch() {
   const x = HALL.x * -1, y = SWITCH.y - 0.02, z = -3.32, E = EGG; put(M.cream, new THREE.BoxGeometry(0.03, 0.3, 0.2), x + 0.012, y, z); put(M.trim, new THREE.BoxGeometry(0.012, 0.15, 0.07), x + 0.029, y, z); for (const q of [-1, 1]) put(M.brass, new THREE.SphereGeometry(0.01, 10, 8), x + 0.028, y + q * 0.12, z);
   const L = E.lever = new THREE.Group(); L.position.set(x + 0.032, y, z); L.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.075, 4, 12).rotateZ(-Math.PI / 2).translate(0.04, 0, 0), M.cream)); L.rotation.z = E.on ? 0.5 : -0.5; scene.add(L);
-  const c = document.createElement('canvas'); c.width = 320; c.height = 230; const g = c.getContext('2d'); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, 320, 230); g.fillStyle = '#f6eed9'; g.font = '700 92px "IBM Plex Sans", system-ui, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.fillText('EGG', 160, 100, 290); g.fillText('LAMP', 160, 196, 290);
-  put(M.trim, new THREE.BoxGeometry(0.03, 0.18, 0.235), x + 0.006, y + 0.29, z); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.155), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), color: '#d8d2c6' })); s.rotation.y = Math.PI / 2; s.position.set(x + 0.029, y + 0.29, z); scene.add(s);
+  
+  put(M.trim, new THREE.BoxGeometry(0.03, 0.18, 0.235), x + 0.006, y + 0.29, z); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.155), embossed(['EGG', 'LAMP'], 320, 230, 92)); s.rotation.y = Math.PI / 2; s.position.set(x + 0.029, y + 0.29, z); scene.add(s);
   const h = hotspot('lamp', 'Egg lamp', x, z, 2.7, 0.12, 0.7, x + 0.05, y + 0.12, z, 0, 0.3); h.facing = 0.2; h.view = { x: x + 1.05, z: -3.62, yaw: Math.PI / 2, pitch: -0.2 };
   if (E.stage === 'baby') { showBaby(true); E.egg.visible = false; E.shade.position.copy(E.base).y += 0.012; E.shade.scale.set(NEST.s * 1.7, 1, NEST.s * 1.5); if (E.name) document.fonts.load('600 60px Fredoka').finally(drawTag); }
 }
