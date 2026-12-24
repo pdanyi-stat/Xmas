@@ -1383,7 +1383,7 @@ function updateFeeder(t, dt, c) {
   } else t.speed *= Math.exp(-dt * 4);
   t.x += Math.sin(t.yaw) * t.speed * dt; t.z += Math.cos(t.yaw) * t.speed * dt; t.k += dt * (1.1 + t.speed * 7);
   t.G.position.set(t.x, WATER - 0.085 * s + 0.006 * Math.sin(c * 1.3 + t.cx), t.z); t.G.rotation.y = t.yaw;
-  const q = 1 - Math.exp(-dt * 7); t.tuck = (t.tuck || 0) + (tuck - (t.tuck || 0)) * q; t.head.position.z = 0.4 - 0.28 * t.tuck + reach; t.head.rotation.x += (-0.1 + dip - t.head.rotation.x) * q; t.head.rotation.y += (look - t.head.rotation.y) * q;
+  const q = 1 - Math.exp(-dt * 7); t.tuck = (t.tuck || 0) + (tuck - (t.tuck || 0)) * q; t.head.position.z = Math.max(0.12, 0.4 - 0.28 * t.tuck + reach); t.neck = t.head.position.z; t.head.rotation.x += (-0.1 + dip - t.head.rotation.x) * q; t.head.rotation.y += (look - t.head.rotation.y) * q;
   return true;
 }
 const morsel = new THREE.Vector3();
@@ -1399,7 +1399,7 @@ function updateHabitat(dt) {
   clock.value += dt; updateFeeding(dt); moveTurtles(dt);
   for (const t of turtles) { const z = t.head.position.z; if (t.sleeve.visible = t.joint.visible = z > 0.405) t.sleeve.scale.z = z - 0.3; }
 }
-/** What a tapped turtle can do: z, nod (down) and turn of the head, sink, pitch (nose down) and roll of a swimmer, and how far each foot lifts [front, front, back, back]. */
+/** What a tapped turtle can do: z, nod (down) and turn of the head, sink, pitch (nose down) and roll of a swimmer, pull (its head drawn in), and how far each foot lifts [front, front, back, back]. */
 const ROCK_TURNS = {
   tuck: () => ({}),                                                      // the head goes in; see `poked` below
   crane: t => { const k = swell(t, 0, 1, 2.4, 3.4); return { nod: -0.62 * k, turn: 0.35 * Math.sin(t * 2) * k }; },                       // neck up high for a look round
@@ -1415,7 +1415,7 @@ const SWIM_TURNS = {
   duck: t => { const k = swell(t, 0, 0.5, 2.1, 2.9); return { nod: (0.55 + 0.12 * Math.sin(t * 6)) * k, pitch: 0.1 * k }; },               // head under, looking for a snack
   splash: t => { const k = swell(t, 0, 0.2, 1.8, 2.3), q = (0.5 + 0.5 * Math.sin(t * 16)) * k; return { feet: [0.9 * q, 0.9 * q, 0, 0], pitch: -0.1 * k }; },   // slaps the water with both front feet
   rock: t => ({ roll: 0.24 * Math.sin(t * 5) * swell(t, 0, 0.3, 2, 2.9) }),                                                              // tips from side to side
-  twirl: t => ({ roll: 0.12 * hump(t, 0, 1.9) }) };                                                                                     // once right round
+  twirl: t => ({ roll: 0.12 * hump(t, 0, 1.9), pull: hump(t, 0, 1.9) }) };                                                                                     // once right round
 /** The swimmer in the narrow corner has rocks too close for diving or twirling. */
 function pokeTurtle(t) {
   const all = Object.keys(t.v ? SWIM_TURNS : ROCK_TURNS).filter(m => t !== turtles[3] || !/dive|twirl/.test(m)), busy = t.lane && t.mode !== 'loop';
@@ -1424,7 +1424,7 @@ function pokeTurtle(t) {
 }
 /** Ease a turtle into whatever its tap calls for. */
 function poseTurtle(t, dt) {
-  const p = t.pose ||= { nod: 0, turn: 0, sink: 0, pitch: 0, roll: 0, feet: [0, 0, 0, 0] }, now = t.move && t.t < 4 ? (t.v ? SWIM_TURNS : ROCK_TURNS)[t.move](t.t) : {}, k = 1 - Math.exp(-dt * 14);
+  const p = t.pose ||= { pull: 0, nod: 0, turn: 0, sink: 0, pitch: 0, roll: 0, feet: [0, 0, 0, 0] }, now = t.move && t.t < 4 ? (t.v ? SWIM_TURNS : ROCK_TURNS)[t.move](t.t) : {}, k = 1 - Math.exp(-dt * 14);
   for (const q in p) if (q !== 'feet') p[q] += ((now[q] || 0) - p[q]) * k;
   t.feet.forEach((f, i) => { p.feet[i] += ((now.feet?.[i] || 0) - p.feet[i]) * k; f.rotation.x = -p.feet[i]; });
   if (t.v) { const beats = { splash: [0.25, 0.8, 1.4], dive: [0.5, 2.1], twirl: [0.7] }[t.move] || []; if (t.t > beats[t.rung]) { t.rung++; ripple(t.G.position.x, t.G.position.z, 0.75 * t.G.scale.x); if (t.move === 'splash') animalSound('splash'); } }
@@ -1433,7 +1433,7 @@ function poseTurtle(t, dt) {
 function moveTurtles(dt) {
   const c = clock.value;
   for (const t of turtles) {
-    t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 16));   // a tapped swimmer hurries off; a resting turtle tucks its head in
+    t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
     if (!t.v) { t.head.position.z = 0.4 - 0.3 * poked; const calm = 1 - Math.min(1, Math.abs(p.nod) * 3 + Math.abs(p.turn) * 2); t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a) * calm + p.nod, 0.42 * Math.sin(c * 0.37 + t.a * 2) * calm + p.turn, 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
     if (t.lane) {                                                        // one that comes for food
       if (t.mode === 'loop' && FEED.bits.some(b => b.lane === t.lane && b.on) && (t.move !== 'twirl' || t.t > 2)) { if ((t.idle += dt) > t.lane.wait) { t.mode = 'go'; t.step = 0; t.speed = 0.18; } }
@@ -1442,8 +1442,8 @@ function moveTurtles(dt) {
     t.a += dt * t.v * (1 + 1.5 * poked); t.k += dt * (2.3 + 5 * poked); const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = t.k + t.cx;
     t.G.position.set(t.cx + Math.sin(t.a) * t.rx, WATER - 0.085 * t.G.scale.x + 0.006 * Math.sin(c * 1.3 + t.cx), t.cz + Math.cos(t.a) * t.rz); t.G.rotation.y = Math.atan2(dx, dz);
     t.head.rotation.set(-0.1, 0.2 * Math.sin(k * 0.4), 0);
-    if (t.lane) { const f = Math.exp(-dt * 1.1); t.ox *= f; t.oz *= f; t.oy *= f; t.G.position.x += t.ox; t.G.position.z += t.oz; t.G.rotation.y += t.oy; t.x = t.G.position.x; t.z = t.G.position.z; t.yaw = t.G.rotation.y; t.head.position.z += (0.4 - t.head.position.z) * (1 - f); t.tuck = 0; }   // ease back into the loop
-    t.G.position.y -= p.sink * t.G.scale.x; t.head.rotation.x += p.nod; if (t.move === 'twirl' && t.t < 2) { t.G.rotation.y += Math.sign(t.v) * Math.PI * 2 * ease(t.t, 0.1, 1.9); t.head.position.z -= 0.2 * hump(t.t, 0, 2); }
+    if (t.lane) { const f = Math.exp(-dt * 1.1); t.ox *= f; t.oz *= f; t.oy *= f; t.G.position.x += t.ox; t.G.position.z += t.oz; t.G.rotation.y += t.oy; t.x = t.G.position.x; t.z = t.G.position.z; t.yaw = t.G.rotation.y; t.neck = (t.neck ?? 0.4) + (0.4 - (t.neck ?? 0.4)) * (1 - f); t.head.position.z = t.neck - 0.2 * p.pull; t.tuck = 0; }   // ease back into the loop
+    t.G.position.y -= p.sink * t.G.scale.x; t.head.rotation.x += p.nod; if (t.move === 'twirl' && t.t < 2) { t.G.rotation.y += Math.sign(t.v) * Math.PI * 2 * ease(t.t, 0.1, 1.9); }
     for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * 0.42 * Math.sin(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
   }
 }
@@ -2947,7 +2947,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
