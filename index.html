@@ -831,6 +831,7 @@ const MOVES = {
   boo: (t, a) => { const k = swell(t, 0, 0.3, 3, 3.5) * (1 - 0.6 * hump(t, 0.8, 1.6) - 0.75 * hump(t, 1.8, 2.7)); return { f: a.jab * k, u: a.jab * 0.3 * k }; },   // hide, peep, hide, peep
   tower: (t, a) => { const k = swell(t, 0, 1, 2.6, 3.6); return { body: 0.055 * a.s * k, f: -0.05 * a.s * k, u: 0.17 * a.s * k, nod: 0.3 * k }; },   // stands tall with its neck stretched up
   munch: (t, a) => { const G = a.graze ??= graze(a); if (G.nod) { a.reach = G; return meal(t, a, 0.012 * (1 + Math.sin(t * 9))); } const k = swell(t, 0, 0.9, 2.8, 3.7); return { f: 0.03 * a.s * k, u: (-0.13 + 0.025 * Math.sin(t * 9)) * a.s * k, nod: -0.5 * k }; },   // head down for a nibble
+  doze: (t, a) => { const k = swell(t, 0, 0.9, 1.7, 3.3); return { u: 0.022 * k, nod: 0.16 * k, turn: 0.12 * Math.sin(t * 1.3) * k }; },   // one sleepy look, and back to rest
   gaze: (t, a) => { const k = swell(t, 0, 0.7, 2.9, 3.7); return { s: 0.15 * Math.sin(t * 1.9) * a.s * k, turn: -0.75 * Math.sin(t * 1.9) * k }; },   // a slow look round, one side then the other
   agree: (t, a) => { const k = swell(t, 0, 0.4, 2.6, 3.3); return { u: (0.05 + 0.06 * Math.sin(t * 5)) * a.s * k, nod: 0.3 * Math.sin(t * 5) * k }; },   // slow, wise nods
   wonder: (t, a) => { const k = swell(t, 0, 0.5, 2.8, 3.6), q = 1 - 2 * ease(t, 1.4, 1.9); return { u: 0.07 * a.s * k, tilt: 0.75 * q * k, s: 0.05 * a.s * q * k }; },   // head on one side
@@ -876,13 +877,13 @@ function nextMove(a) {
   if (loud.has(a.move)) animalSound(a.move === 'balloon' ? 'breath' : /rattle|buzz/.test(a.move) || a.sound !== 'rattle' ? a.sound : 'hiss');
 }
 const LICKS = { wag: [1.4], tilt: [1, 2.3], swing: [0.9, 2.3], sniff: [0.5, 1.2, 1.9, 2.6], plod: [1.7] };   // when the Gila monster's tongue comes out, in seconds
-function updateAnimals(dt) { for (const a of ANIMALS) if (!a.gone) stir(a, a.baby ? dt : dt * lively(a.key), player.z < DOOR.z && Math.hypot(a.at.x - player.x, a.at.z - player.z) < 6 ? 1 : 0); }
+function updateAnimals(dt) { for (const a of ANIMALS) if (!a.gone) { const near = player.z < DOOR.z && Math.hypot(a.at.x - player.x, a.at.z - player.z) < 6; restful(a, dt, near); stir(a, a.baby ? dt : dt * lively(a.key), near ? 1 - 0.7 * (a.doze || 0) : 0); } }
 function stir(a, dt, near) {
   const u = a.u; if (!near && !u.uAwake.value) return;
   u.uAwake.value = Math.abs(near - u.uAwake.value) < 0.004 ? near : u.uAwake.value + (near - u.uAwake.value) * (1 - Math.exp(-dt * 1.6));
   if ((a.wait -= dt) < 0) { a.wait = 3 + Math.random() * 6; a.idle = 0; } a.idle += dt; a.t += dt;
   const wave = (t, len) => t < len ? Math.sin(t / len * Math.PI) * (0.8 + 0.2 * Math.sin(t * 38)) : 0;
-  u.uFlick.value = a.frog ? (a.move === 'zap' ? wave(a.t - 0.08, 0.42) : 0) : a.feet ? Math.max(wave(a.idle, 0.7), ...(LICKS[a.move] || []).map(s => wave(a.t - s, 0.6))) : Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), /taste|reach/.test(a.move) ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.nap || 0, a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.move === 'hideeyes' ? Math.max(swell(a.t, 0, 0.25, 0.8, 1.05), swell(a.t, 1.4, 1.6, 2, 2.3)) : 0, a.slow && /tuck|boo/.test(a.move) ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 0.7, 1)) : 0);
+  u.uFlick.value = a.frog ? (a.move === 'zap' ? wave(a.t - 0.08, 0.42) : 0) : a.feet ? Math.max(wave(a.idle, 0.7), ...(LICKS[a.move] || []).map(s => wave(a.t - s, 0.6))) : Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), /taste|reach/.test(a.move) ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.nap || 0, a.slow || a.feet || a.frog ? a.doze || 0 : 0, a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.move === 'hideeyes' ? Math.max(swell(a.t, 0, 0.25, 0.8, 1.05), swell(a.t, 1.4, 1.6, 2, 2.3)) : 0, a.slow && /tuck|boo/.test(a.move) ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 0.7, 1)) : 0);
   if (a.feet) for (const [step, s] of [[u.uStepA.value, 0.1], [u.uStepB.value, 0.95]]) { const t = a.move === 'plod' && a.t < 4 ? a.t - s : 0, k = ease(t, 0, 0.6) * (1 - ease(t, 1.9, 2.5)), up = Math.max(hump(t, 0, 0.6), hump(t, 1.9, 2.5)); if (a.move === 'dig') { const w = swell(a.t, 0, 0.3, 2.5, 3), q = a.t * 7 + (s > 0.5 ? Math.PI : 0); step.set(a.fwd.x * 0.045 * Math.cos(q) * w, 0.045 * Math.max(0, Math.sin(q)) * w, a.fwd.z * 0.045 * Math.cos(q) * w); } else step.set(a.fwd.x * 0.085 * k, 0.07 * up, a.fwd.z * 0.085 * k); }
   const now = a.t < 4 ? MOVES[a.move](a.t, a) : {}, p = a.pose, k = 1 - Math.exp(-dt * 16);                                         // eased, so one move can cut into another
   if (a.fit) { const [part, extra, way] = a.fit, on = Math.min(1, (Math.abs(now.f || 0) + Math.abs(now.s || 0) + Math.abs(now.bend || 0) + Math.abs(now.turn || 0) * 0.1) * 20); for (const q of ['f', 's', 'turn', 'nod', 'bend']) if (now[q]) now[q] *= part; for (const q of ['s', 'turn', 'bend', 'tilt']) if (now[q]) now[q] *= way; if (now.u < 0) now.u *= part; if (extra) now.u = (now.u || 0) + extra * on; if (now.tail) now.tail = now.tail.map(v => v * part); }
@@ -898,7 +899,7 @@ function poke(key) {
   if (key === NEST.key && pokeEgg()) { act1('tap egg'); return true; }
   if (key) { for (const a of ANIMALS) if (a.key === key && !a.gone) for (const p of a.spots) if (hit(p, a.size)) best = a; }
   else if (player.z < DOOR.z) for (const t of turtles) if (t.G.position.distanceTo(camera.position) < 7 && hit(t.G.position, 0.42 * t.G.scale.x)) best = t;
-  if (!best) return false; warmed('tap ' + (key || 'turtle')); act1('tap ' + (key ? ANIMALS.indexOf(best) : 'turtle ' + turtles.indexOf(best))); if (best.baby && EGG.trip) { EGG.trip.hop = 0; return true; } if (best.baby && playTime()) return true; if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
+  if (!best) return false; warmed('tap ' + (key || 'turtle')); act1('tap ' + (key ? ANIMALS.indexOf(best) : 'turtle ' + turtles.indexOf(best))); if (best.baby && EGG.trip) { EGG.trip.hop = 0; return true; } if (best.baby && playTime()) return true; if (key && sleepy(best)) return true; if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -2866,7 +2867,7 @@ function placeEyes() {
   for (const { a, p: o } of EYES) {                                       // the same sums as the moving heads
     if (ANIMALS[a].gone) { p.setXYZ(i++, 0, -50, 0); continue; } const { u } = ANIMALS[a], w = u.uAwake.value, now = clock.value + u.uPhase.value, side = u.uSway.value * w * (Math.sin(now * 0.8) + 0.4 * Math.sin(now * 1.9));
     const S = u.uSide.value, T = u.uTurn.value, B = u.uBase.value; ahead.set(S.z, 0, -S.x); eyeAt.copy(o).sub(u.uNeck.value).applyAxisAngle(ahead, T.z).applyAxisAngle(S, T.y).applyAxisAngle(UP, T.x).add(u.uNeck.value).addScaledVector(S, side).add(u.uMove.value); eyeAt.y += u.uLift.value + u.uRise.value * w * (0.8 + 0.2 * Math.sin(now * 0.6));
-    eyeAt.sub(B).applyAxisAngle(ahead, u.uSpin.value.y).applyAxisAngle(UP, u.uSpin.value.x).add(B).add(u.uBody.value); if (ANIMALS[a].baby) eyeAt.applyMatrix4(EGG.a.meshes[0].matrix); if (ANIMALS[a].slid) eyeAt.applyMatrix4(ANIMALS[a].meshes[1].matrix); p.setXYZ(i, eyeAt.x, eyeAt.y, eyeAt.z); tint.setW(i++, (ANIMALS[a].baby ? 0.018 : 0.06) * (1 - u.uBlink.value)); }
+    eyeAt.sub(B).applyAxisAngle(ahead, u.uSpin.value.y).applyAxisAngle(UP, u.uSpin.value.x).add(B).add(u.uBody.value); if (ANIMALS[a].baby) eyeAt.applyMatrix4(EGG.a.meshes[0].matrix); if (ANIMALS[a].slid) eyeAt.applyMatrix4(ANIMALS[a].meshes[1].matrix); p.setXYZ(i, eyeAt.x, eyeAt.y, eyeAt.z); tint.setW(i++, (ANIMALS[a].baby ? 0.018 : 0.06) * (1 - 0.5 * (ANIMALS[a].doze || 0)) * (1 - u.uBlink.value)); }
   for (const t of turtles) { t.G.updateMatrixWorld(); for (const q of [-1, 1]) { eyeAt.set(q * 0.056, 0.12, 0.366).applyMatrix4(t.head.matrixWorld); p.setXYZ(i++, eyeAt.x, eyeAt.y, eyeAt.z); } }
   p.setXYZ(i++, SWITCH.x + 0.06, SWITCH.y - 0.11, SWITCH.z + 0.06); const hid = [...new Set([...ESC.band, ...ESC.riders])].flatMap(a => a.G.visible && a.G.parent !== ESC.C ? a.eyes.map(q => eyeAt.copy(q).add(a.u.uMove.value).applyMatrix4(a.G.matrixWorld).clone()) : []); for (let k = 0; k < 4; k++) { const q = hid[k]; p.setXYZ(i++, q?.x ?? 0, q?.y ?? -50, q?.z ?? 0); } p.needsUpdate = tint.needsUpdate = true;                                  // a tiny night light on the switch
 }
@@ -2874,7 +2875,7 @@ function updateLights(dt) {
   const L = LIGHTS; if (L.on && !L.k && !dark.visible) return;
   const S = THREE.MathUtils.smoothstep, was = L.t; L.t += dt; L.k += ((L.on ? 0 : 1) - L.k) * (1 - Math.exp(-dt * (L.on ? 7 : 12))); if (L.on && L.k < 0.004) L.k = 0;
   // Off, a rummage in the pocket, one false start, then the light settles
-  const t = L.t, past = v => was < v && t >= v, calm = still.matches; if (!L.on) { if (past(0.35)) animalSound('rustle'); if (past(1.35) || past(1.75)) animalSound('click'); if (past(2.6)) whisper('Can you spot the glowing eyes?'); }
+  const t = L.t, past = v => was < v && t >= v, calm = still.matches; if (!L.on) { if (past(0.35)) animalSound('rustle'); if (past(1.35) || past(1.75)) animalSound('click'); if (past(2.6)) nightfall(); if (t > 2.7) nightWatch(dt); } else if (NIGHT.on) NIGHT.on = false;
   L.beam = L.on ? L.beam * Math.exp(-dt * 12) : !calm && t > 1.35 && t < 1.47 ? 0.45 : t < 1.75 ? 0 : S(t, 1.75, 2.3);
   const k = L.k * S(DOOR.z + 0.6 - player.z, 0, 1.4), loose = calm ? 0 : 0.35 * Math.exp(-Math.max(0, t - 1.35) * 2.2), clamp = THREE.MathUtils.clamp;
   L.yaw = player.yaw + clamp(L.yaw - player.yaw, -0.22, 0.22) * Math.exp(-dt * 8); L.pitch = player.pitch + clamp(L.pitch - player.pitch, -0.22, 0.22) * Math.exp(-dt * 8);
@@ -2885,6 +2886,34 @@ function updateLights(dt) {
   hemi.intensity *= 1 - 0.6 * k; sun.intensity = 4.2 * (1 - 0.96 * k); well.intensity = 52 * (1 - 0.75 * k); bounce.intensity = 5 * (1 - 0.5 * k); for (const l of hallLights) l.intensity = 7.5 * (1 - 0.35 * k);
   TK.lamp.color.copy(lampOn).multiplyScalar(1 - 0.93 * k); LIGHTS.globes.material.emissiveIntensity = 1.15 * (1 - 0.97 * k); for (const [m, o] of L.glow) m.opacity = o * (1 - k);
   sky.material.color.lerpColors(daySky, nightSky, k); scene.fog.color.lerpColors(dayFog, nightFog, k); scene.fog.near = 38 + (3 - 38) * k; scene.fog.far = 150 + (17 - 150) * k;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   15F2. NIGHT AT THE HERPETARIUM
+   With the lights out, the animals that are known to be up at night wake and move about,
+   and two of those that sometimes are join them, so each night is a little different. The
+   others rest. Holding the flashlight on one that is awake finds it. (herp-night keeps count.)
+   ════════════════════════════════════════════════════════════════════ */
+const NIGHT = { on: false, up: [], found: [], see: {}, told: {}, sure: ['north-2', 'east-1', 'west-3', 'south-2'], maybe: ['north-1', 'south-1', 'south-3', 'south-4'], k: {}, n: 0 };   // k: times each was found. n: nights when she found them all
+try { const s = JSON.parse(localStorage.getItem('herp-night')) || {}; NIGHT.n = Math.max(0, +s.n || 0); for (const k of [...NIGHT.sure, ...NIGHT.maybe]) if (s.k?.[k] > 0) NIGHT.k[k] = +s.k[k]; } catch { /* no nights yet */ }
+const strayed = key => ESC.home === key && ESC.phase && ESC.phase !== 'safe';
+function nightfall() {
+  const N = NIGHT, some = N.maybe.filter(k => k !== N.last?.[0] || Math.random() < 0.3).sort(() => Math.random() - 0.5).slice(0, 2); N.last = some; Object.assign(N, { on: true, up: [...N.sure, ...some].filter(k => !strayed(k)), found: [], see: {}, told: {} });
+  if (player.z < DOOR.z) whisper(`${N.up.length} kinds of animals are up after dark. Can your flashlight find them?`, 8);
+}
+/** How sleepy each animal is, and the stirring of those that are awake. */
+function restful(a, dt, near) {
+  const N = NIGHT; if (!N.on && !a.doze) return; const up = !N.on || a.baby || N.up.includes(a.key); a.peek = Math.max(0, (a.peek || 0) - dt); a.doze = (a.doze || 0) + ((up || a.peek ? 0 : 1) - (a.doze || 0)) * (1 - Math.exp(-dt * 1.5)); if (up && a.doze < 0.004) a.doze = 0;
+  if (N.on && up && near && !a.baby && !JOB.e && a.t > 4 && (a.prowl = (a.prowl ?? 1 + Math.random() * 2) - dt) < 0) { a.prowl = 1.5 + Math.random() * 3.5; const can = a.moves.filter(m => m !== a.move && (a.frog || !loud.has(m))); if (can.length) { act(a, can[Math.random() * can.length | 0]); if (a.frog && loud.has(a.move)) animalSound(a.move === 'balloon' ? 'breath' : 'croak'); } }
+}
+/** A tap on one that rests: it peeks out, and settles again. */
+function sleepy(a) { const N = NIGHT; if (!N.on || a.baby || N.up.includes(a.key)) return false; if (a.t > 3) { a.peek = 2.2; act(a, 'doze'); } if (!N.told[a.key]) { N.told[a.key] = 1; const w = whoIn(a.key).find(w => w.a === a); if (w) whisper(`Shh! ${Cap(hers(a.key, w))} is resting.`); } return true; }
+/** The flashlight, held for a moment on an animal that is awake. */
+function nightWatch(dt) {
+  const N = NIGHT; if (!N.on || paused || titled || ending || VET.on || player.z > DOOR.z) return; camera.getWorldDirection(ahead);
+  for (const key of N.up) if (!N.found.includes(key)) { const see = whoIn(key).some(({ a, i }) => { if (i < 0 || a.gone) return false; const p = eyeAt.copy(a.spots[a.spots.length >> 1]).sub(camera.position), d = p.length(); return d < 3.3 && p.dot(ahead) > d * 0.93; }); N.see[key] = see ? (N.see[key] || 0) + dt : 0;
+    if (N.see[key] > 1) { N.found.push(key); N.k[key] = (N.k[key] || 0) + 1; const all = N.found.length === N.up.length, who = whoIn(key), name = who.length > 1 ? 'the ' + called(key) : hers(key, who[0]); if (all) N.n++; try { remember('herp-night', JSON.stringify({ k: N.k, n: N.n })); } catch { /* not remembered */ } worked('night ' + key);
+      chime(all ? [523, 659, 784, 1047, 1319] : [784, 1047]); for (const w of who) if (!w.a.baby) w.a.prowl = 0; whisper(all ? `You found ${name}, and that makes all ${N.up.length}! Great work, Night Keeper Emmie!` : `You found ${name}, wide awake! ${N.found.length} of ${N.up.length}`, all ? 9 : 5); return; } }
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -4084,7 +4113,7 @@ function logPage(key) {
   const box = $('log'); if (!box) return; BOOK.page = key || null; card2.classList.add('book'); card2.scrollTop = 0; box.replaceChildren(); const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   if (!key) {
     $('ct').textContent = CARDS.book.name; $('cs').textContent = CARDS.book.sub; const all = HOMES.reduce((n, k) => n + (LOG.r[k] || 0), 0), jobs = HOMES.reduce((n, k) => n + (LOG.j[k] || []).reduce((a, b) => a + b, 0), 0), facts = HOMES.reduce((n, k) => n + factsRead(k).length, 0);
-    box.append(el('div', 'tally', `<span>${many(facts, 'fact')} read</span><span>${many(jobs, 'job')} done</span><span class="saved">${many(all, 'rescue')}</span>`)); const grid = el('div', 'shelfgrid');
+    box.append(el('div', 'tally', `<span>${many(facts, 'fact')} read</span><span>${many(jobs, 'job')} done</span><span class="saved">${many(all, 'rescue')}</span>${NIGHT.n ? `<span>${many(NIGHT.n, 'Night Keeper star')}</span>` : ''}`)); const grid = el('div', 'shelfgrid');
     for (const k of HOMES) { const b = el('button'), t = el('span'), names = whoIn(k).map(w => nameOf(k, w)).filter(Boolean), s = document.createElement('small'); t.textContent = homeName(k); s.textContent = names.join(', ') || (whoIn(k).length > 1 ? 'No names yet' : 'No name yet'); t.append(s); b.append(logFace(k) || blankFace(104), t); b.onclick = () => logPage(k); grid.append(b); }
     box.append(grid); return;
   }
@@ -4102,6 +4131,7 @@ const factsRead = key => { const F = FACTS[key]; return [...new Set([...(LOG.f[k
 const logFace = key => { const p = SHOTS.list.findLast(p => p.k === key); return p ? Object.assign(new Image(), { src: p.s, alt: '' }) : null; };
 function logMore(box, key, el) {
   const last = [...VET.p, ...VET.r].filter(q => q.k === key && !q.m).sort((a, b) => b.t - a.t)[0]; if (last) { const h = el('h3'), p = el('p'); h.textContent = 'Last checkup'; p.textContent = `${last.n}: ${pounds(last.w)}, ${inches(last.l, last.k)}, ${last.b} heartbeats a minute${last.f ? `, needed ${FIX[last.f].need}` : ', healthy'}.`; box.append(h, p); }
+  if (NIGHT.k[key]) { const h = el('h3'), p = el('p'); h.textContent = 'After dark'; p.textContent = `Found wide awake ${NIGHT.k[key] === 1 ? 'once' : NIGHT.k[key] === 2 ? 'twice' : NIGHT.k[key] + ' times'}.`; box.append(h, p); }
   if (key === NEST.key && EGG.stage === 'baby' && !EGG.a.gone) { const h = el('h3'), p = el('p'); h.textContent = EGG.name || 'The baby'; p.textContent = `Hatched ${inches(4.3, '')} long. Now ${inches(4.3 * GROWN, '')}. Knows ${tricksKnown()} tricks.`; box.append(h, p); }
   const own = SHOTS.list.filter(p => p.k === key).slice(-6).reverse(); if (own.length) { const g = el('div', 'pics'); for (const p of own) g.append(polaroid(p)); box.append(g); }
 }
@@ -4513,7 +4543,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { BABY, TRICKS, trick, playTime, VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
