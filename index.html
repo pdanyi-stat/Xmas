@@ -866,10 +866,10 @@ function stir(a, dt, near) {
 function poke(key) {
   let best = null, near = 1e9; const hit = (p, size) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(p)) / size; if (d < 1 && d < near) { near = d; return true; } return false; };
   if (pokeRunaway()) return true;
-  if (key === NEST.key && pokeEgg()) return true;
+  if (key === NEST.key && pokeEgg()) { act1('tap egg'); return true; }
   if (key) { for (const a of ANIMALS) if (a.key === key && !a.gone) for (const p of a.spots) if (hit(p, a.size)) best = a; }
   else if (player.z < DOOR.z) for (const t of turtles) if (t.G.position.distanceTo(camera.position) < 7 && hit(t.G.position, 0.42 * t.G.scale.x)) best = t;
-  if (!best) return false; warmed('tap ' + (key || 'turtle')); if (best.baby && EGG.trip) { EGG.trip.hop = 0; return true; } if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
+  if (!best) return false; warmed('tap ' + (key || 'turtle')); act1('tap ' + (key ? ANIMALS.indexOf(best) : 'turtle ' + turtles.indexOf(best))); if (best.baby && EGG.trip) { EGG.trip.hop = 0; return true; } if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -2438,7 +2438,7 @@ function goodbye() {
 $('again').addEventListener('click', () => {
   if (!$('end').classList.contains('last')) return;
   ending = false; TOUR.t = -1; TOUR.hold = false; swingTour(0); document.documentElement.classList.remove('touring'); paused = false; release(); setLights(true); LIGHTS.k = 0; Object.assign(player, { ...PRESETS.reset, vx: 0, vz: 0, y: groundAt(PRESETS.reset.x, PRESETS.reset.z) }); canvas.focus({ preventScroll: true });
-  NEXT.on = true; if (eggBusy()) NEXT.t = PACE.latest; else try { startEscape(); } catch (e) { console.warn(e); endEscape(); }     // the surprise of a second visit; never in the way of the walk itself
+  if (!TRIAL) NEXT.on = true; endEscape();                                 // a fresh walk begins with everyone at home; the next escape comes in its own time
   $('end').className = ''; setTimeout(() => { if (!ending) $('end').hidden = true; }, 1700);
 });
 veil2.addEventListener('click', e => { if (e.detail && performance.now() - openedAt < 350) e.stopPropagation(); }, true);   // the tap that opened a card must not also press what appears under it
@@ -2943,7 +2943,7 @@ function updateTour(dt) {
 
 /* ════════════════════════════════════════════════════════════════════
    15H. THE GREAT ESCAPE
-   Only after the whole tour, once "Walk around again" is chosen: the keepers'
+   Every so often, once she has done enough else in between (see PACE): the keepers'
    hatch of one exhibit hangs open, its animals are gone, and their tracks lead across
    the floor, past a tipped food bucket, to a plant pot they hide behind.
    A tap finds them, and she carries them back as a keeper would: snakes on a
@@ -2956,17 +2956,22 @@ const RUNAWAYS = {                                                       // ever
 for (const k in RUNAWAYS) { const [kind, who] = RUNAWAYS[k]; RUNAWAYS[k] = { kind, who, it: /s$/.test(who) ? 'them' : 'it' }; }
 const CALM = { snake: 'taste scan tilt yes look', frog: 'croak hideeyes tiptoe balloon', tortoise: 'gaze agree wonder strain', gila: 'swing sniff tilt wag' };   // what they do while she holds them: nothing sudden
 /** When another one gets out, after the first: change the pace here. Times are in seconds, and only count while somebody is playing. */
-const PACE = { quiet: 300, things: 8, latest: 720, cold: 0.25 };                      // at least this long, then this many different things done; or simply this long. cold: how often it goes outdoors
-const NEXT = { on: false, gentle: 0, t: 0, done: new Set(), idle: 0, still: 0, tries: 0 }, FUN = new Set(['feed', 'feed2', 'feed3', 'snow', 'snowsnake', 'gift', 'kiosk', 'island', 'ask']);
-/** Something she did: a sign read, turtles fed, a question asked, a surprise found. Each counts once. */
-function did(key) { if (SPECIES[key] || FUN.has(key)) warmed('did ' + key); if (NEXT.on && (SPECIES[key] || FUN.has(key))) NEXT.done.add(key); }
+const PACE = { quiet: [240, 360], few: 10, many: 20, again: 60, cold: 0.25 };               // quiet: never sooner than this, somewhere between the two. few to many: how much she does in between, drawn afresh each time. again: how long before the same thing counts once more. cold: how often it goes outdoors
+const NEXT = { on: !TRIAL, gentle: 0, t: 0, now: 0, n: 0, need: 0, wait: 0, last: {}, idle: 0, still: 0, tries: 0 }, FUN = new Set(['feed', 'feed2', 'feed3', 'snow', 'snowsnake', 'gift', 'kiosk', 'island', 'ask']);
+const freshRound = () => { Object.assign(NEXT, { t: 0, n: 0, wait: PACE.quiet[0] + Math.random() * (PACE.quiet[1] - PACE.quiet[0]), need: PACE.few + (Math.random() * (PACE.many - PACE.few + 1) | 0), last: {} }); keepCount(); };
+/** The count is kept on the device, so a reload neither brings an escape on nor puts it off. */
+const keepCount = () => { try { remember('herp-acts', JSON.stringify([NEXT.n, NEXT.need])); } catch { /* not remembered */ } };
+/** One thing she did, for the pace of the escapes: an animal tapped, a sign read, a job done, a name given. The same thing over and over counts once a minute. */
+function act1(what) { const N = NEXT; if (!N.on || ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.now - (N.last[what] ?? -1e9) < PACE.again) return; N.last[what] = N.now; N.n++; keepCount(); }
+/** Something she did: a sign read, turtles fed, a question asked, a surprise found. */
+function did(key) { if (SPECIES[key] || FUN.has(key)) { warmed('did ' + key); act1('did ' + key); } }
 for (const ev of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ev, () => { NEXT.idle = 0; }, { capture: true, passive: true });
 /** Is a point in front of her, near enough to notice it change? */
 const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), wide = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); return d < 1.5 || Math.abs(swing(Math.atan2(-dx, -dz) - player.yaw)) < wide + 0.12; };
 function updatePace(dt) {
   if (TRY === 'rescue' && !NEXT.on && !ESC.phase && player.z < 4 && !ending && !paused) { startEscape({ lair: LAIRS.length + (Math.random() * OUTSIDE.length | 0) }); return; }
-  const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || EGG.trip || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
-  if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < PACE.quiet || N.done.size < PACE.things && N.t < PACE.latest || player.z > 8 || N.idle > 60) return;
+  const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || EGG.trip || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) { N.t += dt; N.now += dt; } N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
+  if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < N.wait || N.n < N.need || player.z > 8 || N.idle > 60) return;
   if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
   if (N.cold === undefined) N.cold = N.gentle && Math.random() < PACE.cold || N.gentle > 4;                                   // decided once for each escape, and never twice in a row
   const keys = Object.keys(RUNAWAYS).filter(k => !ESC.recent.includes(k)), key = keys[Math.random() * keys.length | 0], lair = N.cold ? LAIRS.length + (Math.random() * OUTSIDE.length | 0) : Math.random() * LAIRS.length | 0, spot = LAIRS.concat(OUTSIDE)[lair], e = EXHIBITS.find(e => e.id === key);
@@ -2978,6 +2983,7 @@ const LAIRS = [[-8.1, -6.1, 1, 1], [8.1, -6.1, -1, 1], [-8.1, 6.1, 1, -1], [8.1,
 const OUTSIDE = [[2.7, 20.8, -1, -1], [-2.3, 23.4, 1, -1], [8.7, 14.6, -1, 1], [-8.3, 14.6, 1, 1], [-8.6, 18.6, 1, 1], [13.6, 20.4, -1, 0], [6.3, 26.6, -1, -1], [6.6, 20.4, 1, 1]];              // now and then one gets out into the snow: a rescue, with nothing to lose and no hurry
 const ESC = { phase: '', cold: 0, t: 0, home: null, band: [], riders: [], nest: [], slots: [], recent: [], G: null, C: null, hots: [], last: {} };
 try { ESC.last = JSON.parse(localStorage.getItem('herp-escape')) || {}; } catch { /* any runaway will do */ }
+NEXT.gentle = ESC.last.lair < 15 ? 1 : 0; try { const [n, need] = JSON.parse(localStorage.getItem('herp-acts')) || []; freshRound(); if (need >= PACE.few && need <= PACE.many && n >= 0) { NEXT.n = +n; NEXT.need = +need; keepCount(); } } catch { freshRound(); }
 ESC.been = ESC.last.lair === undefined ? [] : [ESC.last.lair];           // the last few places, so that none comes back too soon
 /** What they hide behind or in. Each is a [label, builder, how high a frog sits in it]; z is the way out. Made of soft shapes in one drawing. */
 const HIDES = [['Plant pot', K => { K.add(TK.plain, new THREE.LatheGeometry([[0.001, 0], [0.2, 0], [0.215, 0.02], [0.285, 0.32], [0.32, 0.33], [0.325, 0.41], [0.29, 0.415], [0.275, 0.36], [0.001, 0.35]].map(p => new THREE.Vector2(...p)), 30), '#c8683f'); K.add(TK.plain, new THREE.CircleGeometry(0.28, 24).rotateX(-Math.PI / 2).translate(0, 0.362, 0), '#4a3526');
@@ -3125,7 +3131,7 @@ function endEscape() {                                                    // eve
 function startEscape(want) {
   if (!want?.later) endEscape(); const keys = Object.keys(RUNAWAYS), key = want?.key || keys.filter(k => k !== ESC.last.key)[Math.random() * (keys.length - (keys.includes(ESC.last.key) ? 1 : 0)) | 0], R = RUNAWAYS[key], e = EXHIBITS.find(e => e.id === key), old = ANIMALS.find(a => a.key === key), flat = e.side === 'north' || e.side === 'south';
   const hx = e.hatch.at, by = q => flat ? [hx.x, e.face - e.out * q] : [e.face - e.out * q, hx.z], from = by(0.75), ways = (want?.lair >= LAIRS.length ? LAIRS.concat(OUTSIDE) : LAIRS).map((l, i) => { const f = 1 / Math.hypot(l[2], l[3]), end = [l[0] + l[2] * f * 1.05, l[1] + l[3] * f * 1.05], w = route(from, end); return { l, i, w, len: w ? w.slice(1).reduce((s, p, j) => s + Math.hypot(p[0] - w[j][0], p[1] - w[j][1]), 0) : 0 }; }).filter(w => w.w && w.len > 6 && (w.i >= LAIRS.length || w.len < 24)), fresh = ways.filter(w => !ESC.been.includes(w.i)), way = ways.find(w => w.i === want?.lair) || (fresh.length ? fresh : ways)[Math.random() * (fresh.length || ways.length) | 0];
-  if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; NEXT.t = 0; NEXT.done.clear(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.been = [...ESC.been, way.i].slice(-4); const props = way.i >= LAIRS.length ? SNOWED : HIDES, picks = props.map((_, i) => i).filter(i => i !== ESC.last.hide), hide = props[want?.hide] !== undefined ? want.hide : picks[Math.random() * picks.length | 0]; ESC.last = { key, lair: way.i, hide }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
+  if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; freshRound(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.been = [...ESC.been, way.i].slice(-4); const props = way.i >= LAIRS.length ? SNOWED : HIDES, picks = props.map((_, i) => i).filter(i => i !== ESC.last.hide), hide = props[want?.hide] !== undefined ? want.hide : picks[Math.random() * picks.length | 0]; ESC.last = { key, lair: way.i, hide }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
   const cold = way.i >= LAIRS.length, [px, pz, sx, sz] = way.l, d = V(sx, 0, sz).normalize(), side = V(-d.z, 0, d.x), yawTo = v => Math.atan2(v.x, v.z), curve = new THREE.CatmullRomCurve3([by(0.3), ...way.w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), len = curve.getLength();
   Object.assign(ESC, { phase: 'out', t: 0, home: key, e, R, curve, len, d, side, pot: V(px, groundAt(px, pz), pz), cold: +cold, icy: cold, near: false, told: want?.later ? 1 : 0, later: !!want?.later, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
   for (const D of [JOB.dishes[key], JOB.eggs[key]]) if (D) { if (D.walk && D.W) { standAt(D, 0, false); for (const q of 'ABCD') D.a.u['uStep' + q].value.set(0, 0, 0); } stopFeeding(D); if (D.shell) D.shell.visible = D.yolk.visible = false; } e.K.dish = null; ESC.nest = makeNest(e); setDish(key, ESC.nest.map(N => N.a)); setHome(key, true); swingHatch(e, 1);
@@ -3196,7 +3202,7 @@ function updateEscape(dt) {
   } else if (E.phase === 'in') {                                           // through the hatch, then down onto the safe spot just inside
     E.riders.forEach((a, i) => { const N = E.nest[i]; if (N.t < 0 && E.t > 0.12 + i * TRIP.lag) { if (still.matches) { N.t = 0; a.G.visible = false; moveIn(N); if (!i) sparkle(N.at); } else takeOff(N, a, i); } });   // a moment to finish what it was doing
     for (const N of E.nest) if (N.fly) { fly(N, dt); if (!N.fly) { animalSound('rustle'); if (N === E.nest[0]) sparkle(N.at); } }
-    if (E.nest.every(N => N.t >= 0 && !(N.fly?.t < 0.45))) { E.held = Math.max(0, E.held - dt * 1.8); E.C.visible = E.held > 0; if (!E.held && E.nest.every(N => !N.fly)) { E.phase = 'safe'; E.t = 0; NEXT.t = 0; NEXT.done.clear(); } }
+    if (E.nest.every(N => N.t >= 0 && !(N.fly?.t < 0.45))) { E.held = Math.max(0, E.held - dt * 1.8); E.C.visible = E.held > 0; if (!E.held && E.nest.every(N => !N.fly)) { E.phase = 'safe'; E.t = 0; freshRound(); } }
   } else if (E.phase === 'safe') {
     const past = v => E.t - dt < v && E.t >= v; if (E.open) swingHatch(E.e, E.open = 1 - ease(E.t, 0.4, 1)); if (past(1)) { animalSound('click'); chime([523, 659, 784, 659, 784, 1047]); for (const a of ANIMALS) if (a.key === E.home && !a.baby) { a.met = false; nextMove(a); } }
     const trail = E.G.children[0]; trail.material.opacity = 0.8 * (1 - ease(E.t, 0.5, 3)); trail.visible = E.t < 3; for (const o of [E.P, E.B, E.crumbs]) if (o.visible && E.t > 1 && ((o.position.x - player.x) * -Math.sin(player.yaw) + (o.position.z - player.z) * -Math.cos(player.yaw) < 0 || E.t > 60)) { o.visible = false; for (const h of E.hots) if (o === E.P ? h.key === 'lair' : h.key === 'spill') h.when = () => false; }
@@ -3434,7 +3440,7 @@ function poseHatch(dt, calm) {
   // Up on its feet: front end first, down it sits, then all the way up with a wobble and a shake
   const try1 = swell(up, 0.35, 0.95, 1.15, 1.4), try2 = ease(up, 1.75, 2.5), sway = calm ? 0 : swell(up, 0.5, 0.8, 1.1, 1.3) * Math.sin(up * 13) * 0.07 + swell(up, 1.9, 2.3, 2.6, 3.1) * Math.sin(up * 11) * 0.09, plop = calm ? 0 : 0.003 * Math.sin((up - 1.4) * 22) * Math.exp(-Math.max(0, up - 1.4) * 5) * (up > 1.4), low = 0.085 * S * (1 - Math.max(0.55 * try1, try2)) + plop;
   const y0 = Math.max(levelAt(at), sand(at.x, at.z) - 0.006) - low; stride(W, low + (y0 - (E.mid.y + first[2])) * (1 - start), dip * 0.8 * start + first[3] * (1 - start) + 0.2 * try1 + 0.13 * swell(up, 1.75, 2.1, 2.2, 2.6), sway, E.sprawl, start);
-  if (E.stage === 'stand' && up > 3.9) { settleBaby(); E.stage = 'baby'; E.t = 0; E.born = true; E.puff = 0; NEXT.t = Math.min(NEXT.t, PACE.latest - 90); a.met = false; nextMove(a); chime([523, 659, 784, 1047, 1319]); saveEgg(); }
+  if (E.stage === 'stand' && up > 3.9) { settleBaby(); E.stage = 'baby'; E.t = 0; E.born = true; E.puff = 0; NEXT.t = Math.min(NEXT.t, NEXT.wait - 90); a.met = false; nextMove(a); chime([523, 659, 784, 1047, 1319]); saveEgg(); }
 }
 function stars(dt) { const E = EGG, S = E.stars, u = E.puff += dt; S.visible = u < 1.5 && !still.matches; S.position.copy(E.base); const q = S.geometry.attributes.position; E.v.forEach((v, i) => q.setXYZ(i, v[0] * u * 1.5, Math.max(0.02, 0.1 + v[1] * u * 1.4 - 0.9 * u * u), v[2] * u * 1.5)); q.needsUpdate = true; S.material.opacity = 1 - ease(u, 0.8, 1.5); }
 const NAMES = ['Webster', 'Peanut', 'Ginger', 'Pebble', 'Noel', 'Button'];
@@ -3509,7 +3515,7 @@ function pressAir(a) {
 }
 function cozy(a) { a.told = true; whisper(`Just right! The ${called(a.key)} can get cozy now.`); chime([523, 659, 784]); worked(a.key); for (const q of ANIMALS) if (q.key === a.key && !q.gone && !q.baby) { q.met = false; nextMove(q); } }
 /** A job done counts as something she did, for the egg and for the pace of the escapes. */
-function worked(key) { warmed('job ' + key); if (NEXT.on) NEXT.done.add('job ' + key); }
+function worked(key) { warmed('job ' + key); act1('job ' + key); }
 /** What is wrong, in a few words. */
 function wrongWords(a) { const t = wrongBy(a, 0), h = wrongBy(a, 1), who = called(a.key); return (t < 0 ? `Brr! It is too cold for the ${who}.` : t > 0 ? `Phew! It is too warm for the ${who}.` : h < 0 ? `The air is too dry for the ${who}.` : `The air is too damp for the ${who}.`) + (AIR.tips < 3 ? ' Check the keeper\u2019s sheet!' : ''); }
 const airBusy = () => !!JOB.e || !!ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || eggBusy();
@@ -3944,7 +3950,7 @@ function saveNames() {
 }
 function doneNaming() {
   const key = TAGS.open; if (!key) return; saveNames(); TAGS.open = null; paintNames(key); const fresh = TAGS.list.filter((w, i) => nameOf(key, w) && nameOf(key, w) !== TAGS.was[i]), n = fresh.map(w => nameOf(key, w)); TAGS.list = []; if (!n.length) return;
-  chime([523, 659, 784]); whisper(`Hello, ${n.length > 3 ? 'everybody' : n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : n[0]}!`); for (const { a } of fresh) if (a && !a.gone && !(a.baby && EGG.trip)) { a.met = false; nextMove(a); }
+  act1('name ' + key); chime([523, 659, 784]); whisper(`Hello, ${n.length > 3 ? 'everybody' : n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : n[0]}!`); for (const { a } of fresh) if (a && !a.gone && !(a.baby && EGG.trip)) { a.met = false; nextMove(a); }
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -4042,7 +4048,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
