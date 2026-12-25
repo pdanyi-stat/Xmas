@@ -1890,9 +1890,9 @@ function tortoise(K, x, z, yaw, s, shell = shellSkin, hide = '#c2b5a4', sink = 0
   for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), rim = Y < 0.12 ? 1 + 0.1 * Math.min(1, (0.12 - Y) * 5) : 1, r = Math.acos(THREE.MathUtils.clamp(Y, -1, 1)) / (Math.PI * 0.62), a = Math.atan2(Z, X); u.setXY(i, 0.5 + Math.cos(a) * r * 0.49, 0.5 + Math.sin(a) * r * 0.49); const l = 1 + 0.03 * Math.cos(a * 11) * r; p.setXYZ(i, X * 0.52 * rim * l, 0.2 + Math.max(-0.35, Y) * 0.36, Z * 0.39 * rim * l); }
   weldNormals(dome); const back = K.mesh(place(dome), shell, '#ffffff');
   const part = (pts, r, seg = 16, sq = 1) => { const g = place(limbGeo(pts, r, seg, 12, sq)); K.add(TK.rock, g, hide); }, site = batch, own = new THREE.Group(), small = shell === starShell; if (small) batch = new Map();   // the small ones keep their legs with them, for the great escape
-  for (const [lx, lz] of feet) part([[lx * 0.8, 0.22, lz * 0.8], [lx * 1.12, 0.12, lz * 1.08], [lx * 1.18, (ground(lx * 1.18, lz * 1.12) - y) / s - 0.012, lz * 1.12]], t => 0.088 * (t > 0.96 ? 0.75 : 1) * (1 - 0.12 * Math.sin(t * 3)));
+  for (const [lx, lz] of feet) part([[lx * 0.8, 0.22, lz * 0.8], [lx * 1.12, 0.12, lz * 1.08], [lx * 1.18, (ground(lx * 1.18, lz * 1.12) - y) / s - 0.012, lz * 1.12]], t => 0.088 * (baby && t > 0.99 ? 0.03 : t > 0.96 ? 0.75 : 1) * (1 - 0.12 * Math.sin(t * 3)));
   if (small) { flushBatches(new Set(), own); batch = site; }
-  const neck = limbGeo([[0.36, 0.2, 0], [0.54, 0.24, 0], [0.66, 0.31, 0], [0.75, 0.33, 0], [0.82, 0.31, 0]], t => (t < 0.6 ? 0.062 : 0.062 + (0.02 + 0.045 * baby) * Math.sin((t - 0.6) / 0.4 * Math.PI) - 0.045 * Math.pow(Math.max(0, t - 0.82) / 0.18, 2)) * (1 + 0.15 * baby), 30, 12, 0.92), nuv = neck.attributes.uv; mark(neck, i => [THREE.MathUtils.smoothstep(nuv.getX(i), 0.05, 0.8), 0]);
+  const neck = limbGeo([[0.36, 0.2, 0], [0.54, 0.24, 0], [0.66, 0.31, 0], [0.75, 0.33, 0], [0.82, 0.31, 0]], t => (t < 0.6 ? 0.062 : 0.062 + (0.02 + 0.045 * baby) * Math.sin((t - 0.6) / 0.4 * Math.PI) - 0.0605 * Math.pow(Math.max(0, t - 0.82) / 0.18, 2)) * (1 + 0.15 * baby), 30, 12, 0.92), nuv = neck.attributes.uv; mark(neck, i => [THREE.MathUtils.smoothstep(nuv.getX(i), 0.05, 0.8), 0]);
   const eyes = [-1, 1].map(q => [place(new THREE.SphereGeometry(0.016 + 0.014 * baby, 10, 8).translate(0.755 - 0.01 * baby, 0.35 + 0.015 * baby, q * (0.068 + 0.035 * baby))), EYE, 1, -1]), f = [Math.cos(yaw), 0, -Math.sin(yaw)]; K.shadow(x, z, s * 0.62, s * 0.5);
   enliven(K, { head: [x + f[0] * 0.755 * s, y + 0.35 * s, z + f[2] * 0.755 * s], fwd: f, sway: 0.06 * s, rise: 0.03 * s, jab: -0.24 * s, size: 0.52 * s, spots: [[x, y + 0.25 * s, z], [x + f[0] * 0.6 * s, y + 0.3 * s, z + f[2] * 0.6 * s]], slow: true, s, r: 0.06 * s, neck: 0.2 * s, base: [x, y, z], moves: habits(shell === starShell ? 'Spider' : 'Aldabra') }, [back, K.mesh(place(neck), T_ROCK.map, hide), trinkets(K, eyes)]); if (small) { const m = own.children[0]; STAGE.tanks.add(m); ANIMALS.at(-1).meshes.push(m); } ANIMALS.at(-1).make = { s, shell, hide };
 }
@@ -3253,7 +3253,7 @@ function buildNest(K) {
   const soft = o => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0, ...o }), pool = new THREE.Mesh(disc(0.23 / 9 * 17, 17, 0.003, 0), soft({ map: haloTex, color: '#ff9a4a', polygonOffset: true, polygonOffsetFactor: -2 })), cone = new THREE.CylinderGeometry(0.1, 0.27, 0.72, 28, 1, true).translate(x, top - 0.37, z), q = cone.attributes.position;
   cone.setAttribute('k', new THREE.Float32BufferAttribute(Array.from({ length: q.count }, (_, i) => S(q.getY(i), top - 0.73, top)), 1)); cone.applyMatrix4(K.M4); const beam = new THREE.Mesh(cone, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { on: { value: 0 } }, vertexShader: 'attribute float k; varying float a, v; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); a = k; v = abs(dot(normalize(normalMatrix * normal), normalize(p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform float on; varying float a, v; void main() { gl_FragColor = vec4(vec3(1., .66, .34) * on * a * v * v * .42, 1.); }' })); beam.renderOrder = 3; pool.renderOrder = 2; STAGE.tanks.add(pool, beam); E.shine = [pool, beam];
   // The egg: a shell with a zigzag seam, and three pieces that come out of it
-  const d = V(NEST.to[0] - x, 0, NEST.to[1] - z).normalize(), up = V(0, 1, 0), side = V(-d.z, 0, d.x), e = d.clone().multiplyScalar(0.72).addScaledVector(up, 0.69).normalize(), n = e.clone().cross(side).normalize(), c = V(x, bank(x, z) + b * 0.93, z), M = 10, edge = [0, 1, 2, 3].map(k => 0.5 + k * 2.0944), zig = v => (Math.abs((v * 1000 % 2) - 1) * 2 - 1);
+  const d = V(NEST.to[0] - x, 0, NEST.to[1] - z).normalize(), up = V(0, 1, 0), side = V(-d.z, 0, d.x), e = d.clone().multiplyScalar(0.72).addScaledVector(up, 0.69).normalize(), n = e.clone().cross(side).normalize(), c = V(x, bank(x, z) + b * 1.01 + 0.007, z), M = 10, edge = [0, 1, 2, 3].map(k => 0.5 + k * 2.0944), zig = v => (Math.abs((v * 1000 % 2) - 1) * 2 - 1);
   const rim = j => 1.24 + 0.1 * (j % 2 ? 1 : -1) + 0.04 * Math.sin(j * 2.3), at = (th, ph, out = 1) => { const u = e.clone().multiplyScalar(Math.cos(th)).addScaledVector(side, Math.sin(th) * Math.cos(ph)).addScaledVector(n, Math.sin(th) * Math.sin(ph)), l = u.dot(d); return c.clone().addScaledVector(d, l * (a - b * 1) * out).addScaledVector(u, b * out); }, crook = f => 0.16 * Math.sin(f * 19) * f * (1 - f);
   const skin = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); skin.onBeforeCompile = h => { h.fragmentShader = h.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb *= vec3(.62, .5, .38);'); }; skin.customProgramCacheKey = () => 'eggshell'; E.skin = skin;
   const sheet = (rows, cols, f, pivot) => { const pos = [], idx = []; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const p = f(i / rows, j); pos.push(p.x, p.y, p.z); if (i && j) { const k = i * (cols + 1) + j, l = k - cols - 1; idx.push(l - 1, l, k - 1, k - 1, l, k); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
@@ -3266,8 +3266,8 @@ function buildNest(K) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.applyMatrix4(K.M4); g.translate(-F.x, -F.y, -F.z); E.cracks = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#5a4632', side: THREE.DoubleSide })); E.lines = pos.length / 3; E.cracks.visible = false; E.egg.add(E.cracks); }
   E.shade = softSpot(0, 0, 0.075, 0.07); E.shade.position.copy(W(x, bank(x, z) + 0.012, z)); STAGE.tanks.add(E.egg, E.shade);
   // Where the pieces land, and the way out
-  E.lands = [[-0.17, 0.1], [0.05, 0.23], [0.16, -0.17]].map(([p, q]) => { const g = [x + p, z + q]; return W(g[0], bank(...g) + 0.012, g[1]).sub(F); });
-  E.way = new THREE.CatmullRomCurve3([[0, 0], [0.42, 0.045], [0.62, 0.04], [0.85, 0.006], [1, 0]].map(([k, h]) => { const p = x + (NEST.to[0] - x) * k, r = z + (NEST.to[1] - z) * k; return W(p, k ? Math.max(bank(p, r), K.y(p, r)) + h : c.y - b * 0.55, r); }), false, 'centripetal'); E.aim = W(x + 0.08, floor + 0.08, z + 0.05); E.spot = W(c.x, c.y, c.z);
+  E.lands = [[0.03, 0.235], [0.16, -0.17], [-0.17, 0.1]].map(([p, q]) => { const g = [x + p, z + q]; return W(g[0], bank(...g) + 0.017, g[1]).sub(F); });
+  E.mid = c; E.aim = W(x + 0.08, floor + 0.08, z + 0.05); E.spot = W(c.x, c.y, c.z);
   // A stake with the baby's name, blank and out of sight until there is one
   const post = [x - 0.235, z + 0.06], py = K.y(...post); E.tag = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = 384; cv.height = 160; E.tagMap = toTexture(cv, true, false); const board = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.1), new THREE.MeshBasicMaterial({ map: E.tagMap, color: '#efe6d4' })), stick = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.17, 0.01).translate(0, -0.06, -0.008), new THREE.MeshBasicMaterial({ color: '#7a5230' })); E.tag.add(board, stick); E.tag.applyMatrix4(K.M4.clone().multiply(new THREE.Matrix4().makeTranslation(post[0], py + 0.13, post[1])).multiply(new THREE.Matrix4().makeRotationX(-0.25))); E.tag.visible = false; STAGE.tanks.add(E.tag);
   // Stars for the birthday
@@ -3312,11 +3312,12 @@ function ramble(from, stops) {
   return { len, place, n: Math.max(2, Math.ceil(len / 0.05)), d: 0, v: 0 };
 }
 /** One moment of that walk. Returns true when it has arrived. */
-function tread(W, dt, low = 0) {
-  const E = EGG, L = E.legs; W.v += ((W.d > W.len - 0.03 ? 0.045 : W.pace || 0.075) - W.v) * (1 - Math.exp(-dt * 5)); W.d = Math.min(W.len, W.d + W.v * dt); const k = W.d / W.len, busy = Math.min(1, 8 * k * (1 - k)), P = W.place(W.d), y = levelAt(P) - low, wag = Math.sin(k * W.n * 6.2832);
+function tread(W, dt) { W.v += ((W.d > W.len - 0.03 ? 0.045 : W.pace || 0.075) - W.v) * (1 - Math.exp(-dt * 5)); W.d = Math.min(W.len, W.d + W.v * dt); stride(W); return W.d >= W.len; }
+function stride(W, low = 0, tip = 0, lean = 0, from = null, go = 1) {
+  const E = EGG, L = E.legs, k = W.d / W.len, busy = Math.min(1, 8 * k * (1 - k)), P = W.place(W.d), y = Math.max(levelAt(P), sand(P.x, P.z) - 0.006) - low, wag = Math.sin(k * W.n * 6.2832);
   const F = [Math.cos(P.h), -Math.sin(P.h)], S = [Math.sin(P.h), Math.cos(P.h)], spot = (t, i) => toeAt(W.place(W.len * Math.min(1, Math.max(0, i <= 0 ? 0 : (i + 0.33 - t.o) / W.n))), t);
-  poseLegs(TOES.map((t, j) => { const s = k * W.n + t.o, c = Math.floor(s), r = s - c, e = ease(r, 0.62, 1), a = spot(t, c), b = spot(t, c + 1), x = a[0] + (b[0] - a[0]) * e, z = a[1] + (b[1] - a[1]) * e, dx = x - P.x, dz = z - P.z, moving = Math.hypot(b[0] - a[0], b[1] - a[1]); return [dx * F[0] + dz * F[1] - t.f, sand(x, z) - y - L.low[j] + Math.min(0.012, moving) * hump(r, 0.62, 1), dx * S[0] + dz * S[1] - t.q]; }));
-  standBaby(P, y + 0.0015 * busy * Math.abs(wag), 0.02 * busy * Math.cos(k * W.n * 12.566), 0.035 * busy * wag); follow(P, y); E.now = P; return W.d >= W.len;
+  poseLegs(TOES.map((t, j) => { const s = k * W.n + t.o, c = Math.floor(s), r = s - c, e = ease(r, 0.62, 1), a = spot(t, c), b = spot(t, c + 1), x = a[0] + (b[0] - a[0]) * e, z = a[1] + (b[1] - a[1]) * e, dx = x - P.x, dz = z - P.z, moving = Math.hypot(b[0] - a[0], b[1] - a[1]); return [dx * F[0] + dz * F[1] - t.f, sand(x, z) - y - L.low[j] + Math.min(0.012, moving) * hump(r, 0.62, 1), dx * S[0] + dz * S[1] - t.q].map((v, n) => from ? from[j][n] + (v - from[j][n]) * go : v); }));
+  standBaby(P, y + 0.0015 * busy * Math.abs(wag), tip + 0.02 * busy * Math.cos(k * W.n * 12.566), lean + (low ? 0.09 : 0.035) * busy * wag); follow(P, y);
 }
 /** Its shadow, and the places where a tap finds it, go along. */
 function follow(P, y) { const E = EGG, a = E.a; E.spots ??= a.spots.map(p => p.clone()); a.spots.forEach((p, i) => p.copy(E.spots[i]).applyMatrix4(E.step)); E.shade.position.set(P.x, y + 0.012, P.z).applyMatrix4(E.K.M4); if (P === E.home) return E.shade.quaternion.identity(); const q = 0.06, n = heapP.set(sand(P.x - q, P.z) - sand(P.x + q, P.z), 2 * q, sand(P.x, P.z - q) - sand(P.x, P.z + q)).normalize().transformDirection(E.K.M4); E.shade.quaternion.setFromUnitVectors(UP, n); }
@@ -3343,11 +3344,6 @@ function toddle(dt) {
   else if (tread(T.back, dt)) return settleBaby();
   if (T.hop < 0.35 && /go|home/.test(T.stage)) { const u = 0.012 * hump(T.hop, 0, 0.35); for (const m of a.meshes) m.matrix.elements[13] += u; }
 }
-/** Put the baby somewhere other than where it was built: p in the world, tipped and scaled. */
-function setBaby(p, pitch, roll, k) {
-  const E = EGG, S = E.a.u.uSide.value, q = eyeTurn.setFromAxisAngle(S, pitch).multiply(new THREE.Quaternion().setFromAxisAngle(E.a.fwd, roll)); E.step.makeTranslation(-E.base.x, -E.base.y, -E.base.z).premultiply(new THREE.Matrix4().compose(p, q, V(k, k, k)));
-  for (const m of E.a.meshes) { m.matrix.copy(E.step); m.matrixWorldNeedsUpdate = true; }
-}
 const showBaby = on => { EGG.a.gone = !on; for (const m of EGG.a.meshes) m.visible = on; };
 function drawTag() {
   const c = EGG.tagMap.image, g = c.getContext('2d'); g.fillStyle = '#fdf3dc'; g.fillRect(0, 0, 384, 160); g.strokeStyle = '#2f6a5b'; g.lineWidth = 12; g.strokeRect(6, 6, 372, 148); g.fillStyle = '#26303a'; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 92; do g.font = `600 ${s}px Fredoka, system-ui, sans-serif`; while (g.measureText(EGG.name).width > 336 && (s -= 4) > 30); g.fillText(EGG.name, 192, 84); EGG.tagMap.needsUpdate = true; EGG.tag.visible = !!EGG.name;
@@ -3372,13 +3368,18 @@ function pokeEgg() {
   if (Math.sqrt(ray.ray.distanceSqToPoint(E.q > 0.7 ? E.base : E.spot)) > (eggBusy() ? 0.2 : 0.11)) return false;
   if (E.stage === 'egg') { if (E.push > 0.8) { E.push = 0.3; animalSound('rustle'); whisper(E.on ? 'The egg is nice and warm. Give it some time.' : 'Shh! There is an egg in the sand. It needs to stay warm.'); } }
   else if (E.stage !== 'stand' && E.push > 0.35) { E.push = 0; E.wait = 3; if (E.stage === 'wobble') hatchNow(); E.p = Math.min(1, E.p + 0.035); animalSound(E.q < 0.7 ? 'click' : 'rustle'); }
-  if (eggBusy()) { const P = nestView(); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.5 && !glide) stroll(P); }          // up close for the big moment
+  if (eggBusy()) { const P = nestView(); if (!glide && (Math.hypot(P.x - player.x, P.z - player.z) > 0.3 || Math.abs(swing(P.yaw - player.yaw)) > 0.18 || Math.abs(P.pitch - player.pitch) > 0.18)) stroll(P); }          // up close for the big moment
   return true;
 }
 function hatchNow() { EGG.stage = 'hatch'; EGG.t = 0; whisper('Here it comes! Tap the egg to help.'); }
+/** The view leans in for the big moment, and back out when she walks or looks away. */
+function leanIn(dt, free) {
+  const E = EGG, P = nestView(), at = free && (E.stage === 'hatch' || E.stage === 'stand' || E.stage === 'baby' && E.born && E.t < 2.6) && !glide && Math.hypot(P.x - player.x, P.z - player.z) < 0.35 && Math.abs(swing(P.yaw - player.yaw)) < 0.2 && Math.abs(P.pitch - player.pitch) < 0.2, want = !at ? 1 : E.stage === 'hatch' && E.q < 0.79 ? 2.4 : 1.8;
+  if (camera.zoom === want) return; camera.zoom += (want - camera.zoom) * (1 - Math.exp(-dt * (at ? 1.1 : 3))); if (Math.abs(camera.zoom - want) < 0.004) camera.zoom = want; camera.updateProjectionMatrix();
+}
 const ALERT = 'Something is wobbling in the Northern Spider Tortoises\u2019 enclosure!';
 function updateEgg(dt) {
-  const E = EGG, calm = still.matches, free = !paused && !ending && !titled; E.push += dt; E.t += dt; const g = E.glow; E.glow += ((E.on ? 1 : 0) - E.glow) * (1 - Math.exp(-dt * 5)); if (Math.abs(E.glow - E.on) < 0.004) E.glow = +E.on;
+  const E = EGG, calm = still.matches, free = !paused && !ending && !titled; E.push += dt; E.t += dt; leanIn(dt, free); const g = E.glow; E.glow += ((E.on ? 1 : 0) - E.glow) * (1 - Math.exp(-dt * 5)); if (Math.abs(E.glow - E.on) < 0.004) E.glow = +E.on;
   if (g !== E.glow || !E.lit) { E.lit = true; const k = E.glow; E.bulb.color.setRGB(0.07 + 1.5 * k, 0.05 + 0.75 * k, 0.04 + 0.3 * k); E.shine[0].material.opacity = 0.95 * k; E.shine[1].material.uniforms.on.value = k; E.skin.color.setRGB(1.45 + 0.45 * k, 1.5 + 0.2 * k, 1.62 - 0.12 * k); for (const m of E.shine) m.visible = k > 0; }
   if (E.stage === 'baby') { if (E.trip) toddle(dt); if (E.puff < 1.6) stars(dt); if (!E.met && E.t > 2.6 && free && TRY !== 'rescue' && E.born) { E.met = true; openCard('baby'); } return; }
   if (E.stage === 'egg') {
@@ -3388,25 +3389,48 @@ function updateEgg(dt) {
   const near = free && player.z < DOOR.z && Math.hypot(player.x - E.spot.x, player.z - E.spot.z) < 3.4 && inView(E.spot.x, E.spot.z), busy = eggBusy();
   if (!busy) { E.egg.rotation.z = calm ? 0 : 0.05 * Math.sin(E.push * 14) * Math.exp(-E.push * 4); return; }
   if (free) { E.away = near ? 0 : E.away + dt; if (E.away > 45 && E.told < 4) { E.told++; E.away = 0; whisper(ALERT, 9, true); chime([659, 784]); } }
-  if (free && (E.wait -= dt) < 0) { E.wait = 2.2 + Math.random() * 1.6; E.push = 0; if (near) animalSound(E.q > 0.7 ? 'rustle' : 'click'); }
+  if (free && (E.wait -= dt) < 0) { E.round = (E.round || 0) + 1; E.wait = E.round % 3 ? 1.35 + Math.random() * 0.5 : 3 + Math.random() * 1.2; E.push = 0; if (near) animalSound(E.q > 0.7 ? 'rustle' : 'click'); }
   if (E.stage === 'wobble' && near && E.t > 2) hatchNow();
-  if (E.stage === 'hatch') { if (near) { E.p = Math.min(1, E.p + dt / 44); E.q = Math.min(E.p, E.q + dt * 0.085); } if (E.q >= 1) { E.stage = 'stand'; E.t = 0; saveEgg(); } }
+  if (E.stage === 'hatch') { if (near) { E.p = Math.min(1, E.p + dt / 44); E.q = Math.min(E.p, E.q + dt * (0.01 + (calm ? 0.05 : (E.q > 0.785 ? 0.065 : 0.12) * swell(E.push, 0, 0.25, 0.8, 1.35)))); } if (E.q >= 1) { E.stage = 'stand'; E.t = 0; saveEgg(); } }
   poseHatch(dt, calm); if (E.puff < 1.6) stars(dt);
 }
-const LOOSE = [0.42, 0.55, 0.66];                                        // how far along each piece of shell comes off
+const LOOSE = [0.33, 0.5, 0.6];                                          // how far along each piece of shell comes off
+MOVES.hatching = () => EGG.face || {};
+/** Values at chosen moments, with smooth going between them: [when, a, b, c]. */
+function keyed(list, q) { let i = 1; while (i < list.length - 1 && q > list[i][0]) i++; const a = list[i - 1], b = list[i], k = ease(q, a[0], b[0]); return a.slice(1).map((v, n) => v + (b[n + 1] - v) * k); }
+/* Out of the egg, the way a real one does it. It shoves, rests and shoves again. The front of the shell gives way and the head comes out, eyes still shut.
+   It blinks and looks about. One front leg reaches over the edge and knocks off a piece, then the other. It heaves up, slips back, and heaves again,
+   tips over the edge, and lies there for a moment. Then it crawls off on its belly, and at last it gets up on its feet, at the second try.
+   [how far along, how far out of the middle of the nest, how high, nose up] */
+const CLIMB = [[0.2, 0.004, -0.032, 0.2], [0.44, 0.005, -0.032, 0.22], [0.55, 0.007, -0.032, 0.27], [0.62, 0.007, -0.032, 0.25], [0.655, 0.027, -0.022, 0.54], [0.68, 0.01, -0.032, 0.3], [0.715, 0.036, -0.016, 0.6], [0.74, 0.066, -0.004, 0.2], [0.77, 0.104, -0.02, -0.34], [0.785, 0.112, -0.03, -0.2]];
 function poseHatch(dt, calm) {
-  const E = EGG, q = E.q, jolt = calm ? 0 : E.push < 1.1 ? Math.sin(E.push * 17) * Math.exp(-E.push * 3.2) : 0, heave = E.push < 0.9 ? Math.sin(E.push / 0.9 * Math.PI) : 0, still2 = q > 0.68 ? 0.25 : 1;
-  E.egg.rotation.set(0.16 * jolt * still2, 0, 0.13 * jolt * still2);
-  E.cracks.visible = q > 0.06 && q < LOOSE[0]; if (E.cracks.visible) E.cracks.geometry.setDrawRange(0, Math.floor(E.lines / 6 * ease(q, 0.06, 0.38)) * 6);
-  E.bits.forEach((m, i) => { const u = m.userData, out = ease(q, 0.24, LOOSE[i]); if (q < LOOSE[i]) { m.position.copy(u.home).addScaledVector(u.out, 0.007 * out + 0.012 * heave * out); u.f = 0; return; }
-    if (!u.f) { animalSound('crunch'); u.from = m.position.clone(); } u.f = Math.min(1, u.f + dt / (calm ? 0.01 : 0.75)); arc(u.from, E.lands[i], u.f, 0.09, m.position); m.quaternion.setFromUnitVectors(u.out, eyeAt.set(0.12 * (i - 1), -1, 0.15).normalize()); if (u.f < 1) m.quaternion.slerp(eyeTurn.identity(), 1 - u.f); });
-  // The baby: folded up inside, then its head, then all of it over the edge of the nest, flat on its belly, and up on its feet
-  if (q < 0.26) return; if (E.a.gone) { showBaby(true); E.a.move = 'strain'; E.a.t = 9; } const a = E.a; if (E.stage === 'hatch' && a.t > 3) { a.move = 'strain'; a.fit = [1, 0, 1]; a.t = q > 0.44 ? 0.4 : 9; }
-  const out = ease(q, 0.42, 0.68), go = THREE.MathUtils.clamp((q - 0.68) / 0.3, 0, 1), surge = THREE.MathUtils.clamp(go + (calm ? 0 : 0.028 * Math.sin(go * 37.7)), 0, 1), u = 0.13 * out + 0.87 * surge, p = E.way.getPoint(u), v = E.way.getPoint(Math.min(1, u + 0.04)).sub(E.way.getPoint(Math.max(0, u - 0.04))), up = E.stage === 'stand' ? ease(E.t, 0.9, 2.3) : 0, k = 0.5 + 0.5 * ease(q, 0.5, 0.92), low = 0.12 * NEST.s * k;
-  p.y -= low * ease(go, 0.3, 0.7) * (1 - up); p.y += 0.012 * out * heave * (1 - go); if (E.stage === 'stand' && !calm) p.y += 0.004 * Math.sin(E.t * 16) * swell(E.t, 0.9, 1.3, 2, 2.6);
-  const slope = go > 0 ? Math.atan2(v.y, Math.hypot(v.x, v.z)) * (1 - ease(go, 0.85, 1)) : 0, pitch = 0.5 * out * (1 - ease(go, 0, 0.3)) + Math.max(-0.28, slope * 0.7) * ease(go, 0, 0.3), walk = calm ? 0 : 0.11 * Math.sin(go * 37.7) * swell(go, 0, 0.1, 0.9, 1) + (E.stage === 'stand' ? 0.06 * Math.sin(E.t * 9) * swell(E.t, 0.9, 1.3, 2, 2.6) : 0); setBaby(p, pitch, walk, k);
-  if (go > 0.35) { E.shade.position.lerpVectors(E.spot, E.base, go); E.shade.position.y = E.base.y + 0.012; E.shade.scale.set(NEST.s * 1.7, 1, NEST.s * 1.5); }
-  if (E.stage === 'stand' && E.t > 2.7) { setBaby(E.base, 0, 0, 1); E.stage = 'baby'; E.t = 0; E.born = true; E.puff = 0; NEXT.t = Math.min(NEXT.t, PACE.latest - 90); a.met = false; nextMove(a); chime([523, 659, 784, 1047, 1319]); saveEgg(); }
+  const E = EGG, q = E.q, P = E.push, S = NEST.s, jolt = calm ? 0 : P < 1.3 ? Math.sin(P * 15) * Math.exp(-P * 3) : 0, heave = calm ? 0 : hump(P, 0, 1), late = q > 0.72 ? 0.15 : q > 0.45 ? 0.5 : 1, H = E.home, d = [Math.cos(H.h), -Math.sin(H.h)];
+  // The shell rocks with every shove, leans over under the baby's weight, and rocks back once it is out
+  const lean = 0.2 * swell(q, 0.63, 0.73, 0.75, 0.79) + (calm ? 0 : 0.05 * Math.sin(E.t * 9) * swell(q, 0.76, 0.775, 0.78, 0.83)) + 0.09 * heave * late, u = E.a.u.uSide.value; E.egg.quaternion.setFromAxisAngle(u, -lean).multiply(eyeTurn.setFromAxisAngle(E.a.fwd, 0.17 * jolt * late));
+  E.cracks.visible = q > 0.05 && q < LOOSE[0]; if (E.cracks.visible) E.cracks.geometry.setDrawRange(0, Math.floor(E.lines / 6 * ease(q, 0.04, 0.3)) * 6);
+  E.bits.forEach((m, i) => { const u = m.userData, out = ease(q, 0.14, LOOSE[i]); if (q < LOOSE[i]) { m.position.copy(u.home).addScaledVector(u.out, 0.006 * out + 0.011 * heave * out); u.f = 0; return; }
+    if (!u.f) { animalSound('crunch'); u.from = m.position.clone(); } u.f = Math.min(1, u.f + dt / (calm ? 0.01 : 0.7)); arc(u.from, E.lands[i], u.f, 0.07, m.position); m.quaternion.setFromUnitVectors(u.out, eyeAt.set(0.12 * (i - 1), -1, 0.15).normalize()); if (u.f < 1) m.quaternion.slerp(eyeTurn.identity(), 1 - u.f); else if (!u.down) { u.down = true; animalSound('click'); } });
+  E.shade.visible = q < LOOSE[0] || q > 0.735; if (q < 0.2) return; const a = E.a, up = E.stage === 'stand' ? E.t : 0, about = calm ? 0 : swell(q, 0.4, 0.44, 0.61, 0.64) + swell(q, 0.76, 0.775, 0.79, 0.81); if (a.gone) showBaby(true); a.move = 'hatching'; a.t = 1; a.fit = [1, 0, 1];
+  // Head: tucked in, out with its eyes shut, a good look round, up with every heave, down for the rest, and up to see who is there
+  const out = ease(q, 0.33, 0.41), tired = swell(q, 0.755, 0.775, 0.79, 0.82), see = ease(up, 3.1, 3.7), strain = heave * swell(q, 0.4, 0.45, 0.74, 0.77);
+  E.face = { f: S * (-0.24 + 0.09 * heave * (1 - out) + 0.34 * out - 0.1 * ease(q, 0.74, 0.78) + 0.05 * strain), u: S * (0.05 * strain - 0.1 * tired + 0.09 * see - 0.03 * out * (1 - ease(q, 0.42, 0.46))), nod: 0.3 * strain - 0.4 * tired + 0.4 * see - 0.2 * out * (1 - ease(q, 0.42, 0.46)), turn: 0.6 * Math.sin(E.t * 1.3) * about, tilt: 0.25 * Math.sin(E.t * 0.8) * about + 0.2 * see * Math.sin(E.t * 3) };
+  a.u.uBlink.value = Math.max(a.u.uBlink.value, 1 - ease(q, 0.4, 0.42), swell(q, 0.425, 0.432, 0.438, 0.446), 0.85 * swell(q, 0.76, 0.768, 0.785, 0.8));
+  const k = 0.69 + 0.31 * ease(q, 0.63, 0.78);
+  if (q < 0.785) {
+    const [s, y, pitch] = keyed(CLIMB, q), pull = calm ? 0 : Math.sin(E.t * 8), work = swell(q, 0.61, 0.64, 0.75, 0.775), P0 = { x: NEST.x + d[0] * s, z: NEST.z + d[1] * s, h: H.h };
+    // Legs: folded away, then one front leg over the edge, then the other; the back ones kick once there is room
+    const reach = [ease(q, 0.44, 0.5), ease(q, 0.53, 0.6)], kick = ease(q, 0.64, 0.7), flop = ease(q, 0.745, 0.785);
+    poseLegs(E.sprawl = [0, 1].map(i => { const w = reach[i], c = i ? pull : -pull, on = work * (1 - flop); return [S * w * (0.2 + 0.12 * c * on + 0.05 * heave) * (1 - 0.4 * flop), S * w * ((0.1 + 0.07 * Math.max(0, c) * on + 0.05 * jolt) * (1 - flop) + 0.05 * flop), S * w * (i ? -1 : 1) * 0.12 * flop]; }).concat([0, 1].map(i => { const c = i ? pull : -pull; return [S * kick * (-0.12 + 0.12 * c * (1 - flop)), S * kick * 0.09 * (1 + c * (1 - flop)), S * (i ? -1 : 1) * 0.1 * flop]; })), [...reach, kick, kick]);
+    standBaby(P0, E.mid.y + y + (q < 0.62 ? 0.004 * heave : 0), pitch + 0.1 * heave * (1 - flop), (0.05 * jolt + 0.1 * pull * work * (1 - flop)), k);
+    E.shade.position.lerpVectors(E.under ??= E.shade.position.clone(), eyeAt.set(P0.x, sand(P0.x, P0.z) + 0.014, P0.z).applyMatrix4(E.K.M4), ease(q, 0.7, 0.785)); return;
+  }
+  // On its belly, a little to one side and then to the other, down the bank and home
+  if (!E.crawl) { const s = CLIMB.at(-1)[1], A = { x: NEST.x + d[0] * s, z: NEST.z + d[1] * s, h: H.h }, h = H.h + 0.45, B = { x: A.x + Math.cos(h) * 0.075, z: A.z - Math.sin(h) * 0.075 }; E.crawl = ramble(A, [{ h }, B, { h: Math.atan2(B.z - H.z, H.x - B.x) }, { x: H.x, z: H.z }, { h: H.h }]); E.crawl.n = Math.ceil(E.crawl.len / 0.042); }
+  const W = E.crawl, go = Math.min(1, (q - 0.785) / 0.21), slope = Math.max(0, 1 - go * 2.2), at = W.place(W.d = W.len * go), f = [Math.cos(at.h) * 0.05, -Math.sin(at.h) * 0.05], dip = Math.atan2(sand(at.x + f[0], at.z + f[1]) - sand(at.x - f[0], at.z - f[1]), 0.1), first = CLIMB.at(-1), start = ease(q, 0.785, 0.81);
+  // Up on its feet: front end first, down it sits, then all the way up with a wobble and a shake
+  const try1 = swell(up, 0.35, 0.95, 1.15, 1.4), try2 = ease(up, 1.75, 2.5), sway = calm ? 0 : swell(up, 0.5, 0.8, 1.1, 1.3) * Math.sin(up * 13) * 0.07 + swell(up, 1.9, 2.3, 2.6, 3.1) * Math.sin(up * 11) * 0.09, plop = calm ? 0 : 0.003 * Math.sin((up - 1.4) * 22) * Math.exp(-Math.max(0, up - 1.4) * 5) * (up > 1.4), low = 0.085 * S * (1 - Math.max(0.55 * try1, try2)) + plop;
+  const y0 = Math.max(levelAt(at), sand(at.x, at.z) - 0.006) - low; stride(W, low + (y0 - (E.mid.y + first[2])) * (1 - start), dip * 0.8 * start + first[3] * (1 - start) + 0.2 * try1 + 0.13 * swell(up, 1.75, 2.1, 2.2, 2.6), sway, E.sprawl, start);
+  if (E.stage === 'stand' && up > 3.9) { settleBaby(); E.stage = 'baby'; E.t = 0; E.born = true; E.puff = 0; NEXT.t = Math.min(NEXT.t, PACE.latest - 90); a.met = false; nextMove(a); chime([523, 659, 784, 1047, 1319]); saveEgg(); }
 }
 function stars(dt) { const E = EGG, S = E.stars, u = E.puff += dt; S.visible = u < 1.5 && !still.matches; S.position.copy(E.base); const q = S.geometry.attributes.position; E.v.forEach((v, i) => q.setXYZ(i, v[0] * u * 1.5, Math.max(0.02, 0.1 + v[1] * u * 1.4 - 0.9 * u * u), v[2] * u * 1.5)); q.needsUpdate = true; S.material.opacity = 1 - ease(u, 0.8, 1.5); }
 const NAMES = ['Webster', 'Peanut', 'Ginger', 'Pebble', 'Noel', 'Button'];
