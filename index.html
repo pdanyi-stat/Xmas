@@ -2223,7 +2223,7 @@ let runLock = false;
 addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return; held.add(e.code); if (paused) { held.delete(e.code); return; } if (k !== 'run') { e.preventDefault(); glide = null; hideHint(); } });
 addEventListener('keyup', e => held.delete(e.code));
 const release = () => { held.clear(); for (const b of document.querySelectorAll('#pad .on')) b.classList.remove('on'); };
-addEventListener('blur', release); document.addEventListener('visibilitychange', release);
+addEventListener('blur', release); addEventListener('pagehide', () => TERM.leave?.()); document.addEventListener('visibilitychange', () => { if (document.hidden) TERM.leave?.(); }); document.addEventListener('visibilitychange', release);
 const down = k => { for (const c of held) if ((KEYS[c] || c) === k) return true; return false; };
 
 function look(dx, dy, k) {
@@ -2516,7 +2516,7 @@ function openCard(key, at) {
   const twin = $('facts'); if (twin) twin.replaceWith(...KNOWN.now(key).map(t => Object.assign(document.createElement('li'), { textContent: t }))); if (FACTS[key]) { KNOWN.read(key); shown = key; }
   openedAt = performance.now(); backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true });
 }
-function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; TERM.on = false; TERM.run++; card2.classList.remove('book', 'crt'); doneNaming(); if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
+function closeCard() { if (veil2.hidden || ending) return; TERM.leave?.(); TERM.leave = null; veil2.hidden = true; TERM.on = false; TERM.run++; card2.classList.remove('book', 'crt'); doneNaming(); if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
 /* The ending: everyone grins, the screen fades to black, then the walk can start again */
 let ending = false;
 $('cb').addEventListener('click', e => {
@@ -4404,10 +4404,13 @@ function chillOf(key, kg, T0) {
    warmth of the air bit by bit, and the heart follows it: about twice as quick for 10 degrees more. After medicine it all comes back within two days. */
 function readings(key, w) {
   const id = whoId(key, w), past = [...VET.r, ...VET.p].filter(q => q.k === key && q.i === w.i), now = Date.now(); let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973; const u = h / 9973, [a, b, p, q] = w.i < 0 ? babySize() : VITAL[key][w.i], A = airOf(key);
+  const meal = Math.max(0, ...(CARE.f[key === 'island' || w.i < 0 ? id : key] || []).filter(q => q[1] !== 'mist').map(q => q[0])), fed = Math.max(0, 1 - (now - meal) / 864e5);
   const cure = past.filter(q => q.m).sort((a, b) => b.t - a.t)[0], ill = VET.n[id], [thin, slow] = TOLL(ill || cure?.m, w.a), left = ill ? 1 : cure ? THREE.MathUtils.clamp(1 - (now - cure.t) / 1728e5, 0, 1) : 0;
   const old = past.filter(q => q.l > 0), years = Math.max(0, now - bornAt(id)) / 31557e6, G = GROWS[id], L0 = p + (q - p) * u, grown = w.i < 0 ? 1 : G ? Math.min(Math.max(L0, G[1]), L0 + G[0] * years) / L0 : 1 + 0.005 * Math.min(years, 10), own = (a + (b - a) * u) * grown ** 3;
-  const kg = own * (1 + (G || w.i < 0 ? 0.003 : 0.013) * waver(h, 24)) * (1 - thin * left), chill = w.i < 0 ? 0 : chillOf(key, own, A.core), c = A.core - chill + 0.3 * waver(h + 2, 0.13), mid = (A.like[0] + A.like[1]) / 2;
-  return { w: +kg.toPrecision(3), l: Math.max(+((p + (q - p) * u) * grown).toFixed(1), ...old.map(q => q.l)), b: Math.round((key === 'north-2' ? 48 : 33.4 * own ** -0.25) * 2 ** ((c - mid) / 10) * (1 + 0.03 * waver(h + 4, 0.011)) * (1 - (1 - slow) * left)), c: +c.toFixed(1), ...(chill > 0.7 ? { o: CARE.c[key][2] > 15 ? 2 : 1 } : {}) };
+  const kg = own * (1 + (G || w.i < 0 ? 0.003 : 0.013) * waver(h, 24) + 0.004 * waver(h + 6, 0.3) + 0.009 * fed) * (1 - thin * left),   // it strays a little within a day, and a meal or a drink shows for a day
+    chill = w.i < 0 ? 0 : chillOf(key, own, A.core), c = A.core - chill + 0.3 * waver(h + 2, 0.13), mid = (A.like[0] + A.like[1]) / 2;
+  const cm = (p + (q - p) * u) * grown, beat = (key === 'north-2' ? 48 : 33.4 * own ** -0.25) * 2 ** ((c - mid) / 10) * (1 + 0.03 * waver(h + 4, 0.011)) * (1 - (1 - slow) * left);
+  return { w: +kg.toPrecision(3), l: Math.max(+cm.toFixed(1), ...old.map(q => q.l)), b: Math.round(beat), c: +c.toFixed(1), x: [+kg.toPrecision(5), +Math.max(cm, ...old.map(q => q.x?.[1] || 0)).toFixed(3), +beat.toFixed(2), +c.toFixed(2)], ...(chill > 0.7 ? { o: CARE.c[key][2] > 15 ? 2 : 1 } : {}) };
 }
 /** Did something lately go wrong that brings on a need? Air that was off for a good minute counts for three days, and tortoises like greens every two days. */
 function reasonFor(key, w) {
@@ -4670,7 +4673,7 @@ function asciiPlot(pts, wide, least) {
 }
 const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function termOpen() {
-  const tube = $('tube'), keys = $('keys'); if (!tube) return; card2.classList.add('crt'); TERM.on = true; const run = ++TERM.run, cap = {}, live = () => TERM.run === run && !veil2.hidden && $('tube') === tube, nap = ms => new Promise(f => setTimeout(f, ms));
+  const tube = $('tube'), keys = $('keys'); if (!tube) return; card2.classList.add('crt'); TERM.on = true; TERM.leave = null; const run = ++TERM.run, cap = {}, live = () => TERM.run === run && !veil2.hidden && $('tube') === tube, nap = ms => new Promise(f => setTimeout(f, ms));
   for (const row of ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', ['ERASE', 'SPACE', 'ENTER']]) { const d = document.createElement('div'); for (const k of row) { const b = cap[k] = document.createElement('button'); b.textContent = k; if (k.length > 1) b.className = 'wide'; b.onpointerdown = e => { e.preventDefault(); press(k); hit(k); }; b.onclick = e => { if (!e.detail) { press(k); hit(k); } }; d.append(b); } keys.append(d); }
   const press = k => { const b = cap[k]; animalSound('clack'); if (!b) return; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 90); }, line = (t = '', cls = '') => { const p = document.createElement('p'); p.textContent = t; p.className = cls; tube.append(p); tube.scrollTop = 1e6; return p; };
   const type = async (t, cls, slow = 1) => { const p = line('', cls + ' cur'); for (const ch of t) { if (!live()) return p; p.textContent += ch; const up = plain(ch).toUpperCase(); if (ch === ' ') { if (Math.random() < 0.5) press('SPACE'); } else press(up); tube.scrollTop = 1e6; await nap((26 + Math.random() * 40) * slow); } p.classList.remove('cur'); press('ENTER'); await nap(130 * slow); return p; };
@@ -4681,7 +4684,9 @@ function termOpen() {
   function entry(q) { const who = titleOf(q); return q.m ? [[who, 'hot'], [`${FIX[q.m].need} given`, '']] : [[who, 'hot'], [`WEIGHT  ${pounds(q.w)} (${q.w < 1 ? Math.round(q.w * 1000) + ' g' : +q.w.toFixed(q.w > 20 ? 0 : 1) + ' kg'})`, ''], [`LENGTH  ${inches(q.l, q.k)}`, ''], [`HEART   ${q.b} beats a minute`, ''], [`WARMTH  ${(+q.c).toFixed(1)} C${q.o ? q.o > 1 ? ', cold from the snow' : ', cool from being out' : ''}`, ''], [q.f ? `FOUND   ${FIX[q.f].sign}` : 'FOUND   all healthy', q.f ? 'hot' : ''], ...(q.f ? [[`NEEDS   ${FIX[q.f].need}`, 'hot']] : []), ...(q.y && WHY[q.y] ? [[`CAUSE   ${WHY[q.y][1]}`, '']] : [])]; }
   function sign(list) {
     let buf = ''; const p = line('', 'hot cur'), tip = line(VET.s ? `Enter = ${VET.s} again` : 'Tap your letters, then ENTER', 'dim'), show = () => { p.textContent = `YOUR INITIALS: ${buf}`; tube.scrollTop = 1e6; }; show();
-    hit = async k => { if (k === 'ERASE') buf = buf.slice(0, -1); else if (/^[A-Z]$/.test(k) && buf.length < 3) buf += k; else if (k === 'ENTER' && (buf || VET.s)) { buf ||= VET.s; hit = () => {}; VET.s = buf; const now = Date.now(); for (const q of list) { q.s = buf; q.d = now; } VET.p = VET.p.filter(q => !list.includes(q)); VET.r.push(...list); saveVet(); drawTerm(); show(); p.classList.remove('cur'); tip.remove(); chime([784, 1047]); line(`SAVED ${stamp(now)} BY ${buf}`, ''); await nap(1900); if (live()) menu(); return; } show(); };
+    const store = async () => { hit = () => {}; TERM.leave = null; VET.s = buf; const now = Date.now(); for (const q of list) { q.s = buf; q.d = now; } VET.p = VET.p.filter(q => !list.includes(q)); VET.r.push(...list); saveVet(); drawTerm(); show(); p.classList.remove('cur'); tip.remove(); chime([784, 1047]); line(`SAVED ${stamp(now)} BY ${buf}`, ''); await nap(1900); if (live()) menu(); };
+    TERM.leave = () => { if (buf) store(); };            // closing the card or leaving the page with letters typed saves the entry too
+    hit = k => { if (k === 'ERASE') buf = buf.slice(0, -1); else if (/^[A-Z]$/.test(k) && buf.length < 3) buf += k; else if (k === 'ENTER' && (buf || VET.s)) { buf ||= VET.s; store(); return; } show(); };
   }
   function pick(rows, two) { const g = document.createElement('div'); if (two) g.className = 'two'; for (const [k, t, f] of rows) { const b = document.createElement('button'); b.textContent = `${k} ${t}`; b.onclick = () => { press(k); hit(k); }; g.append(b); } tube.append(g); const go = Object.fromEntries(rows.map(([k, , f]) => [k, f])); hit = k => go[k]?.(); }
   function menuName(k) { const names = k === 'island' ? [] : whoIn(k).map(w => nameOf(k, w)).filter(Boolean); return called(k) + (names.length ? ': ' + names.join(', ') : ''); }
@@ -4701,8 +4706,8 @@ function termOpen() {
     const rows = [], say = (t = '', c = '') => rows.push(line(t, c)); say(title(key, w), 'hot'); say(baby ? 'Growth chart' : 'Vitals over time'); say('Scroll or press space. 9 = back', 'dim');
     const size = baby ? CARE.g.map(([t, cm]) => ({ t, l: cm, w: 0.013 * (cm / 4.3) ** 3 })) : [], both = [...size, ...rec].sort((a, b) => a.t - b.t), top = both.length ? Math.max(...both.map(q => q.w)) : 0, oz = top < 0.45;
     if (baby) { say(); say(`Hatched ${inches(4.3, '')}, now ${inches(4.3 * GROWN, '')}`); }
-    const all = [['w', oz ? 'Weight (oz)' : 'Weight (lb)', oz ? 35.274 : 2.20462, both, 0.06], ['l', /^west-[12]|^island/.test(key) ? 'Shell length (in)' : 'Length (in)', 1 / 2.54, both, 0.04], ['b', 'Heartbeats a minute', 1, rec, 8], ['c', 'Warmth (C)', 1, rec, 4]]; if (baby) all.splice(0, 2, all[1], all[0]);
-    for (const [v, name, by, list, least] of all) { say(); say(name, 'hot'); const pts = list.filter(q => Number.isFinite(q[v])).map(q => [q.t, q[v] * by]); if (!pts.length) say('No checkups saved yet', 'dim'); else for (const t of asciiPlot(pts, wide, least)) say(t); }
+    const all = [['w', oz ? 'Weight (oz)' : 'Weight (lb)', oz ? 35.274 : 2.20462, both, 0.007], ['l', /^west-[12]|^island/.test(key) ? 'Shell length (in)' : 'Length (in)', 1 / 2.54, both, 0.004], ['b', 'Heartbeats a minute', 1, rec, 3], ['c', 'Warmth (C)', 1, rec, 1]]; if (baby) all.splice(0, 2, all[1], all[0]);
+    for (const [v, name, by, list, least] of all) { say(); say(name, 'hot'); const pts = list.filter(q => Number.isFinite(q[v])).map(q => [q.t, (Array.isArray(q.x) && q.x['wlbc'.indexOf(v)] || q[v]) * by]); if (!pts.length) say('No checkups saved yet', 'dim'); else for (const t of asciiPlot(pts, wide, least)) say(t); }
     say(); rows.forEach(p => p.style.visibility = 'hidden'); pick([['9', 'Back', back], ['0', 'Menu', menu]]); const other = hit; hit = k => k === 'SPACE' ? tube.scrollBy({ top: tube.clientHeight * 0.8, behavior: still.matches ? 'auto' : 'smooth' }) : other(k); tube.scrollTop = 0;
     for (const [i, p] of rows.entries()) { if (!p.isConnected) return; p.style.visibility = ''; if (i < 16) { if (i % 4 === 1) animalSound('clack'); await nap(45); } }
   }
