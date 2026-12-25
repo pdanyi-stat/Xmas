@@ -82,6 +82,10 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 #hint.alert{font-size:21px;font-weight:600;padding:14px 26px;border:4px solid var(--tile);transform-origin:0 50%;animation:pop .5s}@keyframes pop{0%{scale:.7}60%{scale:1.06}}
 #babyname{width:100%;min-height:62px;padding:6px 18px;font:600 28px/1.2 Fredoka,system-ui,sans-serif;text-align:center;color:var(--ink);background:#fff;border:4px solid var(--sea);border-radius:22px;-webkit-user-select:text;user-select:text}#babyname:focus{outline:none;border-color:var(--deep)}#naming p{margin:14px 0 8px;text-align:center}
 .names{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.names .plain{padding-left:6px;padding-right:6px;font-size:18px}.names [aria-pressed=true]{background:var(--sea);box-shadow:inset 0 -5px 0 #5da88b}#named{width:100%;min-height:62px;font-size:23px}#named:disabled{opacity:.45;cursor:default}
+#who .row{display:grid;grid-template-columns:92px 1fr auto;gap:4px 14px;align-items:center;margin:0 0 14px}#who canvas{grid-row:1/3;width:92px;height:92px;margin:0;border-radius:50%;border:4px solid var(--sea);background:#d9efdf}
+#who label{grid-column:2/4;font-weight:600;color:var(--deep);align-self:end;line-height:1.2}#who input{width:100%;min-width:0;min-height:52px;padding:4px 14px;font:600 23px/1.2 Fredoka,system-ui,sans-serif;color:var(--ink);background:#fff;border:3px solid var(--sea);border-radius:18px;-webkit-user-select:text;user-select:text}#who input:focus{outline:none;border-color:var(--deep)}
+#who .row .plain{min-height:52px;padding:2px 14px 5px;font-size:17px}#who .solo{grid-template-columns:1fr auto;gap:10px;text-align:center}#who .solo canvas{grid-row:auto;grid-column:1/3;width:min(46vw,190px);height:auto;margin:0 auto}#who .solo label{grid-column:1/3}#who .go{width:100%;min-height:60px;font-size:23px}
+@media(max-width:420px){#who .row:not(.solo){grid-template-columns:76px 1fr auto;gap:4px 10px}#who .row:not(.solo) canvas{width:76px;height:76px}#who .row:not(.solo) label{grid-column:2}#who .row:not(.solo) .plain{grid-row:1;grid-column:3;min-height:40px;padding:0 12px 4px;font-size:15px}#who .row:not(.solo) input{grid-column:2/4;grid-row:2}}
 #card .lead{font-size:20px;line-height:1.4}
 #asker,#gotour{width:100%}#asker{margin-bottom:10px;padding-left:12px;padding-right:12px;font-size:18px}#gotour{min-height:64px;border-radius:32px;font-size:24px;transition:opacity .3s}
 .calm,.grin{transition:opacity .25s}.grinning .calm{opacity:0}.grinning .grin{opacity:1}
@@ -2414,7 +2418,7 @@ function openCard(key, at) {
   const twin = $('facts'); if (twin) twin.replaceWith(...KNOWN.now(key).map(t => Object.assign(document.createElement('li'), { textContent: t }))); if (FACTS[key]) { KNOWN.read(key); shown = key; }
   openedAt = performance.now(); backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true });
 }
-function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
+function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; doneNaming(); if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
 /* The ending: everyone grins, the screen fades to black, then the walk can start again */
 let ending = false;
 $('cb').addEventListener('click', e => {
@@ -2443,7 +2447,7 @@ addEventListener('keydown', e => {
   document.documentElement.dataset.input = 'key';
   if (ending) { if (e.key === 'Tab') e.preventDefault(); return; }   // only the ending's own button can be used
   if (!veil2.hidden) {
-    if (e.target.id === 'babyname' && !/^(Escape|Tab)$/.test(e.code)) return;
+    if (e.target.tagName === 'INPUT' && !/^(Escape|Tab)$/.test(e.code)) return;
     if (e.code === 'Escape' || (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); closeCard(); }
     else if (e.key === 'Tab') { const f = [...card2.querySelectorAll('a[href],input,button:not(:disabled)')], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
   } else if (e.code === 'KeyE' && near && !paused && !e.ctrlKey && !e.metaKey && !e.repeat) { e.preventDefault(); if (ESC.home === near.key && ESC.phase === 'carry') putHome(); else openCard(near.key); }
@@ -3236,7 +3240,7 @@ const NEST = { key: 'west-1', x: -1.02, z: -0.5, s: 0.14, to: [-0.79, -0.33], a:
 const EGG = { need: 20, stage: 'egg', on: false, n: 0, name: '', glow: 0, seen: {}, p: 0, q: 0, t: 0, push: 9, wait: 2, told: 0, away: 0, met: false };   // stage: egg, wobble, hatch, stand, baby. n: things she did while the lamp was on
 if (TRY !== 'egg') try { const s = JSON.parse(localStorage.getItem('herp-egg')); if (s) Object.assign(EGG, { on: !!s.on, n: +s.n || 0, name: String(s.name || '').slice(0, 14), stage: s.baby ? 'baby' : 'egg' }); } catch { /* a new egg */ }
 if (TRY === 'egg') EGG.need = 3;                                         // ?try=egg: a parent's look at the hatching, a few taps after the lamp goes on
-const saveEgg = () => { try { remember('herp-egg', JSON.stringify({ on: EGG.on, n: EGG.n, name: EGG.name, baby: /stand|baby/.test(EGG.stage) })); } catch { /* not remembered */ } };
+const saveEgg = () => { try { remember('herp-egg', JSON.stringify({ on: EGG.on, n: EGG.n, name: EGG.name, baby: /stand|baby/.test(EGG.stage) })); } catch { /* not remembered */ } paintNames(NEST.key); };
 const eggBusy = () => /wobble|hatch|stand/.test(EGG.stage);
 /** Something she did while the lamp was on. The same thing counts twice at most, so it takes a real walk around. */
 function warmed(what) { if (!EGG.on || EGG.stage !== 'egg' || (EGG.seen[what] = (EGG.seen[what] || 0) + 1) > 2) return; EGG.n++; saveEgg(); }
@@ -3853,9 +3857,100 @@ function begin() {
 $('begin').addEventListener('click', begin);
 
 /* ════════════════════════════════════════════════════════════════════
+   15L. NAMES
+   Beside every sign hangs a small wooden name board, and one hangs on the
+   island railing for the turtles. A tap from close by opens a card with a photo
+   of each animal and a line for its name. Names stay on this device (herp-names).
+   The baby's name is kept with the egg, as before, and shows here too.
+   ════════════════════════════════════════════════════════════════════ */
+const TAGS = { x: 2, map: null, sig: {}, open: null, list: [], names: {}, W: 512, H: 256 };
+try { const s = JSON.parse(localStorage.getItem('herp-names')); if (s && typeof s === 'object') for (const k of [...Object.keys(SPECIES), 'island']) if (Array.isArray(s[k])) TAGS.names[k] = s[k].map(n => typeof n === 'string' ? n.slice(0, 14) : ''); } catch { /* nobody is named yet */ }
+const TURTLES = ['Turtle with the Santa hat', 'Front right swimmer', 'Back left swimmer', 'Back right swimmer', 'Turtle at the top', 'Turtle on the middle rock', 'Turtle on the low rock'], KIN = { 'north-2': ['Big frog', 'Little frog'], 'west-1': ['Big tortoise', 'Little tortoise'], 'west-2': ['Big tortoise', 'Middle tortoise', 'Little tortoise'], 'east-2': ['One viper', 'The other viper'] };
+/** Everyone in a window, always in the same order, whatever the setup: {a or t, i, says, size}. The baby is there once it has hatched. */
+function whoIn(key) {
+  if (key === 'island') return turtles.map((t, i) => ({ t, i, says: TURTLES[i], size: t.G.scale.x }));
+  const all = ANIMALS.filter(a => a.key === key && !a.baby).map((a, i) => ({ a, i, says: KIN[key]?.[i] || SPECIES[key].name, size: a.size })); if (key === NEST.key && EGG.stage === 'baby') all.push({ a: EGG.a, i: -1, says: 'Baby tortoise', size: 0.1 }); return all;
+}
+const nameOf = (key, w) => w.i < 0 ? EGG.name : TAGS.names[key]?.[w.i] || '';
+const CELLS = [...Object.keys(SPECIES), 'island'];
+/** Draw one board on the shared picture, if anything on it has changed. */
+function paintNames(key) {
+  if (!TAGS.map) return; const who = whoIn(key), names = who.map(w => nameOf(key, w)), sig = JSON.stringify(names); if (TAGS.sig[key] === sig) return; TAGS.sig[key] = sig;
+  const { W, H } = TAGS, i = CELLS.indexOf(key), g = TAGS.map.image.getContext('2d'), F = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', fit = (t, x, y, w, f, k = 600) => { do g.font = `${k} ${f}px ${F}`; while (g.measureText(t).width > w && --f > 14); g.fillText(t, x, y); };
+  g.save(); g.translate(i % 4 * W, (i >> 2) * H); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = '#fbf1d8'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, W, 58); g.fillStyle = '#c8683f'; for (let x = 16; x < W + 16; x += 32) { g.beginPath(); g.arc(x, 58, 15, 0, Math.PI); g.fill(); }      // roof tiles, like the building's
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fbf4e2'; fit(who.length > 1 ? 'Our names' : 'My name is', W / 2, 31, 300, 40); for (const x of [38, W - 38]) { g.save(); g.translate(x, 31); g.scale(170, -170); g.fillStyle = '#8fc7b0'; g.beginPath(); turtleShape().getPoints().forEach(p => g.lineTo(p.x, p.y)); g.fill(); g.restore(); }
+  if (names.every(n => !n)) { g.fillStyle = '#b4532a'; fit(who.length > 1 ? 'Name us!' : 'Name me!', W / 2, 158, W - 80, 88); }
+  else if (who.length === 1) { g.fillStyle = '#26303a'; fit(names[0], W / 2, 166, W - 56, 118); }
+  else {
+    const cols = who.length > 4 ? 2 : 1, rows = Math.ceil(who.length / cols), rh = 168 / rows, cw = W / cols, big = Math.max(...who.map(w => w.size)), f = Math.min(52, rh * 0.95); g.textAlign = 'left';
+    who.forEach((w, n) => { const x = (n / rows | 0) * cw + 14, y = 78 + rh * (n % rows + 0.5), s = f * 0.42 * (0.55 + 0.45 * w.size / big), c = x + f * 0.45;
+      if (key === 'north-2') { g.fillStyle = '#d8462a'; g.beginPath(); g.ellipse(c, y, s, s * 0.8, 0, 0, 7); g.fill(); for (const q of [-1, 1]) { g.beginPath(); g.arc(c + q * s * 0.55, y - s * 0.65, s * 0.32, 0, 7); g.fill(); } }
+      else if (key === 'east-2') { g.strokeStyle = n ? '#a98a5c' : '#7d6243'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); for (let q = 0; q <= 16; q++) g.lineTo(c - f * 0.4 + f * 0.05 * q, y + Math.sin(q * 0.8) * f * 0.17); g.stroke(); }
+      else { g.save(); g.translate(c, y); g.scale(s * 6.6, -s * 6.6); g.fillStyle = w.t ? '#5f8f7d' : '#a8803f'; g.beginPath(); turtleShape().getPoints().forEach(p => g.lineTo(p.x, p.y)); g.fill(); g.restore(); if (w.t && !n) { g.fillStyle = '#cf3329'; g.beginPath(); g.moveTo(c - 9, y - s * 0.5); g.lineTo(c + 9, y - s * 0.5); g.lineTo(c + 7, y - s * 0.5 - 17); g.fill(); g.fillStyle = '#fff'; g.fillRect(c - 11, y - s * 0.5 - 2, 22, 5); } }
+      const tx = x + f + 6, tw = cw - f - 34; if (names[n]) { g.fillStyle = '#26303a'; fit(names[n], tx, y + 2, tw, f); } else { g.strokeStyle = '#c9b68c'; g.lineWidth = 4; g.lineCap = 'round'; g.setLineDash([1, 11]); g.beginPath(); g.moveTo(tx, y + f * 0.32); g.lineTo(tx + tw, y + f * 0.32); g.stroke(); g.setLineDash([]); } });
+  }
+  g.restore(); TAGS.map.needsUpdate = true;
+}
+function buildNames() {
+  const c = document.createElement('canvas'); c.width = TAGS.W * 4; c.height = TAGS.H * 4; c.getContext('2d').fillRect(0, 0, c.width, c.height); TAGS.map = toTexture(c, true, false); const faces = [];
+  CELLS.forEach((key, i) => {
+    const e = EXHIBITS.find(e => e.id === key), w = e ? 0.6 : 0.68, h = w / 2, at = e ? V(0.84, SIGN.y + 0.07, SIGN.out - 0.065).applyMatrix4(e.K.M4) : V(TAGS.x, FL + 1.18, 3.08), turnTo = e ? e.sign.quaternion : new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.72, 0, 0)), M = new THREE.Matrix4().compose(at, turnTo, V(1, 1, 1));
+    put(WOOD(), new THREE.BoxGeometry(w + 0.05, h + 0.05, 0.022).translate(0, 0, -0.0125).applyMatrix4(M)); for (const q of [-1, 1]) for (const p of [-1, 1]) put(BRASS(), new THREE.SphereGeometry(0.008, 8, 6).translate(q * (w / 2 + 0.012), p * (h / 2 + 0.012), 0).applyMatrix4(M));
+    if (e) put(M_IRON(), limbGeo([[0.84, SIGN.y - 0.02, 0.14], [0.84, SIGN.y - 0.02, 0.24], [0.84, SIGN.y + 0.04, SIGN.out - 0.08]], () => 0.013, 8, 8).applyMatrix4(e.K.M4)); else for (const q of [-0.24, 0.24]) put(M_IRON(), limbGeo([[TAGS.x + q, FL + 1.03, 3], [TAGS.x + q, FL + 1.09, 3.02], [TAGS.x + q, FL + 1.16, 3.06]], () => 0.014, 6, 8));
+    const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setXY(k, (i % 4 + u.getX(k)) / 4, 1 - ((i >> 2) + 1 - u.getY(k)) / 4); faces.push(g.applyMatrix4(M));
+    const hot = hotspot('name ' + key, 'Name board', at.x, at.z, e ? 1.75 : 2.1, w, h + 0.02, at.x, at.y, at.z, 0, 0.06); hot.facing = 2; hot.inside = true; hot.proxy.quaternion.copy(turnTo); hot.proxy.updateMatrixWorld(); ACTS[hot.key] = () => askNames(key);
+    if (e) { const stand = V(0.62, 0, 1.12).applyMatrix4(e.K.M4); hot.view = { x: stand.x, z: stand.z, yaw: Math.atan2(stand.x - at.x, stand.z - at.z), pitch: -0.62 }; } else hot.view = { x: TAGS.x, z: 4.05, yaw: 0, pitch: -0.42 }; });
+  const all = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['uv', 2]]) all.setAttribute(k, new THREE.Float32BufferAttribute(faces.flatMap(g => [...g.attributes[k].array]), n)); all.setIndex(faces.flatMap((g, i) => [...g.index.array].map(v => v + i * 4)));
+  STAGE.tanks.add(new THREE.Mesh(all, new THREE.MeshBasicMaterial({ map: TAGS.map, color: '#ddd8cb', toneMapped: false })));       // every board in one drawing
+  const draw = () => { TAGS.sig = {}; CELLS.forEach(paintNames); }; draw(); document.fonts.load('600 60px Fredoka').finally(draw);
+}
+const WOOD = () => M.wood, BRASS = () => M.brass;
+/** Take a photo of each animal where it is right now: a small drawing in the corner of the view, copied into the card before anyone can see it. */
+function takePhotos(who, key) {
+  const cv = renderer.domElement, box = new THREE.Vector2(); renderer.getSize(box); const S = Math.min(200, box.x, box.y), eye = new THREE.PerspectiveCamera(30, 1, 0.03, 30), e = EXHIBITS.find(e => e.id === key), at = V(0, 0, 0), from = V(0, 0, 0), k = cv.width / box.x; scene.updateMatrixWorld();
+  renderer.setViewport(0, 0, S, S); renderer.setScissor(0, 0, S, S); renderer.setScissorTest(true);
+  for (const w of who) {
+    const out = w.pic; let R; if (w.a?.gone) { w.pic = null; continue; }
+    if (w.t) { R = 0.78 * w.size; w.t.G.getWorldPosition(at); from.copy(at).add(V(at.x * -0.08, 1.25 * w.size, at.z * -0.08)); }
+    else {
+      const b = new THREE.Box3(); if (w.i < 0) b.setFromCenterAndSize(EGG.base, V(0.2, 0.12, 0.2)); else for (const p of w.a.spots) b.expandByPoint(p); b.getCenter(at); R = w.i < 0 ? 0.13 : Math.max(w.a.size * (w.a.spots.length < 5 ? 1.15 : 0.5), b.min.distanceTo(b.max) / 2 + 0.05);
+      const back = e.K.M4.clone().invert(); from.copy(at).applyMatrix4(back); from.set(from.x * 0.75, Math.max(from.y + 0.3, e.h * 0.62), -0.03).applyMatrix4(e.K.M4); }
+    eye.position.copy(from); eye.lookAt(at); eye.fov = THREE.MathUtils.clamp(2 * Math.atan(R * 1.12 / from.distanceTo(at)) * 180 / Math.PI, 6, 75); eye.updateProjectionMatrix(); renderer.render(scene, eye);
+    const g = out.getContext('2d'); g.drawImage(cv, 0, cv.height - S * k, S * k, S * k, 0, 0, out.width, out.height);
+  }
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, box.x, box.y); renderer.render(scene, camera); skip = Math.max(skip, 6);
+}
+const IDEAS = 'Biscuit Pickles Noodle Waffles Mango Pebbles Ziggy Sprout Olive Peanut Marbles Clover Jellybean Sunny Pepper Turbo Bubbles Maple Taco Cricket Willow Pretzel Rocket Cocoa Ginger Doodle Hazel Gizmo Muffin Fern Jingle Twix Domino Kiwi Pumpkin Basil Tater Figgy Holly Nutmeg'.split(' ');
+CARDS.names = { name: '', sub: '', html: '' };
+function askNames(key) {
+  const who = whoIn(key), one = who.length === 1; Object.assign(CARDS.names, { name: one ? 'What is my name?' : 'What are our names?', sub: key === 'island' ? CARDS.island.name : called(key), html: '<form id="who" autocomplete="off"></form>' }); openCard('names'); const form = $('who'); if (!form) return;
+  TAGS.open = key; TAGS.list = who; TAGS.was = who.map(w => nameOf(key, w));
+  who.forEach((w, n) => { const row = document.createElement('div'), pic = w.pic = document.createElement('canvas'), says = document.createElement('label'), inp = w.inp = document.createElement('input'), idea = document.createElement('button'); row.className = one ? 'row solo' : 'row'; pic.width = pic.height = one ? 380 : 184; pic.setAttribute('aria-hidden', true);
+    const p = pic.getContext('2d'); p.translate(pic.width / 2, pic.width / 2); p.scale(pic.width * 2, -pic.width * 2); p.fillStyle = '#8fc7b0'; p.beginPath(); turtleShape().getPoints().forEach(q => p.lineTo(q.x, q.y)); p.fill(); p.setTransform(1, 0, 0, 1, 0, 0);
+    inp.id = 'who' + n; inp.maxLength = 14; inp.value = nameOf(key, w); inp.placeholder = 'Type a name'; says.htmlFor = inp.id; says.textContent = w.says; for (const [k, v] of [['autocapitalize', 'words'], ['autocorrect', 'off'], ['spellcheck', 'false'], ['enterkeyhint', n < who.length - 1 ? 'next' : 'done']]) inp.setAttribute(k, v);
+    idea.type = 'button'; idea.className = 'plain'; idea.textContent = 'Surprise me'; idea.onclick = () => { const used = new Set(CELLS.flatMap(k => whoIn(k).map(q => nameOf(k, q))).concat(who.map(q => q.inp.value))), free = IDEAS.filter(t => !used.has(t)); inp.value = free[Math.random() * free.length | 0] || inp.value; saveNames(); }; idea.hidden = !!inp.value;                 // never in the way of a name she already chose
+    row.append(pic, says, inp, idea); form.append(row); });
+  const ok = document.createElement('button'); ok.className = 'go'; ok.textContent = 'All done!'; form.append(ok);
+  form.addEventListener('input', saveNames); form.addEventListener('submit', e => { e.preventDefault(); document.activeElement?.blur?.(); closeCard(); });
+  form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const next = who[who.findIndex(w => w.inp === e.target) + 1]; if (next) { e.preventDefault(); next.inp.focus(); } } });
+  try { takePhotos(who, key); } catch (e) { console.warn(e); }                      // without a photo a small turtle stands in
+}
+/** Keep what is in the boxes, letter by letter, so that nothing is lost however the card is closed. */
+function saveNames() {
+  const key = TAGS.open; if (!key) return; const list = TAGS.names[key] ||= [];
+  for (const w of TAGS.list) { const n = w.inp.value.replace(/\s+/g, ' ').trim().slice(0, 14); if (w.i >= 0) { for (let k = list.length; k < w.i; k++) list[k] = ''; list[w.i] = n; } else if (n && n !== EGG.name) { EGG.name = n; saveEgg(); drawTag(); } }      // the baby always keeps a name once it has one
+  try { remember('herp-names', JSON.stringify(TAGS.names)); } catch { /* not remembered */ }
+}
+function doneNaming() {
+  const key = TAGS.open; if (!key) return; saveNames(); TAGS.open = null; paintNames(key); const fresh = TAGS.list.filter((w, i) => nameOf(key, w) && nameOf(key, w) !== TAGS.was[i]), n = fresh.map(w => nameOf(key, w)); TAGS.list = []; if (!n.length) return;
+  chime([523, 659, 784]); whisper(`Hello, ${n.length > 3 ? 'everybody' : n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : n[0]}!`); for (const { a } of fresh) if (a && !a.gone && !(a.baby && EGG.trip)) { a.met = false; nextMove(a); }
+}
+
+/* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
 let wiped = false;                             // a new size empties the picture until the next drawing
@@ -3881,7 +3976,7 @@ function update(dt) {
   STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFinds(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
-  const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && ax < 0.75) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
+  const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && (ax < 0.75 || Math.abs(player.x - TAGS.x) < 0.5)) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
   lean += (0.62 * free * S(-player.pitch, 0.15, 0.5) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
   camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); floatTools(dt); updateLights(dt);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
@@ -3947,7 +4042,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
