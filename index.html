@@ -1112,7 +1112,7 @@ function updateDoors(dt) {
   door.want = want;
   door.t = THREE.MathUtils.clamp(door.t + (want ? dt / 0.8 : -dt / 1.2), 0, 1);
   const e = door.t * door.t * (3 - 2 * door.t);
-  for (const { hinge, s } of door.leaves) hinge.rotation.y = -s * door.dir * e * Math.PI / 2;
+  for (const { hinge, s } of door.leaves) hinge.rotation.y = s * door.dir * e * Math.PI / 2;   // dir 1: outward, clear of the vestibule walls
   const clear = door.t > 0.7;
   door.shut.on = !clear;
   for (const o of door.open) { o.on = clear; o.z0 = door.dir < 0 ? DOOR.z - DOOR.w : DOOR.z; o.z1 = o.z0 + DOOR.w; }
