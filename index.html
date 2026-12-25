@@ -1424,6 +1424,7 @@ const crumbSpot = (b, n, j) => { const a = b.i * 1.3 + n + j * 2.1; return [b.x 
 function ripple(x, z, size) { const m = FEED.rings[FEED.ring++ % 3]; m.position.set(x, WATER + 0.006, z); m.userData.t = 0; m.userData.size = size; }
 /** Toss one tidbit to each of these turtles that still has room for more. */
 function tossFood(lanes) {
+  VET.ate.island = Date.now(); saveVet();
   let n = 0; for (const L of lanes) { const b = FEED.bits.find(b => b.lane === L && !b.on); if (b) { b.on = true; b.left = 3; b.t = -0.12 * n++; } }
 }
 const FLY = 0.85, crumbAt = new THREE.Matrix4();
@@ -1523,17 +1524,21 @@ function moveTurtles(dt) {
   const c = clock.value;
   for (const t of turtles) {
     t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
-    if (!t.v) { t.head.position.z = 0.4 - 0.3 * poked; const calm = 1 - Math.min(1, Math.abs(p.nod) * 3 + Math.abs(p.turn) * 2); t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a) * calm + p.nod, 0.42 * Math.sin(c * 0.37 + t.a * 2) * calm + p.turn, 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
+    if (t.hold) { t.still = Math.min(1, (t.still || 0) + dt * 0.8); for (const q of ['sink', 'pitch', 'roll']) p[q] *= 1 - t.still; } else t.still = Math.max(0, (t.still || 0) - dt * 0.6);
+    if (!t.v) { t.y ??= t.G.position.y; t.G.position.y = t.y + (t === POND.t ? POLE.lift : 0); t.head.position.z = 0.4 - 0.3 * poked; const calm = (1 - 0.6 * t.still) * (1 - Math.min(1, Math.abs(p.nod) * 3 + Math.abs(p.turn) * 2)); t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a) * calm + p.nod, 0.42 * Math.sin(c * 0.37 + t.a * 2) * calm + p.turn, 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
     if (t.lane) {                                                        // one that comes for food
-      if (t.mode === 'loop' && FEED.bits.some(b => b.lane === t.lane && b.on) && (t.move !== 'twirl' || t.t > 2)) { if ((t.idle += dt) > t.lane.wait) { t.mode = 'go'; t.step = 0; t.speed = 0.18; } }
+      if (!t.hold && t.mode === 'loop' && FEED.bits.some(b => b.lane === t.lane && b.on) && (t.move !== 'twirl' || t.t > 2)) { if ((t.idle += dt) > t.lane.wait) { t.mode = 'go'; t.step = 0; t.speed = 0.18; } }
       t.G.rotation.x = p.pitch; t.G.rotation.z = p.roll; if (t.mode !== 'loop' && updateFeeder(t, dt, c)) { t.G.position.y -= p.sink * t.G.scale.x; for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.2 + t.speed * 0.7) * Math.sin(t.k + t.cx + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI)); continue; }
     }
-    t.a += dt * t.v * (1 + 1.5 * poked); t.k += dt * (2.3 + 5 * poked); const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = t.k + t.cx;
+    if (t.hold) {                                                        // it swims on to the place where the pole can reach it, and waits there
+      const w = Math.sign(t.v), left = t.hold.at ? 0 : (((t.hold.a - t.a) * w) % 6.2832 + 6.2832) % 6.2832, by = Math.min(left, dt * Math.min(0.55 / Math.hypot(Math.cos(t.a) * t.rx, Math.sin(t.a) * t.rz), left * 2.2 + 0.03)); t.a += w * by; if (left < 0.02 || left > 6.1) t.hold.at = true; t.k += dt * (1.3 + 3 * by / Math.max(dt, 1e-3));
+    } else { t.a += dt * t.v * (1 + 1.5 * poked) * (1 - t.still); t.k += dt * (2.3 + 5 * poked); }
+    const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = t.k + t.cx;
     t.G.position.set(t.cx + Math.sin(t.a) * t.rx, WATER - 0.085 * t.G.scale.x + 0.006 * Math.sin(c * 1.3 + t.cx), t.cz + Math.cos(t.a) * t.rz); t.G.rotation.y = Math.atan2(dx, dz);
     t.head.rotation.set(-0.1, 0.2 * Math.sin(k * 0.4), 0);
     if (t.lane) { const f = Math.exp(-dt * 1.1); t.ox *= f; t.oz *= f; t.oy *= f; t.G.position.x += t.ox; t.G.position.z += t.oz; t.G.rotation.y += t.oy; t.x = t.G.position.x; t.z = t.G.position.z; t.yaw = t.G.rotation.y; t.neck = (t.neck ?? 0.4) + (0.4 - (t.neck ?? 0.4)) * (1 - f); t.head.position.z = t.neck - 0.2 * p.pull; t.tuck = 0; }   // ease back into the loop
-    t.G.position.y -= p.sink * t.G.scale.x; t.head.rotation.x += p.nod; if (t.move === 'twirl' && t.t < 2) { t.G.rotation.y += Math.sign(t.v) * Math.PI * 2 * ease(t.t, 0.1, 1.9); }
-    for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * 0.42 * Math.sin(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
+    t.G.position.y += (t === POND.t ? POLE.lift : 0) - p.sink * t.G.scale.x; t.head.rotation.x += p.nod; if (t.move === 'twirl' && t.t < 2) { t.G.rotation.y += Math.sign(t.v) * Math.PI * 2 * ease(t.t, 0.1, 1.9); }
+    for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.42 - 0.27 * (t.hold?.at ? t.still : 0)) * Math.sin(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
   }
 }
 function buildIsland() {
@@ -1942,7 +1947,7 @@ function buildHatches() {
 }
 const M_HATCH = inn('#7f8f86', 0.45, 0.8);
 /** Swing one hatch out on its hinge, 0 shut to 1 open. */
-function swingHatch(e, k) { const M = e.hatch.hinge.clone().multiply(new THREE.Matrix4().makeRotationY(1.15 * k)); for (const q of [HATCH.leaf, HATCH.pane]) { q.setMatrixAt(e.hatch.i, M); q.instanceMatrix.needsUpdate = true; } }
+function swingHatch(e, k) { if (!e.hatch.hinge) return; const M = e.hatch.hinge.clone().multiply(new THREE.Matrix4().makeRotationY(1.15 * k)); for (const q of [HATCH.leaf, HATCH.pane]) { q.setMatrixAt(e.hatch.i, M); q.instanceMatrix.needsUpdate = true; } }
 const gentle = (k, a = 0.05, rise = 0.1) => (x, z) => a * fbm3(x * 2 + k, 1, z * 2) + rise * THREE.MathUtils.smoothstep(-z, 0.3, 1.4);
 const wander = (x0, x1, y, z, amp, n, k = 0) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [x0 + (x1 - x0) * t, y, z + Math.sin(t * 9 + k) * amp]; });
 /** Tortoise from smooth lathed and swept forms; faces +x before yaw. */
@@ -2590,6 +2595,7 @@ function tap(cx, cy) {
   const hot = pick(cx, cy); if (ESC.phase === 'carry' && pokeRunaway()) return;
   if (VET.on) return vetTap(cx, cy);
   if (JOB.tool >= 0 && JOB.tool !== CAMERA && hot?.plate && !hot.sign) return useTool(hot.key);
+  if (!hot && JOB.tool >= BAG && pondTap()) return;
   if (hot && (hot.sign ? Math.hypot(hot.plate.position.x - player.x, hot.plate.position.z - player.z) > 2.2 : gap(hot) > hot.reach)) { const P = viewOf(hot); if (P) { stroll(P); return; } }
   if (hot?.sign) return openCard(hot.key);
   if (JOB.tool === CAMERA && snap(hot)) return;
@@ -3607,7 +3613,7 @@ function pokeEgg() {
 function hatchNow() { EGG.stage = 'hatch'; EGG.t = 0; whisper('Here it comes! Tap the egg to help.'); }
 /** The view leans in for the big moment, and back out when she walks or looks away. */
 function leanIn(dt, free) {
-  const vet = free && VET.on && !VET.end && !glide && VET.off < 0.4 ? 1.35 : 0;   // and a little closer for a checkup, for as long as it lasts
+  const vet = free && VET.on && !VET.end && !glide && VET.off < 0.4 ? VET.e === POND ? POND.zoom : 1.35 : free && !glide && JOB.e === POND && JOB.tool > BAG ? POND.zoom : 0;   // and a little closer for a checkup, for as long as it lasts
   const E = EGG, P = nestView(), at = free && (E.stage === 'hatch' || E.stage === 'stand' || E.stage === 'baby' && E.born && E.t < 2.6) && !glide && Math.hypot(P.x - player.x, P.z - player.z) < 0.35 && Math.abs(swing(P.yaw - player.yaw)) < 0.2 && Math.abs(P.pitch - player.pitch) < 0.2, want = !at ? vet || 1 : E.stage === 'hatch' && E.q < 0.79 ? 2.4 : 1.8;
   if (camera.zoom === want) return; camera.zoom += (want - camera.zoom) * (1 - Math.exp(-dt * (at ? 1.1 : 3))); if (Math.abs(camera.zoom - want) < 0.004) camera.zoom = want; camera.updateProjectionMatrix();
 }
@@ -3688,7 +3694,7 @@ const CLIMATE = {
   'east-1': [25, 27, 70, 80], 'east-2': [24, 28, 45, 60], 'east-3': [23, 25, 45, 60],
   'south-1': [22, 26, 40, 50], 'south-2': [24, 27, 50, 65], 'south-3': [26, 28, 50, 65], 'south-4': [24, 27, 40, 60],
   'west-1': [27, 29, 70, 80], 'west-2': [25, 28, 70, 80], 'west-3': [25, 27, 70, 85] };
-const MANY = { 'north-2': 'Tomato Frogs', 'west-1': 'Northern Spider Tortoises', 'west-2': 'Aldabra Tortoises' }, called = key => MANY[key] || SPECIES[key].name;
+const MANY = { 'north-2': 'Tomato Frogs', 'west-1': 'Northern Spider Tortoises', 'west-2': 'Aldabra Tortoises' }, called = key => key === 'island' ? 'Softshell Turtles' : MANY[key] || SPECIES[key].name, kindOf = key => key === 'island' ? 'Softshell turtle' : SPECIES[key].name;
 const AIR = { list: [], w: 0.62, h: 0.3, lit: null, knobs: null, next: TRY === 'jobs' ? 5 : 45, blink: 0, tips: 0, press: null };   // next: seconds of play until a reading starts to drift
 const KNOB = [[-0.06, 0.012, 0, 1], [-0.06, -0.066, 0, -1], [0.25, 0.012, 1, 1], [0.25, -0.066, 1, -1]];   // the four buttons: x, y, which reading, which way
 const SEG = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];   // top, top left, top right, middle, bottom left, bottom right, bottom
@@ -4028,13 +4034,13 @@ function updateTools(dt) {
   const J = JOB; if (!TOOLS.length) return;
   if (titled || ending) { vetOff(); if (J.e) { swingHatch(J.e, 0); J.e = null; } J.want = null; J.tool = -1; J.spray.visible = false; }
   if (!paused && !J.e && J.tool >= 0 && ((J.idle += dt) > 240 || player.z > DOOR.z && J.tool !== CAMERA || /found|carry/.test(ESC.phase))) { J.tool = -1; J.want = null; }   // it finds its own way back to the shelf
-  if (J.want && !glide) { const e = EXHIBITS.find(e => e.id === J.want), vet = J.tool === BAG && VET.w, P = vet ? vetView(e, VET.w) : jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) < 0.9 && (vet || inView(e.hatch.at.x, e.hatch.at.z))) startJob(e); else J.want = null; }
+  if (J.want && !glide) { const pond = J.want === 'island', e = pond ? POND : EXHIBITS.find(e => e.id === J.want), vet = pond || J.tool === BAG && VET.w, P = pond ? POND.view : vet ? vetView(e, VET.w) : jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) < 0.9 && (vet || inView(e.hatch.at.x, e.hatch.at.z))) startJob(e); else J.want = null; }
   for (const key in J.dishes) { const d = J.dishes[key]; if (d.wet > 0) { d.wet -= dt; const k = Math.min(1, d.wet / WET); d.m.visible = d.wet > 0; d.m.position.y = d.low + (d.high - d.low) * k + EXHIBITS.find(e => e.id === key).K.M4.elements[13]; d.m.scale.setScalar((0.86 + 0.14 * k) * (d.way ? d.R : 1)); } }
-  if (J.e) VET.on ? checkup(dt) : work(dt); if (VET.fall) dropFalls(dt); for (const D of Object.values(J.dishes)) if (D.walk) D.way ? slither(D, dt) : amble(D, dt); for (const D of Object.values(J.eggs)) eggTime(D, dt); dinner(dt); drops(dt);
+  if (J.e) VET.on ? checkup(dt) : work(dt); if (VET.fall) dropFalls(dt); for (const D of Object.values(J.dishes)) if (D.walk) D.way ? slither(D, dt) : amble(D, dt); for (const D of Object.values(J.eggs)) eggTime(D, dt); dinner(dt); drops(dt); updatePole(dt);
 }
 /** One job, from the hatch swinging open to its closing. */
 function work(dt) {
-  const J = JOB, t = J.t += dt, was = t - dt, e = J.e, i = J.tool, L = J.legs.find(l => l.work && t >= l.t0 && t < l.t1), A = AIR.list.find(a => a.key === e.id); swingHatch(e, ease(t, 0, 0.5) * (1 - ease(t, J.shut + 0.05, J.shut + 0.6)));
+  const J = JOB, t = J.t = J.e === POND && !POLE.held && J.t < 0.31 ? Math.min(J.t + dt, 0.3) : J.t + dt, was = t - dt, e = J.e, i = J.tool, L = J.legs.find(l => l.work && t >= l.t0 && t < l.t1), A = airOf(e.id); swingHatch(e, ease(t, 0, 0.5) * (1 - ease(t, J.shut + 0.05, J.shut + 0.6)));
   if (L) { const u = t - L.t0, v = was - L.t0, at = q => v < q && u >= q;
     if (i === 0) for (const q of [0.35, 0.95, 1.55]) if (at(q)) { animalSound('breath'); J.puffs++; J.mist = { kind: 0, t: 0, n: J.puffs - 1 }; J.mists = J.mists?.filter(m => m.t < 1.9) || []; J.mists.push({ t: 0, from: J.nose.clone(), group: (J.puffs - 1) % 3 });
       if (A.to?.[0] === 1) A.to = null; if (A.v[1] < A.like[2]) { A.v[1] = q > 1.5 ? A.like[2] : Math.min(A.like[2], A.v[1] + 5); showAir(A); if (!wrongBy(A, 0) && !wrongBy(A, 1)) { J.fixed = true; cozy(A); } }
@@ -4105,7 +4111,7 @@ try { const s = JSON.parse(localStorage.getItem('herp-names')); if (s && typeof 
 const TURTLES = ['Turtle with the Santa hat', 'Front right swimmer', 'Back left swimmer', 'Back right swimmer', 'Turtle at the top', 'Turtle on the middle rock', 'Turtle on the low rock'], KIN = { 'north-2': ['Big frog', 'Little frog'], 'west-1': ['Big tortoise', 'Little tortoise'], 'west-2': ['Big tortoise', 'Middle tortoise', 'Little tortoise'], 'east-2': ['One viper', 'The other viper'] };
 /** Everyone in a window, always in the same order, whatever the setup: {a or t, i, says, size}. The baby is there once it has hatched. */
 function whoIn(key) {
-  if (key === 'island') return turtles.map((t, i) => ({ t, i, says: TURTLES[i], size: t.G.scale.x }));
+  if (key === 'island') return turtles.map((t, i) => ({ t, i, a: t.kin ||= { turtle: true, spots: [t.G.position] }, says: TURTLES[i], size: t.G.scale.x }));
   const all = ANIMALS.filter(a => a.key === key && !a.baby).map((a, i) => ({ a, i, says: KIN[key]?.[i] || SPECIES[key].name, size: a.size })); if (key === NEST.key && EGG.stage === 'baby') all.push({ a: EGG.a, i: -1, says: 'Baby tortoise', size: 0.1 * GROWN }); return all;
 }
 const nameOf = (key, w) => w.i < 0 ? EGG.name : TAGS.names[key]?.[w.i] || '';
@@ -4339,7 +4345,8 @@ function boardPage(p) {
    a small spiral notepad. A small problem asks for one of the four medicines in the
    locker under the tool shelf. Nothing gets worse and nothing can go wrong.
    Weights and lengths come from zoos and field studies; hearts follow the formula
-   reptile vets use, 33.4 x (weight in kg) ^ -0.25 beats a minute.
+   reptile vets use, 33.4 x (weight in kg) ^ -0.25 beats a minute. The softshells' weights
+   follow measured ones of their kind (152 kg at 123 cm, 118 kg at 114 cm): 80 x length in m, cubed.
    ════════════════════════════════════════════════════════════════════ */
 const BAG = 5, MEDS = ['eye', 'skin', 'pep', 'shed'], FIX = {
   eye: { need: 'eye drops', sign: 'sore eye', tag: ['EYE DROPS', 'SORE EYES'], drop: '#bfe6f5' }, skin: { need: 'skin cream', sign: 'small scrape', tag: ['SKIN CREAM', 'SCRAPES'], drop: '#fdf6ea' },
@@ -4349,26 +4356,30 @@ const VITAL = {
   'north-1': [[5.4, 6.5, 320, 360]], 'north-2': [[0.19, 0.23, 9.5, 10.5], [0.036, 0.041, 6, 6.5]], 'north-3': [[1.5, 1.7, 220, 280]], 'north-4': [[3.6, 4.4, 240, 270]],
   'east-1': [[1.6, 2.4, 180, 200]], 'east-2': [[0.8, 0.95, 105, 115], [0.6, 0.7, 88, 97]], 'east-3': [[0.2, 0.24, 78, 85]],
   'south-1': [[1, 1.5, 130, 175]], 'south-2': [[0.6, 0.9, 92, 105]], 'south-3': [[1.8, 2.3, 140, 165]], 'south-4': [[0.55, 0.75, 42, 50]],
-  'west-1': [[0.32, 0.38, 12, 12.8], [0.24, 0.28, 11, 11.5]], 'west-2': [[155, 163, 89, 92], [235, 250, 116, 122], [90, 105, 74, 80]], 'west-3': [[3.2, 3.9, 128, 145]] };
+  'west-1': [[0.32, 0.38, 12, 12.8], [0.24, 0.28, 11, 11.5]], 'west-2': [[155, 163, 89, 92], [235, 250, 116, 122], [90, 105, 74, 80]], 'west-3': [[3.2, 3.9, 128, 145]],
+  'island': [[60, 64, 91, 93], [39, 42, 79, 81], [20, 22, 63, 65], [20, 22, 63, 65], [66, 70, 94, 96], [43, 46, 81, 83], [39, 42, 79, 81]] };
 /* Why an animal may need something: air that stayed too dry or too cool, or a tortoise without its greens. [on her note, on the computer] */
-const WHY = { dry: ['Dry air can do that.', 'air was too dry'], cold: ['Cool air can do that.', 'air was too cool'], greens: ['More greens will help.', 'too few greens'] };
+const WHY = { dry: ['Dry air can do that.', 'air was too dry'], cold: ['Cool air can do that.', 'air was too cool'], greens: ['More greens will help.', 'too few greens'], food: ['More turtle food will help.', 'too little food'] };
 const VET = { on: false, e: null, w: null, t: 0, k: 0, run: null, done: [], rest: 0, bag: [], n: {}, r: [], p: [], well: {}, s: '', dry: 0, why: {}, air: {}, ate: {}, off: 0, lines: [], half: null };   // n: who needs what. r: records. p: notes not yet typed in. s: her initials
 try { const v = JSON.parse(localStorage.getItem('herp-vet')) || {}, list = a => Array.isArray(a) ? a.filter(q => q && VITAL[q.k] && typeof q.n === 'string') : []; VET.r = list(v.r); VET.p = list(v.p); if (typeof v.s === 'string') VET.s = v.s.slice(0, 3); for (const k in v.n) if (FIX[v.n[k]]) VET.n[k] = v.n[k]; for (const k in v.well) VET.well[k] = +v.well[k] || 0; for (const k in v.why) if (WHY[v.why[k]]) VET.why[k] = v.why[k]; for (const k in v.air) if (VITAL[k] && Array.isArray(v.air[k])) VET.air[k] = [+v.air[k][0] || 0, +v.air[k][1] || 0]; for (const k in v.ate) VET.ate[k] = +v.ate[k] || 0; } catch { /* no records yet */ }
+VET.ate.island ||= Date.now();                  // the turtles are not hungry before anybody could feed them
 function saveVet() { VET.r = VET.r.slice(-300); VET.p = VET.p.slice(-30); try { remember('herp-vet', JSON.stringify({ r: VET.r, p: VET.p, n: VET.n, well: VET.well, s: VET.s, why: VET.why, air: VET.air, ate: VET.ate })); } catch { /* not remembered */ } }
 if (![...VET.r, ...VET.p].some(q => q.k === 'west-2' && (q.i === 0 && q.l < 100 || q.i === 1 && q.l > 110))) { const G = VITAL['west-2']; [G[0], G[1]] = [G[1], G[0]]; }   // the big one is the heavy one, unless her records already have it the other way round
-const pounds = kg => kg < 0.45 ? `${(kg * 35.274).toFixed(1)} oz` : `${(kg * 2.20462).toFixed(kg > 20 ? 0 : 1)} lb`, inches = (cm, key, n = cm / 2.54) => n > 36 ? `${n / 12 | 0} ft ${Math.round(n % 12)} in` : `${n.toFixed(1)} in${/^west-[12]/.test(key) ? ' shell' : ''}`;
+const pounds = kg => kg < 0.45 ? `${(kg * 35.274).toFixed(1)} oz` : `${(kg * 2.20462).toFixed(kg > 20 ? 0 : 1)} lb`, inches = (cm, key, n = cm / 2.54) => n > 36 ? `${n / 12 | 0} ft ${Math.round(n % 12)} in` : `${n.toFixed(1)} in${/^west-[12]|^island/.test(key) ? ' shell' : ''}`;
 /** Kind first, then the name she gave, looked up afresh so that a new name also shows on old records. */
-const title = (key, w) => { const n = nameOf(key, w); return `${w.i < 0 ? 'Baby ' : ''}${SPECIES[key].name}${n ? ': ' + n : whoIn(key).length > 1 && w.i >= 0 ? ` (${w.says.replace(/ (frog|tortoise|viper)$/, '')})` : ''}`; };
-const titleOf = q => { const w = whoIn(q.k).find(w => w.i === q.i); return w ? title(q.k, w) : `${SPECIES[q.k].name}: ${q.n}`; };
-const whoId = (key, w) => key + ' ' + w.i, hers = (key, w) => nameOf(key, w) || (whoIn(key).length > 1 ? 'the ' + w.says.toLowerCase() : 'the ' + called(key)), Cap = t => t[0].toUpperCase() + t.slice(1);
+const title = (key, w) => { const n = nameOf(key, w); return `${w.i < 0 ? 'Baby ' : ''}${kindOf(key)}${n ? ': ' + n : whoIn(key).length > 1 && w.i >= 0 ? ` (${w.says.replace(/ (frog|tortoise|viper)$/, '')})` : ''}`; };
+const titleOf = q => { const w = whoIn(q.k).find(w => w.i === q.i); return w ? title(q.k, w) : `${kindOf(q.k)}: ${q.n}`; };
+const whoId = (key, w) => key + ' ' + w.i, hers = (key, w) => nameOf(key, w) || (whoIn(key).length > 1 ? 'the ' + w.says.replace(/^\w/, c => c.toLowerCase()) : 'the ' + called(key)), Cap = t => t[0].toUpperCase() + t.slice(1);
 /** A slow, smooth wander between -1 and 1 that takes about so many days to come round. It hangs on the clock alone, so two checkups a minute apart agree. */
 const waver = (seed, days, t = Date.now() / 864e5) => 0.65 * Math.sin(t / days * 6.283 + seed) + 0.35 * Math.sin(t / days * 6.283 * 2.7 + seed * 1.7);
 /** What each need does to an animal: the part of its weight it loses, and how its heart slows. A scrape or a frog's sore eye only shows under the exam light. */
 const TOLL = (f, a) => f === 'pep' ? [0.03, 0.87] : f === 'shed' ? [0.02, 1] : f === 'eye' && a.slow ? [0.02, 1] : f === 'skin' && a.frog ? [0.03, 1] : [0, 1];
+/** How warm an animal's surroundings are: the air in its window, or the island's water, which stays between 24 and 25.5 degrees. */
+const airOf = key => key === 'island' ? { key, like: [23, 27], core: 24.8 + 0.5 * waver(11, 1.3) } : AIR.list.find(a => a.key === key);
 /** Today's readings for one animal. Weight strays 1 or 2 % over some weeks. Length only ever grows, a trace a year for a grown animal. The body takes on the
    warmth of the air bit by bit, and the heart follows it: about twice as quick for 10 degrees more. After medicine it all comes back within two days. */
 function readings(key, w) {
-  const id = whoId(key, w), past = [...VET.r, ...VET.p].filter(q => q.k === key && q.i === w.i), now = Date.now(); let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973; const u = h / 9973, [a, b, p, q] = w.i < 0 ? babySize() : VITAL[key][w.i], A = AIR.list.find(a => a.key === key);
+  const id = whoId(key, w), past = [...VET.r, ...VET.p].filter(q => q.k === key && q.i === w.i), now = Date.now(); let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973; const u = h / 9973, [a, b, p, q] = w.i < 0 ? babySize() : VITAL[key][w.i], A = airOf(key);
   const cure = past.filter(q => q.m).sort((a, b) => b.t - a.t)[0], ill = VET.n[id], [thin, slow] = TOLL(ill || cure?.m, w.a), left = ill ? 1 : cure ? THREE.MathUtils.clamp(1 - (now - cure.t) / 1728e5, 0, 1) : 0;
   const old = past.filter(q => q.l > 0), years = old.length ? Math.max(0, now - Math.min(...old.map(q => q.t))) / 31557e6 : 0, grown = w.i < 0 ? 1 : 1 + 0.005 * Math.min(years, 10), own = (a + (b - a) * u) * grown ** 3;
   const kg = own * (1 + 0.013 * waver(h, 24)) * (1 - thin * left), c = A.core + 0.3 * waver(h + 2, 0.13), mid = (A.like[0] + A.like[1]) / 2;
@@ -4376,16 +4387,18 @@ function readings(key, w) {
 }
 /** Did something lately go wrong that brings on a need? Air that was off for a good minute counts for three days, and tortoises like greens every two days. */
 function reasonFor(key, w) {
-  const V = VET, now = Date.now(), [cold, dry] = V.air[key] || [0, 0], can = []; if (now - cold < 2592e5) can.push('cold'); if (now - dry < 2592e5) can.push('dry'); if (w.a.slow && now - (V.ate[key] || 0) > 1728e5) can.push('greens'); return can[Math.random() * can.length | 0] || '';
+  const V = VET, now = Date.now(), [cold, dry] = V.air[key] || [0, 0], can = []; if (now - cold < 2592e5) can.push('cold'); if (now - dry < 2592e5) can.push('dry'); if (w.a.slow && now - (V.ate[key] || 0) > 1728e5) can.push('greens'); if (w.t && now - (V.ate[key] || 0) > 1728e5) can.push('food'); return can[Math.random() * can.length | 0] || '';
 }
 function fallIll(key, w, why) {
-  const V = VET, a = w.a, id = whoId(key, w), can = why === 'cold' ? ['pep'] : why === 'greens' ? ['eye', 'pep'] : why === 'dry' ? a.frog ? ['skin'] : a.slow ? ['eye'] : ['shed'] : a.frog ? ['skin', 'pep', 'eye'] : a.slow ? ['skin', 'eye', 'pep'] : ['skin', 'pep', 'shed'];
-  V.n[id] = can[Math.random() * can.length | 0]; if (why) V.why[id] = why; else delete V.why[id]; if (V.air[key] && why !== 'greens') V.air[key][why === 'dry' ? 1 : 0] = why ? 0 : V.air[key][0];
+  const V = VET, a = w.a, id = whoId(key, w), can = w.t ? why ? ['pep'] : ['skin', 'eye', 'pep'] : why === 'cold' ? ['pep'] : why === 'greens' ? ['eye', 'pep'] : why === 'dry' ? a.frog ? ['skin'] : a.slow ? ['eye'] : ['shed'] : a.frog ? ['skin', 'pep', 'eye'] : a.slow ? ['skin', 'eye', 'pep'] : ['skin', 'pep', 'shed'];
+  V.n[id] = can[Math.random() * can.length | 0]; if (why) V.why[id] = why; else delete V.why[id]; if (V.air[key] && !/greens|food/.test(why)) V.air[key][why === 'dry' ? 1 : 0] = why ? 0 : V.air[key][0];
 }
 /** The baby: about 4.3 cm and 13 g when it hatches, heavier as its shell grows. */
 const babySize = () => { const cm = 4.3 * GROWN, kg = 0.013 * (cm / 4.3) ** 3; return [kg, kg, cm, cm]; };
 /** An animal's shape in its window's own measures: head, middle, heart, half thickness, and the line along its back. */
 function bodyOf(w, K) {
+  if (w.t) { const { G, head: H } = w.t, s = G.scale.x, back = K.M4.clone().invert(), low = G.position.y - POLE.lift; G.updateWorldMatrix(true, true); const mid = G.position.clone().setY(low + 0.1 * s).applyMatrix4(back), head = V3(0, 0.08, 0.36).applyMatrix4(H.matrixWorld).applyMatrix4(back); head.y -= POLE.lift;
+    return { pts: [mid], head, mid, heart: mid.clone().lerp(head, 0.3).setY(mid.y), r: 0.1 * s, fwd: V3(0, 0, 1).applyQuaternion(G.quaternion).transformDirection(back), long: false, low: low, L: s, wide: 0.86 * s }; }
   const back = K.M4.clone().invert(), a = w.a, pts = w.i < 0 ? [EGG.base.clone()] : a.spots.map(p => p.clone()); for (const p of pts) p.applyMatrix4(back); const n = pts.length, slow = a.slow, long = !slow && !a.frog, fwd = a.fwd.clone().transformDirection(back); if (long) pts.reverse();   // snakes are listed from tail to head
   const head = w.i < 0 ? pts[0].clone().addScaledVector(fwd, 0.6 * a.s) : a.frog ? pts[0].clone().addScaledVector(fwd, 0.4 * a.size) : slow ? pts[1] : pts[0], mid = slow ? pts[0].clone() : pts[n >> 1].clone(), r = slow ? 0.3 * a.s : a.frog ? 0.5 * a.size : a.r; if (slow) mid.y = K.y(mid.x, mid.z) + 0.3 * a.s;
   return { pts, head, mid, heart: long ? pts[Math.round(n * 0.22)].clone() : mid.clone().lerp(head, 0.3).setY(mid.y), r, fwd, long, low: long ? mid.y - r : K.y(mid.x, mid.z), L: slow ? 0.92 * a.s : a.frog ? 1.5 * a.size : 0, wide: slow ? 1.15 * a.s : a.frog ? 1.5 * a.size : a.feet ? 0.4 : 0.36 };
@@ -4425,7 +4438,64 @@ function buildVet() {
   const ball = (c, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: c, fog: false })); m.visible = false; m.frustumCulled = false; scene.add(m); return m; }; VET.dot = ball('#ff2a1c', 0.006); VET.drop = ball('#bfe6f5', 0.008);
   const c = document.createElement('canvas'); c.width = 192; c.height = 80; VET.lcd = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.42), new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), fog: false })); VET.lcd.visible = false; VET.lcd.frustumCulled = false; scene.add(VET.lcd);
   const rc = document.createElement('canvas'); rc.width = 64; rc.height = 16; const rg = rc.getContext('2d'); rg.fillStyle = '#f6dc55'; rg.fillRect(0, 0, 64, 16); rg.fillStyle = '#3b3423'; for (let i = 0; i < 8; i++) rg.fillRect(i * 8, 0, 1.5, i ? 6 : 13); VET.strip = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: toTexture(rc, true), side: THREE.DoubleSide })); VET.strip.visible = false; VET.strip.frustumCulled = false; scene.add(VET.strip);
-  buildTerm();
+  buildPole(); buildTerm();
+}
+/* The softshells live out on the island, with no window and no hatch. For a checkup a long pole rises into a padded holder
+   on the railing and slides out over the water. The pincher at its end hangs in line with the pole at first; on the way it turns until
+   it sits square across the shell, whichever way the turtle faces and however the rock tilts it, then it comes down from
+   above and closes its soft pads on both sides. POND stands in for a window: a frame at the rail that looks from her to the turtle. */
+const POND = { id: 'island', hatch: { at: V(0, 0, 0) }, K: { M4: new THREE.Matrix4(), y: () => 0 }, t: null, view: null, zoom: 1.35, rail: V(0, 0, 0), side: 0 };
+/** Where each turtle can be reached with nothing in the way: where she stands, and for a swimmer the point of its loop where it waits. */
+const REACH = [[[-3.6, 3.72, 2.09], [-5.72, 2, 1.05], [-2.4, 3.72, 2.62]], [[3.6, 3.72, 3.67], [5.72, 2, 5.5]], [[-5.72, -2, 3.14], [-3.6, -3.72, 5.24]], [[3.6, -3.72, 5.6], [5.72, -2, 4.5], [2.4, -3.72, 4.9]],
+  [[-2, 3.72]], [[1.45, 3.72], [5.72, -1.6], [2, -3.72]], [[0, -3.72], [2.4, -3.72]]];
+const POLE = { u: 0, held: false, lift: 0, full: 2.6, G: null }, LIFT = 0.12, HUB = 0.515;       // HUB: how far the joint sits above the turtle's own origin, in shell lengths
+function buildPole() {
+  const make = f => { const G = apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); }); G.traverse(o => { o.frustumCulled = false; }); return G; }, steel = '#c4cdd1', dark = '#33383c', foam = '#3f9c86', pad = '#ef8f74', rod = (R, a, b) => new THREE.CylinderGeometry(R, R, b - a, 18).rotateX(Math.PI / 2).translate(0, 0, (a + b) / 2);
+  const P = POLE; P.G = new THREE.Group(); P.G.visible = false; scene.add(P.G);
+  P.rest = make(add => { add(new THREE.BoxGeometry(0.11, 0.024, 0.25).translate(0, 0.014, 0), foam); for (const q of [-1, 1]) { add(new THREE.BoxGeometry(0.11, 0.1, 0.022).translate(0, -0.03, q * 0.115), foam); add(new THREE.CapsuleGeometry(0.014, 0.075, 4, 10).rotateZ(q * -0.32).translate(q * 0.044, 0.095, 0), pad); } add(new THREE.CylinderGeometry(0.018, 0.026, 0.06, 14).translate(0, 0.05, 0), dark); });
+  P.rods = [[0.023, steel], [0.0185, foam], [0.0145, steel]].map(([R, c], i) => make(add => { add(rod(R, 0, 1), c); add(rod(R + 0.005, 0.955, 1), dark); if (!i) { add(rod(0.029, -0.2, 0.02), dark); add(new THREE.SphereGeometry(0.031, 14, 10).translate(0, 0, -0.2), pad); } }));
+  // The pincher, for a shell one unit long: its joint at the origin, hanging down, with an arm for each side
+  P.hub = make(add => { add(new THREE.SphereGeometry(0.045, 18, 12), dark); add(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 22).rotateX(Math.PI / 2).translate(0, -0.03, 0), steel); add(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 16).rotateX(Math.PI / 2).translate(0, -0.03, 0), pad); });
+  P.arms = [-1, 1].map(q => { const G = make(add => { add(limbGeo([[0, 0, 0], [q * 0.22, 0.035, 0], [q * 0.4, -0.05, 0], [q * 0.5, -0.2, 0], [q * 0.5, -0.36, 0], [q * 0.465, -0.44, 0]], () => 0.022, 40, 12), steel); add(limbGeo([[q * 0.415, -0.07, 0], [q * 0.5, -0.2, 0], [q * 0.5, -0.36, 0], [q * 0.47, -0.43, 0]], () => 0.034, 26, 12), foam);
+    add(new THREE.CapsuleGeometry(0.042, 0.24, 6, 14).rotateX(Math.PI / 2).translate(q * 0.452, -0.455, 0), pad); add(new THREE.CapsuleGeometry(0.02, 0.2, 5, 12).rotateX(Math.PI / 2).translate(q * 0.415, -0.5, 0), pad); }); G.position.set(q * 0.03, -0.03, 0); P.hub.add(G); return G; });
+  P.G.add(P.rest, ...P.rods, P.hub);
+}
+/** Set the island up for a checkup or for medicine: where she stands, where the pole rests on the rail, and the frame the tools work in. */
+function setPond(who) {
+  const t = who.t, away = q => { const p = route([player.x, player.z], q); return p ? p.slice(1).reduce((l, c, i) => l + Math.hypot(c[0] - p[i][0], c[1] - p[i][1]), 0) : 1e9; }, S = REACH[who.i].map(q => [q, away(q)]).sort((a, b) => a[1] - b[1])[0][0], [x, z, a] = S, onX = Math.abs(z) > 3.5, c = V3(t.G.position.x, 0, t.G.position.z);
+  if (t.v) c.set(t.cx + Math.sin(a) * t.rx, 0, t.cz + Math.cos(a) * t.rz); const y = t.v ? WATER - 0.085 * t.G.scale.x : t.y ?? t.G.position.y, R = V3(onX ? x : Math.sign(x) * 5, 0, onX ? Math.sign(z) * 3 : z), eye = V3(onX ? x : x - Math.sign(x) * 0.62, 0, onX ? z - Math.sign(z) * 0.62 : z), far = Math.hypot(eye.x - c.x, eye.z - c.z), yaw = Math.atan2(R.x - c.x, R.z - c.z), right = onX ? Math.sign(z) : -Math.sign(x);
+  POND.K.M4.makeRotationY(yaw).setPosition(R);
+  // the pole rests a step to one side, on the turtle's tail side so that it never reaches over the head, unless a column, a tray or a sign is in the way
+  const s = t.G.scale.x, w = Math.sign(t.v || 1), look = t.v ? V3(Math.cos(a) * t.rx * w, 0, -Math.sin(a) * t.rz * w).normalize() : V3(0, 0, 1).applyQuaternion(t.G.quaternion).setY(0).normalize(), tail = Math.sign(-(onX ? look.x : look.z)) || right; c.addScaledVector(look, 0.28 * s);
+  const free = o => { const v = (onX ? x : z) + o, lap = (p, d) => Math.abs(v - p) < d; return Math.abs(((v % 2) + 2) % 2 - 1) > 0.28 && Math.abs(v) < (onX ? 4.8 : 2.8) && !TRAYS.some(T => (onX ? Math.abs(T.z - R.z) < 0.1 && lap(T.x, 0.42) : Math.abs(T.x - R.x) < 0.1 && lap(T.z, 0.42))) && !(onX && z > 0 && (lap(0, 0.55) || lap(TAGS.x, 0.42))); }, off = [0.5, 0.6, 0.4, 0.7, 0.8, -0.5, -0.6, -0.4, -0.7].map(o => o * tail).find(free) ?? 0.5 * tail;
+  POND.rail.copy(R); onX ? POND.rail.x += off : POND.rail.z += off; POND.out = V3(onX ? 0 : Math.sign(x), 0, onX ? Math.sign(z) : 0); POND.hatch.at.set(-Math.sign(off * right) * 0.16, FL + 1.27, 0).applyMatrix4(POND.K.M4);
+  if (POND.t && POND.t !== t) { POND.t.hold = null; POLE.u = 0; } POND.t = t; t.hold = t.hold?.a === a && t.hold || { a, at: !t.v }; if (t.t < 4) t.t = 9;
+  const dist = Math.hypot(far, FL + 1.65 - y); POND.zoom = THREE.MathUtils.clamp(0.54 * dist / t.G.scale.x, 1.2, camera.aspect < 1 ? 1.45 : 1.9);
+  POND.view = { x, z, yaw: Math.atan2(eye.x - c.x, eye.z - c.z), pitch: Math.max(-1.2, Math.atan2(y + 0.1 - FL - player.eye, far) - 0.16 / POND.zoom) };
+}
+function toPond(w) { setPond(w); JOB.want = 'island'; const P = POND.view; if (Math.hypot(P.x - player.x, P.z - player.z) > 0.12 || Math.abs(swing(P.yaw - player.yaw)) > 0.08 || Math.abs(P.pitch - player.pitch) > 0.08) stroll(P); }
+/** A tap on a turtle with the vet bag or a medicine in view. */
+function pondTap() {
+  if (player.z > DOOR.z) return false; let best = -1, near = 1; turtles.forEach((t, i) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(t.G.position)) / (0.5 * t.G.scale.x); if (d < near && t.G.position.distanceTo(camera.position) < 8) { near = d; best = i; } });
+  if (best < 0) return false; if (JOB.e) return true; JOB.idle = 0; const w = whoIn('island')[best], eats = t => t.lane && t.mode !== 'loop' || FEED.bits.some(b => b.on && (b.lane === t.lane || b.lane === t.meal));
+  const sick = JOB.tool > BAG && whoIn('island').find(q => VET.n[whoId('island', q)] === MEDS[JOB.tool - BAG - 1]), who = sick || w; if (eats(who.t)) { whisper('Shh! This turtle is still eating. Try again in a moment.'); return true; }
+  if (JOB.tool === BAG) { VET.w = w; toPond(w); } else useMedicine('island', POND, w.t); return true;
+}
+const poleA = V(0, 0, 0), poleB = V(0, 0, 0), poleD = V(0, 0, 0), poleX = V(0, 0, 0), poleY = V(0, 0, 0), poleQ = new THREE.Quaternion(), poleR = new THREE.Quaternion(), poleM = new THREE.Matrix4(), HALF = new THREE.Quaternion(0, 1, 0, 0);
+/** The pole, frame by frame. Its one clock u runs up while it is needed and back down when the job is done. */
+function updatePole(dt) {
+  const P = POLE, t = POND.t; if (!t) return; const busy = JOB.e === POND && !(VET.on && VET.end) && !(JOB.tool > BAG && JOB.t > JOB.shut), was = P.u; if (titled || ending) { P.u = P.lift = 0; P.held = false; t.hold = null; POND.t = null; P.G.visible = false; return; }
+  if (!busy && JOB.want !== 'island' && P.u < 2.15) t.hold = null; P.u = THREE.MathUtils.clamp(P.u + (busy && t.hold?.at ? dt : -1.25 * dt), 0, P.full); P.held = P.u === P.full || P.held && busy;
+  const R = VET.on && VET.run, up = P.held && R && R.i === 0 && R.t < R.legs[4].t0 + 0.5; P.lift += ((up ? LIFT : t.v && P.u > 2.3 ? 0.05 * t.G.scale.x : 0) - P.lift) * (1 - Math.exp(-dt * 5)); if (P.lift < 5e-4) P.lift = 0;
+  P.G.visible = P.u > 0; if (!P.u) { if (!t.hold && JOB.want !== 'island') { POND.t = null; P.lift = 0; } return; }
+  if (was < 0.5 && P.u >= 0.5) animalSound('click'); if (was < 2.45 && P.u >= 2.45) { animalSound('click'); if (t.v) ripple(t.G.position.x, t.G.position.z, 0.8 * t.G.scale.x); }
+  const u = P.u, s = t.G.scale.x, rise = ease(u, 0, 0.5), out = ease(u, 0.4, 1.5), turn = ease(u, 0.7, 1.5), low = ease(u, 1.5, 2.1), shut = ease(u, 2.1, 2.55); t.G.updateWorldMatrix(true, false);
+  poleA.copy(POND.rail).addScaledVector(POND.out, 0.5 * (1 - rise)).setY(FL + 1.06 - 0.75 * (1 - rise) + 0.3 * Math.sin(Math.PI * rise)); P.rest.position.copy(poleA); P.rest.rotation.y = Math.atan2(POND.out.x, POND.out.z); poleA.y += 0.1;
+  poleB.set(0, HUB, 0).applyMatrix4(t.G.matrixWorld); poleY.set(0, 1, 0).applyQuaternion(t.G.quaternion); poleB.addScaledVector(poleY, 0.45 * s * (1 - low)); const D = poleD.subVectors(poleB, poleA).length(), len = 0.4 * D; poleD.divideScalar(D); poleQ.setFromUnitVectors(poleX.set(0, 0, 1), poleD);
+  P.rods.forEach((G, i) => { G.position.copy(poleA).addScaledVector(poleD, i * 0.3 * D * out); G.quaternion.copy(poleQ); G.scale.set(1, 1, len); });
+  // In line with the pole at first, its arms to her left and right; then level with the shell and square across it, by whichever way round is the shorter turn
+  poleX.set(poleD.z, 0, -poleD.x).normalize(); poleY.copy(poleD).negate(); poleQ.setFromRotationMatrix(poleM.makeBasis(poleX, poleY, poleB.crossVectors(poleX, poleY))); poleR.copy(t.G.quaternion); if (Math.abs(poleQ.dot(poleR)) < Math.abs(poleQ.dot(quatA.copy(poleR).multiply(HALF)))) poleR.copy(quatA); 
+  P.hub.quaternion.slerpQuaternions(poleQ, poleR, turn); P.hub.position.copy(poleA).addScaledVector(poleD, len + 0.6 * D * out); P.hub.scale.setScalar(s * (0.55 + 0.45 * turn)); const open = 0.36 * ease(u, 0.8, 1.5) * (1 - shut); P.arms.forEach((G, i) => { G.rotation.z = (i ? 1 : -1) * open; });
 }
 function lcd(text) { const V = VET; if (V.shows === text) return; V.shows = text; const g = V.lcd.material.map.image.getContext('2d'); g.fillStyle = '#b9cfae'; g.fillRect(0, 0, 192, 80); g.fillStyle = '#1e2a1c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 58px Tube, monospace'; g.fillText(text, 96, 42, 180); V.lcd.material.map.needsUpdate = true; }
 /** Where she stands for a checkup: nearer than for the other jobs, and facing the patient. */
@@ -4450,7 +4520,7 @@ function startVet(e) {
 }
 /** The tools still to use, and where each one waits above the open bag. */
 const vetLeft = () => [0, 1, 2, 3, 4].filter(i => !VET.done.includes(i) && VET.run?.i !== i);
-const kitOf = i => VET.bag[i === 1 && VET.w && !(!VET.w.a.slow && !VET.w.a.frog) ? 5 : i];
+const kitOf = i => VET.bag[i === 1 && VET.w && (VET.w.a.slow || VET.w.a.frog || VET.w.t) ? 5 : i];
 function vetTap(cx, cy) {
   const V = VET; if (V.run || V.end || V.t < 1) return; let best = -1, near = 75; for (const i of vetLeft()) { const p = handP.copy(kitOf(i).G.position).project(camera), d = Math.hypot((p.x + 1) / 2 * innerWidth - cx, (1 - p.y) / 2 * innerHeight - cy); if (d < near) { near = d; best = i; } }
   if (best >= 0) runTool(best); else if (ray.ray.distanceSqToPoint(TOOLS[BAG].G.position) < 0.006) V.end = V.t;                 // a tap on the bag itself packs up early
@@ -4459,7 +4529,9 @@ function runTool(i) {
   const V = VET, K = V.e.K, b = V.body = bodyOf(V.w, K), h = V.e.hatch.at.clone().applyMatrix4(K.M4.clone().invert()), M4 = K.M4, up = V3(0, 1, 0), P = (p, to, size = 0.8) => { p.z = Math.min(p.z, -0.07); const q = p.clone().applyMatrix4(M4), t = to ? to.clone().applyMatrix4(M4) : null; return { p: q, q: t ? new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(q, t, up)) : new THREE.Quaternion().setFromRotationMatrix(M4), size }; };
   let spot, stay = 2; if (i === 0) { spot = P(V3(b.mid.x, b.low + 0.001, b.mid.z), null, b.wide / 0.3); stay = 2.2; }
   if (i === 1) { if (b.long) { stay = 2.6; layTape(b); spot = P(V.tape.getPointAt(0).add(V3(0, 0.05, 0)), null, 1.4); } else { spot = P(V3(b.mid.x, b.low + b.r * 2 + b.L * 0.1, b.mid.z), null, b.L); spot.q.multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(-b.fwd.z, b.fwd.x))); } }
-  if (i === 2) spot = P(V3(h.x + (b.mid.x - h.x) * 0.45, Math.max(b.mid.y + 0.22, h.y), Math.min(-0.12, b.mid.z + 0.3)), b.mid.clone().setY(b.mid.y + b.r), 1.5);
+  if (V.w.t && i === 0) { spot.p.y += LIFT - 0.0135 * spot.size - 0.012; spot.p.addScaledVector(V3(0, 0, 1).transformDirection(M4), 0.17 * b.L); }                 // under the shell, which the pole has lifted a little
+  if (V.w.t && i === 1) { const f = b.fwd.clone().setY(0).normalize(), n = V3(-f.z, 0, f.x); if (n.z < 0) n.negate(); const p = b.mid.clone().addScaledVector(n, 0.58 * b.L).setY(b.low + 0.24 * b.L), x = f.clone().multiplyScalar(n.x * f.z - n.z * f.x > 0 ? -1 : 1), y = n.clone().multiplyScalar(0.94).setY(0.34); if (x.clone().cross(y).z < 0) x.negate(); const z = x.clone().cross(y); spot = { p: p.applyMatrix4(M4), q: new THREE.Quaternion().setFromRotationMatrix(M4.clone().multiply(new THREE.Matrix4().makeBasis(x, y, z))), size: b.L }; }   // beside the shell, one jaw at its front edge and one at its back
+  if (i === 2 && V.w.t) spot = P(V3(b.mid.x + 0.26, b.mid.y + 0.42, b.mid.z + 0.4), b.mid.clone().setY(b.mid.y + b.r), 1.9); else if (i === 2) spot = P(V3(h.x + (b.mid.x - h.x) * 0.45, Math.max(b.mid.y + 0.22, h.y), Math.min(-0.12, b.mid.z + 0.3)), b.mid.clone().setY(b.mid.y + b.r), 1.5);
   if (i === 3) { const top = b.heart.clone().setY(b.long ? b.heart.y + b.r * 0.8 : b.low + b.r * 1.75), p = top.clone().add(V3(0.3, 1, 0.62).normalize().multiplyScalar(0.155)); spot = P(p, top, 1.4); stay = THREE.MathUtils.clamp(60 / V.now.b * 2.2, 2.6, 5); V.beats = 0; }
   if (i === 4) spot = P(b.head.clone().add(V3(0.13, 0.13, 0.2).multiplyScalar(b.long ? 1 : 1 + 1.5 * b.r)), b.head, 1.5);
   const e = V.e.hatch.at, out = P(V3(h.x, h.y - 0.02, -0.07), null, 0.7); out.p.copy(V3(h.x, h.y - 0.02, 0.2).applyMatrix4(M4)); const inn = P(V3(h.x, h.y - 0.02, -0.24), null, 0.7), far = 0.4 + 0.32 * inn.p.distanceTo(spot.p); if (i === 0 || i === 1 && !b.long) for (const q of [out, inn]) q.size = Math.min(spot.size, i ? 0.22 : 0.75);
@@ -4474,7 +4546,7 @@ function layTape(b) {
 }
 /** A checkup, frame by frame: open the bag, wait for a tap, let one tool do its work, and pack up at the end. */
 function checkup(dt) {
-  const V = VET, R = V.run, rec = V.now, was = V.t; V.t += dt; V.k = V.end ? 1 - ease(V.t - V.end, 0.2, 0.8) : ease(V.t, 0, 0.5); JOB.idle = 0;
+  const V = VET, R = V.run, rec = V.now; V.t += dt; if (V.e === POND && !V.end && !POLE.held) V.t = Math.min(V.t, 0.44); V.k = V.end ? 1 - ease(V.t - V.end, 0.2, 0.8) : ease(V.t, 0, 0.5); JOB.idle = 0;
   swingHatch(V.e, ease(V.t, 0.3, 0.9) * (V.end ? 1 - ease(V.t - V.end, 0, 0.6) : 1));
   if (V.end) { if (V.t - V.end > 0.85) { const full = V.done.length === 5; V.half = full || !V.done.length ? null : { id: whoId(rec.k, V.w), now: rec, done: V.done, lines: V.lines, t: Date.now() }; vetOff(); JOB.e = null; if (full) healthNews(); else closeNote(true); } return; }
   V.off = Math.hypot(player.x - V.at[0], player.z - V.at[1]) > ROOM ? V.off + dt : 0;
@@ -4482,17 +4554,17 @@ function checkup(dt) {
   if (!R) { V.rest += dt; if (V.done.length === 5 && V.rest > (rec.y ? 1.9 : 0.9)) V.end = V.t; return; }
   const before = R.t; R.t += dt; const L = R.legs[3], u = R.t - L.t0, v = before - L.t0, past = q => v < q && u >= q, k = ease(u, 0.2, R.stay - 0.5), on = u > 0 && u < R.stay, write = (t, bad) => { if (!R.wrote) { R.wrote = true; jot(t, bad); } };
   if (R.i === 0) { const thin = !!rec.f && TOLL(rec.f, V.w.a)[0] > 0; if (on) lcd(u < 0.25 ? '0.0' : pounds(rec.w * Math.min(1, k * (1 + 0.04 * Math.sin(u * 14) * (1 - k))))); if (past(R.stay - 0.5)) { animalSound('click'); write('Weight: ' + pounds(rec.w) + (thin ? ', light' : ''), thin); } }
-  if (R.i === 1) { if (V.strip.geometry.index && V.body.long) { V.strip.visible = u > 0.1 && u < R.stay + 0.25; V.strip.geometry.setDrawRange(0, Math.floor(69 * ease(u, 0.1, R.stay - 0.5)) * 6); if (past(0.1) || past(0.9) || past(1.6)) animalSound('scratch'); } else if (past(0.7)) animalSound('click'); if (past(R.stay - 0.45)) write((V.body.long ? 'Length: ' : V.w.a.slow ? 'Shell: ' : 'Length: ') + inches(rec.l, '')); }
-  if (R.i === 2) { const { like } = AIR.list.find(a => a.key === rec.k); V.dot.visible = on && u > 0.3; if (V.dot.visible) V.dot.position.copy(V.body.mid).setY(V.body.mid.y + V.body.r + 0.004).applyMatrix4(V.e.K.M4); if (on) lcd(u < 0.6 ? '--' : rec.c.toFixed(1) + ' C'); if (past(0.6)) chime([1568]); if (past(1)) write(`Warmth: ${rec.c} \u00b0C`, rec.c < like[0] - 0.7 || rec.c > like[1] + 0.7); }
+  if (R.i === 1) { if (V.strip.geometry.index && V.body.long) { V.strip.visible = u > 0.1 && u < R.stay + 0.25; V.strip.geometry.setDrawRange(0, Math.floor(69 * ease(u, 0.1, R.stay - 0.5)) * 6); if (past(0.1) || past(0.9) || past(1.6)) animalSound('scratch'); } else if (past(0.7)) animalSound('click'); if (past(R.stay - 0.45)) write((V.body.long ? 'Length: ' : V.w.a.slow || V.w.t ? 'Shell: ' : 'Length: ') + inches(rec.l, '')); }
+  if (R.i === 2) { const { like } = airOf(rec.k); V.dot.visible = on && u > 0.3; if (V.dot.visible) V.dot.position.copy(V.body.mid).setY(V.body.mid.y + V.body.r + 0.004).applyMatrix4(V.e.K.M4); if (on) lcd(u < 0.6 ? '--' : rec.c.toFixed(1) + ' C'); if (past(0.6)) chime([1568]); if (past(1)) write(`Warmth: ${rec.c} \u00b0C`, rec.c < like[0] - 0.7 || rec.c > like[1] + 0.7); }
   if (R.i === 3) { const gap = 60 / rec.b, n = u < 0.25 ? 0 : 1 + Math.floor((u - 0.25) / gap); if (on && n > V.beats) { V.beats = n; V.thump = 0; animalSound('beat'); } V.thump += dt; if (on) lcd(V.beats < 2 && R.stay > 2.6 || u < 1 ? '\u2665' : '\u2665 ' + (rec.b + (u < R.stay - 0.7 ? [0, 1, 0, -1][V.beats % 4] : 0))); if (past(R.stay - 0.7)) write(`Heart: ${rec.b} a minute${rec.f === 'pep' ? ', slow' : ''}`, rec.f === 'pep'); }
-  if (R.i === 4) { V.beam.visible = on; if (past(0.3)) { const a = V.w.a; if (!a.baby) act(a, a.frog ? 'hideeyes' in MOVES && a.moves.includes('hideeyes') ? 'hideeyes' : a.moves[0] : a.moves.find(m => /look|gaze|yes|tilt/.test(m)) || a.moves[0]); } if (past(1.2)) write(rec.f ? `Look: ${FIX[rec.f].sign}` : 'Eyes and skin: good!', !!rec.f); }
+  if (R.i === 4) { V.beam.visible = on; if (past(0.3)) { const a = V.w.a, t = V.w.t; if (t) { t.move = t.v ? 'snorkel' : 'nods'; t.t = 0; t.rung = 9; } else if (!a.baby) act(a, a.frog ? 'hideeyes' in MOVES && a.moves.includes('hideeyes') ? 'hideeyes' : a.moves[0] : a.moves.find(m => /look|gaze|yes|tilt/.test(m)) || a.moves[0]); } if (past(1.2)) write(rec.f ? `Look: ${FIX[rec.f].sign}` : 'Eyes and skin: good!', !!rec.f); }
   if (R.t >= R.legs[6].t1) { V.done.push(R.i); V.run = null; V.rest = 0; V.lcd.visible = V.strip.visible = V.beam.visible = V.dot.visible = false; if (V.done.length === 5) { jot(rec.f ? `Needs ${FIX[rec.f].need}` : 'All healthy!', !!rec.f); if (rec.y) setTimeout(() => { if (V.now === rec) jot(WHY[rec.y][0]); }, 700); } }
 }
 
 function vetOff() { const V = VET; if (!V.on) return; V.on = false; V.k = 0; V.run = null; V.lid.rotation.x = 0; TOOLS[BAG].G.scale.setScalar(1); for (const { G } of V.bag) G.visible = false; for (const m of [V.lcd, V.strip, V.beam, V.dot]) m.visible = false; if (V.e) swingHatch(V.e, 0); if (titled || ending) closeNote(true); }
 /** The end of a checkup: the note goes to the computer, and the news is told in one line. */
 function healthNews() {
-  const V = VET, q = V.now, w = V.w; V.p.push(q); saveVet(); LOG.job(q.k, 5); worked('checkup ' + q.k + q.i); chime(q.f ? [659, 587, 659] : [523, 659, 784]); closeNote(); drawTerm(); const off = wrongBy(AIR.list.find(a => a.key === q.k), 0);
+  const V = VET, q = V.now, w = V.w; V.p.push(q); saveVet(); LOG.job(q.k, 5); worked('checkup ' + q.k + q.i); chime(q.f ? [659, 587, 659] : [523, 659, 784]); closeNote(); drawTerm(); const off = q.k === 'island' ? 0 : wrongBy(airOf(q.k), 0);
   whisper(q.f ? `${Cap(hers(q.k, w))} needs ${FIX[q.f].need}. Look in the locker under the tools!` : off ? `${Cap(hers(q.k, w))} is healthy, but the air is too ${off < 0 ? 'cool' : 'warm'}!` : V.p.length === 1 && !V.r.length ? `${Cap(hers(q.k, w))} is healthy! Save the note at the computer by the front door.` : `${Cap(hers(q.k, w))} is healthy!`, 7);
 }
 /** Where the bag's tools are: waiting in a row above it, or on their way through the hatch. Runs after the camera has moved. */
@@ -4511,19 +4583,19 @@ function floatVet(high, wide) {
 /** One drop, or one little vitamin, on its way down. */
 function dropFalls(dt) { const f = VET.fall, D = VET.drop; f.t += dt; const u = f.t / 0.32; D.visible = u < 1; if (u >= 1) { VET.fall = null; return; } D.position.copy(f.from).setY(f.from.y - 0.15 * u * u); }
 /** Medicine for whoever needs it. The wrong one does nothing at all. */
-function useMedicine(key, e) {
+function useMedicine(key, e, t) {
   const kind = MEDS[JOB.tool - BAG - 1], ill = whoIn(key).filter(w => !w.a.gone && VET.n[whoId(key, w)]), w = ill.find(w => VET.n[whoId(key, w)] === kind);
-  if (!w) { poke(key); const o = ill[0]; whisper(o ? `${Cap(hers(key, o))} needs ${FIX[VET.n[whoId(key, o)]].need}, not ${FIX[kind].need}.` : Object.keys(VET.n).length ? 'Nobody here needs medicine. Who did the checkup say?' : 'Nobody needs medicine right now. A checkup finds out who does.'); return; }
-  JOB.who = w; JOB.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.35 || Math.abs(swing(P.yaw - player.yaw)) > 0.3) stroll(P);
+  if (!w) { if (key === 'island') pokeTurtle(t); else poke(key); const o = ill[0]; whisper(o ? `${Cap(hers(key, o))} needs ${FIX[VET.n[whoId(key, o)]].need}, not ${FIX[kind].need}.` : Object.keys(VET.n).length ? 'Nobody here needs medicine. Who did the checkup say?' : 'Nobody needs medicine right now. A checkup finds out who does.'); return; }
+  JOB.who = w; if (w.t) return toPond(w); JOB.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.35 || Math.abs(swing(P.yaw - player.yaw)) > 0.3) stroll(P);
 }
 function medicineDone() {
   const J = JOB, key = J.e.id, w = J.who, id = whoId(key, w), kind = VET.n[id]; swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; J.tool = -1; delete VET.n[id]; delete VET.why[id]; VET.well[id] = Date.now(); VET.p.push({ t: Date.now(), k: key, i: w.i, n: nameOf(key, w) || (whoIn(key).length > 1 ? w.says : called(key)), m: kind }); saveVet(); drawTerm();
-  LOG.job(key, 6); worked('medicine ' + key); chime([523, 659, 784, 1047]); whisper(`${Cap(hers(key, w))} feels better already. Good job, Keeper Emmie!`); if (!w.a.gone && !w.a.baby) { w.a.met = false; nextMove(w.a); }
+  LOG.job(key, 6); worked('medicine ' + key); chime([523, 659, 784, 1047]); whisper(`${Cap(hers(key, w))} feels better already. Good job, Keeper Emmie!`); if (w.t) pokeTurtle(w.t); else if (!w.a.gone && !w.a.baby) { w.a.met = false; nextMove(w.a); }
 }
 /* The notepad: a small page in the corner that fills in by itself */
 const PENCIL = '<svg viewBox="0 0 34 34"><path d="M2 32l3-9 19-19 6 6-19 19z" fill="#f0b429" stroke="#7a5a16"/><path d="M2 32l3-9 6 6z" fill="#f3dcb4" stroke="#7a5a16"/><path d="M2 32l1.300-4 2.700 2.700z" fill="#333"/><path d="M24 4l3-3 6 6-3 3z" fill="#e58a84"/></svg>';
 let noting = null;
-function openNote(name) { const n = $('note'), p = document.createElement('p'); n.getAnimations().forEach(a => a.cancel()); clearTimeout(noting); n.innerHTML = PENCIL; n.lastChild.style.opacity = 0; p.className = 'who'; p.textContent = name; n.append(p); n.hidden = false; if (!still.matches) n.animate([{ transform: 'translateX(120%) rotate(9deg)' }, { transform: 'rotate(1.5deg)' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }); hand(p); }
+function openNote(name) { const n = $('note'), p = document.createElement('p'); n.getAnimations().forEach(a => a.cancel()); clearTimeout(noting); n.innerHTML = PENCIL; n.lastChild.style.opacity = 0; p.className = 'who'; p.textContent = name; n.append(p); n.hidden = false; for (let f = 1; f > 0.6 && p.scrollWidth > p.clientWidth + 1;) p.style.fontSize = `${f -= 0.05}em`; if (!still.matches) n.animate([{ transform: 'translateX(120%) rotate(9deg)' }, { transform: 'rotate(1.5deg)' }], { duration: 450, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }); hand(p); }
 function jot(text, bad) { VET.lines.push([text, bad]); const n = $('note'), p = document.createElement('p'); p.textContent = text; if (bad) p.className = 'bad'; n.append(p); hand(p); }
 /** Write one line: it appears from left to right with the pencil running ahead of it. */
 function hand(p) { const pen = $('note').firstChild, w = p.offsetWidth, y = p.offsetTop - 8, x = p.offsetLeft, T = 260 + w * 5; if (still.matches) return; animalSound('scratch'); p.animate([{ clipPath: 'inset(-4px 100% -4px 0)' }, { clipPath: 'inset(-4px 0 -4px 0)' }], { duration: T, fill: 'both' });
@@ -4539,7 +4611,7 @@ function toward(p, el) { const q = p.applyMatrix4(camera.matrixWorldInverse), z 
    up the checkup notes by itself, keys clacking, asks for her initials, and keeps the
    records on this device (herp-vet). One key opens each animal's records.
    ════════════════════════════════════════════════════════════════════ */
-const TERM = { on: false, run: 0, mode: '', buf: '', z: 8.44, map: null, key: () => false };
+const LEDGER = [...ORDER, 'island'], TERM = { on: false, run: 0, mode: '', buf: '', z: 8.44, map: null, key: () => false };
 function buildTerm() {
   const S = at(VEST, FL, TERM.z, -Math.PI / 2), wood = (a, b, c, x, y, z) => put(M.wood, new THREE.BoxGeometry(a, b, c).translate(x, y, z).applyMatrix4(S)); wood(0.46, 0.025, 0.42, 0, 0.735, 0.21); wood(0.42, 0.02, 0.36, 0, 0.22, 0.2); for (const x of [-0.2, 0.2]) for (const z of [0.03, 0.39]) put(M.iron, limbGeo([[x, 0, z], [x, 0.4, z], [x, 0.724, z]], () => 0.011, 4, 8).applyMatrix4(S)); solid(VEST - 0.42, VEST, TERM.z - 0.23, TERM.z + 0.23);
   const T = S.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.748, 0)), G = apart(() => { const K = openFloor(''), box = (a, b, c, x, y, z, col, rx = 0) => K.add(TK.plain, new THREE.BoxGeometry(a, b, c).rotateX(rx).translate(x, y, z), col), beige = '#d8cba8', edge = '#c4b690';
@@ -4573,11 +4645,13 @@ function termOpen() {
     hit = async k => { if (k === 'ERASE') buf = buf.slice(0, -1); else if (/^[A-Z]$/.test(k) && buf.length < 3) buf += k; else if (k === 'ENTER' && (buf || VET.s)) { buf ||= VET.s; hit = () => {}; VET.s = buf; const now = Date.now(); for (const q of list) { q.s = buf; q.d = now; } VET.p = VET.p.filter(q => !list.includes(q)); VET.r.push(...list); saveVet(); drawTerm(); show(); p.classList.remove('cur'); tip.remove(); chime([784, 1047]); line(`SAVED ${stamp(now)} BY ${buf}`, ''); await nap(1900); if (live()) menu(); return; } show(); };
   }
   function pick(rows, two) { const g = document.createElement('div'); if (two) g.className = 'two'; for (const [k, t, f] of rows) { const b = document.createElement('button'); b.textContent = `${k} ${t}`; b.onclick = () => { press(k); hit(k); }; g.append(b); } tube.append(g); const go = Object.fromEntries(rows.map(([k, , f]) => [k, f])); hit = k => go[k]?.(); }
-  function menuName(k) { const names = whoIn(k).map(w => nameOf(k, w)).filter(Boolean); return called(k) + (names.length ? ': ' + names.join(', ') : ''); }
-  function menu() { tube.replaceChildren(); line('ANIMAL RECORDS', 'hot'); line('Press a letter', 'dim'); const n = k => VET.r.filter(q => q.k === k).length; pick([...ORDER.map((k, i) => [String.fromCharCode(65 + i), menuName(k) + (n(k) ? ` (${n(k)})` : ''), () => page(k)]), ['Z', 'Newest', () => newest()]], tube.clientWidth > 400); tube.scrollTop = 0; }
-  async function page(key) {
-    tube.replaceChildren(); const all = whoIn(key); line(all.length > 1 ? called(key) : title(key, all[0]), 'hot'); for (const w of all) { const rows = VET.r.filter(q => q.k === key && q.i === w.i).slice(-6).reverse(), need = VET.n[whoId(key, w)]; line(); if (all.length > 1) line(title(key, w), 'hot'); if (need) line(`NEEDS ${FIX[need].need}!`, 'hot'); if (!rows.length) line('No checkups yet', 'dim'); for (const q of rows) { line(`${stamp(q.t)}  ${q.s}`, 'dim'); line(brief(q)); } }
-    line(); pick([['0', 'Menu', menu]]); const other = hit; hit = k => { other(k); const i = k.charCodeAt(0) - 65; if (k.length === 1 && ORDER[i]) page(ORDER[i]); }; tube.scrollTop = 0;
+  function menuName(k) { const names = k === 'island' ? [] : whoIn(k).map(w => nameOf(k, w)).filter(Boolean); return called(k) + (names.length ? ': ' + names.join(', ') : ''); }
+  function menu() { tube.replaceChildren(); line('ANIMAL RECORDS', 'hot'); line('Press a letter', 'dim'); const n = k => VET.r.filter(q => q.k === k).length; pick([...LEDGER.map((k, i) => [String.fromCharCode(65 + i), menuName(k) + (n(k) ? ` (${n(k)})` : ''), () => page(k)]), ['Z', 'Newest', () => newest()]], tube.clientWidth > 400); tube.scrollTop = 0; }
+  /** A second menu for the softshells: a number for each turtle, by the name she gave it. */
+  function herd() { tube.replaceChildren(); line('SOFTSHELL TURTLES', 'hot'); line('Press a number', 'dim'); pick([...whoIn('island').map(w => { const n = VET.r.filter(q => q.k === 'island' && q.i === w.i).length; return [String(w.i + 1), (nameOf('island', w) || w.says) + (VET.n[whoId('island', w)] ? ' !' : '') + (n ? ` (${n})` : ''), () => page('island', w)]; }), ['0', 'Menu', menu]], tube.clientWidth > 400); tube.scrollTop = 0; }
+  async function page(key, one) {
+    if (key === 'island' && !one) return herd(); tube.replaceChildren(); const all = one ? [one] : whoIn(key); line(all.length > 1 ? called(key) : title(key, all[0]), 'hot'); for (const w of all) { const rows = VET.r.filter(q => q.k === key && q.i === w.i).slice(-6).reverse(), need = VET.n[whoId(key, w)]; line(); if (all.length > 1) line(title(key, w), 'hot'); if (need) line(`NEEDS ${FIX[need].need}!`, 'hot'); if (!rows.length) line('No checkups yet', 'dim'); for (const q of rows) { line(`${stamp(q.t)}  ${q.s}`, 'dim'); line(brief(q)); } }
+    line(); pick([...(one ? [['9', 'Softshells', herd]] : []), ['0', 'Menu', menu]]); const other = hit; hit = k => { other(k); const i = k.charCodeAt(0) - 65; if (k.length === 1 && LEDGER[i]) page(LEDGER[i]); }; tube.scrollTop = 0;
   }
   function newest() { tube.replaceChildren(); line('NEWEST RECORDS', 'hot'); const l = VET.r.slice(-10).reverse(); if (!l.length) line('Nothing saved yet', 'dim'); for (const q of l) { line(`${stamp(q.t)}  ${q.s}`, 'dim'); line(titleOf(q), 'hot'); line(brief(q)); } line(); pick([['0', 'Menu', menu]]); tube.scrollTop = 0; }
   function brief(q) { return q.m ? `${FIX[q.m].need} given` : `${pounds(q.w)}, ${inches(q.l, q.k)}, heart ${q.b}, ${q.f ? FIX[q.f].sign : 'healthy'}`; }
@@ -4613,7 +4687,8 @@ function update(dt) {
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
   const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && (ax < 0.75 || Math.abs(player.x - TAGS.x) < 0.5)) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
-  lean += (0.62 * free * S(-player.pitch, 0.15, 0.5) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
+  const pond = !glide && (JOB.e === POND || POLE.u > 0) && Math.hypot(POND.view.x - player.x, POND.view.z - player.z) < 0.4;   // a checkup is always done leaning over the rail
+  lean += (0.62 * (pond ? 1 : free * S(-player.pitch, 0.15, 0.5)) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
   camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); floatTools(dt); updateLights(dt);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
@@ -4678,7 +4753,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
