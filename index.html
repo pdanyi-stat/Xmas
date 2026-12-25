@@ -2594,8 +2594,8 @@ const gap = h => Math.hypot((h.flat === true ? THREE.MathUtils.clamp(player.x, h
 function tap(cx, cy) {
   const hot = pick(cx, cy); if (ESC.phase === 'carry' && pokeRunaway()) return;
   if (VET.on) return vetTap(cx, cy);
+  if (JOB.tool >= BAG && pondTap(hot && !/^feed/.test(hot.key) ? hot.proxy.position.distanceTo(camera.position) - 0.5 : 9)) return;   // a turtle comes before the tray beside it and the windows behind it
   if (JOB.tool >= 0 && JOB.tool !== CAMERA && hot?.plate && !hot.sign) return useTool(hot.key);
-  if (!hot && JOB.tool >= BAG && pondTap()) return;
   if (hot && (hot.sign ? Math.hypot(hot.plate.position.x - player.x, hot.plate.position.z - player.z) > 2.2 : gap(hot) > hot.reach)) { const P = viewOf(hot); if (P) { stroll(P); return; } }
   if (hot?.sign) return openCard(hot.key);
   if (JOB.tool === CAMERA && snap(hot)) return;
@@ -4446,8 +4446,8 @@ function buildVet() {
    above and closes its soft pads on both sides. POND stands in for a window: a frame at the rail that looks from her to the turtle. */
 const POND = { id: 'island', hatch: { at: V(0, 0, 0) }, K: { M4: new THREE.Matrix4(), y: () => 0 }, t: null, view: null, zoom: 1.35, rail: V(0, 0, 0), side: 0 };
 /** Where each turtle can be reached with nothing in the way: where she stands, and for a swimmer the point of its loop where it waits. */
-const REACH = [[[-3.6, 3.72, 2.09], [-5.72, 2, 1.05], [-2.4, 3.72, 2.62]], [[3.6, 3.72, 3.67], [5.72, 2, 5.5]], [[-5.72, -2, 3.14], [-3.6, -3.72, 5.24]], [[3.6, -3.72, 5.6], [5.72, -2, 4.5], [2.4, -3.72, 4.9]],
-  [[-2, 3.72]], [[1.45, 3.72], [5.72, -1.6], [2, -3.72]], [[0, -3.72], [2.4, -3.72]]];
+const REACH = [[[-3.6, 3.72, 2.09], [-5.72, 2, 1.05]], [[3.6, 3.72, 3.67], [5.72, 2, 5.5]], [[-5.72, -2, 3.14], [-3.6, -3.72, 5.24]], [[3.6, -3.72, 5.6], [5.72, -2, 4.5]],
+  [[-2, 3.72]], [[1.45, 3.72], [5.72, -1.6], [2, -3.72]], [[0, -3.72]]];
 const POLE = { u: 0, held: false, lift: 0, full: 2.6, G: null }, LIFT = 0.12, HUB = 0.515;       // HUB: how far the joint sits above the turtle's own origin, in shell lengths
 function buildPole() {
   const make = f => { const G = apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); }); G.traverse(o => { o.frustumCulled = false; }); return G; }, steel = '#c4cdd1', dark = '#33383c', foam = '#3f9c86', pad = '#ef8f74', rod = (R, a, b) => new THREE.CylinderGeometry(R, R, b - a, 18).rotateX(Math.PI / 2).translate(0, 0, (a + b) / 2);
@@ -4475,8 +4475,8 @@ function setPond(who) {
 }
 function toPond(w) { setPond(w); JOB.want = 'island'; const P = POND.view; if (Math.hypot(P.x - player.x, P.z - player.z) > 0.12 || Math.abs(swing(P.yaw - player.yaw)) > 0.08 || Math.abs(P.pitch - player.pitch) > 0.08) stroll(P); }
 /** A tap on a turtle with the vet bag or a medicine in view. */
-function pondTap() {
-  if (player.z > DOOR.z) return false; let best = -1, near = 1; turtles.forEach((t, i) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(t.G.position)) / (0.5 * t.G.scale.x); if (d < near && t.G.position.distanceTo(camera.position) < 8) { near = d; best = i; } });
+function pondTap(far = 9) {
+  if (player.z > DOOR.z) return false; let best = -1, near = 1; turtles.forEach((t, i) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(t.G.position)) / (0.5 * t.G.scale.x); if (d < near && t.G.position.distanceTo(camera.position) < Math.min(8, far)) { near = d; best = i; } });
   if (best < 0) return false; if (JOB.e) return true; JOB.idle = 0; const w = whoIn('island')[best], eats = t => t.lane && t.mode !== 'loop' || FEED.bits.some(b => b.on && (b.lane === t.lane || b.lane === t.meal));
   const sick = JOB.tool > BAG && whoIn('island').find(q => VET.n[whoId('island', q)] === MEDS[JOB.tool - BAG - 1]), who = sick || w; if (eats(who.t)) { whisper('Shh! This turtle is still eating. Try again in a moment.'); return true; }
   if (JOB.tool === BAG) { VET.w = w; toPond(w); } else useMedicine('island', POND, w.t); return true;
