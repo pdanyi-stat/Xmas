@@ -2543,6 +2543,7 @@ function tap(cx, cy) {
   if (hot?.sign) return openCard(hot.key);
   if (JOB.tool === CAMERA && snap(hot)) return;
   if (poke(hot?.key)) return;                 // tapping an animal gets a reaction; tapping the glass beside it just brings her closer
+  if (!hot && !ESC.band.length && pokeSteps()) return;
   if (hot && ESC.home === hot.key && ESC.phase === 'carry') return putHome();
   if (hot && ESC.home === hot.key && /out|found/.test(ESC.phase)) whisper('Nobody\u2019s home! Whose tracks are those?');
   if (hot?.plate) { const P = viewOf(hot); if (P && Math.hypot(P.x - player.x, P.z - player.z) > 0.5) stroll(P); return; }
@@ -2805,6 +2806,49 @@ function updateSnowTurtle(dt) {
     if (was < 0.9 && t >= 0.9 || was < 2.6 && t >= 2.6) renderer.shadowMap.needsUpdate = true;
   }
   const hop = h < 1.4 ? Math.abs(Math.sin(h / 0.7 * Math.PI)) * 0.14 * (h < 0.7 ? 1 : 0.5) : 0; SNOW.T.position.y = hop; SNOW.H.rotation.set(h < 2.6 ? 0.16 * Math.sin(h * 9) * (1 - ease(h, 1.2, 2.6)) : 0, h < 3 ? 0.25 * Math.sin(h * 4) * (1 - ease(h, 1.5, 3)) : 0, 0);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   15E2. SNOW ON THE STEPS
+   Snow lies on the four steps and the edge of the landing. A tap from nearby sends the
+   shovel along that step, with nobody holding it. Very slowly the snow piles up again.
+   One mesh for all the snow, one for the shovel and one for what flies off it.
+   ════════════════════════════════════════════════════════════════════ */
+const STEPS = { cols: 7, rows: [], amount: [], grow: [], jobs: [], t: 0, rest: 0, done: false, n: 0, tick: 0 }, CELL = (STEPX - 0.12) * 2 / STEPS.cols; try { STEPS.n = Math.max(0, +JSON.parse(localStorage.getItem('herp-steps'))?.n || 0); } catch { /* never yet */ }
+const cellX = c => (c + 0.5 - STEPS.cols / 2) * CELL;
+function buildSteps() {
+  const S = STEPS; S.rows = [[FL, LAND - 0.98, 0.72], [FL, LAND - 0.32, 0.72], ...[0, 1, 2, 3].map(i => [FL - 0.15 * (i + 1), LAND + TREAD * (i + 0.5) + 0.01, TREAD + 0.03])];   // [height, middle, depth]
+  const g = new THREE.PlaneGeometry(1, 1, 12, 7).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = p.getZ(i) * 2, k = Math.sqrt(Math.max(0, 1 - u ** 4)) * Math.sqrt(Math.max(0, 1 - v ** 6)); p.setY(i, k * (0.75 + 0.5 * fbm3(u * 1.6 + 3, 1, v * 1.4))); } weldNormals(g);
+  const map = SNOW.maps[0], M = S.mesh = new THREE.InstancedMesh(g, out('#dbe2ea', 0.95, { map, bumpMap: map, bumpScale: 1.2 }, 0.5), S.rows.length * S.cols); M.receiveShadow = true; M.frustumCulled = false; STAGE.snow.add(M);
+  for (let i = 0; i < M.count; i++) { S.amount.push(0.75 + 0.35 * fbm3(i * 1.7, 5, 2)); S.grow.push(0.7 + 0.6 * ((i * 37 % 11) / 11)); layStep(i); }
+  const G = S.shovel = apart(() => { const K = openFloor(''), blade = new THREE.PlaneGeometry(0.36, 0.34, 10, 8), q = blade.attributes.position; blade.rotateY(Math.PI / 2); for (let i = 0; i < q.count; i++) q.setX(i, 0.05 * (1 - (q.getZ(i) / 0.18) ** 2) * 0.6 + 0.12 * (q.getY(i) / 0.17) ** 2 * 0.3); blade.computeVertexNormals(); const back = blade.clone(); back.index.array.reverse(); back.computeVertexNormals(); for (const b of [blade, back]) K.add(TK.plain, b.translate(0, 0.17, 0), '#3f86b8');
+    K.add(TK.plain, new THREE.BoxGeometry(0.014, 0.02, 0.37).translate(0.012, 0.01, 0), '#c9d2d6'); K.add(TK.plain, new THREE.CylinderGeometry(0.014, 0.016, 0.95, 12).translate(0.02, 0.72, 0), '#c49a5e'); K.add(TK.plain, limbGeo([[0.02, 1.17, 0], [0.02, 1.2, 0.06], [0.02, 1.29, 0.06], [0.02, 1.3, 0], [0.02, 1.29, -0.06], [0.02, 1.2, -0.06], [0.02, 1.17, 0]], () => 0.012, 40, 8), '#c8443a'); });
+  G.traverse(o => { o.frustumCulled = false; }); STAGE.snow.add(G); S.home = { p: V(3.47, 0, 15.6), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.36, 0, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0))) }; G.position.copy(S.home.p); G.quaternion.copy(S.home.q);
+  const n = 34, pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-9), 3)); S.bits = Array.from({ length: n }, () => ({ t: 9, p: V(0, -9, 0), v: V(0, 0, 0) })); S.dust = new THREE.Points(pg, new THREE.PointsMaterial({ map: flakeTex(), color: '#ffffff', size: 0.13, transparent: true, opacity: 0.9, depthWrite: false })); S.dust.frustumCulled = false; S.dust.visible = false; STAGE.snow.add(S.dust);
+  const h = hotspot('shovel', 'Snow shovel', S.home.p.x, S.home.p.z, 3.4, 0.5, 1.3, S.home.p.x, 0.62, S.home.p.z - 0.15, 0, 0.5); h.view = { x: 2.2, z: 18, yaw: 0.2, pitch: -0.2 }; ACTS.shovel = () => whisper(S.amount.some(a => a > 0.2) ? 'Tap the snow on the steps to shovel it.' : 'All clear! More snow will fall soon.');
+}
+const layM = new THREE.Matrix4(), layP = V(0, 0, 0), layQ = new THREE.Quaternion(), layS = V(1, 1, 1);
+function layStep(i) { const S = STEPS, [y, z, deep] = S.rows[i / S.cols | 0], a = S.amount[i], k = Math.min(1, a * 3); S.mesh.setMatrixAt(i, layM.compose(layP.set(cellX(i % S.cols), y - 0.004, z), layQ.identity(), layS.set(CELL * 1.28 * k + 0.001, 0.115 * a + 0.0001, deep * (0.7 + 0.3 * k)))); S.mesh.instanceMatrix.needsUpdate = true; }
+/** A runaway that went down the steps leaves a path through the snow, so its tracks can be seen. */
+function trodden(pos) { const S = STEPS, hit = new Set(); for (let i = 0; i < pos.length; i += 3) S.rows.forEach(([, z, deep], r) => { if (Math.abs(pos[i + 2] - z) < deep / 2) for (const q of [-0.2, 0.2]) { const c = Math.floor((pos[i] + q) / CELL + S.cols / 2); if (c >= 0 && c < S.cols) hit.add(r * S.cols + c); } }); if (!hit.size) return; S.rest = Math.max(S.rest, 300); for (const i of hit) { S.amount[i] = 0; layStep(i); } }
+/** The snow under a tap, if she is near enough to reach it. Uses the ray that pick() just aimed. */
+function pokeSteps() {
+  const S = STEPS, o = ray.ray.origin, d = ray.ray.direction; if (player.z < 12.6 || d.y > -0.01) return false; let best = -1, near = 7;
+  S.rows.forEach(([y, z, deep], r) => { const t = (y + 0.05 - o.y) / d.y, x = o.x + d.x * t, w = o.z + d.z * t; if (t > 0 && t < near && Math.abs(x) < STEPX && w > z - deep / 2 && w < z + deep / 2 + 0.06) { const c = THREE.MathUtils.clamp(Math.floor(x / CELL + S.cols / 2), 0, S.cols - 1); near = t; best = r * S.cols + c; } });
+  if (best < 0 || S.amount[best] < 0.2) return false; if (S.jobs.length < 3 && !S.jobs.some(j => j.i === best)) S.jobs.push({ i: best, t: 0 }); act1('shovel'); return true;
+}
+function updateSteps(dt) {
+  const S = STEPS, G = S.shovel, J = S.jobs[0]; if (player.z < 9 && !J) { S.lag = (S.lag || 0) + dt; return; }
+  if ((S.tick += dt) > 1) { const by = S.tick + (S.lag || 0); S.tick = S.lag = 0; S.rest -= by; if (S.rest < 0 && !J) { let some = false; S.amount.forEach((a, i) => { if (a < 1) { S.amount[i] = Math.min(1, a + Math.min(by, 200) * S.grow[i] / 260); layStep(i); some = true; } }); if (some && S.amount.filter(a => a > 0.3).length > 20) S.done = false; } }
+  if (J) {                                                                 // over the snow, down, along the step to the nearer side, and up
+    const r = J.i / S.cols | 0, c = J.i % S.cols, [y, z] = S.rows[r]; if (!J.t) { J.d = c < S.cols / 2 ? -1 : 1; J.from = G.position.clone(); J.q = G.quaternion.clone(); J.a = cellX(c) - J.d * CELL * 1.6; J.b = cellX(c) + J.d * CELL * 1.6; J.go = Math.min(0.55, 0.22 + 0.09 * J.from.distanceTo(layP.set(J.a, y, z))); }
+    const was = J.t; J.t += dt; const u = J.t - J.go, k = ease(u, 0, 0.75), x = J.a + (J.b - J.a) * k; layQ.setFromEuler(new THREE.Euler(0, 0, J.d * 0.62)); if (J.d < 0) layQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)));
+    if (u < 0) { const e = ease(J.t, 0, J.go); G.position.lerpVectors(J.from, layP.set(J.a, y + 0.03, z), e); G.position.y += 0.35 * Math.sin(e * Math.PI); G.quaternion.slerpQuaternions(J.q, layQ, e); }
+    else { if (was < J.go) animalSound('crunch'); G.position.set(x, y + 0.02 + 0.25 * ease(u, 0.68, 0.9), z); G.quaternion.copy(layQ); for (const q of [-1, 0, 1]) { const i = c + q; if (i < 0 || i >= S.cols) continue; const n = r * S.cols + i, left = 1 - ease((x - cellX(i)) * J.d, -CELL * 0.55, CELL * 0.45); if (S.amount[n] > left * 1.1) { S.amount[n] = left < 0.03 ? 0 : Math.min(S.amount[n], left * 1.1); layStep(n); } }
+      if (u < 0.75) for (let n = 0; n < 2; n++) { const b = S.bits[S.next = ((S.next || 0) + 1) % S.bits.length]; b.t = 0; b.p.set(x + J.d * 0.1, y + 0.08, z + (Math.random() - 0.5) * 0.3); b.v.set(J.d * (0.7 + Math.random() * 0.9), 0.9 + Math.random() * 1.1, (Math.random() - 0.35) * 0.9); } }
+    if (u > 0.9) { S.jobs.shift(); S.rest = Math.max(S.rest, 25); if (!S.done && S.amount.every(a => a < 0.2)) { S.done = true; S.rest = 90; S.n++; try { remember('herp-steps', JSON.stringify({ n: S.n })); } catch { /* not remembered */ } chime([659, 784, 1047, 1319]); whisper('The steps are all clear! Great shoveling, Keeper Emmie!', 6); worked('steps'); } S.back = { t: 0, p: G.position.clone(), q: G.quaternion.clone() }; }
+  } else if (S.back) { const B = S.back; B.t += dt; const e = ease(B.t, 0.5, 1.4); if (B.t > 0.5) { G.position.lerpVectors(B.p, S.home.p, e); G.position.y += 0.4 * Math.sin(e * Math.PI); G.quaternion.slerpQuaternions(B.q, S.home.q, e); } if (e >= 1) S.back = null; }
+  let any = false; const a = S.dust.geometry.attributes.position; S.bits.forEach((b, i) => { if (b.t > 1) return; any = true; b.t += dt; b.v.y -= 4.5 * dt; b.p.addScaledVector(b.v, dt); a.setXYZ(i, b.p.x, b.t > 1 || b.p.y < 0.01 ? -9 : b.p.y, b.p.z); }); if (any || S.dust.visible) a.needsUpdate = true; S.dust.visible = any;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -3116,7 +3160,7 @@ function layTracks(kind, c, len) {
   const at = (s, off, on = 0) => { const p = c.getPointAt(Math.min(1, s / len)), d = c.getTangentAt(Math.min(1, s / len)); return [p.x - d.z * off + d.x * on, p.z + d.x * off + d.z * on]; };
   if (S) { const w = s => 0.075 * Math.sin(WAVE * s) * Math.min(1, s * 2); for (let s = 0; s < len; s += 0.07) if (!lost(s)) quad(at(s, w(s) - 0.05), at(s, w(s) + 0.05), at(s + 0.07, w(s + 0.07) - 0.05), at(s + 0.07, w(s + 0.07) + 0.05)); }
   else { const step = kind === 'frog' ? 0.52 : 0.21, r = kind === 'frog' ? 0.095 : 0.068, foot = (s, o) => quad(at(s, o - r, -r), at(s, o + r, -r), at(s, o - r, r), at(s, o + r, r)); let n = 0; for (let s = 0.2; s < len - 0.1; s += step, n++) if (lost(s)) continue; else if (kind === 'frog') { const o = 0.16 * Math.sin(n * 1.9); foot(s, o - 0.13); foot(s, o + 0.13); } else foot(s, (n % 2 ? 1 : -1) * 0.115); }
-  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  trodden(pos); const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   b.setAttribute('color', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => i % 3 ? [] : pos[i + 2] > 9.3 ? [0.3, 0.38, 0.48] : [1, 1, 1]), 3));   // pale on the dark floor, dark on the pale stone
   const m = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ map: PRINTS[kind] ??= toTexture(cv, true, false), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8, color: '#cfc6b4', polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 })); m.renderOrder = 2; m.gaps = gaps; return m;
 }
@@ -4113,7 +4157,7 @@ function logPage(key) {
   const box = $('log'); if (!box) return; BOOK.page = key || null; card2.classList.add('book'); card2.scrollTop = 0; box.replaceChildren(); const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   if (!key) {
     $('ct').textContent = CARDS.book.name; $('cs').textContent = CARDS.book.sub; const all = HOMES.reduce((n, k) => n + (LOG.r[k] || 0), 0), jobs = HOMES.reduce((n, k) => n + (LOG.j[k] || []).reduce((a, b) => a + b, 0), 0), facts = HOMES.reduce((n, k) => n + factsRead(k).length, 0);
-    box.append(el('div', 'tally', `<span>${many(facts, 'fact')} read</span><span>${many(jobs, 'job')} done</span><span class="saved">${many(all, 'rescue')}</span>${NIGHT.n ? `<span>${many(NIGHT.n, 'Night Keeper star')}</span>` : ''}`)); const grid = el('div', 'shelfgrid');
+    box.append(el('div', 'tally', `<span>${many(facts, 'fact')} read</span><span>${many(jobs, 'job')} done</span><span class="saved">${many(all, 'rescue')}</span>${STEPS.n ? `<span>Snowy steps cleared: <b>${STEPS.n}</b></span>` : ''}${NIGHT.n ? `<span>${many(NIGHT.n, 'Night Keeper star')}</span>` : ''}`)); const grid = el('div', 'shelfgrid');
     for (const k of HOMES) { const b = el('button'), t = el('span'), names = whoIn(k).map(w => nameOf(k, w)).filter(Boolean), s = document.createElement('small'); t.textContent = homeName(k); s.textContent = names.join(', ') || (whoIn(k).length > 1 ? 'No names yet' : 'No name yet'); t.append(s); b.append(logFace(k) || blankFace(104), t); b.onclick = () => logPage(k); grid.append(b); }
     box.append(grid); return;
   }
@@ -4451,7 +4495,7 @@ function termOpen() {
 /* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
 let wiped = false;                             // a new size empties the picture until the next drawing
@@ -4473,7 +4517,7 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateAir(dt); updateTools(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateSteps(dt); updateAir(dt); updateTools(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFinds(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
@@ -4543,7 +4587,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
