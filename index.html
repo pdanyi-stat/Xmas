@@ -86,6 +86,12 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 #who label{grid-column:2/4;font-weight:600;color:var(--deep);align-self:end;line-height:1.2}#who input{width:100%;min-width:0;min-height:52px;padding:4px 14px;font:600 23px/1.2 Fredoka,system-ui,sans-serif;color:var(--ink);background:#fff;border:3px solid var(--sea);border-radius:18px;-webkit-user-select:text;user-select:text}#who input:focus{outline:none;border-color:var(--deep)}
 #who .row .plain{min-height:52px;padding:2px 14px 5px;font-size:17px}#who .solo{grid-template-columns:1fr auto;gap:10px;text-align:center}#who .solo canvas{grid-row:auto;grid-column:1/3;width:min(46vw,190px);height:auto;margin:0 auto}#who .solo label{grid-column:1/3}#who .go{width:100%;min-height:60px;font-size:23px}
 @media(max-width:420px){#who .row:not(.solo){grid-template-columns:76px 1fr auto;gap:4px 10px}#who .row:not(.solo) canvas{width:76px;height:76px}#who .row:not(.solo) label{grid-column:2}#who .row:not(.solo) .plain{grid-row:1;grid-column:3;min-height:40px;padding:0 12px 4px;font-size:15px}#who .row:not(.solo) input{grid-column:2/4;grid-row:2}}
+#card.book{background:#fdf6e3 linear-gradient(90deg,transparent 45px,#e9a08f 45px,#e9a08f 47px,transparent 47px)}#card.book section{padding-left:62px}
+.shelfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}.shelfgrid button{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;text-align:left;min-height:68px;padding:7px 10px;border-radius:16px;background:#fff;border:2px solid #dcc99a;font-size:15.5px;line-height:1.15;color:var(--ink);overflow-wrap:anywhere}#log .shelfgrid canvas,#log .shelfgrid img{width:52px;height:52px;margin:0;border-radius:50%;object-fit:cover;background:#d9efdf}.shelfgrid small{display:block;margin-top:3px;font-size:13px;color:#7b6d52}
+.faces{display:flex;flex-wrap:wrap;gap:12px 18px;margin-bottom:16px}.faces figure{margin:0;width:104px;text-align:center}#log .faces canvas{width:104px;height:104px;margin:0;border-radius:50%;border:4px solid var(--sea)}.faces figcaption{font-weight:600;line-height:1.15;margin-top:5px}
+.tally{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.tally span{padding:5px 13px;border-radius:14px;background:#d9efdf;font-size:16px}.tally span.saved{background:#f8d9c4}.tally b{color:var(--deep)}
+.leaf{display:flex;gap:10px;margin-top:16px}.leaf button{flex:1;padding:4px 10px 6px;font-size:18px}
+@media(max-width:480px){#card.book{background:#fdf6e3}#card.book section{padding-left:24px}.shelfgrid{grid-template-columns:1fr 1fr}.shelfgrid button{grid-template-columns:40px 1fr;font-size:14px;gap:8px;padding:6px}#log .shelfgrid canvas,#log .shelfgrid img{width:40px;height:40px}}
 #card .lead{font-size:20px;line-height:1.4}
 #asker,#gotour{width:100%}#asker{margin-bottom:10px;padding-left:12px;padding-right:12px;font-size:18px}#gotour{min-height:64px;border-radius:32px;font-size:24px;transition:opacity .3s}
 .calm,.grin{transition:opacity .25s}.grinning .calm{opacity:0}.grinning .grin{opacity:1}
@@ -145,7 +151,9 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
 const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|egg|jobs)$/.test(TRY);   // ?try=rescue, ?try=egg and ?try=jobs: a parent's look at the cold-weather rescue, the hatching or the keeper jobs. Such a visit saves nothing on the device.
-const remember = (key, text) => { if (!TRIAL) localStorage.setItem(key, text); };
+const remember = (key, text) => {                // when the store is full, the photos make room; names, the baby and the records never do
+  if (TRIAL) return; try { localStorage.setItem(key, text); } catch (e) { if (key === 'herp-photos' || !localStorage.getItem('herp-photos')) throw e; localStorage.removeItem('herp-photos'); localStorage.setItem(key, text); }
+};
 
 /* ════════════════════════════════════════════════════════════════════
    1. DIMENSIONS  (metres; +x east, +y up, +z south toward the plaza)
@@ -1061,7 +1069,7 @@ function glazing(x0, x1, y0, y1, z, mull, dark) {
    off once they are clear, leaving only the two thin open leaves solid.
    ════════════════════════════════════════════════════════════════════ */
 const glassMat = clearGlass(ENV_OUT, 1.6);
-const door = { t: 0, dir: -1, leaves: [], shut: solid(-DOOR.w, DOOR.w, DOOR.z - 0.07, DOOR.z + 0.07), open: [] };
+const door = { t: 0, dir: 1, leaves: [], shut: solid(-DOOR.w, DOOR.w, DOOR.z - 0.07, DOOR.z + 0.07), open: [] };
 function buildDoors() {
   for (const s of [-1, 1]) {
     const hinge = new THREE.Group(); hinge.position.set(s * (DOOR.w - 0.02), FL, DOOR.z);
@@ -1079,7 +1087,6 @@ function buildDoors() {
 }
 function updateDoors(dt) {
   const d = Math.hypot(Math.max(0, Math.abs(player.x) - 0.8), player.z - DOOR.z), want = d < (door.want ? 3.8 : 3.2) || !!glide?.doors;
-  if (want && door.t < 0.02) door.dir = player.z > DOOR.z ? -1 : 1;
   door.want = want;
   door.t = THREE.MathUtils.clamp(door.t + (want ? dt / 0.8 : -dt / 1.2), 0, 1);
   const e = door.t * door.t * (3 - 2 * door.t);
@@ -1619,6 +1626,11 @@ const QUESTIONS = {
   night: [['12', 'any', 'What do the animals do after everyone goes home?'], ['any-n1', 'any', 'Does anyone stay here all night to check on the animals?'], ['any-n2', 'any', 'In the dark, how do you know if a snake is sleeping or sick?'], ['any-n3', 'any', 'Do you make it cooler in here at night?'], ['any-n4', 'any', 'Do the animals’ lights turn off at the same time as ours?'], ['any-n5', 'any', 'Which animal’s home is the hardest to keep damp?'], ['any-n6', 'any', 'Do you ever use a flashlight in here? What do the animals do?'], ['17-n1', 'north-1', 'How do you check on the king cobra safely at night?'], ['17-n2', 'north-1', 'Where does the king cobra like to rest at night?'], ['20', 'north-2', 'When is the best time to see the tomato frogs moving around?'], ['20-n1', 'north-2', 'What time do the tomato frogs get fed?'], ['20-n2', 'north-2', 'How do you keep the tomato frogs’ home damp?'], ['22-n1', 'north-3', 'Where does the black mamba like to sleep here?'], ['22-n2', 'north-3', 'Does the black mamba stay still all night, or does it move around?'], ['24-n1', 'north-4', 'Does the Boelen’s python’s home get cooler at night?'], ['24-n2', 'north-4', 'Can you still see the Boelen’s python’s shiny scales when it is dim?'], ['25', 'east-1', 'Where does the Jamaican boa like to rest?'], ['26-n1', 'east-1', 'Does the Jamaican boa climb more at night?'], ['26-n2', 'east-1', 'What does the Jamaican boa do when it gets dark?'], ['east2-n1', 'east-2', 'Does the waterfall run all night?'], ['east2-n2', 'east-2', 'Do the snakes mind the sound of the waterfall?'], ['28-n1', 'east-3', 'How do you find the Armenian vipers when it is dark?'], ['28-n2', 'east-3', 'Do Armenian vipers like to rest close together?'], ['30-n1', 'south-1', 'Where does the bullsnake like to sleep?'], ['30-n2', 'south-1', 'Have you ever seen the bullsnake shake its tail like a rattlesnake?'], ['32-n1', 'south-2', 'Can a timber rattlesnake find its food in the dark?'], ['32-n2', 'south-2', 'Where does the timber rattlesnake rest at night?'], ['33-n1', 'south-3', 'Does the eastern diamondback stay in one spot all night?'], ['33-n2', 'south-3', 'How do you check on a rattlesnake in the dark without surprising it?'], ['35-n1', 'south-4', 'Do a Gila monster’s eyes shine in the dark?'], ['35-n2', 'south-4', 'Is the Gila monster ever awake at night?'], ['37-n1', 'west-1', 'How do you find such a tiny tortoise in the dark?'], ['37-n2', 'west-1', 'Do spider tortoises dig into the sand to sleep?'], ['40-n1', 'west-2', 'What does a giant tortoise look like when it is asleep?'], ['40-n2', 'west-2', 'Does the Aldabra tortoise sleep in the same spot every night?'], ['41', 'west-3', 'How do you find the Gaboon viper when it is hiding in the leaves?'], ['41-n1', 'west-3', 'Is the Gaboon viper harder to find at night?'], ['41-n2', 'west-3', 'Does the Gaboon viper move around more at night?'], ['43-n1', 'island', 'In the dark, how do you tell a turtle from a rock?'], ['43-n2', 'island', 'How often do the softshell turtles come up for air?']],
   both: [['05', 'any', 'How do you know when a snake is about to shed its skin?'], ['08', 'any', 'How do you know if a reptile is not feeling well?'], ['10', 'any', 'How do you keep each home warm enough?'], ['13', 'any', 'Which animal here is the best at hiding?'], ['23', 'north-4', 'What is something people still do not know about Boelen’s pythons?'], ['26', 'east-1', 'What is the Zoo doing to help Jamaican boas?'], ['27', 'east-3', 'What have Zoo scientists learned about Armenian vipers?'], ['30', 'south-1', 'What should I do if I see a snake in my yard?'], ['31', 'south-2', 'What makes a rattlesnake decide to rattle?'], ['35', 'south-4', 'Does the Gila monster like to dig?'], ['36', 'west-1', 'How do you take care of a tortoise that small?'], ['39', 'west-2', 'How old is the oldest tortoise here?'], ['42', 'island', 'How do you count the softshell turtles when they hide in the sand?']]
 };
+/** What the keeper's logbook remembers (herp-log): per window the facts read, the jobs done [mist, water, greens, eggs, air put right] and the rescues. */
+const LOG = { f: {}, j: {}, r: {}, save() { try { remember('herp-log', JSON.stringify({ f: LOG.f, j: LOG.j, r: LOG.r })); } catch { /* not remembered */ } },
+  learn(key, ids) { const l = LOG.f[key] ||= [], n = l.length; for (const id of ids) if (!l.includes(String(id))) l.push(String(id)); if (l.length > n) LOG.save(); },
+  job(key, i) { (LOG.j[key] ||= [0, 0, 0, 0, 0])[i]++; LOG.save(); }, rescue(key) { LOG.r[key] = (LOG.r[key] || 0) + 1; LOG.save(); } };
+try { const s = JSON.parse(localStorage.getItem('herp-log')) || {}, whole = v => Math.max(0, Math.floor(+v) || 0); for (const k of [...Object.keys(SPECIES), 'island']) { if (Array.isArray(s.f?.[k])) LOG.f[k] = s.f[k].map(String); if (Array.isArray(s.j?.[k])) LOG.j[k] = [0, 1, 2, 3, 4].map(i => whole(s.j[k][i])); if (s.r?.[k]) LOG.r[k] = whole(s.r[k]); } } catch { /* a new book */ }
 const KNOWN = (() => {
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('herp-facts')) || {}; } catch { /* nothing remembered */ }
   const save = () => { try { remember('herp-facts', JSON.stringify(seen)); } catch { /* not remembered */ } };
@@ -1636,7 +1648,8 @@ const KNOWN = (() => {
     /** The two facts an exhibit is showing now, the same on its sign and its card. */
     now(key) { const F = FACTS[key], t = time(), P = pairs[key] || (pairs[key] = {}); if (!P[t]) P[t] = draw(key, t === 'day' ? [ids(F.day)] : [ids(F.night), ids(F.day)], 2, (a, b) => !alike(F, a, b)); return P[t].map(id => F.day[id] || F.night[id]); },
     /** She has had the chance to read these two. */
-    read(key) { const P = pairs[key]?.[time()]; if (P) { seen[key] = [...new Set([...had(key), ...P])]; save(); } },
+    read(key) { const P = pairs[key]?.[time()]; if (P) { seen[key] = [...new Set([...had(key), ...P])]; save(); LOG.learn(key, P); } },
+    seen: key => [...seen[key] || []],
     /** Two new ones next time, for whichever pairs have been read. */
     turn(key) { const P = pairs[key]; for (const t in P) if (P[t].some(id => had(key).includes(id))) delete P[t]; },
     /** Three questions, about different animals where possible. */
@@ -2418,7 +2431,7 @@ function openCard(key, at) {
   const twin = $('facts'); if (twin) twin.replaceWith(...KNOWN.now(key).map(t => Object.assign(document.createElement('li'), { textContent: t }))); if (FACTS[key]) { KNOWN.read(key); shown = key; }
   openedAt = performance.now(); backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true });
 }
-function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; doneNaming(); if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
+function closeCard() { if (veil2.hidden || ending) return; veil2.hidden = true; card2.classList.remove('book'); doneNaming(); if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
 /* The ending: everyone grins, the screen fades to black, then the walk can start again */
 let ending = false;
 $('cb').addEventListener('click', e => {
@@ -3202,7 +3215,7 @@ function updateEscape(dt) {
   } else if (E.phase === 'in') {                                           // through the hatch, then down onto the safe spot just inside
     E.riders.forEach((a, i) => { const N = E.nest[i]; if (N.t < 0 && E.t > 0.12 + i * TRIP.lag) { if (still.matches) { N.t = 0; a.G.visible = false; moveIn(N); if (!i) sparkle(N.at); } else takeOff(N, a, i); } });   // a moment to finish what it was doing
     for (const N of E.nest) if (N.fly) { fly(N, dt); if (!N.fly) { animalSound('rustle'); if (N === E.nest[0]) sparkle(N.at); } }
-    if (E.nest.every(N => N.t >= 0 && !(N.fly?.t < 0.45))) { E.held = Math.max(0, E.held - dt * 1.8); E.C.visible = E.held > 0; if (!E.held && E.nest.every(N => !N.fly)) { E.phase = 'safe'; E.t = 0; freshRound(); } }
+    if (E.nest.every(N => N.t >= 0 && !(N.fly?.t < 0.45))) { E.held = Math.max(0, E.held - dt * 1.8); E.C.visible = E.held > 0; if (!E.held && E.nest.every(N => !N.fly)) { E.phase = 'safe'; E.t = 0; freshRound(); LOG.rescue(E.home); } }
   } else if (E.phase === 'safe') {
     const past = v => E.t - dt < v && E.t >= v; if (E.open) swingHatch(E.e, E.open = 1 - ease(E.t, 0.4, 1)); if (past(1)) { animalSound('click'); chime([523, 659, 784, 659, 784, 1047]); for (const a of ANIMALS) if (a.key === E.home && !a.baby) { a.met = false; nextMove(a); } }
     const trail = E.G.children[0]; trail.material.opacity = 0.8 * (1 - ease(E.t, 0.5, 3)); trail.visible = E.t < 3; for (const o of [E.P, E.B, E.crumbs]) if (o.visible && E.t > 1 && ((o.position.x - player.x) * -Math.sin(player.yaw) + (o.position.z - player.z) * -Math.cos(player.yaw) < 0 || E.t > 60)) { o.visible = false; for (const h of E.hots) if (o === E.P ? h.key === 'lair' : h.key === 'spill') h.when = () => false; }
@@ -3513,7 +3526,7 @@ function pressAir(a) {
   AIR.press = { a, k: best, t: 0, m: a.M.clone().multiply(new THREE.Matrix4().makeRotationZ(way < 0 ? Math.PI : 0).setPosition(x, y, 0.001)) }; AIR.next = Math.max(AIR.next, 25);
   if (bad && !wrongBy(a, 0) && !wrongBy(a, 1)) cozy(a);
 }
-function cozy(a) { a.told = true; whisper(`Just right! The ${called(a.key)} can get cozy now.`); chime([523, 659, 784]); worked(a.key); for (const q of ANIMALS) if (q.key === a.key && !q.gone && !q.baby) { q.met = false; nextMove(q); } }
+function cozy(a) { a.told = true; whisper(`Just right! The ${called(a.key)} can get cozy now.`); chime([523, 659, 784]); worked(a.key); LOG.job(a.key, 4); for (const q of ANIMALS) if (q.key === a.key && !q.gone && !q.baby) { q.met = false; nextMove(q); } }
 /** A job done counts as something she did, for the egg and for the pace of the escapes. */
 function worked(key) { warmed('job ' + key); act1('job ' + key); }
 /** What is wrong, in a few words. */
@@ -3794,7 +3807,7 @@ function startJob(e) {
   for (const s of stops) { go(was, s, 0.35 + 0.35 * was.p.distanceTo(s.p)); go(s, s, s.stay, { work: true, f: s.f }); was = s; } go(was, inn, 0.35 + 0.35 * was.p.distanceTo(inn.p)); go(inn, out, 0.5); go(out, null, 0.7); Object.assign(J, { e, t: 0, end: t, shut: legs.at(-1).t0, folk, puffs: 0, still: false, want: null }); animalSound('click');
 }
 function jobDone() {
-  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}${key === NEST.key && EGG.trip ? `, and a tiny leaf for ${EGG.name || 'the baby'}` : ''}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
+  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; LOG.job(key, J.tool); if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}${key === NEST.key && EGG.trip ? `, and a tiny leaf for ${EGG.name || 'the baby'}` : ''}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
 }
 function updateTools(dt) {
   const J = JOB; if (!TOOLS.length) return;
@@ -3954,9 +3967,57 @@ function doneNaming() {
 }
 
 /* ════════════════════════════════════════════════════════════════════
+   15M. THE KEEPER'S LOGBOOK
+   An open book on a small ledge beside the keeper's sheet. It fills itself in:
+   names, facts read, jobs done and rescues, one page for each window.
+   ════════════════════════════════════════════════════════════════════ */
+const BOOK = { z: 8.03, y: FL + 1.5, page: null };
+/** A little sign in the red label-maker tape, on the wall. */
+function wallTag(text, M4, w, h, cw = 512, size = 74) { const s = new THREE.Mesh(new THREE.PlaneGeometry(w, h), embossed([text], cw, Math.round(cw * h / w), size, 0.06)); s.applyMatrix4(M4); STAGE.tanks.add(s); return s; }
+function buildLog() {
+  const S = at(VEST, BOOK.y, BOOK.z, -Math.PI / 2), T = S.clone().multiply(new THREE.Matrix4().makeRotationX(-0.62).setPosition(0, 0.02, 0.105)), wood = (w, h, d, x, y, z, m = T) => put(M.wood, new THREE.BoxGeometry(w, h, d).translate(x, y, z).applyMatrix4(m));
+  wood(0.42, 0.29, 0.016, 0, 0, -0.012); wood(0.42, 0.018, 0.035, 0, -0.145, 0.004); for (const x of [-0.13, 0.13]) put(M.iron, limbGeo([[x, -0.13, 0.01], [x, -0.06, 0.05], [x, 0.0, 0.085]], () => 0.008, 8, 8).applyMatrix4(S));
+  put(M_BOOK(), new THREE.BoxGeometry(0.375, 0.25, 0.012).translate(0, 0.004, 0.003).applyMatrix4(T));
+  const c = document.createElement('canvas'); c.width = 512; c.height = 336; const map = toTexture(c, true, false), g = new THREE.PlaneGeometry(0.355, 0.233, 24, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = Math.abs(p.getX(i)) / 0.1775; p.setZ(i, 0.0115 + 0.016 * Math.sin(Math.PI * Math.min(1, q * 1.08) ** 0.55) * (1 - q * 0.35)); }
+  const m = new THREE.Mesh(g.translate(0, 0.004, 0).applyMatrix4(T), new THREE.MeshBasicMaterial({ map, color: '#ddd8cb', toneMapped: false })); STAGE.tanks.add(m);
+  const draw = () => { const k = c.getContext('2d'); k.fillStyle = '#fbf3dc'; k.fillRect(0, 0, 512, 336); const sh = k.createLinearGradient(200, 0, 312, 0); sh.addColorStop(0, 'rgba(120,90,50,0)'); sh.addColorStop(0.5, 'rgba(120,90,50,.45)'); sh.addColorStop(1, 'rgba(120,90,50,0)'); k.fillStyle = sh; k.fillRect(200, 0, 112, 336);
+    k.fillStyle = '#2f6a5b'; k.textAlign = 'center'; k.font = '600 40px Fredoka, system-ui, sans-serif'; k.fillText('Keeper\u2019s', 122, 92); k.fillText('Logbook', 122, 138); k.save(); k.translate(122, 236); k.scale(330, -330); k.fillStyle = '#8fc7b0'; k.beginPath(); turtleShape().getPoints().forEach(q => k.lineTo(q.x, q.y)); k.fill(); k.restore();
+    k.strokeStyle = '#b9c9d6'; k.lineWidth = 2; for (let y = 58; y < 312; y += 28) { k.beginPath(); k.moveTo(296, y); k.lineTo(486, y); k.stroke(); } k.strokeStyle = '#3d4a63'; k.lineWidth = 3; k.lineCap = 'round'; for (let l = 0; l < 7; l++) { k.beginPath(); for (let x = 300; x < 420 + (l * 37 % 60); x += 4) k.lineTo(x, 52 + l * 28 + 5 * Math.sin(x * 0.55 + l) * Math.cos(x * 0.21)); k.stroke(); } map.needsUpdate = true; };
+  draw(); document.fonts.load('600 40px Fredoka').finally(draw);
+  const h = hotspot('log', 'Keeper\u2019s logbook', VEST, BOOK.z, 2.1, 0.44, 0.34, VEST - 0.1, BOOK.y + 0.02, BOOK.z, -Math.PI / 2, 0.24); h.facing = 0.3; h.view = { x: 0.62, z: BOOK.z, yaw: -Math.PI / 2, pitch: -0.05 }; ACTS.log = () => { openCard('book'); logPage(BOOK.page); };
+}
+const M_BOOK = () => BOOK.red ||= inn('#9c3a2a', 0.6, 0.6);
+CARDS.book = { name: 'Keeper\u2019s logbook', sub: 'Emmie\u2019s own notes about everyone here', html: '<div id="log"></div>' };
+const HOMES = [...Object.keys(SPECIES), 'island'], homeName = key => key === 'island' ? 'Softshell Turtles' : called(key), many = (n, one, more = one + 's') => `<b>${n}</b> ${n === 1 ? one : more}`;
+/** A small round turtle, for whoever has no photo yet. */
+function blankFace(size) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = size; g.translate(size / 2, size / 2); g.scale(size * 2, -size * 2); g.fillStyle = '#8fc7b0'; g.beginPath(); turtleShape().getPoints().forEach(q => g.lineTo(q.x, q.y)); g.fill(); g.setTransform(1, 0, 0, 1, 0, 0); return c; }
+/** Show the list of everyone, or one window's page. */
+function logPage(key) {
+  const box = $('log'); if (!box) return; BOOK.page = key || null; card2.classList.add('book'); card2.scrollTop = 0; box.replaceChildren(); const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+  if (!key) {
+    $('ct').textContent = CARDS.book.name; $('cs').textContent = CARDS.book.sub; const all = HOMES.reduce((n, k) => n + (LOG.r[k] || 0), 0), jobs = HOMES.reduce((n, k) => n + (LOG.j[k] || []).reduce((a, b) => a + b, 0), 0), facts = HOMES.reduce((n, k) => n + factsRead(k).length, 0);
+    box.append(el('div', 'tally', `<span>${many(facts, 'fact')} read</span><span>${many(jobs, 'job')} done</span><span class="saved">${many(all, 'rescue')}</span>`)); const grid = el('div', 'shelfgrid');
+    for (const k of HOMES) { const b = el('button'), t = el('span'), names = whoIn(k).map(w => nameOf(k, w)).filter(Boolean), s = document.createElement('small'); t.textContent = homeName(k); s.textContent = names.join(', ') || (whoIn(k).length > 1 ? 'No names yet' : 'No name yet'); t.append(s); b.append(logFace(k) || blankFace(104), t); b.onclick = () => logPage(k); grid.append(b); }
+    box.append(grid); return;
+  }
+  const who = whoIn(key), read = factsRead(key), F = FACTS[key], total = Object.keys(F.day).length + Object.keys(F.night).length, j = LOG.j[key] || [0, 0, 0, 0, 0], kinds = [['misty shower'], ['fresh drink'], ['plate of greens', 'plates of greens'], ['egg'], ['air fix', 'air fixes']], saved = LOG.r[key] || 0;
+  $('ct').textContent = homeName(key); $('cs').textContent = key === 'island' ? CARDS.island.sub : SPECIES[key].habitat;
+  const faces = el('div', 'faces'); for (const w of who) { const f = el('figure'), c = el('figcaption'); w.pic = blankFace(208); c.textContent = nameOf(key, w) || w.says; f.append(w.pic, c); faces.append(f); } box.append(faces);
+  const t = el('div', 'tally', j.map((n, i) => n ? `<span>${many(n, ...kinds[i])}</span>` : '').join('') + (RUNAWAYS[key] ? `<span class="saved">${saved ? `Rescued ${saved === 1 ? '<b>once</b>' : saved === 2 ? '<b>twice</b>' : `<b>${saved}</b> times`}` : 'Never got out'}</span>` : '')); if (t.innerHTML) box.append(t);
+  logMore(box, key, el);
+  const h = el('h3'); h.textContent = `Facts I read: ${read.length} of ${total}`; box.append(h); if (read.length) { const ul = el('ul'); for (const f of read) { const li = el('li'); li.textContent = f; ul.append(li); } box.append(ul); } else { const p = el('p'); p.textContent = 'None yet. Read the sign at the window to fill this in.'; box.append(p); }
+  const nav = el('div', 'leaf'), i = HOMES.indexOf(key), go = (label, k) => { const b = el('button', 'plain'); b.textContent = label; b.onclick = () => logPage(k); nav.append(b); }; go('Back', HOMES[(i + HOMES.length - 1) % HOMES.length]); go('Everyone', null); go('Next', HOMES[(i + 1) % HOMES.length]); box.append(nav);
+  const c = who.map(w => w.pic); try { takePhotos(who, key); } catch (e) { console.warn(e); } who.forEach((w, n) => { w.pic = c[n]; });
+}
+const factsRead = key => { const F = FACTS[key]; return [...new Set([...(LOG.f[key] || []), ...KNOWN.seen(key).map(String)])].map(id => F.day[id] || F.night[id]).filter(Boolean); };
+/** Later chapters add to the book here: the newest photo for the list, and more for a page. */
+const logFace = () => null;
+function logMore() {}
+
+/* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
 let wiped = false;                             // a new size empties the picture until the next drawing
@@ -4048,7 +4109,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
