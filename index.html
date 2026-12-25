@@ -171,7 +171,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
-const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|egg|jobs|vet)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs and ?try=vet: a parent's look at the cold-weather rescue, the hatching, the keeper jobs or the checkups. Such a visit saves nothing on the device.
+const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|egg|jobs|vet|grown)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet and ?try=grown: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups or the baby after many visits. Such a visit saves nothing on the device.
 const remember = (key, text) => {                // when the store is full, the photos make room; names, the baby and the records never do
   if (TRIAL) return; try { localStorage.setItem(key, text); } catch (e) { if (key === 'herp-photos' || !localStorage.getItem('herp-photos')) throw e; localStorage.removeItem('herp-photos'); localStorage.setItem(key, text); }
 };
@@ -882,7 +882,7 @@ function stir(a, dt, near) {
   u.uAwake.value = Math.abs(near - u.uAwake.value) < 0.004 ? near : u.uAwake.value + (near - u.uAwake.value) * (1 - Math.exp(-dt * 1.6));
   if ((a.wait -= dt) < 0) { a.wait = 3 + Math.random() * 6; a.idle = 0; } a.idle += dt; a.t += dt;
   const wave = (t, len) => t < len ? Math.sin(t / len * Math.PI) * (0.8 + 0.2 * Math.sin(t * 38)) : 0;
-  u.uFlick.value = a.frog ? (a.move === 'zap' ? wave(a.t - 0.08, 0.42) : 0) : a.feet ? Math.max(wave(a.idle, 0.7), ...(LICKS[a.move] || []).map(s => wave(a.t - s, 0.6))) : Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), /taste|reach/.test(a.move) ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.move === 'hideeyes' ? Math.max(swell(a.t, 0, 0.25, 0.8, 1.05), swell(a.t, 1.4, 1.6, 2, 2.3)) : 0, a.slow && /tuck|boo/.test(a.move) ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 0.7, 1)) : 0);
+  u.uFlick.value = a.frog ? (a.move === 'zap' ? wave(a.t - 0.08, 0.42) : 0) : a.feet ? Math.max(wave(a.idle, 0.7), ...(LICKS[a.move] || []).map(s => wave(a.t - s, 0.6))) : Math.max(wave(a.idle, 0.55), wave(a.t - 0.1, 0.5), wave(a.t - 0.75, 0.5), /taste|reach/.test(a.move) ? Math.max(wave(a.t - 1.3, 0.5), wave(a.t - 1.85, 0.5)) : 0); u.uBlink.value = Math.max(a.nap || 0, a.idle < 0.3 ? Math.sin(a.idle / 0.3 * Math.PI) : 0, a.move === 'hideeyes' ? Math.max(swell(a.t, 0, 0.25, 0.8, 1.05), swell(a.t, 1.4, 1.6, 2, 2.3)) : 0, a.slow && /tuck|boo/.test(a.move) ? ease(a.t, 0, 0.2) * (1 - ease(a.t, 0.7, 1)) : 0);
   if (a.feet) for (const [step, s] of [[u.uStepA.value, 0.1], [u.uStepB.value, 0.95]]) { const t = a.move === 'plod' && a.t < 4 ? a.t - s : 0, k = ease(t, 0, 0.6) * (1 - ease(t, 1.9, 2.5)), up = Math.max(hump(t, 0, 0.6), hump(t, 1.9, 2.5)); if (a.move === 'dig') { const w = swell(a.t, 0, 0.3, 2.5, 3), q = a.t * 7 + (s > 0.5 ? Math.PI : 0); step.set(a.fwd.x * 0.045 * Math.cos(q) * w, 0.045 * Math.max(0, Math.sin(q)) * w, a.fwd.z * 0.045 * Math.cos(q) * w); } else step.set(a.fwd.x * 0.085 * k, 0.07 * up, a.fwd.z * 0.085 * k); }
   const now = a.t < 4 ? MOVES[a.move](a.t, a) : {}, p = a.pose, k = 1 - Math.exp(-dt * 16);                                         // eased, so one move can cut into another
   if (a.fit) { const [part, extra, way] = a.fit, on = Math.min(1, (Math.abs(now.f || 0) + Math.abs(now.s || 0) + Math.abs(now.bend || 0) + Math.abs(now.turn || 0) * 0.1) * 20); for (const q of ['f', 's', 'turn', 'nod', 'bend']) if (now[q]) now[q] *= part; for (const q of ['s', 'turn', 'bend', 'tilt']) if (now[q]) now[q] *= way; if (now.u < 0) now.u *= part; if (extra) now.u = (now.u || 0) + extra * on; if (now.tail) now.tail = now.tail.map(v => v * part); }
@@ -898,7 +898,7 @@ function poke(key) {
   if (key === NEST.key && pokeEgg()) { act1('tap egg'); return true; }
   if (key) { for (const a of ANIMALS) if (a.key === key && !a.gone) for (const p of a.spots) if (hit(p, a.size)) best = a; }
   else if (player.z < DOOR.z) for (const t of turtles) if (t.G.position.distanceTo(camera.position) < 7 && hit(t.G.position, 0.42 * t.G.scale.x)) best = t;
-  if (!best) return false; warmed('tap ' + (key || 'turtle')); act1('tap ' + (key ? ANIMALS.indexOf(best) : 'turtle ' + turtles.indexOf(best))); if (best.baby && EGG.trip) { EGG.trip.hop = 0; return true; } if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
+  if (!best) return false; warmed('tap ' + (key || 'turtle')); act1('tap ' + (key ? ANIMALS.indexOf(best) : 'turtle ' + turtles.indexOf(best))); if (best.baby && EGG.trip) { EGG.trip.hop = 0; return true; } if (best.baby && playTime()) return true; if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -1924,8 +1924,8 @@ const gentle = (k, a = 0.05, rise = 0.1) => (x, z) => a * fbm3(x * 2 + k, 1, z *
 const wander = (x0, x1, y, z, amp, n, k = 0) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [x0 + (x1 - x0) * t, y, z + Math.sin(t * 9 + k) * amp]; });
 /** Tortoise from smooth lathed and swept forms; faces +x before yaw. */
 function tortoise(K, x, z, yaw, s, shell = shellSkin, hide = '#c2b5a4', sink = 0, baby = 0) {
-  const ground = (lx, lz) => K.y(x + (lx * Math.cos(yaw) + lz * Math.sin(yaw)) * s, z + (lz * Math.cos(yaw) - lx * Math.sin(yaw)) * s), feet = [[0.34, 0.27], [0.34, -0.27], [-0.34, 0.25], [-0.34, -0.25]], y = feet.reduce((q, [a, b]) => q + ground(a * 1.18, b * 1.12) / 4, 0) - sink * s, dome = new THREE.SphereGeometry(1, 44, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), p = dome.attributes.position, u = dome.attributes.uv; const place = g => { g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y, z); return g; };
-  for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), rim = Y < 0.12 ? 1 + 0.1 * Math.min(1, (0.12 - Y) * 5) : 1, r = Math.acos(THREE.MathUtils.clamp(Y, -1, 1)) / (Math.PI * 0.62), a = Math.atan2(Z, X); u.setXY(i, 0.5 + Math.cos(a) * r * 0.49, 0.5 + Math.sin(a) * r * 0.49); const l = 1 + 0.03 * Math.cos(a * 11) * r; p.setXYZ(i, X * 0.52 * rim * l, 0.2 + Math.max(-0.35, Y) * 0.36, Z * 0.39 * rim * l); }
+  const ground = (lx, lz) => K.y(x + (lx * Math.cos(yaw) + lz * Math.sin(yaw)) * s, z + (lz * Math.cos(yaw) - lx * Math.sin(yaw)) * s), feet = [[0.34, 0.27], [0.34, -0.27], [-0.34, 0.25], [-0.34, -0.25]], y = feet.reduce((q, [a, b]) => q + ground(a * 1.18, b * 1.12) / 4, 0) - sink * s, dome = new THREE.SphereGeometry(1, 44, baby ? 36 : 24, 0, Math.PI * 2, 0, Math.PI * (baby ? 1 : 0.62)), p = dome.attributes.position, u = dome.attributes.uv; const place = g => { g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y, z); return g; };
+  for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), rim = Y < 0.12 ? 1 + 0.1 * Math.min(1, (0.12 - Y) * 5) : 1, r = Math.min(1, Math.acos(THREE.MathUtils.clamp(Y, -1, 1)) / (Math.PI * 0.62)), a = Math.atan2(Z, X); u.setXY(i, 0.5 + Math.cos(a) * r * 0.49, 0.5 + Math.sin(a) * r * 0.49); const l = 1 + 0.03 * Math.cos(a * 11) * r; p.setXYZ(i, X * 0.52 * rim * l, 0.2 + Math.max(-0.35, Y) * 0.36, Z * 0.39 * rim * l); }
   weldNormals(dome); const back = K.mesh(place(dome), shell, '#ffffff');
   const part = (pts, r, seg = 16, sq = 1) => { const g = place(limbGeo(pts, r, seg, 12, sq)); K.add(TK.rock, g, hide); }, site = batch, own = new THREE.Group(), small = shell === starShell; if (small) batch = new Map();   // the small ones keep their legs with them, for the great escape
   for (const [lx, lz] of feet) part([[lx * 0.8, 0.22, lz * 0.8], [lx * 1.12, 0.12, lz * 1.08], [lx * 1.18, (ground(lx * 1.18, lz * 1.12) - y) / s - 0.012, lz * 1.12]], t => 0.088 * (baby && t > 0.99 ? 0.03 : t > 0.96 ? 0.75 : 1) * (1 - 0.12 * Math.sin(t * 3)));
@@ -2552,7 +2552,7 @@ function stroll(P) { if (!walkTo(P, true)) return; looked = true; hideHint(); fo
 /** Where to stand for a good look at a sign or an animal. */
 function viewOf(h) {
   if (h.view) return h.view;
-  if (h.key === NEST.key && !h.sign && (eggBusy() || Math.sqrt(ray.ray.distanceSqToPoint(EGG.spot)) < 0.16 || EGG.stage === 'baby' && Math.sqrt(ray.ray.distanceSqToPoint(EGG.base)) < 0.14)) return nestView();
+  if (h.key === NEST.key && !h.sign && (eggBusy() || Math.sqrt(ray.ray.distanceSqToPoint(EGG.spot)) < 0.16 || EGG.stage === 'baby' && Math.sqrt(ray.ray.distanceSqToPoint(EGG.base)) < 0.14 * GROWN)) return nestView();
   if (h.key === 'tour') return PRESETS.tour; if (h.key === 'island') return { x: 0, z: 5, yaw: 0, pitch: -0.2 }; if (h.key === 'feed') return camera.aspect < 1 ? { x: TRAY.x + 0.15, z: 3.72, yaw: 0.3, pitch: -1 } : { x: TRAY.x, z: 3.72, yaw: 0.42, pitch: -1 }; if (h.key === 'feed2') return { x: 1.95, z: -3.72, yaw: Math.PI - (camera.aspect < 1 ? 0.2 : 0.04), pitch: camera.aspect < 1 ? -0.8 : -0.86 }; if (h.key === 'feed3') return { x: 5.72, z: 0.1, yaw: Math.PI / 2, pitch: -0.55 };
   if (h.key === 'lights') return { x: -0.1, z: h.z, yaw: Math.PI / 2, pitch: 0 };
   if (h.key === 'kiosk') return { x: h.x - 0.9, z: h.z + 2.01, yaw: -0.42, pitch: -0.05 }; if (h.key === 'snow') return { x: h.x + 1.25, z: h.z + 1.9, yaw: 0.58, pitch: -0.38 };
@@ -3281,6 +3281,13 @@ CARDS.keeper = { name: 'Great work, Keeper Emmie!', sub: '', html: `<svg viewBox
 const NEST = { key: 'west-1', x: -1.02, z: -0.5, s: 0.14, to: [-0.79, -0.33], a: 0.075, b: 0.062 };       // where it is in the window, the baby's size and where it stands, and the egg's half length and width
 const EGG = { need: 20, stage: 'egg', on: false, n: 0, name: '', glow: 0, seen: {}, p: 0, q: 0, t: 0, push: 9, wait: 2, told: 0, away: 0, met: false };   // stage: egg, wobble, hatch, stand, baby. n: things she did while the lamp was on
 if (TRY !== 'egg') try { const s = JSON.parse(localStorage.getItem('herp-egg')); if (s) Object.assign(EGG, { on: !!s.on, n: +s.n || 0, name: String(s.name || '').slice(0, 14), stage: s.baby ? 'baby' : 'egg' }); } catch { /* a new egg */ }
+if (TRY === 'grown') Object.assign(EGG, { stage: 'baby', name: EGG.name || 'Pebble' });
+/** How the baby grows (herp-baby): n days she has come back since it hatched, d the last of them, p the times she played with it, k the tricks it knows.
+    A little each day she visits, quickest at first; after a month or two of visits it is a juvenile, and stays one for good. It is only ever resized as the page loads. */
+const BABY = { n: 0, d: '', p: 0, k: 0, grew: false }, HATCHED = NEST.s; try { const s = JSON.parse(localStorage.getItem('herp-baby')); if (s) Object.assign(BABY, { n: Math.max(0, +s.n || 0), d: String(s.d || ''), p: Math.max(0, +s.p || 0), k: Math.max(0, +s.k || 0) }); } catch { /* as it hatched */ }
+const saveBaby = () => { try { remember('herp-baby', JSON.stringify({ n: BABY.n, d: BABY.d, p: BABY.p, k: BABY.k })); } catch { /* not remembered */ } };
+function birthday() { const d = new Date().toDateString(); if (!/stand|baby/.test(EGG.stage) || BABY.d === d) return; if (BABY.d) { BABY.n++; BABY.grew = true; } BABY.d = d; saveBaby(); }
+birthday(); if (TRY === 'grown') BABY.n = 60; if (EGG.stage === 'baby') NEST.s = HATCHED * (1 + 0.62 * (1 - Math.exp(-BABY.n / 12))); const GROWN = NEST.s / HATCHED;
 if (TRY === 'egg') EGG.need = 3;                                         // ?try=egg: a parent's look at the hatching, a few taps after the lamp goes on
 const saveEgg = () => { try { remember('herp-egg', JSON.stringify({ on: EGG.on, n: EGG.n, name: EGG.name, baby: /stand|baby/.test(EGG.stage) })); } catch { /* not remembered */ } paintNames(NEST.key); };
 const eggBusy = () => /wobble|hatch|stand/.test(EGG.stage);
@@ -3323,7 +3330,7 @@ function buildNest(K) {
 function buildBaby(K) {
   const E = EGG, [x, z] = NEST.to, shades = blobs.length, yaw = -Math.atan2(z - NEST.z, x - NEST.x); tortoise(K, x, z, yaw, NEST.s, starShell, '#d9b566', 0, 1); blobs.length = shades; const a = E.a = ANIMALS.at(-1), [m, s] = habits('hatchling');
   E.home = { x, z, h: yaw, s: NEST.s }; rigLegs(K);
-  Object.assign(a, { baby: true, moves: [...m], spare: [...s], size: 0.11, gone: true }); E.base = a.u.uBase.value.clone(); for (const m of a.meshes) { m.visible = false; m.matrixAutoUpdate = false; } E.step = new THREE.Matrix4();
+  Object.assign(a, { baby: true, moves: [...m], spare: [...s], size: 0.11 * GROWN, gone: true }); E.base = a.u.uBase.value.clone(); for (const m of a.meshes) { m.visible = false; m.matrixAutoUpdate = false; } E.step = new THREE.Matrix4();
 }
 /* The baby's walk. A place is { x, z, h }: where in the window, and which way it faces. Every foot stays where it was put down while the body
    passes over it, then lifts and swings to its next spot, so nothing slides. */
@@ -3337,7 +3344,7 @@ function rigLegs(K) {
   const M = 8, leaf = new THREE.PlaneGeometry(1, 1, M, 4), p = leaf.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.5, q = p.getY(i) * 2, w = 0.013 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.75); p.setXYZ(i, -LEAF_L * u, 0.004 + 0.006 * Math.abs(q) + 0.005 * Math.sin(u * 5), q * w); } leaf.computeVertexNormals();
   E.leaf = new THREE.Mesh(leaf, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); leaf.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => i % (M + 1) && Math.abs(p.getZ(i)) < 1e-4 ? [0.3, 0.52, 0.1] : [0.055 + 0.03 * (i % 2), 0.24 + 0.05 * (i % 3), 0.025]).flat(), 3)); E.leaf.visible = false; E.leaf.matrixAutoUpdate = false; E.leaf.frustumCulled = false; STAGE.tanks.add(E.leaf);
 }
-const LEAF_L = 0.046, MOUTH = 0.098;                                      // how long the leaf is, and how far ahead of the baby's middle it starts to eat
+const LEAF_L = 0.046, MOUTH = 0.098 * GROWN;                                      // how long the leaf is, and how far ahead of the baby's middle it starts to eat
 /** Each foot moved [forward, up, sideways] from where it rests, and out: 1 for a leg stretched out, 0 for one pulled into the shell. */
 function poseLegs(moves, out) {
   const L = EGG.legs, a = EGG.a, g = a.meshes[3].geometry.attributes.position, A = g.array, F = a.fwd, S = a.u.uSide.value, idle = !out && moves.every(m => Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[2]) < 1e-6); if (idle && L.still) return; L.still = idle;
@@ -3355,7 +3362,7 @@ function standBaby(P, y, pitch = 0, roll = 0, k = 1) {
 function ramble(from, stops) {
   const segs = []; let P = { ...from }, len = 0; for (const q of stops) { const n = { ...P, ...q }; if (q.h !== undefined) n.h = P.h + swing(q.h - P.h); const l = Math.hypot(n.x - P.x, n.z - P.z) + 0.07 * Math.abs(n.h - P.h); if (l < 1e-4) continue; segs.push({ a: P, b: n, at: len, l }); len += l; P = n; }
   const place = d => { const g = segs.find(g => d <= g.at + g.l) || segs.at(-1), k = Math.min(1, Math.max(0, (d - g.at) / g.l)); return { x: g.a.x + (g.b.x - g.a.x) * k, z: g.a.z + (g.b.z - g.a.z) * k, h: g.a.h + (g.b.h - g.a.h) * k }; };
-  return { len, place, n: Math.max(2, Math.ceil(len / 0.05)), d: 0, v: 0 };
+  return { len, place, n: Math.max(2, Math.ceil(len / 0.05 / GROWN)), d: 0, v: 0 };
 }
 /** One moment of that walk. Returns true when it has arrived. */
 function tread(W, dt) { W.v += ((W.d > W.len - 0.03 ? 0.045 : W.pace || 0.075) - W.v) * (1 - Math.exp(-dt * 5)); W.d = Math.min(W.len, W.d + W.v * dt); stride(W); return W.d >= W.len; }
@@ -3372,7 +3379,7 @@ function settleBaby() { const E = EGG; poseLegs(TOES.map(() => [0, 0, 0])); E.st
 /** A tiny leaf for the baby: near enough to toddle to, with nobody and nothing on the way. */
 function leafSpot(folk, heaps) {
   const E = EGG, K = E.K, H = E.home, back = K.M4.clone().invert(), D = JOB.dishes[NEST.key], big = folk.flatMap(a => a.spots.slice(0, 2).map((p, i) => [p.clone().applyMatrix4(back), (i ? 0.2 : 0.56) * a.s])).concat(heaps.map(f => [f, f.R + 0.01]), D?.at ? [[D.at, D.R]] : [], [[NEST, 0.12]]); let best = null, low = 1e9;
-  for (const far of [0.24, 0.18, 0.13, 0.07]) for (const t of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) { const h = H.h + t, F = [Math.cos(h), -Math.sin(h)]; let bad = Math.abs(t) * 0.3 + (0.24 - far) * 6; for (let u = 0.04; u < far + 0.18; u += 0.04) { const x = H.x + F[0] * u, z = H.z + F[1] * u; for (const [c, q] of big) if (Math.hypot(c.x - x, c.z - z) < q + 0.075) bad += 1.5; if (z > -0.09) bad += 3; if (Math.abs(x) > K.w / 2 - 0.1) bad += 3; if (K.room(V(x, K.y(x, z) + 0.06, z)) < 0.05) bad += 1; } if (bad < low) { low = bad; const g = far + MOUTH + LEAF_L; best = { leaf: true, h, far, R: 0.03, x: H.x + F[0] * g, z: H.z + F[1] * g, bad }; } }
+  for (const far of [0.24, 0.18, 0.13, 0.07]) for (const t of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) { const h = H.h + t, F = [Math.cos(h), -Math.sin(h)]; let bad = Math.abs(t) * 0.3 + (0.24 - far) * 6; for (let u = 0.04; u < far + 0.18 * GROWN; u += 0.04) { const x = H.x + F[0] * u, z = H.z + F[1] * u; for (const [c, q] of big) if (Math.hypot(c.x - x, c.z - z) < q + 0.075 * GROWN) bad += 1.5; if (z > -0.09) bad += 3; if (Math.abs(x) > K.w / 2 - 0.1) bad += 3; if (K.room(V(x, K.y(x, z) + 0.06, z)) < 0.05) bad += 1; } if (bad < low) { low = bad; const g = far + MOUTH + LEAF_L; best = { leaf: true, h, far, R: 0.03, x: H.x + F[0] * g, z: H.z + F[1] * g, bad }; } }
   best.y = K.y(best.x, best.z); return best;
 }
 /** The leaf flutters down; the baby turns to it, toddles over, nibbles it away, looks up, and toddles home. */
@@ -3390,6 +3397,57 @@ function toddle(dt) {
   else if (tread(T.back, dt)) return settleBaby();
   if (T.hop < 0.35 && /go|home/.test(T.stage)) { const u = 0.012 * hump(T.hop, 0, 0.35); for (const m of a.meshes) m.matrix.elements[13] += u; }
 }
+/* The baby's tricks. Each one is [its name in a sentence, how long, does it turn to the window first, what happens]. at() places the body: up, nose up, leaning, turned and forward,
+   all in baby sizes; legs() moves the feet [forward, up, sideways], front left, front right, back, back. The walking ones have a way of their own instead. */
+const TRICKS = [
+  ['wave hello', 2.8, 1, (t, at, legs) => { const k = swell(t, 0, 0.4, 2.2, 2.7); at(0, 0.05 * k, -0.1 * k); legs([0.14 * k, (0.3 + 0.08 * Math.sin(t * 11)) * k, 0.1 * Math.sin(t * 11) * k]); }, 'lookup'],
+  ['hop', 2.1, 0, (t, at, legs) => { const k = hump(t, 0.1, 0.5) + hump(t, 0.7, 1.1) + 1.3 * hump(t, 1.3, 1.8); at(0.34 * k, 0.1 * k); legs(...Array(4).fill([0, -0.09 * k, 0])); }],
+  ['twirl', 2, 0, (t, at, legs) => { const k = swell(t, 0, 0.2, 1.4, 1.7), q = t * 13; at(0.05 * Math.abs(Math.sin(q)) * k, 0, 0.06 * Math.sin(q) * k, 6.2832 * ease(t, 0.1, 1.7)); legs(...[0, 1, 1, 0].map(o => [0, 0.14 * Math.max(0, Math.sin(q + o * Math.PI)) * k, 0])); }],
+  ['bow', 2.6, 1, (t, at, legs) => { const k = swell(t, 0, 0.6, 1.7, 2.4); at(0, -0.24 * k); legs([0.16 * k, 0.09 * k, 0], [0.16 * k, 0.09 * k, 0], [0, -0.09 * k, 0], [0, -0.09 * k, 0]); }],
+  ['march', 3, 0, (t, at, legs) => { const k = swell(t, 0, 0.3, 2.5, 2.9), q = t * 8; at(0.03 * Math.abs(Math.cos(q)) * k, 0.05 * k, 0.05 * Math.sin(q) * k); legs(...[0, 1, 1, 0].map(o => [0.08 * k * Math.max(0, Math.sin(q + o * Math.PI)), 0.24 * Math.max(0, Math.sin(q + o * Math.PI)) * k, 0])); }],
+  ['do a high five', 3, 1, (t, at, legs) => { const k = swell(t, 0, 0.6, 2, 2.7), p = hump(t, 0.95, 1.35); at(0.4 * Math.sin(0.7 * k), 0.7 * k, 0, 0, 0.32 * k + 0.1 * p); legs([(0.14 + 0.16 * p) * k, (0.2 + 0.16 * p) * k, 0], [0.05 * k, 0.1 * k, 0]); return p > 0.95 && 1175; }],
+  ['stand up tall', 2.8, 0, (t, at, legs) => { const k = swell(t, 0, 0.8, 2, 2.6); at(0.17 * k, 0, 0.05 * Math.sin(t * 13) * k); legs(...Array(4).fill([0, -0.17 * k, 0])); }, 'lookup'],
+  ['run a lap', 0, 0, 'dash'],
+  ['spin like a top', 3.4, 0, (t, at, legs) => { const k = swell(t, 0, 0.5, 2.4, 2.9); at(-0.1 * k, 0, 0.1 * Math.sin(t * 9) * swell(t, 0.5, 0.8, 1.6, 2.4), 18.85 * ease(t, 0.3, 2.5)); legs.out(1 - 0.92 * k); }, 'tuck'],
+  ['dance', 4.2, 1, (t, at, legs) => { const k = swell(t, 0, 0.3, 3.6, 4.1), q = t * 7.5; at(0.07 * Math.abs(Math.sin(q)) * k, 0.06 * Math.sin(q * 2) * k, 0.17 * Math.sin(q) * k, 0.45 * Math.sin(q / 2) * k); legs(...[0, 1, 1, 0].map(o => [0, 0.16 * Math.max(0, Math.sin(q + o * Math.PI)) * k, 0])); return [523, 659, 784, 659, 587, 698, 880, 784, 1047][Math.floor(q / Math.PI)]; }],
+  ['take a tiny nap', 5, 0, (t, at, legs, a) => { const k = swell(t, 0, 0.9, 3.7, 4.4); at(-0.13 * k + 0.012 * Math.sin(t * 2.4) * k, -0.03 * k); legs.out(1 - 0.7 * k); a.nap = ease(t, 0.7, 1.2) * (1 - ease(t, 3.8, 4)); }],
+  ['moonwalk', 0, 0, 'moon'],
+  ['sneeze', 2.2, 0, (t, at, legs) => { const w = ease(t, 0, 0.8) * (1 - ease(t, 0.9, 1)), z = swell(t, 0.92, 1, 1.05, 1.7); at(0.12 * hump(t, 0.92, 1.25), 0.14 * w + 0.02 * Math.sin(t * 40) * w - 0.14 * z, 0, 0, -0.18 * z); return t > 0.92 && 'breath'; }],
+  ['play with a ball', 0, 0, 'ball'],
+  ['kick up its back feet', 3, 0, (t, at, legs) => { const k = swell(t, 0, 0.6, 2, 2.6), q = 0.15 * Math.sin(t * 12) * k; at(0.4 * Math.sin(0.5 * k), -0.5 * k); legs([0, 0, 0], [0, 0, 0], [-0.1 * k + q, 0.1 * k, 0], [-0.1 * k - q, 0.1 * k, 0]); }],
+  ['say ta-da', 3, 1, (t, at, legs) => { const k = swell(t, 0, 0.6, 2.1, 2.7); at(0.4 * Math.sin(0.95 * k), 0.95 * k, 0.05 * Math.sin(t * 6) * k, 0, 0.42 * k); legs([0.05 * k, 0.16 * k, 0.2 * k], [0.05 * k, 0.16 * k, -0.2 * k]); return t > 0.7 && 1047; }]];
+/** It hatches knowing five. She teaches it another every few times she plays, and it picks up one more each day she comes back. */
+const tricksKnown = () => Math.min(TRICKS.length, TRY === 'grown' ? 99 : 5 + BABY.n + Math.floor(BABY.p / 6));
+/** A tap on the baby: mostly tricks, in a shuffled order, and now and then one of its small moves. Returns false to leave it to those. */
+function playTime() {
+  const E = EGG, a = E.a, B = BABY; if (E.stage !== 'baby' || a.t < 1) return false; if (!a.met) return false; B.p++; const know = tricksKnown(), fresh = know > (B.k || 5) ? B.k || 5 : -1; B.k = Math.max(know, 5); if (fresh >= 0) B.k = fresh + 1; saveBaby();
+  if (fresh >= 0 && trick(fresh)) { whisper(`${E.name || 'The baby'} learned to ${TRICKS[fresh][0]}!`); chime([659, 784, 1047]); return true; }
+  if (Math.random() < 0.25) return false; if (!B.deck?.length) B.deck = TRICKS.map((_, i) => i).slice(0, B.k).filter(i => i !== B.last).sort(() => Math.random() - 0.5); return trick(B.deck.pop());
+}
+function trick(i) {
+  const E = EGG, H = E.home, a = E.a, K = E.K, [, dur, face, what, look] = TRICKS[i], S = NEST.s; BABY.last = i; const T = { t: 0, hop: 9, i };
+  if (typeof what === 'string') {
+    const f = leafSpot(ANIMALS.filter(q => q.key === NEST.key && !q.baby && !q.gone), []); if (f.bad > 2) return false; const to = { x: H.x + Math.cos(f.h) * f.far, z: H.z - Math.sin(f.h) * f.far, h: f.h }, there = ramble(H, [{ h: f.h }, to]), F = [Math.cos(f.h), -Math.sin(f.h)], fast = what === 'dash' ? 0.2 : 0.09; there.pace = fast * GROWN; T.stage = 'go';
+    const home = () => { T.back = ramble(to, [{ h: f.h + Math.PI * (swing(H.h - f.h) < 0 ? -0.98 : 0.98) }, { x: H.x, z: H.z }, { h: H.h }]); T.back.pace = fast * GROWN; T.stage = 'home'; }, R = 0.032 * GROWN; let q = 0.1 * GROWN, v = 0;
+    if (what === 'ball' && !E.ball) { E.ball = new THREE.Mesh(new THREE.SphereGeometry(R, 20, 14), new THREE.MeshBasicMaterial({ map: ballMap() })); E.ball.matrixAutoUpdate = false; E.ball.frustumCulled = false; STAGE.tanks.add(E.ball); }
+    const roll = k => { const g = MOUTH + R + q, x = H.x + F[0] * g, z = H.z + F[1] * g; E.ball.visible = k > 0.01; E.ball.matrix.copy(K.M4).multiply(poseA.makeTranslation(x, sand(x, z) + R * k, z)).multiply(poseB.makeRotationY(f.h)).multiply(poseB.makeRotationZ(-q / R)).multiply(poseB.makeScale(k, k, k)); E.ball.matrixWorldNeedsUpdate = true; };
+    T.play = dt => { T.t += dt; T.hop += dt;
+      if (T.stage === 'go') { const done = tread(there, dt); if (what === 'ball') { const d = Math.max(0, there.d - (there.len - f.far)); if (d > q - 0.004 && q < f.far) { v = 0.3 * GROWN; T.hop = 0; animalSound('click'); } v = Math.max(0, v - 0.55 * dt); q = Math.min(f.far + 0.05 * GROWN, Math.max(q + v * dt, d)); roll(ease(T.t, 0, 0.3)); } if (done) { T.stage = 'there'; T.t = 0; if (what !== 'dash') T.hop = 0; } }
+      else if (T.stage === 'there') { if (T.t > (what === 'dash' ? 0.1 : 0.7)) { if (what === 'moon') T.stage = 'moon'; else home(); T.t = 0; } }
+      else if (T.stage === 'moon') { there.v += (0.11 * GROWN - there.v) * (1 - Math.exp(-dt * 5)); there.d = Math.max(0, there.d - there.v * dt); stride(there); if (!there.d) return settleBaby(); }
+      else { if (what === 'ball') roll(1 - ease(T.t, 0.2, 0.7)); if (tread(T.back, dt)) return settleBaby(); }
+      if (T.hop < 0.35) { const u = 0.02 * GROWN * hump(T.hop, 0, 0.35); for (const m of a.meshes) m.matrix.elements[13] += u; } };
+  } else {
+    const P = face ? { x: H.x, z: H.z, h: H.h + swing(-Math.PI / 2 - H.h) } : H, turn = face && Math.abs(P.h - H.h) > 0.05 ? ramble(H, [{ h: P.h }]) : null, y = () => Math.max(levelAt(P), sand(P.x, P.z) - 0.006); if (turn) turn.pace = 0.13; T.stage = turn ? 'turn' : 'do'; let said = 0;
+    const at = (up, pitch = 0, lean = 0, spin = 0, on = 0) => { standBaby({ x: P.x + Math.cos(P.h) * on * S, z: P.z - Math.sin(P.h) * on * S, h: P.h + spin }, y() + up * S, pitch, lean); follow(P, y()); }, low = TOES.map(t => sand(...toeAt(P, t)) - y()), out = Array(4).fill(1), legs = (...m) => poseLegs([0, 1, 2, 3].map(j => { const [f, u, q] = m[j] || [0, 0, 0]; return [f * S, u * S + low[j] - E.legs.low[j], q * S]; }), null); legs.out = k => poseLegs(low.map((l, j) => [0, l - E.legs.low[j], 0]), out.fill(k));
+    T.play = dt => { T.hop += dt;
+      if (T.stage === 'turn') { if (tread(turn, dt)) T.stage = 'do'; return; }
+      if (T.stage === 'do') { if (!T.t && look) act(a, look); T.t += dt; if (T.t < dur) { const s = what(T.t, at, legs, a); if (s && s !== said) { said = s; s === 'breath' ? animalSound(s) : chime([s]); } return; } a.nap = 0; legs(); at(0); if (!turn) return settleBaby(); T.stage = 'back'; T.back = ramble(P, [{ h: H.h }]); T.back.pace = 0.13; return; }
+      if (tread(T.back, dt)) settleBaby(); };
+  }
+  E.trip = T; return true;
+}
+function ballMap() { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); ['#e2574c', '#fff6e0', '#3f9f8a', '#fff6e0', '#f0b83a', '#fff6e0'].forEach((q, i) => { g.fillStyle = q; g.fillRect(i * 128 / 6, 0, 128 / 6 + 1, 64); }); g.fillStyle = '#fff6e0'; g.fillRect(0, 0, 128, 5); g.fillRect(0, 59, 128, 5); return toTexture(c, true); }
 const showBaby = on => { EGG.a.gone = !on; for (const m of EGG.a.meshes) m.visible = on; };
 function drawTag() {
   const c = EGG.tagMap.image, g = c.getContext('2d'); g.fillStyle = '#fdf3dc'; g.fillRect(0, 0, 384, 160); g.strokeStyle = '#2f6a5b'; g.lineWidth = 12; g.strokeRect(6, 6, 372, 148); g.fillStyle = '#26303a'; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 92; do g.font = `600 ${s}px Fredoka, system-ui, sans-serif`; while (g.measureText(EGG.name).width > 336 && (s -= 4) > 30); g.fillText(EGG.name, 192, 84); EGG.tagMap.needsUpdate = true; EGG.tag.visible = !!EGG.name;
@@ -3410,7 +3468,7 @@ ACTS.lamp = () => {
 const nestView = () => ({ x: -HALL.x + 0.62, z: EGG.aim.z, yaw: Math.PI / 2, pitch: Math.atan2(EGG.aim.y + 0.06 - FL - player.eye, -HALL.x + 0.62 - EGG.aim.x) });
 /** A tap on the egg, or on the baby while it works its way out. */
 function pokeEgg() {
-  const E = EGG; if (E.stage === 'baby') { if (!E.name && (E.met || !E.born) && ray.ray.distanceSqToPoint(E.a.spots[0]) < 0.02) { openCard('baby'); return true; } return false; }
+  const E = EGG; if (E.stage === 'baby') { if (!E.name && (E.met || !E.born) && ray.ray.distanceSqToPoint(E.a.spots[0]) < 0.02 * GROWN * GROWN) { openCard('baby'); return true; } return false; }
   if (Math.sqrt(ray.ray.distanceSqToPoint(E.q > 0.7 ? E.base : E.spot)) > (eggBusy() ? 0.2 : 0.11)) return false;
   if (E.stage === 'egg') { if (E.push > 0.8) { E.push = 0.3; animalSound('rustle'); whisper(E.on ? 'The egg is nice and warm. Give it some time.' : 'Shh! There is an egg in the sand. It needs to stay warm.'); } }
   else if (E.stage !== 'stand' && E.push > 0.35) { E.push = 0; E.wait = 3; if (E.stage === 'wobble') hatchNow(); E.p = Math.min(1, E.p + 0.035); animalSound(E.q < 0.7 ? 'click' : 'rustle'); }
@@ -3427,7 +3485,7 @@ const ALERT = 'Something is wobbling in the Northern Spider Tortoises\u2019 encl
 function updateEgg(dt) {
   const E = EGG, calm = still.matches, free = !paused && !ending && !titled; E.push += dt; E.t += dt; leanIn(dt, free); const g = E.glow; E.glow += ((E.on ? 1 : 0) - E.glow) * (1 - Math.exp(-dt * 5)); if (Math.abs(E.glow - E.on) < 0.004) E.glow = +E.on;
   if (g !== E.glow || !E.lit) { E.lit = true; const k = E.glow; E.bulb.color.setRGB(0.07 + 1.5 * k, 0.05 + 0.75 * k, 0.04 + 0.3 * k); E.shine[0].material.opacity = 0.95 * k; E.shine[1].material.uniforms.on.value = k; E.skin.color.setRGB(1.45 + 0.45 * k, 1.5 + 0.2 * k, 1.62 - 0.12 * k); for (const m of E.shine) m.visible = k > 0; }
-  if (E.stage === 'baby') { if (E.trip) toddle(dt); if (E.puff < 1.6) stars(dt); if (!E.met && E.t > 2.6 && free && TRY !== 'rescue' && E.born) { E.met = true; openCard('baby'); } return; }
+  if (E.stage === 'baby') { if (E.trip) E.trip.play ? E.trip.play(dt) : toddle(dt); if ((E.tick = (E.tick || 0) + dt) > 30) { E.tick = 0; birthday(); } else if (BABY.grew && E.tick > 2 && free && GROWN > 1 && E.name && Math.hypot(player.x - E.base.x, player.z - E.base.z) < 2.6 && inView(E.base.x, E.base.z)) { BABY.grew = false; whisper(`Look! ${E.name} has grown a little.`); } if (E.puff < 1.6) stars(dt); if (!E.met && E.t > 2.6 && free && TRY !== 'rescue' && E.born) { E.met = true; openCard('baby'); } return; }
   if (E.stage === 'egg') {
     if (E.on && free && TRY === 'egg' && E.t > 25) E.n = E.need;
     if (E.on && E.n >= E.need && free && player.z < 8 && (!ESC.phase || ESC.phase === 'safe' && ESC.thanked) && !glide && !JOB.e) { E.stage = 'wobble'; E.t = 0; E.wait = 0.5; E.told = 1; E.away = 0; whisper(ALERT, 11, true); chime([659, 784, 659, 880]); }
@@ -3918,7 +3976,7 @@ const TURTLES = ['Turtle with the Santa hat', 'Front right swimmer', 'Back left 
 /** Everyone in a window, always in the same order, whatever the setup: {a or t, i, says, size}. The baby is there once it has hatched. */
 function whoIn(key) {
   if (key === 'island') return turtles.map((t, i) => ({ t, i, says: TURTLES[i], size: t.G.scale.x }));
-  const all = ANIMALS.filter(a => a.key === key && !a.baby).map((a, i) => ({ a, i, says: KIN[key]?.[i] || SPECIES[key].name, size: a.size })); if (key === NEST.key && EGG.stage === 'baby') all.push({ a: EGG.a, i: -1, says: 'Baby tortoise', size: 0.1 }); return all;
+  const all = ANIMALS.filter(a => a.key === key && !a.baby).map((a, i) => ({ a, i, says: KIN[key]?.[i] || SPECIES[key].name, size: a.size })); if (key === NEST.key && EGG.stage === 'baby') all.push({ a: EGG.a, i: -1, says: 'Baby tortoise', size: 0.1 * GROWN }); return all;
 }
 const nameOf = (key, w) => w.i < 0 ? EGG.name : TAGS.names[key]?.[w.i] || '';
 const CELLS = [...Object.keys(SPECIES), 'island'];
@@ -3963,7 +4021,7 @@ function takePhotos(who, key) {
     const out = w.pic; let R; if (w.a?.gone) { w.pic = null; continue; }
     if (w.t) { R = 0.78 * w.size; w.t.G.getWorldPosition(at); from.copy(at).add(V(at.x * -0.08, 1.25 * w.size, at.z * -0.08)); }
     else {
-      const b = new THREE.Box3(); if (w.i < 0) b.setFromCenterAndSize(EGG.base, V(0.2, 0.12, 0.2)); else for (const p of w.a.spots) b.expandByPoint(p); b.getCenter(at); R = w.i < 0 ? 0.13 : Math.max(w.a.size * (w.a.spots.length < 5 ? 1.15 : 0.5), b.min.distanceTo(b.max) / 2 + 0.05);
+      const b = new THREE.Box3(); if (w.i < 0) b.setFromCenterAndSize(EGG.base, V(0.2, 0.12, 0.2).multiplyScalar(GROWN)); else for (const p of w.a.spots) b.expandByPoint(p); b.getCenter(at); R = w.i < 0 ? 0.13 * GROWN : Math.max(w.a.size * (w.a.spots.length < 5 ? 1.15 : 0.5), b.min.distanceTo(b.max) / 2 + 0.05);
       const back = e.K.M4.clone().invert(); from.copy(at).applyMatrix4(back); from.set(from.x * 0.75, Math.max(from.y + 0.3, e.h * 0.62), -0.03).applyMatrix4(e.K.M4); }
     eye.position.copy(from); eye.lookAt(at); eye.fov = THREE.MathUtils.clamp(2 * Math.atan(R * 1.12 / from.distanceTo(at)) * 180 / Math.PI, 6, 75); eye.updateProjectionMatrix(); renderer.render(scene, eye);
     const g = out.getContext('2d'); g.drawImage(cv, 0, cv.height - S * k, S * k, S * k, 0, 0, out.width, out.height);
@@ -4044,6 +4102,7 @@ const factsRead = key => { const F = FACTS[key]; return [...new Set([...(LOG.f[k
 const logFace = key => { const p = SHOTS.list.findLast(p => p.k === key); return p ? Object.assign(new Image(), { src: p.s, alt: '' }) : null; };
 function logMore(box, key, el) {
   const last = [...VET.p, ...VET.r].filter(q => q.k === key && !q.m).sort((a, b) => b.t - a.t)[0]; if (last) { const h = el('h3'), p = el('p'); h.textContent = 'Last checkup'; p.textContent = `${last.n}: ${pounds(last.w)}, ${inches(last.l, last.k)}, ${last.b} heartbeats a minute${last.f ? `, needed ${FIX[last.f].need}` : ', healthy'}.`; box.append(h, p); }
+  if (key === NEST.key && EGG.stage === 'baby' && !EGG.a.gone) { const h = el('h3'), p = el('p'); h.textContent = EGG.name || 'The baby'; p.textContent = `Hatched ${inches(4.3, '')} long. Now ${inches(4.3 * GROWN, '')}. Knows ${tricksKnown()} tricks.`; box.append(h, p); }
   const own = SHOTS.list.filter(p => p.k === key).slice(-6).reverse(); if (own.length) { const g = el('div', 'pics'); for (const p of own) g.append(polaroid(p)); box.append(g); }
 }
 
@@ -4101,7 +4160,7 @@ function subject(hot) {
   if (hot?.plate) {
     const key = hot.key; if (key === NEST.key && EGG.stage !== 'baby' && off(EGG.spot) < 0.2) return { k: key, i: -2, c: 'The egg', at: EGG.spot.clone(), R: 0.17 };
     let best = null, near = 1e9; for (const w of whoIn(key)) if (!w.a.gone) for (const p of w.i < 0 ? [EGG.base] : w.a.spots) { const d = off(p); if (d < near) { near = d; best = w; } } if (!best) return null; const a = best.a, c = whoIn(key).length > 1 ? best.says : called(key);
-    return best.i < 0 ? { k: key, i: -1, c: 'Baby tortoise', at: EGG.a.meshes?.[0] && EGG.trip ? V(0, 0, 0).setFromMatrixPosition(EGG.a.meshes[0].matrixWorld) : EGG.base.clone(), R: 0.15 } : a.spots.length < 5 ? { ...wide(key, best.i, c, a.spots, 0), R: a.size * 1.2 } : wide(key, best.i, c, a.spots, 0.13); }
+    return best.i < 0 ? { k: key, i: -1, c: 'Baby tortoise', at: EGG.a.meshes?.[0] && EGG.trip ? V(0, 0, 0).setFromMatrixPosition(EGG.a.meshes[0].matrixWorld) : EGG.base.clone(), R: 0.15 * GROWN } : a.spots.length < 5 ? { ...wide(key, best.i, c, a.spots, 0), R: a.size * 1.2 } : wide(key, best.i, c, a.spots, 0.13); }
   if (player.z < DOOR.z) { if (hot && !/^feed|^island/.test(hot.key)) return null; let best = null, near = 1e9; turtles.forEach((t, i) => { const d = off(t.G.position) / (0.62 * t.G.scale.x); if (t.G.position.distanceTo(camera.position) < 8 && d < Math.min(1, near)) { near = d; best = { k: 'island', i, c: i ? 'Softshell turtle' : 'Santa turtle', at: t.G.position.clone(), R: 0.72 * t.G.scale.x }; } }); return best; }
   const cold = { snow: [SNOW, 'Snow turtle'], snowsnake: [FINDS[0], 'Snow snake'], gift: [FINDS[1], 'Froggy gift'] }[hot?.key]; return cold?.[0].made ? { k: hot.key, i: -2, c: cold[1], at: V(hot.x, 0.55, hot.z), R: 0.95 } : null;
 }
@@ -4171,7 +4230,7 @@ function readings(key, w) {
   return { w: +kg.toPrecision(3), l: +(p + (q - p) * u).toFixed(1), b: Math.round((key === 'north-2' ? 48 : 33.4 * kg ** -0.25) * (0.95 + 0.1 * Math.random()) * (f === 'pep' ? 0.85 : 1)), c: A.v[0] };
 }
 /** The baby: about 4.3 cm and 13 g when it hatches, heavier as its shell grows. */
-const babySize = () => { const cm = 4.3 * EGG.a.s / NEST.s, kg = 0.013 * (cm / 4.3) ** 3; return [kg, kg, cm, cm]; };
+const babySize = () => { const cm = 4.3 * GROWN, kg = 0.013 * (cm / 4.3) ** 3; return [kg, kg, cm, cm]; };
 /** An animal's shape in its window's own measures: head, middle, heart, half thickness, and the line along its back. */
 function bodyOf(w, K) {
   const back = K.M4.clone().invert(), a = w.a, pts = w.i < 0 ? [EGG.base.clone()] : a.spots.map(p => p.clone()); for (const p of pts) p.applyMatrix4(back); const n = pts.length, slow = a.slow, long = !slow && !a.frog, fwd = a.fwd.clone().transformDirection(back); if (long) pts.reverse();   // snakes are listed from tail to head
@@ -4454,7 +4513,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { BABY, TRICKS, trick, playTime, VET, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, snap, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
