@@ -865,7 +865,7 @@ function poke(key) {
   if (key === NEST.key && pokeEgg()) return true;
   if (key) { for (const a of ANIMALS) if (a.key === key && !a.gone) for (const p of a.spots) if (hit(p, a.size)) best = a; }
   else if (player.z < DOOR.z) for (const t of turtles) if (t.G.position.distanceTo(camera.position) < 7 && hit(t.G.position, 0.42 * t.G.scale.x)) best = t;
-  if (!best) return false; warmed('tap ' + (key || 'turtle')); if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
+  if (!best) return false; warmed('tap ' + (key || 'turtle')); if (best.baby && EGG.trip) { EGG.trip.hop = 0; return true; } if (best.t > (best.move === 'twirl' ? 2.1 : 1)) { if (best.moves) nextMove(best); else pokeTurtle(best); } return true;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -2961,7 +2961,7 @@ for (const ev of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ev,
 const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz), wide = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); return d < 1.5 || Math.abs(swing(Math.atan2(-dx, -dz) - player.yaw)) < wide + 0.12; };
 function updatePace(dt) {
   if (TRY === 'rescue' && !NEXT.on && !ESC.phase && player.z < 4 && !ending && !paused) { startEscape({ lair: LAIRS.length + (Math.random() * OUTSIDE.length | 0) }); return; }
-  const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
+  const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || EGG.trip || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) N.t += dt; N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
   if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < PACE.quiet || N.done.size < PACE.things && N.t < PACE.latest || player.z > 8 || N.idle > 60) return;
   if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
   if (N.cold === undefined) N.cold = N.gentle && Math.random() < PACE.cold || N.gentle > 4;                                   // decided once for each escape, and never twice in a row
@@ -3244,7 +3244,7 @@ function warmed(what) { if (!EGG.on || EGG.stage !== 'egg' || (EGG.seen[what] = 
 function buildNest(K) {
   const { x, z, a, b } = NEST, W = (p, q, r) => V(p, q, r).applyMatrix4(K.M4), S = THREE.MathUtils.smoothstep, floor = K.y(x, z), E = EGG; K.keep = [-0.93, -0.43, 0.33]; E.K = K;
   const bank = (px, pz) => { const r = Math.hypot(px - x, pz - z), lump = 0.012 * fbm3(px * 14, 3, pz * 14); return K.y(px, pz) + (r < 0.12 ? 0.004 + (0.046 + lump) * S(r, 0.07, 0.125) : (0.05 + lump) * (1 - S(r, 0.125, 0.23)) - 0.006 * S(r, 0.2, 0.23)); };
-  const disc = (R, rings, lift, tint) => { const N = 40, g = new THREE.BufferGeometry(), pos = [x, bank(x, z) + lift, z], uv = [0.5, 0.5], idx = []; for (let i = 1; i <= rings; i++) for (let j = 0; j < N; j++) { const t = j / N * 6.2832, r = R * i / rings, px = x + Math.cos(t) * r, pz = z + Math.sin(t) * r; pos.push(px, bank(px, pz) + lift, pz); uv.push(0.5 + Math.cos(t) * i / rings / 2, 0.5 + Math.sin(t) * i / rings / 2); const c = 1 + (i - 1) * N, d = c - N; idx.push(...i === 1 ? [0, c + (j + 1) % N, c + j] : [d + j, d + (j + 1) % N, c + j, c + j, d + (j + 1) % N, c + (j + 1) % N]); }
+  E.bank = bank; const disc = (R, rings, lift, tint) => { const N = 40, g = new THREE.BufferGeometry(), pos = [x, bank(x, z) + lift, z], uv = [0.5, 0.5], idx = []; for (let i = 1; i <= rings; i++) for (let j = 0; j < N; j++) { const t = j / N * 6.2832, r = R * i / rings, px = x + Math.cos(t) * r, pz = z + Math.sin(t) * r; pos.push(px, bank(px, pz) + lift, pz); uv.push(0.5 + Math.cos(t) * i / rings / 2, 0.5 + Math.sin(t) * i / rings / 2); const c = 1 + (i - 1) * N, d = c - N; idx.push(...i === 1 ? [0, c + (j + 1) % N, c + j] : [d + j, d + (j + 1) % N, c + j, c + j, d + (j + 1) % N, c + (j + 1) % N]); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return tint ? g : K.add(null, g); };
   K.add(TK.sand, disc(0.23, 9, 0, '#fff'), '#f3d9ae'); K.plant('grass', x - 0.17, 0, z - 0.24, 6, 0.34, { lo: 0.05, hi: 0.5, color: '#f0e2a0' });
   // The lamp on its cord, the warm patch it throws, and its beam
@@ -3276,7 +3276,72 @@ function buildNest(K) {
 /** The baby is there from the start, but out of sight until it hatches. It is one of the animals, with moves of its own. */
 function buildBaby(K) {
   const E = EGG, [x, z] = NEST.to, shades = blobs.length, yaw = -Math.atan2(z - NEST.z, x - NEST.x); tortoise(K, x, z, yaw, NEST.s, starShell, '#d9b566', 0, 1); blobs.length = shades; const a = E.a = ANIMALS.at(-1), [m, s] = habits('hatchling');
+  E.home = { x, z, h: yaw, s: NEST.s }; rigLegs(K);
   Object.assign(a, { baby: true, moves: [...m], spare: [...s], size: 0.11, gone: true }); E.base = a.u.uBase.value.clone(); for (const m of a.meshes) { m.visible = false; m.matrixAutoUpdate = false; } E.step = new THREE.Matrix4();
+}
+/* The baby's walk. A place is { x, z, h }: where in the window, and which way it faces. Every foot stays where it was put down while the body
+   passes over it, then lifts and swings to its next spot, so nothing slides. */
+const TOES = [[0.34, 0.27, 0], [0.34, -0.27, 0.5], [-0.34, 0.25, 0.6], [-0.34, -0.25, 0.1]].map(([f, q, o]) => ({ f: f * 1.18 * NEST.s, q: q * 1.12 * NEST.s, hip: [f * 0.8 * NEST.s, 0.21 * NEST.s, q * 0.8 * NEST.s], o }));
+const sand = (x, z) => Math.max(EGG.K.y(x, z), Math.hypot(x - NEST.x, z - NEST.z) < 0.2 ? EGG.bank(x, z) : -9), toeAt = (P, t) => [P.x + Math.cos(P.h) * t.f + Math.sin(P.h) * t.q, P.z - Math.sin(P.h) * t.f + Math.cos(P.h) * t.q];
+const levelAt = P => TOES.reduce((y, t) => y + sand(...toeAt(P, t)) / 4, 0);
+function rigLegs(K) {
+  const E = EGG, a = E.a, g = a.meshes[3].geometry.attributes.position, y0 = levelAt(E.home), S = a.u.uSide.value, v = V(0, 0, 0), n = g.count / 4; g.setUsage(THREE.DynamicDrawUsage);
+  E.legs = { rest: g.array.slice(), n, w: new Float32Array(g.count), hips: TOES.map(t => V(E.home.x, y0 + t.hip[1], E.home.z).applyMatrix4(K.M4).addScaledVector(a.fwd, t.hip[0]).addScaledVector(S, t.hip[2])), low: TOES.map(t => sand(...toeAt(E.home, t)) - y0), still: true };
+  for (let i = 0; i < g.count; i++) { v.fromBufferAttribute(g, i); const h = E.legs.hips[i / n | 0]; E.legs.w[i] = ease((h.y - v.y) / (0.2 * NEST.s), 0, 0.9); }
+  const M = 8, leaf = new THREE.PlaneGeometry(1, 1, M, 4), p = leaf.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.5, q = p.getY(i) * 2, w = 0.013 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.96 + 0.02)), 0.75); p.setXYZ(i, -LEAF_L * u, 0.004 + 0.006 * Math.abs(q) + 0.005 * Math.sin(u * 5), q * w); } leaf.computeVertexNormals();
+  E.leaf = new THREE.Mesh(leaf, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); leaf.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => i % (M + 1) && Math.abs(p.getZ(i)) < 1e-4 ? [0.3, 0.52, 0.1] : [0.055 + 0.03 * (i % 2), 0.24 + 0.05 * (i % 3), 0.025]).flat(), 3)); E.leaf.visible = false; E.leaf.matrixAutoUpdate = false; E.leaf.frustumCulled = false; STAGE.tanks.add(E.leaf);
+}
+const LEAF_L = 0.046, MOUTH = 0.098;                                      // how long the leaf is, and how far ahead of the baby's middle it starts to eat
+/** Each foot moved [forward, up, sideways] from where it rests, and out: 1 for a leg stretched out, 0 for one pulled into the shell. */
+function poseLegs(moves, out) {
+  const L = EGG.legs, a = EGG.a, g = a.meshes[3].geometry.attributes.position, A = g.array, F = a.fwd, S = a.u.uSide.value, idle = !out && moves.every(m => Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[2]) < 1e-6); if (idle && L.still) return; L.still = idle;
+  if (idle) A.set(L.rest); else for (let i = 0; i < g.count; i++) { const k = i / L.n | 0, w = L.w[i], [f, u, q] = moves[k], o = out ? out[k] : 1, h = L.hips[k], x = L.rest[i * 3] + w * (F.x * f + S.x * q), y = L.rest[i * 3 + 1] + w * u, z = L.rest[i * 3 + 2] + w * (F.z * f + S.z * q); A[i * 3] = h.x + (x - h.x) * o; A[i * 3 + 1] = h.y + (y - h.y) * o; A[i * 3 + 2] = h.z + (z - h.z) * o; }
+  g.needsUpdate = true;
+}
+const poseA = new THREE.Matrix4(), poseB = new THREE.Matrix4(), poseQ = new THREE.Quaternion();
+/** Put the baby at P (y is the height of its feet), tipped and scaled. */
+function standBaby(P, y, pitch = 0, roll = 0, k = 1) {
+  const E = EGG, H = E.home, f = V(Math.cos(H.h), 0, -Math.sin(H.h)), q = V(Math.sin(H.h), 0, Math.cos(H.h)), M = E.K.M4; E.y0 ??= levelAt(H);
+  poseA.makeTranslation(P.x, y, P.z).multiply(poseB.makeRotationY(P.h - H.h)).multiply(poseB.makeRotationFromQuaternion(poseQ.setFromAxisAngle(q, pitch).multiply(eyeTurn.setFromAxisAngle(f, roll)))).multiply(poseB.makeScale(k, k, k)).multiply(poseB.makeTranslation(-H.x, -E.y0, -H.z)); E.step.copy(M).multiply(poseA).multiply(poseB.copy(M).invert());
+  for (const m of E.a.meshes) { m.matrix.copy(E.step); m.matrixWorldNeedsUpdate = true; }
+}
+/** A way to walk: turns and straight bits, one after another. */
+function ramble(from, stops) {
+  const segs = []; let P = { ...from }, len = 0; for (const q of stops) { const n = { ...P, ...q }; if (q.h !== undefined) n.h = P.h + swing(q.h - P.h); const l = Math.hypot(n.x - P.x, n.z - P.z) + 0.07 * Math.abs(n.h - P.h); if (l < 1e-4) continue; segs.push({ a: P, b: n, at: len, l }); len += l; P = n; }
+  const place = d => { const g = segs.find(g => d <= g.at + g.l) || segs.at(-1), k = Math.min(1, Math.max(0, (d - g.at) / g.l)); return { x: g.a.x + (g.b.x - g.a.x) * k, z: g.a.z + (g.b.z - g.a.z) * k, h: g.a.h + (g.b.h - g.a.h) * k }; };
+  return { len, place, n: Math.max(2, Math.ceil(len / 0.05)), d: 0, v: 0 };
+}
+/** One moment of that walk. Returns true when it has arrived. */
+function tread(W, dt, low = 0) {
+  const E = EGG, L = E.legs; W.v += ((W.d > W.len - 0.03 ? 0.045 : W.pace || 0.075) - W.v) * (1 - Math.exp(-dt * 5)); W.d = Math.min(W.len, W.d + W.v * dt); const k = W.d / W.len, busy = Math.min(1, 8 * k * (1 - k)), P = W.place(W.d), y = levelAt(P) - low, wag = Math.sin(k * W.n * 6.2832);
+  const F = [Math.cos(P.h), -Math.sin(P.h)], S = [Math.sin(P.h), Math.cos(P.h)], spot = (t, i) => toeAt(W.place(W.len * Math.min(1, Math.max(0, i <= 0 ? 0 : (i + 0.33 - t.o) / W.n))), t);
+  poseLegs(TOES.map((t, j) => { const s = k * W.n + t.o, c = Math.floor(s), r = s - c, e = ease(r, 0.62, 1), a = spot(t, c), b = spot(t, c + 1), x = a[0] + (b[0] - a[0]) * e, z = a[1] + (b[1] - a[1]) * e, dx = x - P.x, dz = z - P.z, moving = Math.hypot(b[0] - a[0], b[1] - a[1]); return [dx * F[0] + dz * F[1] - t.f, sand(x, z) - y - L.low[j] + Math.min(0.012, moving) * hump(r, 0.62, 1), dx * S[0] + dz * S[1] - t.q]; }));
+  standBaby(P, y + 0.0015 * busy * Math.abs(wag), 0.02 * busy * Math.cos(k * W.n * 12.566), 0.035 * busy * wag); follow(P, y); E.now = P; return W.d >= W.len;
+}
+/** Its shadow, and the places where a tap finds it, go along. */
+function follow(P, y) { const E = EGG, a = E.a; E.spots ??= a.spots.map(p => p.clone()); a.spots.forEach((p, i) => p.copy(E.spots[i]).applyMatrix4(E.step)); E.shade.position.set(P.x, y + 0.012, P.z).applyMatrix4(E.K.M4); if (P === E.home) return E.shade.quaternion.identity(); const q = 0.06, n = heapP.set(sand(P.x - q, P.z) - sand(P.x + q, P.z), 2 * q, sand(P.x, P.z - q) - sand(P.x, P.z + q)).normalize().transformDirection(E.K.M4); E.shade.quaternion.setFromUnitVectors(UP, n); }
+/** Exactly as it was built. */
+function settleBaby() { const E = EGG; poseLegs(TOES.map(() => [0, 0, 0])); E.step.identity(); for (const m of E.a.meshes) { m.matrix.identity(); m.matrixWorldNeedsUpdate = true; } follow(E.home, E.y0 ?? levelAt(E.home)); E.trip = null; E.leaf.visible = false; }
+/** A tiny leaf for the baby: near enough to toddle to, with nobody and nothing on the way. */
+function leafSpot(folk, heaps) {
+  const E = EGG, K = E.K, H = E.home, back = K.M4.clone().invert(), D = JOB.dishes[NEST.key], big = folk.flatMap(a => a.spots.slice(0, 2).map((p, i) => [p.clone().applyMatrix4(back), (i ? 0.2 : 0.56) * a.s])).concat(heaps.map(f => [f, f.R + 0.01]), D?.at ? [[D.at, D.R]] : [], [[NEST, 0.12]]); let best = null, low = 1e9;
+  for (const far of [0.24, 0.18, 0.13, 0.07]) for (const t of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) { const h = H.h + t, F = [Math.cos(h), -Math.sin(h)]; let bad = Math.abs(t) * 0.3 + (0.24 - far) * 6; for (let u = 0.04; u < far + 0.18; u += 0.04) { const x = H.x + F[0] * u, z = H.z + F[1] * u; for (const [c, q] of big) if (Math.hypot(c.x - x, c.z - z) < q + 0.075) bad += 1.5; if (z > -0.09) bad += 3; if (Math.abs(x) > K.w / 2 - 0.1) bad += 3; if (K.room(V(x, K.y(x, z) + 0.06, z)) < 0.05) bad += 1; } if (bad < low) { low = bad; const g = far + MOUTH + LEAF_L; best = { leaf: true, h, far, R: 0.03, x: H.x + F[0] * g, z: H.z + F[1] * g, bad }; } }
+  best.y = K.y(best.x, best.z); return best;
+}
+/** The leaf flutters down; the baby turns to it, toddles over, nibbles it away, looks up, and toddles home. */
+function babyLunch(f) { const E = EGG, H = E.home, to = { x: H.x + Math.cos(f.h) * f.far, z: H.z - Math.sin(f.h) * f.far }; E.trip = { f, t: 0, left: 1, stage: 'look', hop: 9, there: ramble(H, [{ h: f.h }, to]), to: { ...to, h: f.h } }; E.leaf.visible = true; }
+const leafQ = new THREE.Quaternion(), leafE = new THREE.Euler(0, 0, 0, 'YXZ');
+function toddle(dt) {
+  const E = EGG, T = E.trip, f = T.f, a = E.a, K = E.K; if (T.stage !== 'eat') T.t += dt; T.all = (T.all || 0) + dt; T.hop += dt; const fall = Math.min(1, T.all / 0.9), flutter = (1 - fall) * Math.sin(T.all * 9);
+  if (E.leaf.visible) { E.leaf.matrix.copy(K.M4).multiply(poseA.compose(heapP.set(f.x + 0.02 * flutter, f.y + 0.24 * (1 - fall), f.z), leafQ.setFromEuler(leafE.set(0.6 * flutter, f.h, 0.4 * flutter)), heapS.set(Math.max(0.02, T.left), 1, 0.35 + 0.65 * Math.sqrt(Math.max(0, T.left))))); E.leaf.matrixWorldNeedsUpdate = true; }
+  if (T.stage === 'look') { if (T.t > 1.1) T.stage = 'go'; }
+  else if (T.stage === 'go') { if (tread(T.there, dt)) { T.stage = 'eat'; T.bites = 0; a.t = 9; } }
+  else if (T.stage === 'eat') {
+    if (a.t > 3.7) { if (T.bites++ < 2) { const far = MOUTH + LEAF_L * (T.bites === 1 ? 0.3 : 0.68), H = E.home, top = E.y0 + f.y - levelAt(T.to) + 0.007; a.reach = reachFor(a, K, H.x + Math.cos(H.h) * far, H.z - Math.sin(H.h) * far, () => top); act(a, 'dine'); } else { T.left = 0; E.leaf.visible = false; act(a, 'lookup'); T.stage = 'thanks'; T.t = 0; } }
+    else if (a.t > 0.8 && a.t < 3.1) T.left = Math.max(T.bites === 1 ? 0.5 : 0, T.left - dt / 4.6);
+  } else if (T.stage === 'thanks') { if (T.t > 3.2) { const H = E.home; T.stage = 'home'; T.back = ramble(T.to, [{ h: f.h + Math.PI * (swing(H.h - f.h) < 0 ? -0.98 : 0.98) }, { x: H.x, z: H.z }, { h: H.h }]); } }
+  else if (tread(T.back, dt)) return settleBaby();
+  if (T.hop < 0.35 && /go|home/.test(T.stage)) { const u = 0.012 * hump(T.hop, 0, 0.35); for (const m of a.meshes) m.matrix.elements[13] += u; }
 }
 /** Put the baby somewhere other than where it was built: p in the world, tipped and scaled. */
 function setBaby(p, pitch, roll, k) {
@@ -3315,7 +3380,7 @@ const ALERT = 'Something is wobbling in the Northern Spider Tortoises\u2019 encl
 function updateEgg(dt) {
   const E = EGG, calm = still.matches, free = !paused && !ending && !titled; E.push += dt; E.t += dt; const g = E.glow; E.glow += ((E.on ? 1 : 0) - E.glow) * (1 - Math.exp(-dt * 5)); if (Math.abs(E.glow - E.on) < 0.004) E.glow = +E.on;
   if (g !== E.glow || !E.lit) { E.lit = true; const k = E.glow; E.bulb.color.setRGB(0.07 + 1.5 * k, 0.05 + 0.75 * k, 0.04 + 0.3 * k); E.shine[0].material.opacity = 0.95 * k; E.shine[1].material.uniforms.on.value = k; E.skin.color.setRGB(1.45 + 0.45 * k, 1.5 + 0.2 * k, 1.62 - 0.12 * k); for (const m of E.shine) m.visible = k > 0; }
-  if (E.stage === 'baby') { if (E.puff < 1.6) stars(dt); if (!E.met && E.t > 2.6 && free && TRY !== 'rescue' && E.born) { E.met = true; openCard('baby'); } return; }
+  if (E.stage === 'baby') { if (E.trip) toddle(dt); if (E.puff < 1.6) stars(dt); if (!E.met && E.t > 2.6 && free && TRY !== 'rescue' && E.born) { E.met = true; openCard('baby'); } return; }
   if (E.stage === 'egg') {
     if (E.on && free && TRY === 'egg' && E.t > 25) E.n = E.need;
     if (E.on && E.n >= E.need && free && player.z < 8 && (!ESC.phase || ESC.phase === 'safe' && ESC.thanked) && !glide && !JOB.e) { E.stage = 'wobble'; E.t = 0; E.wait = 0.5; E.told = 1; E.away = 0; whisper(ALERT, 11, true); chime([659, 784, 659, 880]); }
@@ -3667,7 +3732,7 @@ function takeTool(i) {
 /** Tapping a window with a tool in view. When the tool is not for that animal, a tap on the animal still gets its usual reaction. */
 function useTool(key) {
   const J = JOB, i = J.tool, a = AIR.list.find(a => a.key === key), who = called(key), e = EXHIBITS.find(e => e.id === key); if (i < 0 || J.e) return; J.idle = 0; J.want = null;
-  if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { whisper('Nobody\u2019s home! Whose tracks are those?'); return; }
+  if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { if (key === NEST.key && EGG.stage === 'baby') { poke(key); whisper(`Only ${EGG.name || 'the baby'} is home! Whose tracks are those?`); } else whisper('Nobody\u2019s home! Whose tracks are those?'); return; }
   if (key === NEST.key && eggBusy()) { whisper('Shh! Let\u2019s watch the egg first.'); return; }
   const for_ = i === 3 ? J.eggs[key] : J.dishes[key]; if (i && (!for_?.at || i === 2 && !MANY[key])) { poke(key); whisper(['', 'This water is for the snakes, the tortoises and the Gila monster.', 'These greens are for the tortoises.', 'These eggs are for the bullsnake and the Gila monster.'][i]); return; }
   if (i === 1 && for_.pool) { for_.walk ||= { t: 0 }; whisper('This one has its own pool to sip from. Watch!'); return; }
@@ -3690,12 +3755,12 @@ function startJob(e) {
     for (const yaw of [Math.PI / 2, 0.8, 0, -0.8, -Math.PI / 2]) { const x = d.at.x + Math.sin(yaw) * 0.2, z = d.at.z + Math.cos(yaw) * 0.2, bad = all.reduce((m, [c, s]) => m + Math.max(0, 0.58 * s + 0.08 - Math.hypot(c.x - x, c.z - z)) * 8, 0) + (z > -0.1 ? 9 : 0) + Math.abs(yaw - 0.9) * 0.2; if (bad < low) { low = bad; spot = P(x, d.at.y + 0.17, z, yaw); } }   // from whichever side nobody is in the way
     stops.push({ ...spot, stay: 2.4 }); }
   else { const D = J.dishes[e.id], heaps = folk.slice(0, 3).map(a => { const c = a.spots[0].clone().applyMatrix4(back), f = a.fwd.clone().transformDirection(back), R = THREE.MathUtils.clamp(a.s * 0.17, 0.05, 0.14), s = 0.62 * a.s + R; let spot = null, low = 9; for (const t of [0, 0.35, -0.35, 0.6, -0.6]) { const q = f.clone().applyAxisAngle(V(0, 1, 0), t), x = c.x + q.x * s, z = c.z + q.z * s, bad = Math.abs(t) + (Math.hypot(x - D.at.x, z - D.at.z) < R + K.dish[2] ? 3 : 0) + (z > -0.1 ? 5 : 0) + (K.room(V(x, K.y(x, z) + 0.08, z)) < 0.02 ? 2 : 0); if (bad < low) { low = bad; spot = [x, z]; } } const [x, z] = spot; return { a, R, x, z, y: K.y(x, z) - 0.004, t: -1, left: 1, next: 0.9 }; }).sort((a, b) => b.x - a.x);
-    J.food = { M: K.M4, heaps }; J.heap.visible = false; for (const f of heaps) stops.push({ ...P(f.x, f.y + 0.24 + f.R, Math.min(f.z + 0.1, -0.1)), stay: 1.1, f }); }
+    J.food = { M: K.M4, heaps }; J.heap.visible = false; for (const f of heaps) stops.push({ ...P(f.x, f.y + 0.24 + f.R, Math.min(f.z + 0.1, -0.1)), stay: 1.1, f }); if (e.id === NEST.key && EGG.stage === 'baby' && !EGG.trip && !EGG.a.gone) { const f = leafSpot(folk, heaps); stops.push({ ...P(f.x, f.y + 0.3, Math.min(f.z + 0.1, -0.1)), stay: 1.1, f }); } }
   let t = 0.35; const legs = J.legs = [], go = (a, b, d, more = {}) => { legs.push({ a, b, t0: t, t1: t += d, ...more }); }; go(null, out, 0.75); go(out, inn, 0.5); let was = inn;
   for (const s of stops) { go(was, s, 0.35 + 0.35 * was.p.distanceTo(s.p)); go(s, s, s.stay, { work: true, f: s.f }); was = s; } go(was, inn, 0.35 + 0.35 * was.p.distanceTo(inn.p)); go(inn, out, 0.5); go(out, null, 0.7); Object.assign(J, { e, t: 0, end: t, shut: legs.at(-1).t0, folk, puffs: 0, still: false, want: null }); animalSound('click');
 }
 function jobDone() {
-  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
+  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}${key === NEST.key && EGG.trip ? `, and a tiny leaf for ${EGG.name || 'the baby'}` : ''}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
 }
 function updateTools(dt) {
   const J = JOB; if (!TOOLS.length) return;
@@ -3714,7 +3779,7 @@ function work(dt) {
       if (q < 0.5) J.folk.forEach((a, n) => { const fine = a.moves.filter(m => (a.frog ? /croak|hop|balloon|tiptoe/ : a.jab && a.slow ? /gaze|agree|wonder|tower|shimmy/ : /taste|yes|look|tilt|scan|reach|sniff/).test(m)); setTimeout(() => { if (!a.gone) act(a, a.frog && !n ? 'hop' : fine[Math.random() * fine.length | 0] || 'look'); }, 500 + n * 500); }); }
     if (i === 1) { const d = J.dishes[e.id]; if (at(0.45)) { animalSound('splash'); J.pour = 0; } if (at(1.1)) animalSound('splash'); if (u > 0.6 && u < 2) d.wet = Math.max(d.wet, WET * ease(u, 0.6, 1.9)); if (at(1.9)) { d.sip = [0.6, 4.8]; } }
     if (i === 3 && at(0.5)) { layEgg(J.eggs[e.id]); }
-    if (i === 2 && at(0.35)) { L.f.t = 0; animalSound('rustle'); } }
+    if (i === 2 && at(0.35)) { L.f.t = 0; animalSound('rustle'); if (L.f.leaf) babyLunch(L.f); } }
   if (t >= J.end) jobDone();
 }
 /** Greens fall, then the tortoises nibble them away; and a drink when there is fresh water. */
@@ -3742,7 +3807,7 @@ const handP = V(0, 0, 0), handQ = new THREE.Quaternion(), tipQ = new THREE.Quate
 function floatTools(dt) {
   const J = JOB; if (!TOOLS.length) return; const calm = still.matches, near = 0.44, high = near * Math.tan(camera.fov * Math.PI / 360), wide = high * camera.aspect, k = THREE.MathUtils.clamp(wide * 2.5, 0.5, 0.95), walk = calm ? 0 : Math.min(1, glide ? 1 : Math.hypot(player.vx, player.vz) / 2.4), turned = swing(player.yaw - J.was); J.was = player.yaw;
   J.tilt += (THREE.MathUtils.clamp(calm ? 0 : turned / Math.max(dt, 0.01) * 0.12, -0.25, 0.25) - J.tilt) * (1 - Math.exp(-dt * 6));
-  const busy = J.food || Object.values(J.dishes).some(d => d.sip || d.walk) || Object.values(J.eggs).some(d => d.stage); J.sink += ((busy ? 1 : 0) - J.sink) * (1 - Math.exp(-dt * 3));   // the tool ducks out of the way while somebody eats or drinks
+  const busy = J.food || EGG.trip || Object.values(J.dishes).some(d => d.sip || d.walk) || Object.values(J.eggs).some(d => d.stage); J.sink += ((busy ? 1 : 0) - J.sink) * (1 - Math.exp(-dt * 3));   // the tool ducks out of the way while somebody eats or drinks
   TOOLS.forEach((T, i) => {
     const to = J.tool === i ? 1 : 0; if (T.in === to && !to) { if (!T.home) { T.home = true; T.G.position.copy(T.p); T.G.quaternion.copy(T.q); T.G.scale.setScalar(1); } T.G.visible = player.z < 12 && player.z > 3.5; return; } T.home = false; T.G.visible = !titled && !ending; T.in = THREE.MathUtils.clamp(T.in + (to ? dt : -dt) / 0.7, 0, 1);
     const drop = [0.13, 0.1, 0.045, 0.045][i]; handP.set(Math.min(wide * 0.52, 0.21), -high - drop * k - high * [0, 0.68, 0.3, 0.3][i] * J.sink + high * (camera.aspect < 1 ? 0.62 : 0.72) + (calm ? 0 : 0.003 * Math.sin(clock.value * 1.7) + 0.006 * walk * Math.sin(clock.value * 9)), -near).applyQuaternion(camera.quaternion).add(camera.position);
@@ -3858,7 +3923,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
