@@ -839,6 +839,7 @@ function hatTap() {
 }
 /** The others' hats, frame by frame: each pops on, tips back for eye drops as the big one's does, and pops off again. */
 function updateChain(dt) {
+  if (HAT.due && WATCH.el.hidden && !(JOB.e && JOB.dose)) { HAT.due = false; nextHat(); const p = HAT.mesh.getWorldPosition(V(0, 0, 0)); if (inView(p.x, p.z)) glint(p, 0.4); }
   const C = CHAIN; if (!C.on) return; C.t += dt;
   if (C.line.length && C.t > C.next) {
     const [t, k] = C.line.shift(), H = hatter(); HATS[k][2](H); const o = new THREE.Mesh(H.done(), HAT.mesh.material); o.receiveShadow = true; o.scale.setScalar(0.001); t.head.add(o); t.cap = { k, o, u: 0, back: 0, off: false }; t.left = []; if (t.move === 'tuck') t.t = 9;
@@ -2661,7 +2662,7 @@ CARDS.tour = { name: 'Welcome Emmie!', sub: '', html: `<div class="palbox">${CAR
 
 /* Cards */
 const $ = id => document.getElementById(id), veil2 = $('veil'), card2 = $('card');
-let paused = true, near = null, backTo = null, openedAt = 0, shown = null, onShut = null;   // onShut: what happens once the open card is closed
+let paused = true, near = null, backTo = null, openedAt = 0, shown = null;
 const ACTS = {};                               // things that do something instead of opening a card
 function openCard(key, at) {
   if (ACTS[key]) { if (veil2.hidden && !paused) { did(key); ACTS[key](at); } return; }
@@ -2674,9 +2675,9 @@ function openCard(key, at) {
     const ul = document.createElement('ul'); for (const t of KNOWN.now(key)) { const li = document.createElement('li'); li.textContent = t; ul.append(li); } b.append(ul);
   } else b.innerHTML = d.html;
   const twin = $('facts'); if (twin) twin.replaceWith(...KNOWN.now(key).map(t => Object.assign(document.createElement('li'), { textContent: t }))); if (FACTS[key]) { KNOWN.read(key); shown = key; }
-  onShut = key === 'keeper' ? nextHat : null; openedAt = performance.now(); backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true });
+  openedAt = performance.now(); backTo = document.activeElement; paused = true; veil2.hidden = false; card2.scrollTop = 0; card2.focus({ preventScroll: true });
 }
-function closeCard() { if (veil2.hidden || ending) return; TERM.leave?.(); TERM.leave = null; veil2.hidden = true; TERM.on = false; TERM.run++; listShut(); flickReset(); card2.classList.remove('book', 'crt', 'clip'); doneNaming(); if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; const then = onShut; onShut = null; then?.(); release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
+function closeCard() { if (veil2.hidden || ending) return; TERM.leave?.(); TERM.leave = null; veil2.hidden = true; TERM.on = false; TERM.run++; listShut(); flickReset(); card2.classList.remove('book', 'crt', 'clip'); doneNaming(); if (shown) { KNOWN.turn(shown); const b = BOARDS.find(b => b.key === shown); if (b) b.stale = true; shown = null; } paused = false; release(); (backTo?.isConnected && !backTo.hidden && backTo !== document.body ? backTo : canvas).focus({ preventScroll: true }); }
 /* The ending: everyone grins, the screen fades to black, then the walk can start again */
 let ending = false;
 $('cb').addEventListener('click', e => {
@@ -2796,12 +2797,14 @@ function tap(cx, cy) {
   if (hot) return openCard(hot.key, touched);
   const p = floorAt(); if (p) stroll({ x: p[0], z: p[1], pitch: -0.05 });
 }
-/** A tap from afar on the entrance doors, or on anything in the vestibule behind them, leads in to the computer, the food and the medicines. */
+/** A tap from afar on the entrance doors, or on anything in the vestibule behind them. From the halls it leads to the computer, the food and the medicines. From outside, or while somebody is out of their window, she just walks on and keeps looking ahead. */
 const ENTRY = { x: -0.95, z: 7.98, yaw: -Math.PI / 2, pitch: -0.24 };
 function toVestibule(hot) {
   const out = player.z > DOOR.z + 0.4, o = ray.ray.origin, d = ray.ray.direction, z = out ? DOOR.z + 0.05 : HALL.z, wide = out ? DOOR.w + 0.22 : VEST, t = (z - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t;
   if (!out && player.z > HALL.z - 0.9 || !(t > 0) || Math.abs(x) > wide || y < FL - 0.02 || y > FL + DOOR.h + 0.55 || hot && !(Math.abs(hot.x) < VEST + 0.1 && hot.z > HALL.z - 0.1 && hot.z < DOOR.z + 0.4) || ESC.band.length && /out|found/.test(ESC.phase) && ESC.band.some(a => a.G.visible && ray.ray.distanceSqToPoint(a.G.position) < 0.5)) return false;
   if (!out && !hot) { const p = floorAt(); if (!p || p[1] < HALL.z - 0.35) return false; }     // something nearer is in the way: a railing, a rock or the floor of the hall
+  if (out) { stroll({ x: 0, z: ENTRY.z, yaw: 0, pitch: -0.05 }); return true; }
+  if (BIG.phase || /out|found|carry|in/.test(ESC.phase)) { const p = floorAt(), far = BIG.hold || /carry|in/.test(ESC.phase) ? ENTRY.z : 12; if (p) stroll(p[1] > far ? { x: 0, z: far, pitch: -0.05 } : { x: p[0], z: p[1], pitch: -0.05 }); return !!p; }
   stroll(ENTRY); return true;
 }
 function stroll(P) { if (!walkTo(P, true)) return; looked = true; hideHint(); footprint.t = 0; footprint.m.position.set(P.x, groundAt(P.x, P.z) + 0.03, P.z); }
@@ -3148,6 +3151,7 @@ const WATCH = { el: $('watch'), off: 0, straight: null, faces: {
   tracks: ['Clue', '#ffd23e', '<g fill="currentColor" stroke="none"><ellipse cx="22" cy="46" rx="8" ry="9"/><circle cx="12" cy="33" r="3.500"/><circle cx="21" cy="30" r="3.500"/><circle cx="30" cy="33" r="3.500"/><ellipse cx="44" cy="24" rx="8" ry="9"/><circle cx="34" cy="11" r="3.500"/><circle cx="43" cy="8" r="3.500"/><circle cx="52" cy="11" r="3.500"/></g>'],
   snow: ['Cold alert', '#7cc8ff', '<path d="M32 7v50M10 19.500l44 25M54 19.500l-44 25M25 11l7 7 7-7M25 53l7-7 7 7M9 28l10-3-3-10M55 28l-10-3 3-10M9 36l10 3-3 10M55 36l-10 3 3 10" stroke-width="4"/>'],
   home: ['Take it home', '#5fe0a8', '<path d="M8 32 32 10l24 22M15 28v25h34V28M27 53V39h10v14" stroke-width="5"/>'],
+  medal: ['All safe', '#ffd23e', '<path d="M21 38 14 59l9-4 6 6 5-18M43 38l7 21-9-4-6 6-5-18" fill="#d8553c" stroke="#d8553c" stroke-width="2"/><circle cx="32" cy="25" r="20" fill="#0b0f12" stroke-width="5"/><g transform="translate(17 10) scale(.47)"><use href="#turtle" fill="currentColor" stroke="none"/></g>'],
   check: ['Well done', '#5fe0a8', '<circle cx="32" cy="32" r="24" stroke-width="5"/><path d="M20 33l9 9 16-19" stroke-width="6"/>'],
   hot: ['Temperature', '#ff6b4a', '<path d="M25 37V14a7 7 0 0 1 14 0v23a13 13 0 1 1-14 0z" stroke-width="4.500"/><path d="M32 19v25" stroke-width="6"/><circle cx="32" cy="48" r="6.500" fill="currentColor" stroke="none"/>'],
   cold: ['Temperature', '#7cc8ff', '<path d="M25 37V14a7 7 0 0 1 14 0v23a13 13 0 1 1-14 0z" stroke-width="4.500"/><path d="M32 41v7" stroke-width="6"/><circle cx="32" cy="48" r="6.500" fill="currentColor" stroke="none"/>'],
@@ -3615,7 +3619,7 @@ function updateEscape(dt) {
     for (const a of E.band) { if (a.in || a.leapt) continue; const k = THREE.MathUtils.clamp((E.t - a.lag * 0.5) / 0.75, 0, 1); arc(a.from, a.to, k, E.icy ? 0.12 : 0.45 + (a.frogPot ? 0 : 0.15), a.G.position); a.G.rotation.y = a.yaw + swing(a.toYaw - a.yaw) * ease(k, 0, 1); if (a.L) a.u.uWave.value.y = 14 * k * (1 - 0.5 * k); if (k === 1 && !a.out) { a.out = true; if (E.icy) { a.moves = CALM[kind].split(' '); a.left = []; a.met = true; } else a.met = false; nextMove(a); } }
     if (E.t > 3) { E.C.visible = true; E.held = ease(E.t, 3, 3.6); }
     if (E.t > 3.6) { for (const a of E.band) { if (a.in) continue; const k = Math.min(1, (E.t - 3.6 - a.lag * 0.6) / 0.7); if (k <= 0) continue; a.leapt ??= (a.from.copy(a.G.position), animalSound(kind === 'frog' ? 'croak' : 'rustle'), true); arc(a.from, eyeAt.set(0, 0.1, 0).applyMatrix4(E.C.matrixWorld), k, 0.3, a.G.position); a.G.rotation.y = a.toYaw + swing(player.yaw + Math.PI - a.toYaw) * ease(k, 0, 0.9); a.G.scale.setScalar(1 - (1 - 0.9 * E.C.scale.x) * k); if (k === 1) board(a); }
-      if (E.band.every(a => a.in)) { E.phase = 'carry'; E.t = 0; chime([659, 784]); watch(E.icy ? `Brrr! Carry ${E.R.it} inside where it is warm!` : `Now carry ${E.R.it} home!`, E.icy ? 'snow' : 'home'); } }
+      if (E.band.every(a => a.in)) { E.phase = 'carry'; E.t = 0; chime([659, 784]); watch(`Got ${rescued(E.home)}! ` + (E.icy ? `Brrr! Carry ${E.R.it} inside where it is warm.` : `Now carry ${E.R.it} home!`), E.icy ? 'snow' : 'home'); } }
   } else if (E.phase === 'carry') {
     for (const a of E.riders) if (a.t > 6 + a.lag * 4) nextMove(a);
     if (E.t > 45 && E.told < 9 && inn && !ending && !paused) { E.told = 9; watch('Can you find the window with the little door open?', 'home'); }
@@ -3626,7 +3630,7 @@ function updateEscape(dt) {
   } else if (E.phase === 'safe') {
     const past = v => E.t - dt < v && E.t >= v; if (E.open) swingHatch(E.e, E.open = 1 - ease(E.t, 0.4, 1)); if (past(1)) { animalSound('click'); chime([523, 659, 784, 659, 784, 1047]); for (const a of ANIMALS) if (a.key === E.home && !a.baby) { a.met = false; nextMove(a); } }
     const trail = E.G.children[0]; trail.material.opacity = 0.8 * (1 - ease(E.t, 0.5, 3)); trail.visible = E.t < 3; for (const o of [E.P, E.B, E.crumbs]) if (o.visible && E.t > 1 && ((o.position.x - player.x) * -Math.sin(player.yaw) + (o.position.z - player.z) * -Math.cos(player.yaw) < 0 || E.t > 60)) { o.visible = false; for (const h of E.hots) if (o === E.P ? h.key === 'lair' : h.key === 'spill') h.when = () => false; }
-    if (E.t > 4 && !E.thanked && !paused && !ending && !glide) { E.thanked = true; const { who } = E.R; CARDS.keeper.sub = E.icy ? `You saved the ${who} from the cold!` : `You found the ${who}!`; openCard('keeper'); }
+    if (E.t > 4 && !E.thanked && !paused && !ending && !glide) { E.thanked = true; const who = rescued(E.home); wellDone(E.icy ? `You saved ${who} from the cold!` : `${who[0].toUpperCase()}${who.slice(1)} ${/s$/.test(E.R.who) ? 'are' : 'is'} safe at home.`); }
   }
   const S = E.stars; S.visible = E.puffT < 1.5 && !calm; if (S.visible) { const u = E.puffT, q = S.geometry.attributes.position; E.v.forEach((v, i) => q.setXYZ(i, v[0] * u * 1.4 + v[0] * 0.25, Math.max(0.03, 0.4 + v[1] * u * 1.5 - 2.2 * u * u), v[2] * u * 1.4 + v[2] * 0.25)); q.needsUpdate = true; S.material.opacity = 1 - ease(u, 0.8, 1.5); }
   for (const a of new Set([...E.band, ...E.riders])) if (a.G.visible) { stir(a, dt, a.G.parent === E.C || inn && Math.hypot(a.G.position.x - player.x, a.G.position.z - player.z) < 7 ? 1 : 0); if (a.G.parent === E.C || E.phase === 'in') continue; a.shade.position.y = 0.012 + E.pot.y - a.G.position.y; a.shade.visible = a.G.position.y < E.pot.y + 0.7 && !(E.icy && E.phase === 'out'); }
@@ -3652,7 +3656,8 @@ function carryAlong(dt) {
   C.position.set(0, -high * (ESC.R.kind === 'snake' ? 0.95 : 0.98) - k * 0.8 * (1 - ESC.held) + k * 0.018 * walk * Math.sin(clock.value * 9), -near * (ESC.R.kind === 'snake' ? 1 : 1.25)).applyQuaternion(camera.quaternion).add(camera.position); C.quaternion.copy(camera.quaternion).multiply(eyeTurn.setFromEuler(eyeTilt.set(ESC.R.kind === 'snake' ? 0.1 : 0.12, 0, ESC.tilt + 0.03 * walk * Math.sin(clock.value * 4.5)))); C.updateMatrixWorld(true);
 }
 const eyeTurn = new THREE.Quaternion(), eyeTilt = new THREE.Euler();
-CARDS.keeper = { name: 'Great work, Keeper Emmie!', sub: '', html: `<svg viewBox="0 0 240 200" style="display:block;width:min(230px,60%);margin:0 auto 10px" aria-hidden="true"><path d="M82 118l-22 74 34-16 20 22 8-66zM158 118l22 74-34-16-20 22-8-66z" fill="#c2482f"/><circle cx="120" cy="82" r="74" fill="#f0b93a"/><circle cx="120" cy="82" r="60" fill="#fdf6e3"/><g fill="#3f8f74"><ellipse cx="120" cy="88" rx="30" ry="34"/><circle cx="120" cy="44" r="13"/><ellipse cx="88" cy="66" rx="15" ry="9" transform="rotate(35 88 66)"/><ellipse cx="152" cy="66" rx="15" ry="9" transform="rotate(-35 152 66)"/><ellipse cx="91" cy="113" rx="13" ry="8" transform="rotate(-38 91 113)"/><ellipse cx="149" cy="113" rx="13" ry="8" transform="rotate(38 149 113)"/></g><path d="M120 62l16 10v20l-16 12-16-12V72z" fill="#a6dcc0"/><circle cx="115" cy="41" r="2.6" fill="#17302a"/><circle cx="125" cy="41" r="2.6" fill="#17302a"/></svg><p style="text-align:center">Everyone is safe at home again, thanks to you.</p>` };
+/** The thanks after a rescue, on the watch. Once it is gone, the turtle with the hat gets its next one. */
+function wellDone(text, n) { watch(`Great work, Keeper Emmie! ${text}`, 'medal', 10, n); HAT.due = true; }
 
 /* ════════════════════════════════════════════════════════════════════
    15I. THE EGG
@@ -4499,6 +4504,11 @@ function whoIn(key) {
 }
 const nameOf = (key, w) => w.i < 0 ? EGG.name : TAGS.names[key]?.[w.i] || '';
 const CELLS = [...Object.keys(SPECIES), 'island'];
+/** Who was out, by the names she gave them: 'Pip', 'Pip and Noel', 'Pip and a friend'. Without any name it is their kind. */
+function rescued(key, w) {
+  const all = w ? [w] : whoIn(key).filter(q => q.i >= 0), names = all.map(q => nameOf(key, q)).filter(Boolean); if (!names.length) return w ? 'a softshell turtle' : `the ${ESC.R.who}`;
+  if (names.length < all.length) names.push(all.length - names.length > 1 ? 'friends' : 'a friend'); return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+}
 /** Draw one board on the shared picture, if anything on it has changed. */
 function paintNames(key) {
   if (!TAGS.map) return; const who = whoIn(key), names = who.map(w => nameOf(key, w)), sig = JSON.stringify(names); if (TAGS.sig[key] === sig) return; TAGS.sig[key] = sig;
@@ -5073,7 +5083,7 @@ function updateBig(dt) {
   }
   if (B.want && !glide) { const v = B.view; if (Math.hypot(v.x - player.x, v.z - player.z) > 0.6) { if (B.want.stop) B.want.stop = false; B.want = null; } else if ((B.wait += dt) > 0.12) { const w = B.want; B.want = null; B.busy = w === 'home' ? 'place' : w === 'fix' ? 'fix' : 'grab'; B.u = 0; if (w.t) { B.hold = w; w.home = null; if (JOB.tool >= 0) JOB.tool = -1; animalSound('click'); } } }
   if (B.hold?.home && B.busy !== 'place' && (B.lost = (B.lost || 0) + dt) > 45) { B.lost = 0; watch(player.z > DOOR.z ? 'Carry it inside, where it is warm!' : 'Look for the glowing spot at the pond!', 'home', 7); }
-  if (B.phase === 'done') { if (B.tracks) { B.tracks.material.opacity = 0.8 * (1 - ease(B.t, 0.5, 3)); } if (B.t > 3.4 && !glide && shown === null) { LOG.rescue('island'); freshRound(); endBig(); CARDS.keeper.sub = 'All seven softshell turtles are home!'; openCard('keeper'); } }
+  if (B.phase === 'done') { if (B.tracks) { B.tracks.material.opacity = 0.8 * (1 - ease(B.t, 0.5, 3)); } if (B.t > 3.4 && WATCH.el.hidden) endBig(); }
 }
 /** The pincher, the turtle in it and the glowing spot. Runs once the camera has been placed. */
 function bigHands(dt) {
@@ -5088,7 +5098,7 @@ function bigHands(dt) {
     const K = B.bar, come = ease(u, 0, 0.9), away = ease(u, 3.5, 4.2), k = come * (1 - away), sq = u < 1 ? 0 : [1.3, 1.95, 2.6].reduce((n, q) => n + ease(u, q, q + 0.28) / 3, 0); space(0.1, -high * 1.7, -near, bigA); bigB.copy(K.p).setY(FL + 0.56).addScaledVector(K.out, HUB * 0.42 - 0.02); P.hub.position.lerpVectors(bigA, bigB, k); 
     bigQ.setFromRotationMatrix(poleM.makeBasis(bigA.crossVectors(K.out, upright).normalize(), K.out, bigB.set(0, 1, 0))); P.hub.quaternion.slerpQuaternions(camera.quaternion, bigQ, k); if (bigA.crossVectors(K.out, upright).dot(bigB.crossVectors(K.out, bigP.set(0, 1, 0))) < 0) P.hub.quaternion.copy(bigQ); S = size * (1 - k) + 0.42 * k; open = 0.5 * (1 - ease(u, 0.8, 1.15)) + 0.12 * (sq > 0 && sq < 1 ? Math.abs(Math.sin(u * 4.83)) : 0) + 0.5 * ease(u, 3.2, 3.5);
     const at = q => u - dt < q && u >= q; for (const q of [1.3, 1.95, 2.6]) if (at(q)) { animalSound('click'); chime([[330], [392], [523]][[1.3, 1.95, 2.6].indexOf(q)]); } if (B.bend !== 1 - sq) bendTo((1 - sq) * (1 + 0.05 * Math.sin(u * 40) * (sq > 0 && sq < 1 ? 1 : 0))); if (at(2.95)) { bendTo(0); glint(bigP.copy(K.p).setY(FL + 0.6).addScaledVector(K.out, 0.1).clone(), 0.3); chime([523, 659, 784, 1047]); }
-    if (u > 4.2) { B.busy = null; B.phase = 'done'; B.t = 0; B.view = null; renderer.shadowMap.needsUpdate = true; dropPole(); railDone(); watch('Good as new! Everyone is safe at home.', 'check', 6, 7); return; } }
+    if (u > 4.2) { B.busy = null; B.phase = 'done'; B.t = 0; B.view = null; renderer.shadowMap.needsUpdate = true; dropPole(); railDone(); LOG.rescue('island'); freshRound(); wellDone('All 7 turtles are safe at home.', 7); return; } }
   else {
     const t = b.t, G = t.G, s0 = t.den.s, held = B.busy === 'grab' ? ease(u, 1.05, 1.95) : B.busy === 'place' ? 1 - ease(u, 0, 1.15) : 1; if (B.busy === 'grab' && !b.home) { b.stop = true; }
     b.sway = (b.sway || 0) + (THREE.MathUtils.clamp(still.matches ? 0 : swing(player.yaw - (b.yaw ?? player.yaw)) / Math.max(dt, 0.01) * 0.12, -0.3, 0.3) - (b.sway || 0)) * (1 - Math.exp(-dt * 6)); b.yaw = player.yaw; b.wave = (b.wave ?? 9) + dt;
@@ -5099,7 +5109,7 @@ function bigHands(dt) {
     // The pincher: down from her side onto the shell, closed while it holds, and up again afterwards
     const on = B.busy === 'grab' ? ease(u, 0, 0.72) : B.busy === 'place' ? 1 - ease(u, 2.4, 3.1) : 1; poleB.set(0, HUB, 0).multiplyScalar(S).applyQuaternion(G.quaternion).add(G.position); open = B.busy === 'grab' ? 0.42 * (1 - ease(u, 0.72, 1)) : B.busy === 'place' ? 0.42 * ease(u, 1.98, 2.3) : 0;
     poleB.y += 0.4 * S * (B.busy === 'grab' ? 1 - ease(u, 0.4, 0.78) : B.busy === 'place' ? ease(u, 2.25, 2.6) : 0); space(wide * 0.5, -high * 2, -near, bigA); P.hub.position.lerpVectors(bigA, poleB, on); P.hub.quaternion.slerpQuaternions(bigQ, G.quaternion, on); S = size + (S - size) * on;
-    const at = q => u - dt < q && u >= q; if (B.busy === 'grab') { if (at(0.95)) animalSound('click'); if (at(1.3)) animalSound('rustle'); if (u >= 2) { B.busy = null; b.home = homeOf(t, b.i); B.seek = B.lost = 0; watch(player.z > DOOR.z ? 'Got it! Carry it inside. Its own spot in the pond is glowing.' : 'Got it! Now find its glowing spot at the pond.', 'home', 8); chime([659, 784]); } }
+    const at = q => u - dt < q && u >= q; if (B.busy === 'grab') { if (at(0.95)) animalSound('click'); if (at(1.3)) animalSound('rustle'); if (u >= 2) { B.busy = null; b.home = homeOf(t, b.i); B.seek = B.lost = 0; watch(`Got ${rescued('island', { i: turtles.indexOf(t) })}! ` + (player.z > DOOR.z ? 'Carry it inside. Its own spot in the pond is glowing.' : 'Now find its glowing spot at the pond.'), 'home', 8); chime([659, 784]); } }
     else if (B.busy === 'place') { if (at(1.95) || !b.safe && u > 1.95) { b.safe = true; settle(b); t.t = 9; if (t.v) { animalSound('splash'); ripple(G.position.x, G.position.z, 1.1 * s0); } else animalSound('rustle'); chime([523, 659, 784]); glint(G.position.clone().setY(G.position.y + 0.25), 0.4); }
       if (t.v && b.safe && u < 2.3) t.still = 1; if (u >= 3.1) { B.busy = null; B.hold = null; B.view = null; B.seek = 0; dropPole(); const n = homeCount(), more = 7 - n; if (!more) { B.phase = 'fix'; B.t = 0; } watch(more ? `${n} home! ${more} more to find.` : 'All 7 are home! One last job: fix the bent rail.', more ? 'turtle' : 'rail', more ? 6 : 10, n); return; } } }
   P.hub.scale.setScalar(S); P.arms.forEach((G, i) => { G.rotation.z = (i ? 1 : -1) * open; }); bigP.set(0, 0.03 * S, 0).applyQuaternion(P.hub.quaternion).add(P.hub.position); const D = bigA.subVectors(bigP, grip).length(), thick = THREE.MathUtils.clamp(S * 1.5, 0.28, 0.75); bigA.divideScalar(D); bigR.setFromUnitVectors(bigB.set(0, 0, 1), bigA); P.rods[1].position.copy(grip); P.rods[1].scale.set(thick, thick, D * 0.6); P.rods[2].position.copy(grip).addScaledVector(bigA, D * 0.5); P.rods[2].scale.set(thick, thick, D * 0.5); P.rods[1].quaternion.copy(bigR); P.rods[2].quaternion.copy(bigR);
