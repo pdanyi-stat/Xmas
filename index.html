@@ -2364,6 +2364,17 @@ function buildFloorShading() {
     g.shadowBlur = 0; g.clearRect(-4.95, -2.95, 9.9, 5.9); });
   layer(38, 6, 0.004, 14, (g, S) => { g.fillStyle = 'rgba(40,24,8,.55)'; g.shadowColor = 'rgba(40,24,8,1)'; g.shadowBlur = 0.8 * S; g.fillRect(-19, 9, 38, 3.2); g.fillRect(-6, 9, 12, 4.6); g.fillRect(-3.75, 12, 7.5, 3.1); });
 }
+/** Every lit window lays a soft patch of its own light on the floor in front of it: one mesh for all of them. */
+function buildWindowGlow() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'), I = g.createImageData(128, 64);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) { const v = (y + 0.5) / 64, e = (1 - Math.abs((x + 0.5) / 64 - 1)) / (0.62 - 0.3 * v), k = Math.min(1, e), i = (y * 128 + x) * 4; I.data.fill(255, i, i + 3); I.data[i + 3] = 255 * k * k * (3 - 2 * k) * Math.min(1, v * 9) * (1 - v) ** 1.6; } g.putImageData(I, 0, 0);
+  const P = [], U = [], C = [], tint = { 'north-1': '#b9e08c', 'north-2': '#a8e08c', 'west-1': '#ffd48a', 'west-2': '#ffd48a', 'east-2': '#a6e0d0' };
+  for (const e of EXHIBITS) { const S = { north: [0, -HALL.z, 0, 1], south: [0, HALL.z, 0, -1], east: [HALL.x, 0, -1, 0], west: [-HALL.x, 0, 1, 0] }[e.side], T = new THREE.Color(tint[e.id] || '#ffcf86'), w = e.w * 0.8, at = (u, d) => S[3] ? [e.c + u, FL + 0.007, S[1] + S[3] * d] : [S[0] + S[2] * d, FL + 0.007, e.c + u];
+    const q = [[-w, 0.02, 0, 1], [w, 0.02, 1, 1], [w, 1.9, 1, 0], [-w, 1.9, 0, 0]]; for (const i of [0, 1, 2, 0, 2, 3]) { const [u, d, s, t] = q[i]; P.push(...at(u, d)); U.push(s, t); C.push(T.r, T.g, T.b); } }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  const m = new THREE.MeshBasicMaterial({ map: toTexture(c, true, false), vertexColors: true, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8 }); LIGHTS.glow.push([m, 0.45]);
+  const M2 = new THREE.Mesh(G, m); M2.renderOrder = 2; scene.add(M2);
+}
 /** Dust drifting in the skylight, moved entirely on the GPU. */
 const dustMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, k: { value: 1 } },
@@ -3474,15 +3485,17 @@ function openFloor(key) {
 function apart(f) { const site = batch, G = new THREE.Group(); batch = new Map(); f(G); flushBatches(new Set(), G); batch = site; for (const m of G.children) m.castShadow = m.receiveShadow = false; return G; }
 const softSpot = (x, z, a, b = a) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); m.position.set(x, 0.012, z); m.scale.set(a * 2.7, 1, b * 2.7); return m; };
 function addRunaway(kind, size, old) {
-  const K = openFloor('runaway'), eyes0 = EYES.length, L = kind === 'snake' ? LEN : 0, hooded = old.key === 'north-1' ? 0.75 : 0;
+  const K = openFloor('runaway'), eyes0 = EYES.length, L = kind === 'snake' ? LEN : 0; let reach = 0; const hooded = old.key === 'north-1' ? 0.75 : 0;
   if (kind === 'frog') tomatoFrog(K, 0, 0, 0, size, size > 1 ? '#fff2ea' : '#e8b89a'); else if (kind === 'tortoise') tortoise(K, 0, 0, -Math.PI / 2, size, starShell, '#c9a65a');
   else if (kind === 'gila') gilaMonster(K, () => [[0.03, 0, -0.34], [-0.03, 0, -0.17], [0, 0, 0], [0.02, 0, 0.16], [0, 0, 0.32]]);
   else if (kind === 'held') { const R = ESC.R0 = THREE.MathUtils.clamp(old.make.R * 0.95, 0.036, 0.055), up = R - 0.044; layOut(K, [[-0.05, -0.8, 0.3], [-0.03, -0.42, 0.22], [0, -0.1, 0.13], [0.01, 0.035, 0], [0, 0.062, -0.13], [-0.035, 0.09, -0.28], [-0.01, 0.13, -0.4], [0, 0.14, -0.47]].map(q => [q[0], q[1] + up, q[2]]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }   // draped over the fork
-  else { const R = THREE.MathUtils.clamp(old.r, 0.042, 0.052); layOut(K, Array.from({ length: 26 }, (_, i) => [0, R * 0.84 + (i > 22 ? (i - 22) * 0.012 : 0), (i / 25 - 0.5) * L]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }
-  const a = ANIMALS.pop(), G = new THREE.Group(); a.eyes = EYES.splice(eyes0).map(e => e.p); G.add(...a.meshes, kind === 'snake' ? softSpot(0, 0, 0.09, L * 0.45) : softSpot(0, 0, 0.25 * size, 0.25 * size)); STAGE.tanks.add(G); for (const m of a.meshes) m.frustumCulled = false;
+  else {                                                                 // as long as it really is, rolled up small like any snake that hides; its head rests at the front
+    const [l, r0] = BUILT[old.key], R = Math.max(0.026, r0), P = rolled(0, 0, 0.05, [l, R], Math.random() < 0.5 ? 1 : -1, coil), n = P.length, [hx, , hz] = P[n - 1], [ax, , az] = P[n - 5], f = Math.atan2(hx - ax, hz - az), T = [hx * 0.5 + Math.sin(f) * 0.2, hz * 0.5 + Math.cos(f) * 0.2], w = -Math.atan2(T[0], T[1]), c = Math.cos(w), q = Math.sin(w);
+    reach = Math.max(...P.map(p => Math.hypot(p[0], p[2]))) + R; layOut(K, P.map(([x, y, z], i) => [x * c + z * q, R * 0.84 + y + (i > n - 4 ? (i - n + 4) * 0.014 : 0), z * c - x * q]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }
+  const a = ANIMALS.pop(), G = new THREE.Group(); a.eyes = EYES.splice(eyes0).map(e => e.p); G.add(...a.meshes, kind === 'snake' ? softSpot(0, 0, reach * 0.8) : softSpot(0, 0, 0.25 * size, 0.25 * size)); STAGE.tanks.add(G); for (const m of a.meshes) m.frustumCulled = false;
   a.shade = G.children.at(-1); if (kind === 'tortoise') a.shade.scale.set(size * 1.4, 1, size * 1.7);
   a.fits = Object.fromEntries(Object.keys(MOVES).map(m => [m, [1, 0, 1]])); if (/snake|held/.test(kind)) a.moves = a.moves.filter(m => !/rattle|lunge|feint|buzz|coil|huff|wave|lure/.test(m));
-  G.rotation.order = 'YXZ'; Object.assign(a, { G, L, kind, y: 0, from: V(0, 0, 0), to: V(0, 0, 0), yaw: 0, lag: 0 }); if (L) a.u.uWave.value.set(0.075, 0, WAVE * L); if (kind === 'held') G.visible = false; else ESC.band.push(a); return a;
+  G.rotation.order = 'YXZ'; Object.assign(a, { G, L, kind, reach, y: 0, from: V(0, 0, 0), to: V(0, 0, 0), yaw: 0, lag: 0 }); if (kind === 'held') G.visible = false; else ESC.band.push(a); return a;
 }
 /** A keeper's bucket, standing up or lying on its side. */
 function pail(K) {
@@ -3612,8 +3625,11 @@ function startEscape(want) {
   // Sparkles for the finding and the homecoming
   const n = 46, pg = new THREE.BufferGeometry(); ESC.v = Array.from({ length: n }, (_, i) => { const a = i * 2.4, u = 0.35 + (i * 37 % 100) / 110; return [Math.cos(a) * u, 1.2 + (i * 53 % 100) / 70, Math.sin(a) * u]; }); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); ESC.stars = new THREE.Points(pg, new THREE.PointsMaterial({ map: flakeTex(), color: '#ffd45e', size: 0.12, transparent: true, depthWrite: false, fog: false })); ESC.stars.visible = false; ESC.stars.frustumCulled = false; G.add(ESC.stars);
   // Who is hiding, and how
-  if (/snake|gila/.test(R.kind)) { const a = addRunaway(R.kind, 1, old); a.from.copy(ESC.pot).addScaledVector(d, cold ? 0.12 : -0.44); if (cold) a.from.y += 0.05; else if (R.kind === 'gila') a.from.addScaledVector(side, 0.3); a.yaw = yawTo(side); a.to.copy(ESC.pot).addScaledVector(d, 0.72); a.toYaw = a.yaw; a.move = 'tuck'; }
-  else for (const [i, size] of (R.kind === 'frog' ? [1.12, 0.8] : [0.42, 0.33]).entries()) { const a = addRunaway(R.kind, size, old), q = i ? -1 : 1; a.lag = i * 0.55; a.frogPot = R.kind === 'frog' && !i && !cold;
+  if (R.kind === 'snake') {                                              // curled up half behind it, on the side with more room; found, it glides out round the side
+    const a = addRunaway('snake', 1, old), roomy = q => { const x = px + side.x * q * 0.75, z = pz + side.z * q * 0.75; return solids.some(o => x > o.x0 - 0.3 && x < o.x1 + 0.3 && z > o.z0 - 0.3 && z < o.z1 + 0.3) ? 0 : 1; }, q = roomy(1) === roomy(-1) ? Math.random() < 0.5 ? 1 : -1 : roomy(1) ? 1 : -1, out = a.reach; a.glides = true;
+    a.from.copy(ESC.pot).addScaledVector(side, q * (cold ? 0.1 : 0.3 + out * 0.4)).addScaledVector(d, cold ? 0.1 : -0.1 - out * 0.45); if (cold) a.from.y += 0.03; a.via = ESC.pot.clone().addScaledVector(side, q * (0.4 + out)).addScaledVector(d, 0.2); a.to.copy(ESC.pot).addScaledVector(side, q * 0.12).addScaledVector(d, 0.42 + out * 0.8); if (cold) a.via.y = a.to.y = a.from.y + 0.02; a.yaw = yawTo(d) - q * 0.35; a.toYaw = yawTo(d); a.move = 'tuck'; }
+  else if (/snake|gila/.test(R.kind)) { const a = addRunaway(R.kind, 1, old); a.from.copy(ESC.pot).addScaledVector(d, cold ? 0.12 : -0.44); if (cold) a.from.y += 0.05; else if (R.kind === 'gila') a.from.addScaledVector(side, 0.3); a.yaw = yawTo(side); a.to.copy(ESC.pot).addScaledVector(d, 0.72); a.toYaw = a.yaw; a.move = 'tuck'; }
+  else for (const [i, size] of (R.kind === 'frog' ? [0.95, 0.7] : [0.35, 0.3]).entries()) { const a = addRunaway(R.kind, size, old), q = i ? -1 : 1; a.lag = i * 0.55; a.frogPot = R.kind === 'frog' && !i && !cold;
     a.from.copy(ESC.pot).addScaledVector(side, a.frogPot ? 0 : q * (R.kind === 'frog' ? 0.37 : 0.42)).addScaledVector(d, a.frogPot ? -0.03 : cold ? 0.1 : -0.27); a.from.y += a.frogPot ? prop[2] : cold ? 0.05 : 0; a.yaw = yawTo(d) + (a.frogPot ? 0 : -q * 0.5); a.to.copy(ESC.pot).addScaledVector(side, q * 0.3).addScaledVector(d, 0.78 + i * 0.1); a.toYaw = yawTo(d); }
   for (const a of ESC.band) { a.G.position.copy(a.from); a.G.rotation.y = a.yaw; if (cold) scene.add(a.G); } if (cold) scene.add(G);
   // What she carries them home on: held low in the view, small and close so that it never pokes into a wall
@@ -3644,6 +3660,8 @@ function pokeRunaway() {
   return false;
 }
 const arc = (a, b, k, h, out) => out.lerpVectors(a, b, k).setY(a.y + (b.y - a.y) * k + 4 * h * k * (1 - k));
+/** A curled-up snake slides out round the side of its hiding place, never over it. */
+const glideOut = (a, k) => a.G.position.copy(a.from).multiplyScalar((1 - k) ** 2).addScaledVector(a.via, 2 * k * (1 - k)).addScaledVector(a.to, k * k);
 /** How long this one has been out, kept as it goes, so that a reload in the middle does not forget it. */
 function awayNow() { const E = ESC; E.away[0] = 0; CARE.c[E.home] = [Date.now(), Math.round(E.away[1]), Math.round(E.away[2])]; if (VET.half?.now.k === E.home) VET.half = null; saveCare(); }
 function updateEscape(dt) {
@@ -3657,7 +3675,7 @@ function updateEscape(dt) {
   if (E.later && E.phase === 'out') E.G.children[0].material.opacity = 0.8 * ease(E.t, 0, 4);
   const jig = E.shake < 1.1 ? (1 - E.shake / 1.1) * Math.sin(E.shake * 26) : 0; E.P.rotation.z = calm || E.icy ? 0 : 0.07 * jig; const tip = E.spill < 1.2 ? (1 - E.spill / 1.2) * Math.sin(E.spill * 13) : 0; E.B.children[0].rotation.z = 0.5 * tip;
   if (E.phase === 'found') {
-    for (const a of E.band) { if (a.in || a.leapt) continue; const k = THREE.MathUtils.clamp((E.t - a.lag * 0.5) / 0.75, 0, 1); arc(a.from, a.to, k, E.icy ? 0.12 : 0.45 + (a.frogPot ? 0 : 0.15), a.G.position); a.G.rotation.y = a.yaw + swing(a.toYaw - a.yaw) * ease(k, 0, 1); if (a.L) a.u.uWave.value.y = 14 * k * (1 - 0.5 * k); if (k === 1 && !a.out) { a.out = true; if (E.icy) { a.moves = CALM[kind].split(' '); a.left = []; a.met = true; } else a.met = false; nextMove(a); } }
+    for (const a of E.band) { if (a.in || a.leapt) continue; const k = THREE.MathUtils.clamp((E.t - a.lag * 0.5) / (a.glides ? 1.5 : 0.75), 0, 1); a.glides ? glideOut(a, ease(k, 0, 1)) : arc(a.from, a.to, k, E.icy ? 0.12 : 0.45 + (a.frogPot ? 0 : 0.15), a.G.position); a.G.rotation.y = a.yaw + swing(a.toYaw - a.yaw) * ease(k, 0, 1); if (k === 1 && !a.out) { a.out = true; if (E.icy) { a.moves = CALM[kind].split(' '); a.left = []; a.met = true; } else a.met = false; nextMove(a); } }
     if (E.t > 3) { E.C.visible = true; E.held = ease(E.t, 3, 3.6); }
     if (E.t > 3.6) { for (const a of E.band) { if (a.in) continue; const k = Math.min(1, (E.t - 3.6 - a.lag * 0.6) / 0.7); if (k <= 0) continue; a.leapt ??= (a.from.copy(a.G.position), animalSound(kind === 'frog' ? 'croak' : 'rustle'), true); arc(a.from, eyeAt.set(0, 0.1, 0).applyMatrix4(E.C.matrixWorld), k, 0.3, a.G.position); a.G.rotation.y = a.toYaw + swing(player.yaw + Math.PI - a.toYaw) * ease(k, 0, 0.9); a.G.scale.setScalar(1 - (1 - 0.9 * E.C.scale.x) * k); if (k === 1) board(a); }
       if (E.band.every(a => a.in)) { E.phase = 'carry'; E.t = 0; chime([659, 784]); watch(`Got ${rescued(E.home)}! ` + (E.icy ? `Brrr! Carry ${E.R.it} inside where it is warm.` : `Now carry ${E.R.it} home!`), E.icy ? 'snow' : 'home'); } }
@@ -4452,9 +4470,15 @@ function startJob(e) {
   let t = 0.35; const legs = J.legs = [], go = (a, b, d, more = {}) => { legs.push({ a, b, t0: t, t1: t += d, ...more }); }; if (!J.glass) { go(null, out, 0.75); go(out, inn, 0.5); } let was = J.glass ? null : inn;
   for (const s of stops) { go(was, s, was ? 0.35 + 0.35 * was.p.distanceTo(s.p) : 0.9); go(s, s, s.stay, { work: true, f: s.f, D: s.D }); was = s; } if (!J.glass) { go(was, inn, 0.35 + 0.35 * was.p.distanceTo(inn.p)); go(inn, out, 0.5); } go(J.glass ? was : out, null, 0.7); Object.assign(J, { e, t: 0, end: t, shut: legs.at(-1).t0, folk, puffs: 0, still: false, want: null }); animalSound('click');
 }
+/** What a keeper knows about this very job, said on every other one: about water, damp air, plants and an old skin on its way. */
+function careNote(key, tool, who) {
+  const q = BUILT[key] && nextShed(), soon = q && q.key === key, W = whoIn(key)[0], kind = W && kindOfLook(W); if (tool === 3 && soon && !q.left) return `Gulp! Shedding makes the ${who} extra hungry.`;
+  if (tool === 1 && soon && q.left) return `A good soak helps the old skin slide off the ${who}.`; if (tool === 0 && soon && q.left) return `Damp air helps the old skin slide off the ${who}.`; if (JOB.used % 2) return '';
+  return tool === 1 && kind === 'tortoise' ? (key === NEST.key && EGG.stage === 'baby' ? `Shallow water is best. ${EGG.name || 'The baby'} needs a little soak too!` : 'Tortoises like it shallow, so they can walk in for a soak.') : tool === 1 && kind === 'snake' ? 'Snakes like clean water best. Some will not drink old water!' : tool === 0 && kind === 'frog' ? 'Frogs do not need a cup. They soak up water through their skin!' : tool === 2 ? 'Crunchy plants keep a tortoise\u2019s tummy healthy.' : '';
+}
 function jobDone() {
   if (JOB.tool >= CARE0) return choreDone(); if (JOB.tool > BAG) return medicineDone();
-  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; LOG.job(key, J.tool); served(key, ['mist', 'water', 'greens', 'egg'][J.tool]); if (J.tool === 2) { VET.ate[key] = Date.now(); saveVet(); if (key === NEST.key && EGG.trip) served(key + ' -1', 'leaf'); } drawTerm(); if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}${key === NEST.key && EGG.trip ? `, and a tiny leaf for ${EGG.name || 'the baby'}` : ''}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
+  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; LOG.job(key, J.tool); served(key, ['mist', 'water', 'greens', 'egg'][J.tool]); if (J.tool === 2) { VET.ate[key] = Date.now(); saveVet(); if (key === NEST.key && EGG.trip) served(key + ' -1', 'leaf'); } drawTerm(); if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper(careNote(key, J.tool, who) || [`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}${key === NEST.key && EGG.trip ? `, and a tiny leaf for ${EGG.name || 'the baby'}` : ''}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
 }
 function updateTools(dt) {
   const J = JOB; if (!TOOLS.length) return; if (VIEW.on && (J.tool !== CAMERA || titled || ending || paused)) lowerCamera(); VIEW.k = THREE.MathUtils.clamp(VIEW.k + (VIEW.on ? dt : -dt) / 0.28, 0, 1);
@@ -4899,8 +4923,8 @@ function troubles(key) {
   if (/^west-[12]$/.test(key)) late('greens', VET.ate[key] || 0, 2.5); if (key === 'island') late('food', VET.ate.island || 0, 3.5); if (egg) late('egg', egg[0], 7);
   if (trip && now - trip[0] < 2592e5 && !(ESC.home === key && ESC.phase && ESC.phase !== 'safe')) out.push(['trip', trip[0]]); return out;
 }
-/** The next snake to shed. Its eyes turn milky blue two days before, are clear again the day before, and then the old skin lies in its window. */
-const SHY = () => Object.keys(BUILT).filter(k => ORDER.includes(k) && k !== 'east-2'), nextShed = (d = LIST.d) => { const left = (5 - d % 4) % 4, all = SHY(); return { left, key: all[((d + left) >> 2) * 3 % all.length] }; }, milky = key => { const q = nextShed(); return q.key === key && q.left === 2; };
+/** The next snake to shed. Its eyes turn milky blue first, are clear again for the last two days, and then the old skin lies in its window. */
+const SHY = () => Object.keys(BUILT).filter(k => ORDER.includes(k) && k !== 'east-2'), nextShed = (d = LIST.d) => { const left = (5 - d % 4) % 4, all = SHY(); return { left, key: all[((d + left) >> 2) * 3 % all.length] }; }, milky = key => { const q = nextShed(); return q.key === key && q.left === 3; };
 const MILK = new THREE.Color('#9db4c6'), DARK = new THREE.Color(EYE);
 function tintEyes() { for (const q of EYES) if (q.skin) { const a = ANIMALS[q.a], [m, from, n] = q.skin, on = BUILT[a?.key] && !a.baby && milky(a.key); if (!!q.milk === !!on) continue; q.milk = on; const c = m.geometry.attributes.color, C = on ? MILK : DARK; for (let i = from; i < from + n; i++) c.setXYZ(i, C.r, C.g, C.b); c.needsUpdate = true; } }
 /* What a reptile vet looks at under the light, for each kind (Merck Veterinary Manual, Today's Veterinary Practice). Two of them come up at every visit, never the same two twice in a row. */
@@ -4914,8 +4938,8 @@ const SORE = { eye: 'Eyes: sore and puffy', skin: 'Skin: a small scrape', pep: '
 const kindOfLook = w => w.t ? 'softshell' : w.i < 0 || w.a.slow ? 'tortoise' : w.a.frog ? 'frog' : w.a.feet ? 'lizard' : 'snake';
 /** The two things written down after a look with the light: a problem always comes first, and a snake about to shed shows it in its eyes. */
 function looksLike(rec, w) {
-  const kind = kindOfLook(w), n = VET.r.length + VET.p.length + w.i * 2 + 2, part = t => t.split(':')[0], shed = kind === 'snake' && !rec.f && rec.k !== 'east-2' && nextShed().key === rec.k && nextShed().left, first = rec.f ? SORE[rec.f] : shed === 2 ? 'Eyes: cloudy blue!' : shed === 1 ? 'Eyes: clear again' : '', all = LOOKS[kind].filter(t => !first || part(t) !== part(first) && !(rec.f === 'pep' && /strong|fat/.test(t)) && !(/skin|shed/.test(rec.f) && /^(Skin|Scales)/.test(t)));
-  return [first || all[n % all.length], shed === 2 ? 'It will shed in 2 days!' : shed === 1 ? 'It will shed tomorrow!' : all[(n + (first ? 0 : 1 + n % (all.length - 1))) % all.length]];
+  const kind = kindOfLook(w), n = VET.r.length + VET.p.length + w.i * 2 + 2, part = t => t.split(':')[0], shed = kind === 'snake' && !rec.f && rec.k !== 'east-2' && nextShed().key === rec.k && nextShed().left, first = rec.f ? SORE[rec.f] : shed === 3 ? 'Eyes: cloudy blue!' : shed ? 'Eyes: clear again' : '', all = LOOKS[kind].filter(t => !first || part(t) !== part(first) && !(rec.f === 'pep' && /strong|fat/.test(t)) && !(/skin|shed/.test(rec.f) && /^(Skin|Scales)/.test(t)));
+  return [first || all[n % all.length], shed > 1 ? `It will shed in ${shed} days!` : shed === 1 ? 'It will shed tomorrow!' : all[(n + (first ? 0 : 1 + n % (all.length - 1))) % all.length]];
 }
 /** The causes that still count for one animal: those since its last checkup. */
 const causes = (key, w) => { const last = looks().get(whoId(key, w)) || 0; return [...troubles(key), ...(CARE.c[key + ' ' + w.i] && Date.now() - CARE.c[key + ' ' + w.i][0] < 2592e5 ? [['trip', CARE.c[key + ' ' + w.i][0]]] : [])].filter(([why, t]) => t > last && !(why === 'trip' && w.i < 0)).map(q => q[0]); };
@@ -5675,7 +5699,7 @@ function carryLoad(T, dt) {
 }
 function choreDone() {
   const J = JOB, i = J.tool - CARE0, key = J.e.id, who = theirName(key), kind = ['wipe', 'scoop', 'brush', 'skin'][i]; if (!J.glass) { swingHatch(J.e, 0); animalSound('click'); } J.e = null; J.load = null; J.glass = false; J.used++; J.idle = 0; if (i === 3) { delete LIST.skin[key]; saveList(); } served(key, kind); drawTerm(); worked(kind + ' ' + key); chime([523, 659, 784]);
-  whisper([`Squeaky clean! ${who} can see you better now.`, LITTER.told++ < 1 ? 'All tidy! Now empty the scoop into the can under the light switch.' : ({ snake: 'Dark brown with a white part. That is healthy snake poo!', lizard: 'Brown with a white part. That is healthy lizard poo!', tortoise: 'Firm, with bits of plants in it. That is healthy tortoise poo!', frog: 'Small and dark. That is healthy frog poo!' })[LITTER.last], `Ahh! ${who} loved that shell scrub.`, `Got it! ${who} has shiny new skin underneath.`][i]);
+  whisper([`Squeaky clean! ${who} can see you better now.`, LITTER.told++ < 1 ? 'All tidy! Now empty the scoop into the can under the light switch.' : ({ snake: 'Dark brown with a white part. That is healthy snake poo!', lizard: 'Brown with a white part. That is healthy lizard poo!', tortoise: 'Firm, with bits of plants in it. That is healthy tortoise poo!', frog: 'Small and dark. That is healthy frog poo!' })[LITTER.last], `Ahh! ${who} loved that shell scrub.`, `Got it! It came off whole, even the clear eye caps. A perfect shed!`][i]);
 }
 CARDS.clip = { name: 'Keeper\u2019s checklist', sub: '', html: '<canvas id="clip" width="960" height="1488" role="img"></canvas>' };
 /** The card: the page as she left it, and then the red pen catches up with everything that is done. */
@@ -5833,7 +5857,7 @@ function termOpen() {
 /* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildWindowGlow(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
 setMood();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
