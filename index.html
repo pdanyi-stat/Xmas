@@ -621,8 +621,8 @@ function weldNormals(g) {
 function limbGeo(pts, r, seg = 40, rad = 8, squash = 1, warp = null) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), P = [], U = [], I = [], up = V(0, 1, 0); let last = V(0, 0, 1);   // where a tube runs upright, it keeps the facing it had just before
   for (let i = 0; i <= seg; i++) {
-    const t = i / seg, o = c.getPointAt(t), d = c.getTangentAt(t); let s = V(0, 0, 0).crossVectors(d, Math.abs(d.y) > 0.95 ? last : up).normalize(); const u = V(0, 0, 0).crossVectors(s, d).normalize(), R = r(t), w = warp ? warp(t) : 1;
-    last = u; for (let j = 0; j <= rad; j++) { const a = j / rad * Math.PI * 2, A = Math.cos(a) * R * w, B = Math.sin(a) * R * squash; P.push(o.x + s.x * A + u.x * B, o.y + s.y * A + u.y * B, o.z + s.z * A + u.z * B); U.push(t, j / rad); }
+    const t = i / seg, o = c.getPointAt(t), d = c.getTangentAt(t); let s = V(0, 0, 0).crossVectors(d, Math.abs(d.y) > 0.95 ? last : up).normalize(); const u = V(0, 0, 0).crossVectors(s, d).normalize(), R = r(t), w = warp ? warp(t) : 1, low = squash.call ? squash(t) : squash;
+    last = u; for (let j = 0; j <= rad; j++) { const a = j / rad * Math.PI * 2, A = Math.cos(a) * R * w, B = Math.sin(a) * R * low; P.push(o.x + s.x * A + u.x * B, o.y + s.y * A + u.y * B, o.z + s.z * A + u.z * B); U.push(t, j / rad); }
   }
   for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) { const a = i * (rad + 1) + j, b = a + rad + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); weldNormals(g); return g;
@@ -876,11 +876,19 @@ function snakeSkin(kind, base, mark, edge, belly) {
   g.fillStyle = belly; g.globalAlpha = 0.5; g.fillRect(0, 41, 1024, 14); g.globalAlpha = 1; g.fillRect(0, 44, 1024, 8); g.globalAlpha = 0.16; for (let y = 0; y < 64; y += 5) for (let x = (y / 5 % 2) * 3; x < 1024; x += 6) { g.fillStyle = '#000'; g.fillRect(x, y, 2, 3); g.fillStyle = '#fff'; g.fillRect(x + 2, y + 1, 2, 2); } return toTexture(c, true, false);
 }
 /** Radius of a snake of length L at t, tail first and head last. */
-const girth = (R, L) => { const h = Math.min(0.12, R * 5.2 / L), S = THREE.MathUtils.smoothstep; return t => { const e = 1 - t; if (e < h) { const k = e / h; return R * (k < 0.5 ? 0.2 + 0.82 * Math.sqrt(k * 2) * (1 - 0.18 * k) : 0.95 - 0.33 * S(k, 0.5, 1)); } return R * Math.min(1, 0.06 + t * 2.4) * (0.62 + 0.38 * S(e, h, h + 0.18)); }; };
+const girth = (R, L) => { const h = Math.min(0.12, R * 5.2 / L), S = THREE.MathUtils.smoothstep; return t => { const e = 1 - t; if (e < h) { const k = e / h; return R * (k < 0.5 ? 0.11 + 0.91 * Math.sqrt(k * 2) * (1 - 0.18 * k) : 0.95 - 0.33 * S(k, 0.5, 1)); } return R * Math.min(1, 0.06 + t * 2.4) * (0.62 + 0.38 * S(e, h, h + 0.18)); }; };
+/* The face of each kind: [who, how wide the head is in front, how much its cheeks bulge, how high it is, the color of the eye, 1 for a pupil that stands upright like a cat's, 1 for heat pits].
+   Vipers have a wedge of a head on a thin neck, a Gaboon viper most of all, and flat on top. A bullsnake's or a mamba's is slim. Vipers, boas and pythons have upright pupils; cobras, mambas and bullsnakes round ones.
+   Only the rattlesnakes are pit vipers. */
+const FACES = [[/gaboon/i, 1, 0.72, 0.7, '#e2d3ac', 1, 0], [/timber/i, 1, 0.46, 0.8, '#d0a94c', 1, 1], [/diamondback/i, 1, 0.46, 0.8, '#c4a05e', 1, 1], [/blunt/i, 1.05, 0.44, 0.8, '#c79c58', 1, 0], [/armenian/i, 1, 0.42, 0.8, '#a5683a', 1, 0],
+  [/python/i, 1.04, 0.24, 0.82, '#9a8456', 1, 0], [/boa/i, 1.04, 0.26, 0.82, '#a9702f', 1, 0], [/bullsnake/i, 1.04, 0.04, 0.86, '#c07f3e', 0, 0], [/mamba/i, 1.04, 0, 0.88, '#98917a', 0, 0], [/./, 1.18, 0, 0.86, '#b48a42', 0, 0]];
+const faceOf = (name = '') => FACES.find(q => q[0].test(name));
+/** How wide a head is, and how high, compared with its girth: k is 0 at the snout and 1 where the neck begins. */
+const headWide = (q, k) => { const S = THREE.MathUtils.smoothstep; return q[1] + q[2] * S(k, 0.18, 0.62) * (1 - S(k, 0.74, 1)) + (1 - q[1]) * S(k, 0.8, 1); }, headHigh = (q, k) => 0.86 + (q[3] - 0.86) * THREE.MathUtils.smoothstep(k, 0, 0.15) * (1 - THREE.MathUtils.smoothstep(k, 0.8, 1));
 /** Tapered body along points. hood > 0 spreads a cobra's neck. */
-function snakeGeo(pts, R, hood = 0, seg = 150) {
+function snakeGeo(pts, R, hood = 0, face = faceOf(), seg = 150) {
   const L = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal').getLength(), h = Math.min(0.12, R * 5.2 / L);
-  const g = limbGeo(pts, girth(R, L), seg, 10, 0.86, t => { const e = 1 - t; return e < h || !hood ? (e < h ? 1.18 : 1) : 1 + hood * Math.exp(-Math.pow((e - h - hood * 0.013) / (0.02 * hood), 2)); }), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); return g;
+  const g = limbGeo(pts, girth(R, L), seg, 10, t => { const e = 1 - t; return e < h ? headHigh(face, e / h) : 0.86; }, t => { const e = 1 - t; return e < h || !hood ? (e < h ? headWide(face, e / h) : 1) : 1 + hood * Math.exp(-Math.pow((e - h - hood * 0.013) / (0.02 * hood), 2)); }), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); return g;
 }
 /* Paths for K.snake, tail first: [x, height above whatever lies beneath, z], or a fourth value of 1 for an exact height. */
 /** A resting coil with its turns side by side, piled slightly at the middle; it ends at the front. flip mirrors it. */
@@ -910,7 +918,7 @@ const EYE = '#0c0a08', ANIMALS = [], EYES = [];                // eyes are kept 
 function enliven(K, o, meshes) {
   const v0 = V(0, 0, 0), back = K.M4.clone().invert(), w = v => V(...v).applyMatrix4(K.M4), d = v => V(...v).transformDirection(K.M4), n = v => ({ value: v });
   const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uMove: n(V(0, 0, 0)), uStepA: n(V(0, 0, 0)), uStepB: n(V(0, 0, 0)), uStepC: n(V(0, 0, 0)), uStepD: n(V(0, 0, 0)), uPuff: n(0), uShake: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()),
-    uTurn: n(V(0, 0, 0)), uNeck: n(w(o.head.map((v, i) => v - o.fwd[i] * (o.neck || 0.1)))), uBend: n(0), uTail: n(V(0, 0, 0)), uHood: n(0), uHoodAt: n(new THREE.Vector2(...(o.hood || [0, 1]))), uFlat: n(0), uGulp: n(new THREE.Vector2(0, 0)), uLift: n(0), uLung: n(0), uThroat: n(0), uRibs: n(new THREE.Vector2(o.r ? 1 : 0, o.r || o.feet ? 1 : 0)), uPerk: n(0.23), uBody: n(V(0, 0, 0)), uSpin: n(new THREE.Vector2(0, 0)), uBase: n(w(o.base || o.head)), uWave: n(V(0, 0, 0)), uCarry: n(V(0, 0, 0)) };
+    uTurn: n(V(0, 0, 0)), uNeck: n(w(o.head.map((v, i) => v - o.fwd[i] * (o.neck || 0.1)))), uBend: n(0), uTail: n(V(0, 0, 0)), uHood: n(0), uHoodAt: n(new THREE.Vector2(...(o.hood || [0, 1]))), uFlat: n(0), uGulp: n(new THREE.Vector2(0, 0)), uLift: n(0), uLung: n(0), uThroat: n(0), uRibs: n(new THREE.Vector2(o.r ? 1 : 0, o.r || o.feet ? 1 : 0)), uPerk: n(0.23), uBody: n(V(0, 0, 0)), uSpin: n(new THREE.Vector2(0, 0)), uBase: n(w(o.base || o.head)), uWave: n(V(0, 0, 0)), uCarry: n(V(0, 0, 0)), uDull: n(0) };
   for (const m of meshes) {
     m.material.onBeforeCompile = h => { Object.assign(h.uniforms, u); h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>
       attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove, uStepA, uStepB, uStepC, uStepD, uTurn, uNeck, uTail, uBody, uBase; uniform float uBend, uHood, uFlat, uLift; uniform float uLung, uThroat; uniform vec2 uHoodAt, uGulp, uSpin, uRibs; uniform float uPerk; uniform vec3 uWave, uCarry;
@@ -930,18 +938,20 @@ function enliven(K, o, meshes) {
       transformed = uBase + uBody + spin(spin(transformed - uBase, ahead, uSpin.y), up, uSpin.x);
       { mat3 mm = mat3(modelMatrix); transformed += (uCarry * mm) / dot(mm[1], mm[1]); }   // carried onto the scale, just as it is
       `); };   // the whole animal at once: a hop, a shuffle
+    const grow = m.material.onBeforeCompile; m.material.onBeforeCompile = h => { grow(h); h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\n      uniform float uDull;').replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = max(vec3(0.), mix(diffuseColor.rgb, (dot(diffuseColor.rgb, vec3(.3, .59, .11)) * .62 + .05) * vec3(.97, 1., 1.03), uDull));   // an old skin about to come off`); };
     m.material.customProgramCacheKey = () => 'living';
   }
   ANIMALS.push({ key: K.key, u, meshes, feet: o.feet, paws: (o.paws || []).map(q => ({ ...q, p: w(q.p) })), spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, jab: o.jab, lift: o.lift || 0.06, big: o.big || 1, fwd: d(o.fwd).normalize(), moves: [...o.moves[0]], spare: [...(o.moves[1] || [])], move: 'tuck', hold: 0, still: false, high: o.rise || 0, fits: {}, nape: o.nape && w(o.nape), trunk: (o.trunk || []).map(w), line: (o.line || []).map(w), room: q => K.room(v0.copy(q).applyMatrix4(back)), s: o.s || 1, r: o.r || 0.04, wagged: new THREE.Vector2(), pose: { f: 0, s: 0, u: 0, turn: 0, nod: 0, tilt: 0, bend: 0, spin: 0, roll: 0, body: 0, lift: 0, puff: 0, shake: 0, hood: 0, flat: 0 }, at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5, own: nature(o.name || ''), drift: o.sway || 0, lung: ANIMALS.length * 0.37 % 1, licks: 1, gaze: { k: 0, to: 0, t: 6 + ANIMALS.length * 3.1 % 14 }, stirred: 0 });
 }
 /** Mark every point of a shape with its live values. */
 function mark(g, f) { const p = g.attributes.position, a = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) a.set(f(i, p), i * 2); g.setAttribute('live', new THREE.BufferAttribute(a, 2)); return g; }
-/** Eyes and tongue as one small mesh: [shape, colour, live.x, live.y]. */
+/** Eyes, tongue and the like as one small mesh: [shape, colour, live.x, live.y, 'iris' for the colored part of an eye, which comes right before its pupil]. */
 function trinkets(K, list) {
-  const mine = [], parts = list.map(([g, tint, a, b]) => mark(K.add(null, g.toNonIndexed(), tint), () => [a, b])), out = new THREE.BufferGeometry();
+  const mine = [], parts = list.map(([g, tint, a, b]) => { const q = K.add(null, g.toNonIndexed(), tint); return mark(q, i => [a.call ? a(q.attributes.uv.getX(i)) : a, b]); }), out = new THREE.BufferGeometry();
   list.forEach(([, tint], i) => { if (tint === EYE) { parts[i].computeBoundingSphere(); mine.push([EYES.push({ a: ANIMALS.length, p: parts[i].boundingSphere.center.clone() }) - 1, i]); } });
   for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['live', 2]]) { const all = new Float32Array(parts.reduce((q, g) => q + g.attributes[k].array.length, 0)); let i = 0; for (const g of parts) { all.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(all, n)); }
-  const m = new THREE.Mesh(out, new THREE.MeshBasicMaterial({ vertexColors: true })); STAGE.tanks.add(m); for (const [q, i] of mine) EYES[q].skin = [m, parts.slice(0, i).reduce((n, g) => n + g.attributes.position.count, 0), parts[i].attributes.position.count]; return m;
+  const m = new THREE.Mesh(out, new THREE.MeshBasicMaterial({ vertexColors: true })); STAGE.tanks.add(m); for (const [q, i] of mine) { const from = parts.slice(0, i).reduce((n, g) => n + g.attributes.position.count, 0), ring = list[i - 1]?.[4] === 'iris' ? parts[i - 1].attributes : null; EYES[q].skin = [m, from, parts[i].attributes.position.count, ring && ring.color.array.slice()]; } return m;
 }
 /** Forked tongue from point p along direction f, sized to the animal. */
 const forked = (p, f, R) => { const at = (l, q) => [p.x + f.x * l - f.z * q, p.y + f.y * l, p.z + f.z * l + f.x * q], r = () => R * 0.075; return [limbGeo([at(0, 0), at(R, 0), at(R * 2, 0)], r, 3, 5), ...[-1, 1].map(q => limbGeo([at(R * 1.9, 0), at(R * 2.5, q * R * 0.2), at(R * 3.1, q * R * 0.6)], r, 3, 5))].map(g => [g, '#ff3a55', 1, 1]); };
@@ -1724,25 +1734,39 @@ function strokes(t, dt) {
   q.k += ((q.on ? 1 : 0) - q.k) * (1 - Math.exp(-dt * (q.on ? 3 : 1.6))); q.up += dt; if ((q.air -= dt) < 0) { q.air = 22 + Math.random() * 26; q.up = 0; q.rung = false; } if (q.up > 0.9 && !q.rung && q.up < 2) { q.rung = true; const y = t.G.rotation.y, s = t.G.scale.x; ripple(t.G.position.x + Math.sin(y) * 0.5 * s, t.G.position.z + Math.cos(y) * 0.5 * s, 0.16); }
   return q;
 }
+/** Now and then a swimmer settles on the bottom and lies there without a stir, half hidden in the brown water. Twice its long neck goes up, and only the snorkel nose comes out for a breath.
+    Not the one with the hat, nor the one in the narrow corner. It leaves again at once for food, a tap or a checkup. */
+function restBelow(t, dt) {
+  const q = t.nap ||= { k: 0, on: false, left: t === turtles[1] ? 14 : 40, t: 0, y: 0, nose: 0 }, s = t.G.scale.x, free = (t === turtles[1] || t === turtles[2]) && t.mode === 'loop' && !t.hold && !t.cap && !CHAIN.on && t.t > 4 && !FEED.bits.some(b => b.lane === t.lane && b.on);
+  if (!free) { q.on = false; q.left = Math.max(q.left, 15); } else if ((q.left -= dt) < 0) {
+    if (q.on) { q.on = false; q.left = 40 + Math.random() * 45; } else {
+      let y = -9; for (const da of [0, 0.35, 0.7]) { const [x, z, yaw] = loopAt(t, t.a + da * Math.sign(t.v)); for (const [u, v] of [[0, 0], [0, 0.45], [0, -0.45], [0.36, 0], [-0.36, 0]]) y = Math.max(y, topAt(x + (Math.sin(yaw) * v + Math.cos(yaw) * u) * s, z + (Math.cos(yaw) * v - Math.sin(yaw) * u) * s)); }
+      if (y > WATER - 0.2 * s - 0.05) q.left = 5; else { q.on = true; q.t = 0; q.y = y + 0.015; q.left = 24 + Math.random() * 6; } } }
+  if (q.on) q.t += dt; q.k += ((q.on ? 1 : 0) - q.k) * (1 - Math.exp(-dt * (q.on ? 0.9 : 1.5))); if (q.k < 0.002) q.k = 0;
+  const up = q.on ? Math.max(swell(q.t, 6, 8, 10.5, 12), swell(q.t, 16, 18, 20.5, 22)) : 0; q.nose += (up - q.nose) * (1 - Math.exp(-dt * 6)); if (q.on) for (const v of [7.8, 17.8]) if (q.t >= v && q.t - dt < v) { const y = t.G.rotation.y; ripple(t.G.position.x + Math.sin(y) * 0.62 * s, t.G.position.z + Math.cos(y) * 0.62 * s, 0.14); }
+  return q;
+}
 function moveTurtles(dt) {
   const c = clock.value;
   for (const t of turtles) {
-    if (t.stray) continue; t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
+    if (t.stray) { if (t.nap) t.nap.k = 0; continue; } t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
     if (t.hold) { t.still = Math.min(1, (t.still || 0) + dt * 0.8); for (const q of ['sink', 'pitch', 'roll']) p[q] *= 1 - t.still; } else t.still = Math.max(0, (t.still || 0) - dt * 0.6);
     if (!t.v) { t.y ??= t.G.position.y; t.G.position.y = t.y + (t === POND.t ? POLE.lift : 0); t.head.position.z = 0.4 - 0.3 * poked; const calm = (1 - 0.6 * t.still) * (1 - Math.min(1, Math.abs(p.nod) * 3 + Math.abs(p.turn) * 2)); t.head.rotation.set(-0.12 + 0.13 * stay(c * 0.16 + t.a, 2) * calm + p.nod, 0.5 * stay(c * 0.13 + t.a * 2, 1) * calm + p.turn, 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
+    const low = t.lane ? restBelow(t, dt) : null, drop = low?.k ? low.k * (WATER - 0.085 * t.G.scale.x - low.y) : 0;
     if (t.lane) {                                                        // one that comes for food
       if (!t.hold && t.mode === 'loop' && FEED.bits.some(b => b.lane === t.lane && b.on) && (t.move !== 'twirl' || t.t > 2)) { if ((t.idle += dt) > t.lane.wait) { t.mode = 'go'; t.step = 0; t.speed = 0.18; } }
-      t.G.rotation.x = p.pitch; t.G.rotation.z = p.roll; if (t.mode !== 'loop' && updateFeeder(t, dt, c)) { t.G.position.y -= p.sink * t.G.scale.x; for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.2 + t.speed * 0.7) * Math.sin(t.k + t.cx + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI)); continue; }
+      t.G.rotation.x = p.pitch; t.G.rotation.z = p.roll; if (t.mode !== 'loop' && updateFeeder(t, dt, c)) { t.G.position.y -= p.sink * t.G.scale.x + drop; for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.2 + t.speed * 0.7) * Math.sin(t.k + t.cx + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI)); continue; }
     }
     if (t.hold) {                                                        // it swims on to the place where the pole can reach it, and waits there
       const w = Math.sign(t.v), left = t.hold.at ? 0 : (((t.hold.a - t.a) * w) % 6.2832 + 6.2832) % 6.2832, by = Math.min(left, dt * Math.min(0.55 / Math.hypot(Math.cos(t.a) * t.rx, Math.sin(t.a) * t.rz), left * 2.2 + 0.03)); t.a += w * by; if (left < 0.02 || left > 6.1) t.hold.at = true; t.k += dt * (1.3 + 3 * by / Math.max(dt, 1e-3));
-    } else { const o = strokes(t, dt), w = Math.max(o.k, poked); t.a += dt * t.v * (0.62 + 0.6 * w + 1.3 * poked) * (1 - t.still); t.k += dt * (0.5 + 2.3 * w + 4.5 * poked); }
+    } else { const o = strokes(t, dt), w = Math.max(o.k, poked); t.a += dt * t.v * (0.62 + 0.6 * w + 1.3 * poked) * (1 - t.still) * (1 - (low?.k || 0)); t.k += dt * (0.5 + 2.3 * w + 4.5 * poked) * (1 - 0.9 * (low?.k || 0)); }
     const s = Math.sign(t.v), dx = Math.cos(t.a) * t.rx * s, dz = -Math.sin(t.a) * t.rz * s, k = t.k + t.cx;
     t.G.position.set(t.cx + Math.sin(t.a) * t.rx, WATER - 0.085 * t.G.scale.x + 0.006 * Math.sin(c * 1.3 + t.cx), t.cz + Math.cos(t.a) * t.rz); t.G.rotation.y = Math.atan2(dx, dz);
-    const O = t.hold ? null : t.oar, air = O ? swell(O.up, 0, 0.9, 2.2, 3.2) : 0; t.head.rotation.set(-0.1 - 0.42 * air, 0.2 * Math.sin(k * 0.4) * (1 - air), 0); t.G.rotation.x -= t.lane && !t.hold ? 0.05 * air : 0;
+    const O = t.hold ? null : t.oar, deep = low?.k || 0, air = O ? swell(O.up, 0, 0.9, 2.2, 3.2) * (1 - deep) : 0; t.head.rotation.set(-0.1 - 0.42 * air, 0.2 * Math.sin(k * 0.4) * (1 - air), 0); t.G.rotation.x -= t.lane && !t.hold ? 0.05 * air : 0;
     if (t.lane) { const f = Math.exp(-dt * 1.1); t.ox *= f; t.oz *= f; t.oy *= f; t.G.position.x += t.ox; t.G.position.z += t.oz; t.G.rotation.y += t.oy; t.x = t.G.position.x; t.z = t.G.position.z; t.yaw = t.G.rotation.y; t.neck = (t.neck ?? 0.4) + (0.4 - (t.neck ?? 0.4)) * (1 - f); t.head.position.z = t.neck - 0.2 * p.pull; t.tuck = 0; }   // ease back into the loop
-    t.G.position.y += (t === POND.t ? POLE.lift : 0) - p.sink * t.G.scale.x; t.head.rotation.x += p.nod; if (t.move === 'twirl' && t.t < 2) { t.G.rotation.y += Math.sign(t.v) * Math.PI * 2 * ease(t.t, 0.1, 1.9); }
-    for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.42 - 0.27 * (t.hold?.at ? t.still : 0)) * (O ? 0.3 + 0.8 * Math.max(O.k, poked) : 1) * stroke(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
+    if (deep) { const up = low.nose * deep, y = WATER + 0.012 - (t.G.position.y - drop + 0.09 * t.G.scale.x), far = Math.min(0.97, Math.max(0, y) / (0.58 * t.G.scale.x)); t.head.rotation.x += (0.1 - Math.asin(far) + 0.13) * up + 0.1 * deep * (1 - up); t.G.rotation.x -= 0.1 * up; t.head.position.z += (0.46 - t.head.position.z) * up; t.head.rotation.y *= 1 - deep; }
+    t.G.position.y += (t === POND.t ? POLE.lift : 0) - p.sink * t.G.scale.x - drop; t.head.rotation.x += p.nod; if (t.move === 'twirl' && t.t < 2) { t.G.rotation.y += Math.sign(t.v) * Math.PI * 2 * ease(t.t, 0.1, 1.9); }
+    for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.42 - 0.27 * (t.hold?.at ? t.still : 0)) * (O ? 0.3 + 0.8 * Math.max(O.k, poked) : 1) * (1 - 0.92 * deep) * stroke(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
   }
 }
 const RAILS = { list: [], mesh: null };
@@ -2053,10 +2077,17 @@ function gilaMonster(K, way) {
 }
 /** A snake along points that already rest on something, with its eyes and tongue. */
 function layOut(K, pts, R, skin, hood, name) {
-  const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), H = c.getPointAt(1), t = c.getTangentAt(0.985), s = V(-t.z, 0, t.x).normalize(), g = snakeGeo(pts, R, hood), from = 1 - Math.min(0.5, 0.36 / c.getLength()), uv = g.attributes.uv;
+  const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), H = c.getPointAt(1), t = c.getTangentAt(0.985), s = V(-t.z, 0, t.x).normalize(), face = faceOf(name), g = snakeGeo(pts, R, hood, face), from = 1 - Math.min(0.5, 0.36 / c.getLength()), uv = g.attributes.uv;
   const tip = Math.min(0.3, 0.26 / c.getLength()), m = K.mesh(mark(g, i => [THREE.MathUtils.smoothstep(uv.getX(i), from, 1) - 1 + THREE.MathUtils.smoothstep(uv.getX(i), 0, tip), 0]), skin, '#ffffff'), nose = H.clone().addScaledVector(t, -R * 0.1);
-  const E = 1 - R * 1.35 / c.getLength(), o = c.getPointAt(E), q0 = girth(R, c.getLength())(E), up = V(0, 0, 0).crossVectors(s, t).normalize();
-  const eyes = [-1, 1].flatMap(q => { const ball = (r, out, y, f, tint) => { const p = o.clone().addScaledVector(s, q * q0 * out).addScaledVector(up, q0 * y).addScaledVector(t, R * f); return [new THREE.SphereGeometry(R * r, 9, 7).translate(p.x, p.y, p.z), tint, 0.97, 0]; }; return [ball(0.19, 0.88, 0.42, 0, EYE), ball(0.055, 1.08, 0.58, 0.05, '#ffffff')]; });
+  // The face: k is how far back from the snout, a how far up the side, q left or right
+  const long = c.getLength(), size = girth(R, long), h = Math.min(0.12, R * 5.2 / long), up = V(0, 0, 0).crossVectors(s, t).normalize(), on = (k, a, q, out = 1) => { const w = size(1 - k * h) * out; return c.getPointAt(1 - k * h).addScaledVector(s, q * Math.cos(a) * w * headWide(face, k)).addScaledVector(up, Math.sin(a) * w * headHigh(face, k)); };
+  const loose = k => THREE.MathUtils.smoothstep(1 - k * h, from, 1), dot = (k, a, q, r, tint) => { const p = on(k, a, q, k < 0.1 ? 0.92 : 0.97); return [new THREE.SphereGeometry(R * r, 7, 5).translate(p.x, p.y, p.z), tint, loose(k), 0]; };
+  const eyes = [-1, 1].flatMap(q => {
+    const at = Math.min(0.4, R * 1.35 / long / h), o = on(at, 0.5, q, 0.9), out = s.clone().multiplyScalar(q).addScaledVector(up, 0.38).addScaledVector(t, 0.16).normalize(), high = up.clone().addScaledVector(out, -up.dot(out)).normalize(), M = new THREE.Matrix4().makeBasis(out, high, V(0, 0, 0).crossVectors(out, high)), E = R * (face[2] > 0.6 ? 0.155 : face[2] > 0.4 ? 0.18 : 0.195);   // an eye looks out to the side, a little up and ahead
+    const ball = (x, y, z, far, tint, tag) => [new THREE.SphereGeometry(E, 12, 10).scale(x, y, z).applyMatrix4(M.clone().setPosition(o.clone().addScaledVector(out, E * far))), tint, 0.97, 0, tag], p = o.clone().addScaledVector(out, E * 0.93).addScaledVector(high, E * 0.42).addScaledVector(t, E * 0.34);
+    const lip = limbGeo([0.05, 0.16, 0.28, 0.4, 0.5].map((k, i) => on(k, [-0.5, -0.46, -0.38, -0.22, 0.02][i], q, 0.99).toArray()), () => R * 0.024, 10, 4);
+    return [ball(1, 1, 1, 0, face[4], 'iris'), face[5] ? ball(0.96, 0.88, 0.42, 0.13, EYE) : ball(0.96, 0.72, 0.72, 0.14, EYE), [new THREE.SphereGeometry(E * 0.24, 7, 5).translate(p.x, p.y, p.z), '#ffffff', 0.97, 0],
+      dot(0.085, 0.42, q, 0.045, '#120d09'), ...(face[6] ? [dot(0.155, 0.16, q, 0.062, '#120d09')] : []), [lip, '#2a1c12', u => loose(0.05 + 0.45 * u), 0]]; });
   enliven(K, { head: nose.toArray(), fwd: [t.x, 0, t.z], breath: R * 0.07, sway: 0.028, rise: hood ? 0.07 : 0.014, jab: 0.085, lift: hood ? 0.13 : 0.06, r: R, trunk: Array.from({ length: Math.ceil(c.getLength() / 0.03) }, (_, i) => i * 0.03 / c.getLength()).filter(t => t < 1 - 0.34 / c.getLength()).map(t => c.getPointAt(t).toArray()), nape: c.getPointAt(1 - Math.min(0.4, 0.243 / c.getLength())).toArray(), hood: hood ? [1 - Math.min(0.12, R * 5.2 / c.getLength()) - hood * 0.013, 0.028 * hood] : null, line: Array.from({ length: Math.ceil(c.getLength() / 0.025) + 1 }, (_, i, l) => c.getPointAt(i / Math.ceil(c.getLength() / 0.025)).toArray()), name, moves: habits(name), size: Math.max(0.1, R * 2.4), spots: Array.from({ length: 18 }, (_, i) => c.getPointAt(i / 17).toArray()), sound: /rattle|diamondback/i.test(name) ? 'rattle' : 'hiss' }, [m, trinkets(K, [...eyes, ...forked(nose, t, R)])]); return m;
 }
 function buildTank(e, d) {
@@ -3635,7 +3666,7 @@ function addRunaway(kind, size, old) {
     const [l, r0] = BUILT[old.key], R = Math.max(0.026, r0), P = rolled(0, 0, 0.05, [l, R], Math.random() < 0.5 ? 1 : -1, coil), n = P.length, [hx, , hz] = P[n - 1], [ax, , az] = P[n - 5], f = Math.atan2(hx - ax, hz - az), T = [hx * 0.5 + Math.sin(f) * 0.2, hz * 0.5 + Math.cos(f) * 0.2], w = -Math.atan2(T[0], T[1]), c = Math.cos(w), q = Math.sin(w);
     reach = Math.max(...P.map(p => Math.hypot(p[0], p[2]))) + R; layOut(K, P.map(([x, y, z], i) => [x * c + z * q, R * 0.84 + y + (i > n - 4 ? (i - n + 4) * 0.014 : 0), z * c - x * q]), R, old.meshes[0].material.map, hooded, SPECIES[old.key].name); }
   const a = ANIMALS.pop(), G = new THREE.Group(); a.eyes = EYES.splice(eyes0).map(e => e.p); G.add(...a.meshes, kind === 'snake' ? softSpot(0, 0, reach * 0.8) : softSpot(0, 0, 0.25 * size, 0.25 * size)); STAGE.tanks.add(G); for (const m of a.meshes) m.frustumCulled = false;
-  a.shade = G.children.at(-1); if (kind === 'tortoise') a.shade.scale.set(size * 1.4, 1, size * 1.7);
+  if (L || kind === 'held') a.u.uDull.value = coat(old.key); a.shade = G.children.at(-1); if (kind === 'tortoise') a.shade.scale.set(size * 1.4, 1, size * 1.7);
   a.fits = Object.fromEntries(Object.keys(MOVES).map(m => [m, [1, 0, 1]])); if (/snake|held/.test(kind)) a.moves = a.moves.filter(m => !/rattle|lunge|feint|buzz|coil|huff|wave|lure/.test(m));
   G.rotation.order = 'YXZ'; Object.assign(a, { G, L, kind, reach, y: 0, from: V(0, 0, 0), to: V(0, 0, 0), yaw: 0, lag: 0 }); if (kind === 'held') G.visible = false; else ESC.band.push(a); return a;
 }
@@ -3802,8 +3833,8 @@ function pokeRunaway() {
   return false;
 }
 const arc = (a, b, k, h, out) => out.lerpVectors(a, b, k).setY(a.y + (b.y - a.y) * k + 4 * h * k * (1 - k));
-/** A curled-up snake slides out round the side of its hiding place, never over it. */
-const glideOut = (a, k) => (a.u.uWave.value.set(0.013 * Math.sin(Math.PI * k), -26 * k, 34), a.G.position.copy(a.from)).multiplyScalar((1 - k) ** 2).addScaledVector(a.via, 2 * k * (1 - k)).addScaledVector(a.to, k * k);
+/** A curled-up snake slides out round the side of its hiding place, never over it. Heavy vipers and pythons creep almost straight ahead, the slim ones wind. */
+const glideOut = (a, k) => (a.u.uWave.value.set((a.own[0] < 0.6 ? 0.004 : 0.013) * Math.sin(Math.PI * k), -26 * k, 34), a.G.position.copy(a.from)).multiplyScalar((1 - k) ** 2).addScaledVector(a.via, 2 * k * (1 - k)).addScaledVector(a.to, k * k);
 /** How long this one has been out, kept as it goes, so that a reload in the middle does not forget it. */
 function awayNow() { const E = ESC; E.away[0] = 0; CARE.c[E.home] = [Date.now(), Math.round(E.away[1]), Math.round(E.away[2])]; if (VET.half?.now.k === E.home) VET.half = null; saveCare(); }
 function updateEscape(dt) {
@@ -3834,15 +3865,15 @@ function updateEscape(dt) {
     if (E.t > 4 && !E.thanked && !paused && !ending && !glide) { E.thanked = true; const who = rescued(E.home); wellDone(E.icy ? `You saved ${who} from the cold!` : `${who[0].toUpperCase()}${who.slice(1)} ${/s$/.test(E.R.who) ? 'are' : 'is'} safe at home.`); }
   }
   const S = E.stars; S.visible = E.puffT < 1.5 && !calm; if (S.visible) { const u = E.puffT, q = S.geometry.attributes.position; E.v.forEach((v, i) => q.setXYZ(i, v[0] * u * 1.4 + v[0] * 0.25, Math.max(0.03, 0.4 + v[1] * u * 1.5 - 2.2 * u * u), v[2] * u * 1.4 + v[2] * 0.25)); q.needsUpdate = true; S.material.opacity = 1 - ease(u, 0.8, 1.5); }
-  for (const a of new Set([...E.band, ...E.riders])) if (a.G.visible) { stir(a, dt, a.G.parent === E.C || inn && Math.hypot(a.G.position.x - player.x, a.G.position.z - player.z) < 7 ? 1 : 0); if (a.G.parent === E.C || E.phase === 'in') continue; a.shade.position.y = 0.012 + E.pot.y - a.G.position.y; a.shade.visible = a.G.position.y < E.pot.y + 0.7 && !(E.icy && E.phase === 'out'); }
+  for (const a of new Set([...E.band, ...E.riders])) if (a.G.visible) { stir(a, E.icy ? dt * (1 - 0.65 * E.cold) : dt, a.G.parent === E.C || inn && Math.hypot(a.G.position.x - player.x, a.G.position.z - player.z) < 7 ? 1 : 0); if (a.G.parent === E.C || E.phase === 'in') continue; a.shade.position.y = 0.012 + E.pot.y - a.G.position.y; a.shade.visible = a.G.position.y < E.pot.y + 0.7 && !(E.icy && E.phase === 'out'); }
 }
-/** Out in the snow: a soft red edge once she learns where it is, a shiver, and a slow warming up as soon as it is back indoors. */
+/** Out in the snow: a soft red edge once she learns where it is, an animal that can hardly move (reptiles don't shiver), and a slow warming up as soon as it is back indoors. */
 function chilly(dt) {
   const E = ESC, here = E.phase === 'out' && !ending && !titled && !paused; if (here && !E.near && player.z > 5.6 && Math.abs(player.x) < 3.2) { E.near = true; watch('Uh-oh! A cold-blooded animal is out in the cold!', 'snow', 9); E.told = 3; animalSound('breath'); }
   $('chill').classList.toggle('on', E.near && /out|found/.test(E.phase) && !ending);
   if (E.cold && E.phase !== 'out' && E.phase !== 'found' && player.z < DOOR.z - 0.6) { E.cold = Math.max(0, E.cold - dt / 5); if (!E.cold && E.phase === 'carry') { watch(`${/s$/.test(E.R.who) ? 'They are' : 'It is'} warm again! Now carry ${E.R.it} home!`, 'home'); chime([523, 659, 784]); for (const a of E.riders) { a.moves = CALM[E.R.kind].split(' '); nextMove(a); } } }
-  const k = E.cold, wobble = still.matches ? 0 : 0.005 * k * Math.sin(E.t * 52) * (0.55 + 0.45 * Math.sin(E.t * 1.7));
-  for (const a of new Set([...E.band, ...E.riders])) { for (const m of a.meshes) { m.material.color.setRGB(1 - 0.3 * k, 1 - 0.16 * k, 1 + 0.04 * k); m.position.x = wobble; } }
+  const k = E.cold;
+  for (const a of new Set([...E.band, ...E.riders])) { for (const m of a.meshes) { m.material.color.setRGB(1 - 0.3 * k, 1 - 0.16 * k, 1 + 0.04 * k); } }
 }
 /** Onto the fork or the tray, and off it again. */
 function board(a) {
@@ -4347,9 +4378,9 @@ function updateAir(dt) {
     const far = Math.hypot(a.at.x - player.x, a.at.z - player.z), dim = beat && far < 9 ? (wrongBy(a, 0) ? 1 : 0) + (wrongBy(a, 1) ? 2 : 0) : 0; if (dim !== a.was) { a.was = dim; showAir(a, dim); }
     if (!a.told && !a.to && far < 1.9 && !glide && inView(a.at.x, a.at.z) && WATCH.el.hidden && (wrongBy(a, 0) || wrongBy(a, 1))) { const t = wrongBy(a, 0); a.told = true; watch(wrongWords(a), t < 0 ? 'cold' : t ? 'hot' : wrongBy(a, 1) < 0 ? 'dry' : 'damp', 7, -1); A.tips++; }
   }
-  for (const a of A.list) { a.core += (a.v[0] - a.core) * (1 - Math.exp(-dt / 100)); for (const i of [0, 1]) { const w = wrongBy(a, i), j = w > 0 ? i + 2 : i; for (const q of [i, i + 2]) if (!w || q !== j) a.off[q] = 0; if (w) { const was = a.off[j]; a.off[j] += dt; if (was < 60 && a.off[j] >= 60) { (VET.air[a.key] ||= [0, 0, 0, 0])[j] = Date.now(); saveVet(); } } } const bad = !!(wrongBy(a, 0) || wrongBy(a, 1)); if (!bad && a.was) { a.was = 0; showAir(a); } a.slow += ((bad ? 1 : 0) - a.slow) * (1 - Math.exp(-dt * 0.8)); }
+  for (const a of A.list) { a.core += (a.v[0] - a.core) * (1 - Math.exp(-dt / 100)); for (const i of [0, 1]) { const w = wrongBy(a, i), j = w > 0 ? i + 2 : i; for (const q of [i, i + 2]) if (!w || q !== j) a.off[q] = 0; if (w) { const was = a.off[j]; a.off[j] += dt; if (was < 60 && a.off[j] >= 60) { (VET.air[a.key] ||= [0, 0, 0, 0])[j] = Date.now(); saveVet(); } } } const bad = !!(wrongBy(a, 0) || wrongBy(a, 1)); if (!bad && a.was) { a.was = 0; showAir(a); } const far = wrongBy(a, 0); a.slow += ((far < 0 ? 1.1 : far ? -0.6 : bad ? 0.25 : 0) - a.slow) * (1 - Math.exp(-dt * 0.8)); }
 }
-/** How lively the animals in a window are: 1 when it suits them, about half as quick when it does not. */
+/** How lively the animals in a window are: 1 when it suits them, about half as quick in the cold, restless when it is too warm. A cold-blooded animal is only as quick as it is warm. */
 const lively = key => { const a = AIR.list.find(a => a.key === key); return a ? 1 - 0.5 * a.slow : 1; };
 /** Clipboards with the keeper's sheet: one by the front door and one in each hall. */
 const SHEETS = [[1.7, 7.55, -Math.PI / 2], [5, -6.86, 0], [-5, 6.86, Math.PI], [8.86, 3.1, -Math.PI / 2], [-8.86, 3.1, Math.PI / 2]];
@@ -5081,7 +5112,13 @@ function troubles(key) {
 /** The next snake to shed. Its eyes turn milky blue first, are clear again for the last two days, and then the old skin lies in its window. */
 const SHY = () => Object.keys(BUILT).filter(k => ORDER.includes(k) && k !== 'east-2'), nextShed = (d = LIST.d) => { const left = (5 - d % 4) % 4, all = SHY(); return { left, key: all[((d + left) >> 2) * 3 % all.length] }; }, milky = key => { const q = nextShed(); return q.key === key && q.left === 3; };
 const MILK = new THREE.Color('#9db4c6'), DARK = new THREE.Color(EYE);
-function tintEyes() { for (const q of EYES) if (q.skin) { const a = ANIMALS[q.a], [m, from, n] = q.skin, on = BUILT[a?.key] && !a.baby && milky(a.key); if (!!q.milk === !!on) continue; q.milk = on; const c = m.geometry.attributes.color, C = on ? MILK : DARK; for (let i = from; i < from + n; i++) c.setXYZ(i, C.r, C.g, C.b); c.needsUpdate = true; } }
+/** How a snake's coat looks: dull while its eyes are cloudy, bright and new on the day it has shed. */
+const coat = key => { const q = nextShed(); return !BUILT[key] || q.key !== key ? 0 : q.left === 3 ? 0.48 : q.left ? 0 : -0.22; };
+function tintEyes() {
+  for (const a of ANIMALS) if (a.line.length && !a.feet && !a.baby) a.u.uDull.value = coat(a.key);
+  for (const q of EYES) if (q.skin) { const a = ANIMALS[q.a], [m, from, n, ring] = q.skin, on = BUILT[a?.key] && !a.baby && milky(a.key); if (!!q.milk === !!on) continue; q.milk = on; const c = m.geometry.attributes.color, C = on ? MILK : DARK; for (let i = from; i < from + n; i++) c.setXYZ(i, C.r, C.g, C.b);
+    if (ring) for (let i = 0; i < ring.length / 3; i++) { const j = from - ring.length / 3 + i; if (on) c.setXYZ(j, MILK.r * 0.85, MILK.g * 0.85, MILK.b * 0.85); else c.setXYZ(j, ring[i * 3], ring[i * 3 + 1], ring[i * 3 + 2]); } c.needsUpdate = true; }
+}
 /* What a reptile vet looks at under the light, for each kind (Merck Veterinary Manual, Today's Veterinary Practice). Two of them come up at every visit, never the same two twice in a row. */
 const LOOKS = {
   snake: ['Eyes: bright and clear', 'Nose: clean and dry', 'Tongue: flicks well', 'Mouth: clean and pale', 'Scales: smooth and dry', 'Breathing: slow, quiet'],
@@ -6539,7 +6576,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, nextShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, nextShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
