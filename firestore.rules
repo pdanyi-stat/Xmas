@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function fits() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['n', 't', 'b']) && d.n is int && d.t is int && d.b is bytes && d.b.size() < 1000000;
+    }
+    match /games/{game} {
+      allow get: if true;
+      allow create: if game.matches('^[a-z0-9]{40}$') && fits() && request.resource.data.n == 1;
+      allow update: if fits() && request.resource.data.n == resource.data.n + 1;
+      match /old/{slot} {
+        allow get: if true;
+        allow create, update: if game.matches('^[a-z0-9]{40}$') && slot.matches('^[hd][0-9]{1,2}$') && fits();
+      }
+      match /pics/{pic} {
+        allow get: if true;
+        allow create: if game.matches('^[a-z0-9]{40}$') && pic.matches('^[a-z0-9]{40}$') && fits();
+      }
+    }
+  }
+}
