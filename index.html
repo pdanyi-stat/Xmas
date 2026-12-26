@@ -84,6 +84,20 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 #card canvas{width:100%;display:block;margin:0 0 14px;border-radius:18px}
 #card .pals{width:100%;height:auto;margin:0 0 14px;border-radius:20px;background:#eef6e6}
 #card .palbox{cursor:pointer}#card [hidden]{display:none}#card h3{margin:0 0 6px;font-size:23px;line-height:1.2;color:var(--rust)}#card ol{margin:0 0 14px;padding-left:28px;font-size:19px;line-height:1.35}#card ol li{margin-bottom:6px}#card ol li::marker{color:var(--rust);font-weight:700}
+/* the keeper's smart watch */
+#watch{position:fixed;z-index:4;left:50%;bottom:0;width:262px;margin-left:-131px;padding:26px 0 calc(24px + env(safe-area-inset-bottom));pointer-events:none;transform:translateY(105%);transition:transform .42s cubic-bezier(.5,0,.8,.4);color:#fff}
+#watch.up{transform:none;transition:transform .55s cubic-bezier(.2,1.25,.4,1)}
+#watch:before,#watch:after{content:"";position:absolute;left:50%;width:168px;margin-left:-84px;background:linear-gradient(90deg,#17362f,#2f7565 18%,#37846f 50%,#2f7565 82%,#17362f)}
+#watch:before{top:0;height:44px;border-radius:26px 26px 0 0}#watch:after{bottom:0;height:calc(42px + env(safe-area-inset-bottom))}
+#watch .case{position:relative;z-index:1;padding:7px;border-radius:50px;background:linear-gradient(135deg,#f3f6f7,#9aa4a9 34%,#59636a 62%,#c9d1d5);box-shadow:0 10px 26px rgba(0,0,0,.45)}
+#watch .case:after{content:"";position:absolute;right:-7px;top:58px;width:8px;height:36px;border-radius:0 5px 5px 0;background:repeating-linear-gradient(#cfd6d9 0 2px,#7b858b 2px 4px)}
+#watch .face{border-radius:43px;padding:15px 20px 13px;background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--tint) 26%,#0b0f12),#07090b 68%);border:3px solid #050708;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);text-align:center;min-height:196px;display:flex;flex-direction:column;align-items:center}
+#watch .top{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;font-size:15px;line-height:1.2;white-space:nowrap}#wtag{color:var(--tint);font-weight:600}#wtime{font-variant-numeric:tabular-nums;opacity:.85}
+#wart{width:54px;height:54px;margin:7px 0 5px;color:var(--tint)}#watch.up #wart{animation:tick .5s .45s 2}
+#wtext{margin:auto 0;font-size:19px;line-height:1.24;font-weight:500;text-wrap:balance}
+#wdots{display:flex;gap:7px;margin-top:9px}#wdots:empty{display:none}#wdots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--tint);opacity:.55}#wdots i.on{background:var(--tint);opacity:1}
+@keyframes tick{0%,100%{rotate:0deg}25%{rotate:-9deg}75%{rotate:9deg}}
+@media (max-width:620px){#watch{bottom:132px;scale:.9;transform-origin:50% 100%;transform:translateY(200%)}#watch:after{border-radius:0 0 26px 26px;height:42px}}.touring #watch{visibility:hidden}@media (prefers-reduced-motion:reduce){#watch,#watch.up{transition:none}#watch.up #wart{animation:none}}
 #hint.alert{font-size:21px;font-weight:600;padding:14px 26px;border:4px solid var(--tile);transform-origin:0 50%;animation:pop .5s}@keyframes pop{0%{scale:.7}60%{scale:1.06}}
 #babyname{width:100%;min-height:62px;padding:6px 18px;font:600 28px/1.2 Fredoka,system-ui,sans-serif;text-align:center;color:var(--ink);background:#fff;border:4px solid var(--sea);border-radius:22px;-webkit-user-select:text;user-select:text}#babyname:focus{outline:none;border-color:var(--deep)}#naming p{margin:14px 0 8px;text-align:center}
 .names{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.names .plain{padding-left:6px;padding-right:6px;font-size:18px}.names [aria-pressed=true]{background:var(--sea);box-shadow:inset 0 -5px 0 #5da88b}#named{width:100%;min-height:62px;font-size:23px}#named:disabled{opacity:.45;cursor:default}
@@ -152,7 +166,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="turtle" viewBox="0 0 64 64"><path d="M32 3c5 0 7 4 6.500 9l-2 5h-9l-2-5C25 7 27 3 32 3zM21 20C15 14 8 13 4 17c-1 6 4 11 12 13zM43 20c6-6 13-7 17-3 1 6-4 11-12 13zM18 43c-6 2-9 7-8 13 6 1 11-2 14-7zM46 43c6 2 9 7 8 13-6 1-11-2-14-7zM29 53h6l-3 8z"/><ellipse cx="32" cy="35" rx="17" ry="20"/><path d="M32 23l8 6v11l-8 6-8-6V29zM32 23v-8M40 29l8-3M40 40l7 5M32 46v9M24 40l-7 5M24 29l-8-3" fill="none"/></symbol></svg>
 <canvas id="view" tabindex="0" aria-label="3D view of the Herpetarium"></canvas>
-<div id="hint" hidden></div><div id="snap" aria-hidden="true"></div><div id="note" aria-hidden="true" hidden></div><div id="chill" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="hint" hidden></div><div id="watch" role="status" hidden><div class="case"><div class="face"><div class="top"><b id="wtag"></b><span id="wtime"></span></div><svg id="wart" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><p id="wtext"></p><div id="wdots" aria-hidden="true"></div></div></div></div><div id="snap" aria-hidden="true"></div><div id="note" aria-hidden="true" hidden></div><div id="chill" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="pad" hidden>
   <button data-k="f" aria-label="Walk forward"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 5l8 13H4z"/></svg></button>
   <button data-k="l" aria-label="Step left"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 12l13-8v16z"/></svg></button>
@@ -178,7 +192,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
-const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|egg|jobs|vet|grown)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet and ?try=grown: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups or the baby after many visits. Such a visit saves nothing on the device.
+const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|egg|jobs|vet|grown)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet and ?try=grown: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups or the baby after many visits. Such a visit saves nothing on the device.
 const DUTY = { stale: true };                    // stale: something was saved that the clipboard should show
 const SAVES = { shut: false };                   // shut: a save file was just loaded, so nothing of the old visit may be written over it before the page starts again
 const remember = (key, text) => {                // when the store is full, the photos make room; names, the baby and the records never do
@@ -1667,7 +1681,7 @@ function poseTurtle(t, dt) {
 function moveTurtles(dt) {
   const c = clock.value;
   for (const t of turtles) {
-    t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
+    if (t.stray) continue; t.t += dt; const p = poseTurtle(t, dt), poked = t.v ? (t.move === 'scoot' ? 1 - ease(t.t, 0.8, 2.4) : 0) : t.tucked = (t.tucked || 0) + ((t.move === 'tuck' ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0) - (t.tucked || 0)) * (1 - Math.exp(-dt * 7));   // a tapped swimmer hurries off; a resting turtle tucks its head in
     if (t.hold) { t.still = Math.min(1, (t.still || 0) + dt * 0.8); for (const q of ['sink', 'pitch', 'roll']) p[q] *= 1 - t.still; } else t.still = Math.max(0, (t.still || 0) - dt * 0.6);
     if (!t.v) { t.y ??= t.G.position.y; t.G.position.y = t.y + (t === POND.t ? POLE.lift : 0); t.head.position.z = 0.4 - 0.3 * poked; const calm = (1 - 0.6 * t.still) * (1 - Math.min(1, Math.abs(p.nod) * 3 + Math.abs(p.turn) * 2)); t.head.rotation.set(-0.12 + 0.13 * Math.sin(c * 0.5 + t.a) * calm + p.nod, 0.42 * Math.sin(c * 0.37 + t.a * 2) * calm + p.turn, 0); if (t.meal) nibbleOnRock(t, dt, poked); continue; }   // resting: a slow look around
     if (t.lane) {                                                        // one that comes for food
@@ -1685,6 +1699,7 @@ function moveTurtles(dt) {
     for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * (0.42 - 0.27 * (t.hold?.at ? t.still : 0)) * Math.sin(k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));   // opposite feet paddle together
   }
 }
+const RAILS = { list: [], mesh: null };
 function buildIsland() {
   const F = FL;
   box(M.basin, -5, 5, F - 0.95, F - 0.9, -3, 3);                         // basin floor
@@ -1708,7 +1723,7 @@ function buildIsland() {
   };
   for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) bay(colX[i], s * 3, colX[i + 1], s * 3); for (let i = 0; i < 3; i++) bay(s * 5, colZ[i], s * 5, colZ[i + 1]); }
   const wave = (amp, turns) => new THREE.CatmullRomCurve3(Array.from({ length: turns * 6 + 1 }, (_, i) => V(Math.sin(i / 6 * 6.283) * amp, i / (turns * 6) * 0.66, 0)));
-  instances(new THREE.TubeGeometry(wave(0.014, 3), 26, 0.0105, 5), M.rail, bal);
+  Object.assign(RAILS, { list: bal, mesh: instances(new THREE.TubeGeometry(wave(0.014, 3), 26, 0.0105, 5), M.rail, bal) });
   instances(new THREE.TubeGeometry(wave(0.042, 3), 40, 0.02, 7), M.sea, snakes);
   solids.isle = solid(-ISLE.x - 0.33, ISLE.x + 0.33, -ISLE.z - 0.33, ISLE.z + 0.33);
 }
@@ -2679,7 +2694,7 @@ function goodbye() {
 $('again').addEventListener('click', () => {
   if (!$('end').classList.contains('last')) return;
   ending = false; TOUR.t = -1; TOUR.hold = false; swingTour(0); document.documentElement.classList.remove('touring'); paused = false; release(); setLights(true); LIGHTS.k = 0; Object.assign(player, { ...PRESETS.reset, vx: 0, vz: 0, y: groundAt(PRESETS.reset.x, PRESETS.reset.z) }); canvas.focus({ preventScroll: true });
-  if (!TRIAL) NEXT.on = true; endEscape();                                 // a fresh walk begins with everyone at home; the next escape comes in its own time
+  if (!TRIAL) NEXT.on = true; endEscape(); endBig();                                 // a fresh walk begins with everyone at home; the next escape comes in its own time
   $('end').className = ''; setTimeout(() => { if (!ending) $('end').hidden = true; }, 1700);
 });
 veil2.addEventListener('click', e => { if (e.detail && performance.now() - openedAt < 350) e.stopPropagation(); }, true);   // the tap that opened a card must not also press what appears under it
@@ -2761,6 +2776,7 @@ function tap(cx, cy) {
   { const f = document.querySelector('#snap .pola'), b = f?.getBoundingClientRect(); if (b && SHOTS.busy?.ready && cx > b.left && cx < b.right && cy > b.top && cy < b.bottom) return SHOTS.busy(); }   // a tap on a finished photo sends it to the pinboard
   const hot = pick(cx, cy); if (ESC.phase === 'carry' && pokeRunaway()) return;
   if (VET.on) return vetTap(cx, cy);
+  if (BIG.phase && bigTap(hot)) return;
   if (JOB.tool >= BAG && JOB.tool < CARE0 && pondTap(hot && !/^feed/.test(hot.key) ? hot.proxy.position.distanceTo(camera.position) - 0.5 : 9)) return;   // a turtle comes before the tray beside it and the windows behind it
   if (JOB.tool >= 0 && JOB.tool !== CAMERA && hot?.plate && !hot.sign) return useTool(hot.key);
   if (toVestibule(hot)) return;
@@ -2897,7 +2913,7 @@ function animalSound(kind) {
   const c = SOUND.ctx; if (!kind || !SOUND.on || !SOUND.clips || c?.state !== 'running') return;
   if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = 0.7 + Math.random() * 0.1; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
   if (!noises[kind]) { const R = 24000, [len, f] = { hiss: [0.7, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 0.7], rattle: [1.2, t => 0.075 * Math.min(1, t * 12) * Math.min(1, (1.2 - t) * 3) * Math.max(0, Math.sin(t * 300)) ** 2], splash: [0.45, t => 0.16 * Math.exp(-t * 9) * Math.min(1, t * 60)],
-    breath: [1, t => 0.11 * Math.sin(Math.PI * t) ** 2], click: [0.05, t => 0.3 * Math.exp(-t * 130)], rustle: [0.9, t => 0.045 * Math.max(0, Math.sin(t * 16)) ** 3], clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))], scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)], beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))], swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))], whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))], crunch: [0.8, t => 0.13 * Math.max(0, Math.sin(t * 23)) * (1 - t / 0.8)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (['splash', 'crunch', 'breath', 'beat'].includes(kind) ? low : x - low) * f(i / R); } }
+    breath: [1, t => 0.11 * Math.sin(Math.PI * t) ** 2], click: [0.05, t => 0.3 * Math.exp(-t * 130)], rustle: [0.9, t => 0.045 * Math.max(0, Math.sin(t * 16)) ** 3], clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))], scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)], beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))], buzz: [0.55, t => 0.05 * Math.sign(Math.sin(t * 980)) * (t < 0.2 || t > 0.3 && t < 0.5 ? 1 : 0) * Math.min(1, (t % 0.3) * 40)], swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))], whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))], crunch: [0.8, t => 0.13 * Math.max(0, Math.sin(t * 23)) * (1 - t / 0.8)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (['splash', 'crunch', 'breath', 'beat'].includes(kind) ? low : x - low) * f(i / R); } }
   const s = c.createBufferSource(); s.buffer = noises[kind]; s.playbackRate.value = 0.93 + Math.random() * 0.14; s.connect(SOUND.out); s.start();
 }
 function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
@@ -3105,7 +3121,9 @@ function setLights(on) {
   if (on === LIGHTS.on) return; LIGHTS.on = on; LIGHTS.t = 0; LIGHTS.lever.rotation.z = on ? 0.5 : -0.5; animalSound('click');
 }
 /** The left of the tray, as she sees it, feeds the swimmers; the right side feeds the turtle on the rock. */
+const nobodyIn = () => BIG.phase && strays().length ? (watch('Nobody is home to eat! Bring the turtles back first.', 'turtle', 5), true) : false;
 ACTS.feed = at => {
+  if (nobodyIn()) return;
   if (Math.hypot(player.x - TRAY.x, player.z - TRAY.z) > 3.2) return;
   const turn = swing(player.yaw), facing = turn < -0.6 && turn > -1.4, side = at ? (at.x - TRAY.x) * Math.cos(turn) - (at.z - TRAY.z) * Math.sin(turn) : -1;
   const rock = side > (facing ? -0.06 : 0.03), P = rock ? { x: -2.42, z: 3.72, yaw: -0.95, pitch: camera.aspect < 1 ? -0.56 : -0.6 } : viewOf({ key: 'feed' });
@@ -3113,11 +3131,26 @@ ACTS.feed = at => {
   tossFood(rock ? [turtles[4].meal] : LANES.slice(0, 3));
 };
 /** The trays on the far sides: one for the rock turtle and the swimmer at the back, one for the rock turtle on the right. */
-const farTray = (key, T, lanes) => { ACTS[key] = () => {
+const farTray = (key, T, lanes) => { ACTS[key] = () => { if (nobodyIn()) return;
   if (Math.hypot(player.x - T.x, player.z - T.z) > 3.2) return; const P = viewOf({ key });
   if (Math.hypot(player.x - P.x, player.z - P.z) > 0.6 || Math.abs(player.pitch - P.pitch) > 0.25 || Math.abs(swing(player.yaw - P.yaw)) > 0.4) walkTo(P, true); tossFood(lanes()); }; };
 farTray('feed2', TRAYS[1], () => [turtles[6].meal, LANES[3]]); farTray('feed3', TRAYS[2], () => [turtles[5].meal]);
-function whisper(text, sec = 5.5, big = false) { hintGone = true; hintEl.classList.toggle('alert', big); hintEl.textContent = text; hintEl.hidden = false; hintEl.style.opacity = 1; clearTimeout(said); said = setTimeout(() => hintEl.style.opacity = 0, sec * 1000); }
+/* The keeper's smart watch: everything about an escape shows on it, at the foot of the screen, and never beside another message. */
+const WATCH = { el: $('watch'), off: 0, faces: {
+  alert: ['Escape alert', '#ff6b4a', '<path d="M32 9 57 53H7z" fill="none" stroke-width="5"/><path d="M32 25v13M32 45.500v.5" stroke-width="6"/>'],
+  great: ['The Great Escape', '#ff6b4a', '<use href="#turtle" fill="currentColor" stroke="none"/>'],
+  turtle: ['Turtles home', '#5fe0a8', '<use href="#turtle" fill="currentColor" stroke="none"/>'],
+  tracks: ['Clue', '#ffd23e', '<g fill="currentColor" stroke="none"><ellipse cx="22" cy="46" rx="8" ry="9"/><circle cx="12" cy="33" r="3.500"/><circle cx="21" cy="30" r="3.500"/><circle cx="30" cy="33" r="3.500"/><ellipse cx="44" cy="24" rx="8" ry="9"/><circle cx="34" cy="11" r="3.500"/><circle cx="43" cy="8" r="3.500"/><circle cx="52" cy="11" r="3.500"/></g>'],
+  snow: ['Cold alert', '#7cc8ff', '<path d="M32 7v50M10 19.500l44 25M54 19.500l-44 25M25 11l7 7 7-7M25 53l7-7 7 7M9 28l10-3-3-10M55 28l-10-3 3-10M9 36l10 3-3 10M55 36l-10 3 3 10" stroke-width="4"/>'],
+  home: ['Take it home', '#5fe0a8', '<path d="M8 32 32 10l24 22M15 28v25h34V28M27 53V39h10v14" stroke-width="5"/>'],
+  check: ['Well done', '#5fe0a8', '<circle cx="32" cy="32" r="24" stroke-width="5"/><path d="M20 33l9 9 16-19" stroke-width="6"/>'],
+  rail: ['Bent rail', '#ffd23e', '<path d="M6 10h52M6 54h52M14 10v44M50 10v44M32 10c0 8 14 12 14 22s-14 14-14 22" stroke-width="5"/>'] } };
+function watch(text, face = 'alert', sec = 7, n = BIG.phase ? homeCount() : -1) {
+  const W = WATCH, [tag, tint, art] = W.faces[face], d = new Date(); hintGone = true; clearTimeout(said); hintEl.style.opacity = 0; hintEl.hidden = true; $('wtag').textContent = tag; $('wtime').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; $('wart').innerHTML = art; $('wtext').textContent = text; W.el.style.setProperty('--tint', tint);
+  $('wdots').innerHTML = n < 0 ? '' : Array.from({ length: 7 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join(''); W.el.hidden = false; W.el.classList.remove('up'); void W.el.offsetWidth; W.el.classList.add('up'); animalSound('buzz'); clearTimeout(W.off); W.off = setTimeout(watchOff, sec * 1000);
+}
+function watchOff() { const W = WATCH; clearTimeout(W.off); if (W.el.hidden) return; W.el.classList.remove('up'); W.off = setTimeout(() => { W.el.hidden = true; }, 450); }
+function whisper(text, sec = 5.5, big = false) { watchOff(); hintGone = true; hintEl.classList.toggle('alert', big); hintEl.textContent = text; hintEl.hidden = false; hintEl.style.opacity = 1; clearTimeout(said); said = setTimeout(() => hintEl.style.opacity = 0, sec * 1000); }
 const beamMat = new THREE.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: { k: { value: 0 }, beam: { value: 0 }, at: { value: new THREE.Vector2() }, wide: { value: 1 } },
   vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -3336,7 +3369,7 @@ const freshRound = () => { Object.assign(NEXT, { t: 0, n: 0, wait: PACE.quiet[0]
 /** The count is kept on the device, so a reload neither brings an escape on nor puts it off. */
 const keepCount = () => { try { remember('herp-acts', JSON.stringify([NEXT.n, NEXT.need])); } catch { /* not remembered */ } };
 /** One thing she did, for the pace of the escapes: an animal tapped, a sign read, a job done, a name given. The same thing over and over counts once a minute. */
-function act1(what) { const N = NEXT; if (!N.on || ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.now - (N.last[what] ?? -1e9) < PACE.again) return; N.last[what] = N.now; N.n++; keepCount(); }
+function act1(what) { const N = NEXT; if (!N.on || ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || BIG.phase || N.now - (N.last[what] ?? -1e9) < PACE.again) return; N.last[what] = N.now; N.n++; keepCount(); }
 /** Something she did: a sign read, turtles fed, a question asked, a surprise found. */
 function did(key) { if (SPECIES[key] || FUN.has(key)) { warmed('did ' + key); act1('did ' + key); } }
 for (const ev of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ev, () => { NEXT.idle = 0; }, { capture: true, passive: true });
@@ -3345,8 +3378,9 @@ const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.
 function updatePace(dt) {
   if (TRY === 'rescue' && !NEXT.on && !ESC.phase && player.z < 4 && !ending && !paused) { startEscape({ lair: LAIRS.length + (Math.random() * OUTSIDE.length | 0) }); return; }
   const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || EGG.trip || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) { N.t += dt; N.now += dt; } N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
-  if (ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < N.wait || N.n < N.need || player.z > 8 || N.idle > 60) return;
+  if (BIG.phase || ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < N.wait || N.n < N.need || player.z > 8 || N.idle > 60) return;
   if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
+  if ((N.big ??= !!N.gentle && (ESC.last.g ?? 2) >= BIG.apart && Math.random() < BIG.share)) { startBig(); return; }                        // now and then it is all the turtles at once
   if (N.cold === undefined) N.cold = N.gentle && Math.random() < PACE.cold || N.gentle > 4;                                   // decided once for each escape, and never twice in a row
   const keys = Object.keys(RUNAWAYS).filter(k => !ESC.recent.includes(k)), key = keys[Math.random() * keys.length | 0], lair = N.cold ? LAIRS.length + (Math.random() * OUTSIDE.length | 0) : Math.random() * LAIRS.length | 0, spot = LAIRS.concat(OUTSIDE)[lair], e = EXHIBITS.find(e => e.id === key);
   if (ESC.been.includes(lair) || key === shown || inView(e.hatch.at.x, e.hatch.at.z) || inView(spot[0], spot[1])) return;   // never the window she is looking at
@@ -3505,7 +3539,7 @@ function endEscape() {                                                    // eve
 function startEscape(want) {
   if (!want?.later) endEscape(); const keys = Object.keys(RUNAWAYS), key = want?.key || keys.filter(k => k !== ESC.last.key)[Math.random() * (keys.length - (keys.includes(ESC.last.key) ? 1 : 0)) | 0], R = RUNAWAYS[key], e = EXHIBITS.find(e => e.id === key), old = ANIMALS.find(a => a.key === key), flat = e.side === 'north' || e.side === 'south';
   const hx = e.hatch.at, by = q => flat ? [hx.x, e.face - e.out * q] : [e.face - e.out * q, hx.z], from = by(0.75), ways = (want?.lair >= LAIRS.length ? LAIRS.concat(OUTSIDE) : LAIRS).map((l, i) => { const f = 1 / Math.hypot(l[2], l[3]), end = [l[0] + l[2] * f * 1.05, l[1] + l[3] * f * 1.05], w = route(from, end); return { l, i, w, len: w ? w.slice(1).reduce((s, p, j) => s + Math.hypot(p[0] - w[j][0], p[1] - w[j][1]), 0) : 0 }; }).filter(w => w.w && w.len > 6 && (w.i >= LAIRS.length || w.len < 24)), fresh = ways.filter(w => !ESC.been.includes(w.i)), way = ways.find(w => w.i === want?.lair) || (fresh.length ? fresh : ways)[Math.random() * (fresh.length || ways.length) | 0];
-  if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; freshRound(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.been = [...ESC.been, way.i].slice(-4); const props = way.i >= LAIRS.length ? SNOWED : HIDES, picks = props.map((_, i) => i).filter(i => i !== ESC.last.hide), hide = props[want?.hide] !== undefined ? want.hide : picks[Math.random() * picks.length | 0]; ESC.last = { key, lair: way.i, hide }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
+  if (!way) return; if (want?.later && (way.i !== want.lair || inView(way.w[0][0], way.w[0][1]))) return; endEscape(); NEXT.on = true; freshRound(); NEXT.cold = undefined; NEXT.gentle = way.i >= LAIRS.length ? 0 : NEXT.gentle + 1; ESC.recent = [...ESC.recent, key].slice(-6); ESC.been = [...ESC.been, way.i].slice(-4); const props = way.i >= LAIRS.length ? SNOWED : HIDES, picks = props.map((_, i) => i).filter(i => i !== ESC.last.hide), hide = props[want?.hide] !== undefined ? want.hide : picks[Math.random() * picks.length | 0]; NEXT.big = undefined; ESC.last = { key, lair: way.i, hide, g: (ESC.last.g ?? 2) + 1 }; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ }
   const cold = way.i >= LAIRS.length, [px, pz, sx, sz] = way.l, d = V(sx, 0, sz).normalize(), side = V(-d.z, 0, d.x), yawTo = v => Math.atan2(v.x, v.z), curve = new THREE.CatmullRomCurve3([by(0.3), ...way.w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), len = curve.getLength();
   Object.assign(ESC, { phase: 'out', t: 0, away: [0, 0, 0], home: key, e, R, curve, len, d, side, pot: V(px, groundAt(px, pz), pz), cold: +cold, icy: cold, near: false, told: want?.later ? 1 : 0, later: !!want?.later, seek: 0, thanked: false, open: 1, rustle: 3, shake: 9, spill: 9, puffT: 9 });
   for (const D of [JOB.dishes[key], JOB.eggs[key]]) if (D) { if (D.walk && D.W) { standAt(D, 0, false); for (const q of 'ABCD') D.a.u['uStep' + q].value.set(0, 0, 0); } stopFeeding(D); if (D.shell) D.shell.visible = D.yolk.visible = false; } e.K.dish = null; ESC.nest = makeNest(e); setDish(key, ESC.nest.map(N => N.a)); setHome(key, true); swingHatch(e, 1);
@@ -3544,7 +3578,7 @@ function chime(notes) {
 }
 function sparkle(p) { ESC.puffT = 0; ESC.stars.position.copy(p); }
 function foundThem() {
-  ESC.phase = 'found'; ESC.t = 0; ESC.shake = 0; sparkle(ESC.pot); chime([523, 659, 784, 1047]); const { who } = ESC.R; whisper(`You found the ${who}!`);
+  ESC.phase = 'found'; ESC.t = 0; ESC.shake = 0; sparkle(ESC.pot); chime([523, 659, 784, 1047]); const { who } = ESC.R; watch(`You found the ${who}!`, 'check', 4);
 }
 /** One tap on a runaway: found, or, on the way home, a reaction. */
 function pokeRunaway() {
@@ -3561,8 +3595,8 @@ function updateEscape(dt) {
   const E = ESC; if (!E.phase) return; const calm = still.matches, inn = player.z < DOOR.z, kind = E.R.kind; E.t += dt; E.shake += dt; E.spill += dt; E.puffT += dt;
   if (E.icy) chilly(dt); if (!titled && !ending && /out|found|carry|in/.test(E.phase)) { E.away[E.icy && E.cold === 1 ? 2 : 1] += dt; if ((E.away[0] += dt) > 8) awayNow(); }
   if (E.phase === 'out' && inn && !ending && !paused) {
-    if (!E.told) { if (player.z < 8.4) { E.told = 1; whisper('Uh-oh, Emmie! Somebody got out! Can you find them?'); chime([392, 330]); } } else { const was = E.seek; E.seek += dt; const past = v => E.later && was < v && E.seek >= v; if (past(0.6)) animalSound('click'); if (past(1)) animalSound('rustle'); if (past(1.6)) animalSound('click'); if (past(4)) whisper(`Did you hear that? Somebody got out${E.recent.length > 1 ? ' again' : ''}!`); }
-    if (E.told < 2 && E.seek > 60) { E.told = 2; whisper('Do you see any tracks on the floor?'); } if (E.told < 3 && E.seek > 150) { E.told = 3; whisper(E.icy ? 'The tracks go to the front door!' : 'Listen for something rustling. Somebody is hiding!'); }
+    if (!E.told) { if (player.z < 8.4) { E.told = 1; watch('Uh-oh, Emmie! Somebody got out! Can you find them?', 'alert', 9); chime([392, 330]); } } else { const was = E.seek; E.seek += dt; const past = v => E.later && was < v && E.seek >= v; if (past(0.6)) animalSound('click'); if (past(1)) animalSound('rustle'); if (past(1.6)) animalSound('click'); if (past(4)) watch(`Did you hear that? Somebody got out${E.recent.length > 1 ? ' again' : ''}!`, 'alert', 9); }
+    if (E.told < 2 && E.seek > 60) { E.told = 2; watch('Do you see any tracks on the floor?', 'tracks'); } if (E.told < 3 && E.seek > 150) { E.told = 3; watch(E.icy ? 'The tracks go to the front door!' : 'Listen for something rustling. Somebody is hiding!', 'tracks'); }
     const near = Math.hypot(player.x - E.pot.x, player.z - E.pot.z); if (!E.icy && near < (E.told > 2 ? 9 : 5.5) && (E.rustle -= dt) < 0) { E.rustle = 3.5 + Math.random() * 3; E.shake = 0; animalSound('rustle'); for (const a of E.band) { a.move = kind === 'frog' ? 'hideeyes' : kind === 'tortoise' ? 'strain' : 'wave'; a.fit = [1, 0, 1]; a.met = false; a.t = 0; } }
   }
   if (E.later && E.phase === 'out') E.G.children[0].material.opacity = 0.8 * ease(E.t, 0, 4);
@@ -3571,10 +3605,10 @@ function updateEscape(dt) {
     for (const a of E.band) { if (a.in || a.leapt) continue; const k = THREE.MathUtils.clamp((E.t - a.lag * 0.5) / 0.75, 0, 1); arc(a.from, a.to, k, E.icy ? 0.12 : 0.45 + (a.frogPot ? 0 : 0.15), a.G.position); a.G.rotation.y = a.yaw + swing(a.toYaw - a.yaw) * ease(k, 0, 1); if (a.L) a.u.uWave.value.y = 14 * k * (1 - 0.5 * k); if (k === 1 && !a.out) { a.out = true; if (E.icy) { a.moves = CALM[kind].split(' '); a.left = []; a.met = true; } else a.met = false; nextMove(a); } }
     if (E.t > 3) { E.C.visible = true; E.held = ease(E.t, 3, 3.6); }
     if (E.t > 3.6) { for (const a of E.band) { if (a.in) continue; const k = Math.min(1, (E.t - 3.6 - a.lag * 0.6) / 0.7); if (k <= 0) continue; a.leapt ??= (a.from.copy(a.G.position), animalSound(kind === 'frog' ? 'croak' : 'rustle'), true); arc(a.from, eyeAt.set(0, 0.1, 0).applyMatrix4(E.C.matrixWorld), k, 0.3, a.G.position); a.G.rotation.y = a.toYaw + swing(player.yaw + Math.PI - a.toYaw) * ease(k, 0, 0.9); a.G.scale.setScalar(1 - (1 - 0.9 * E.C.scale.x) * k); if (k === 1) board(a); }
-      if (E.band.every(a => a.in)) { E.phase = 'carry'; E.t = 0; chime([659, 784]); whisper(E.icy ? `Brrr! Carry ${E.R.it} inside where it is warm!` : `Now carry ${E.R.it} home!`); } }
+      if (E.band.every(a => a.in)) { E.phase = 'carry'; E.t = 0; chime([659, 784]); watch(E.icy ? `Brrr! Carry ${E.R.it} inside where it is warm!` : `Now carry ${E.R.it} home!`, E.icy ? 'snow' : 'home'); } }
   } else if (E.phase === 'carry') {
     for (const a of E.riders) if (a.t > 6 + a.lag * 4) nextMove(a);
-    if (E.t > 45 && E.told < 9 && inn && !ending && !paused) { E.told = 9; whisper('Can you find the window with the little door open?'); }
+    if (E.t > 45 && E.told < 9 && inn && !ending && !paused) { E.told = 9; watch('Can you find the window with the little door open?', 'home'); }
   } else if (E.phase === 'in') {                                           // through the hatch, then down onto the safe spot just inside
     E.riders.forEach((a, i) => { const N = E.nest[i]; if (N.t < 0 && E.t > 0.12 + i * TRIP.lag) { if (still.matches) { N.t = 0; a.G.visible = false; moveIn(N); if (!i) sparkle(N.at); } else takeOff(N, a, i); } });   // a moment to finish what it was doing
     for (const N of E.nest) if (N.fly) { fly(N, dt); if (!N.fly) { animalSound('rustle'); if (N === E.nest[0]) sparkle(N.at); } }
@@ -3589,9 +3623,9 @@ function updateEscape(dt) {
 }
 /** Out in the snow: a soft red edge once she learns where it is, a shiver, and a slow warming up as soon as it is back indoors. */
 function chilly(dt) {
-  const E = ESC, here = E.phase === 'out' && !ending && !titled && !paused; if (here && !E.near && player.z > 5.6 && Math.abs(player.x) < 3.2) { E.near = true; whisper('Uh-oh! A cold-blooded animal is out in the cold!', 8); E.told = 3; animalSound('breath'); }
+  const E = ESC, here = E.phase === 'out' && !ending && !titled && !paused; if (here && !E.near && player.z > 5.6 && Math.abs(player.x) < 3.2) { E.near = true; watch('Uh-oh! A cold-blooded animal is out in the cold!', 'snow', 9); E.told = 3; animalSound('breath'); }
   $('chill').classList.toggle('on', E.near && /out|found/.test(E.phase) && !ending);
-  if (E.cold && E.phase !== 'out' && E.phase !== 'found' && player.z < DOOR.z - 0.6) { E.cold = Math.max(0, E.cold - dt / 5); if (!E.cold && E.phase === 'carry') { whisper(`${/s$/.test(E.R.who) ? 'They are' : 'It is'} warm again! Now carry ${E.R.it} home!`); chime([523, 659, 784]); for (const a of E.riders) { a.moves = CALM[E.R.kind].split(' '); nextMove(a); } } }
+  if (E.cold && E.phase !== 'out' && E.phase !== 'found' && player.z < DOOR.z - 0.6) { E.cold = Math.max(0, E.cold - dt / 5); if (!E.cold && E.phase === 'carry') { watch(`${/s$/.test(E.R.who) ? 'They are' : 'It is'} warm again! Now carry ${E.R.it} home!`, 'home'); chime([523, 659, 784]); for (const a of E.riders) { a.moves = CALM[E.R.kind].split(' '); nextMove(a); } } }
   const k = E.cold, wobble = still.matches ? 0 : 0.005 * k * Math.sin(E.t * 52) * (0.55 + 0.45 * Math.sin(E.t * 1.7));
   for (const a of new Set([...E.band, ...E.riders])) { for (const m of a.meshes) { m.material.color.setRGB(1 - 0.3 * k, 1 - 0.16 * k, 1 + 0.04 * k); m.position.x = wobble; } }
 }
@@ -3852,7 +3886,7 @@ function pokeEgg() {
 function hatchNow() { EGG.stage = 'hatch'; EGG.t = 0; whisper('Here it comes! Tap the egg to help.'); }
 /** The view leans in for the big moment, and back out when she walks or looks away. */
 function leanIn(dt, free) {
-  const vet = VIEW.on && free ? VIEW.zoom : free && VET.on && !VET.end && !glide && VET.off < 0.4 ? VET.e === POND ? POND.zoom : 1.35 : free && !glide && JOB.e && JOB.tool > CARE0 && JOB.t < JOB.shut ? JOB.close : free && !glide && JOB.e && isMed(JOB.tool) && JOB.t < JOB.shut ? JOB.e === POND ? POND.zoom * 1.5 : 2.1 : 0;   // and a little closer for a checkup, for as long as it lasts
+  const vet = VIEW.on && free ? VIEW.zoom : !glide && BIG.view && (BIG.busy === 'fix' || BIG.phase === 'done') ? 1.75 : free && VET.on && !VET.end && !glide && VET.off < 0.4 ? VET.e === POND ? POND.zoom : 1.35 : free && !glide && JOB.e && JOB.tool > CARE0 && JOB.t < JOB.shut ? JOB.close : free && !glide && JOB.e && isMed(JOB.tool) && JOB.t < JOB.shut ? JOB.e === POND ? POND.zoom * 1.5 : 2.1 : 0;   // and a little closer for a checkup, for as long as it lasts
   const E = EGG, P = nestView(), at = free && (E.stage === 'hatch' || E.stage === 'stand' || E.stage === 'baby' && E.born && E.t < 2.6) && !glide && Math.hypot(P.x - player.x, P.z - player.z) < 0.35 && Math.abs(swing(P.yaw - player.yaw)) < 0.2 && Math.abs(P.pitch - player.pitch) < 0.2, want = !at ? vet || 1 : E.stage === 'hatch' && E.q < 0.79 ? 2.4 : 1.8;
   if (camera.zoom === want) return; camera.zoom += (want - camera.zoom) * (1 - Math.exp(-dt * (at ? 1.1 : VIEW.on ? 7 : 3))); if (Math.abs(camera.zoom - want) < 0.004) camera.zoom = want; camera.updateProjectionMatrix();
 }
@@ -3863,7 +3897,7 @@ function updateEgg(dt) {
   if (E.stage === 'baby') { if (E.trip) E.trip.play ? E.trip.play(dt) : toddle(dt); if ((E.tick = (E.tick || 0) + dt) > 30) { E.tick = 0; birthday(); noteSize(); } else if (BABY.grew && E.tick > 2 && free && GROWN > 1 && E.name && Math.hypot(player.x - E.base.x, player.z - E.base.z) < 2.6 && inView(E.base.x, E.base.z)) { BABY.grew = false; whisper(`Look! ${E.name} has grown a little.`); } if (E.puff < 1.6) stars(dt); if (!E.met && E.t > 2.6 && free && TRY !== 'rescue' && E.born) { E.met = true; openCard('baby'); } return; }
   if (E.stage === 'egg') {
     if (E.on && free && TRY === 'egg' && E.t > 25) E.n = E.need;
-    if (E.on && E.n >= E.need && free && player.z < 8 && (!ESC.phase || ESC.phase === 'safe' && ESC.thanked) && !glide && !JOB.e) { E.stage = 'wobble'; E.t = 0; E.wait = 0.5; E.told = 1; E.away = 0; whisper(ALERT, 11, true); chime([659, 784, 659, 880]); }
+    if (E.on && E.n >= E.need && free && player.z < 8 && (!ESC.phase || ESC.phase === 'safe' && ESC.thanked) && !BIG.phase && !glide && !JOB.e) { E.stage = 'wobble'; E.t = 0; E.wait = 0.5; E.told = 1; E.away = 0; whisper(ALERT, 11, true); chime([659, 784, 659, 880]); }
   }
   const near = free && player.z < DOOR.z && Math.hypot(player.x - E.spot.x, player.z - E.spot.z) < 3.4 && inView(E.spot.x, E.spot.z), busy = eggBusy();
   if (!busy) { E.egg.rotation.z = calm ? 0 : 0.05 * Math.sin(E.push * 14) * Math.exp(-E.push * 4); return; }
@@ -3987,7 +4021,7 @@ function cozy(a) { a.told = true; whisper(`Just right! The ${called(a.key)} can 
 function worked(key) { warmed('job ' + key); act1('job ' + key); }
 /** What is wrong, in a few words. */
 function wrongWords(a) { const t = wrongBy(a, 0), h = wrongBy(a, 1), who = called(a.key); return (t < 0 ? `Brr! It is too cold for the ${who}.` : t > 0 ? `Phew! It is too warm for the ${who}.` : h < 0 ? `The air is too dry for the ${who}.` : `The air is too damp for the ${who}.`) + (AIR.tips < 3 ? ' Check the keeper\u2019s sheet!' : ''); }
-const airBusy = () => !!JOB.e || !!ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || eggBusy();
+const airBusy = () => !!JOB.e || !!BIG.phase || !!ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || eggBusy();
 function updateAir(dt) {
   const A = AIR; if (titled || ending || !A.lit) return; const inn = player.z < DOOR.z;
   if (A.press) { const P = A.press, d = Math.sin(Math.min(1, (P.t += dt) / 0.22) * Math.PI) * 0.008; A.knobs.setMatrixAt(P.a.i * 4 + P.k, flat3.copy(P.m).multiply(new THREE.Matrix4().makeTranslation(0, 0, -d))); A.knobs.instanceMatrix.needsUpdate = true; if (P.t > 0.22) A.press = null; }
@@ -4229,6 +4263,7 @@ const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.
 function takeTool(i) {
   const J = JOB; if (J.e) return; J.want = null; J.idle = 0;
   if (J.tool === i) { J.tool = -1; animalSound('click'); return; }        // a second tap puts it back
+  if (BIG.hold) { watch('First take this turtle home!', 'home', 5); return; }
   if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
   J.tool = i; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; whisper(SAYS[i], 7); }
 }
@@ -4706,7 +4741,7 @@ function troubles(key) {
   if (trip && now - trip[0] < 2592e5 && !(ESC.home === key && ESC.phase && ESC.phase !== 'safe')) out.push(['trip', trip[0]]); return out;
 }
 /** The causes that still count for one animal: those since its last checkup. */
-const causes = (key, w) => { const last = looks().get(whoId(key, w)) || 0; return troubles(key).filter(([why, t]) => t > last && !(why === 'trip' && w.i < 0)).map(q => q[0]); };
+const causes = (key, w) => { const last = looks().get(whoId(key, w)) || 0; return [...troubles(key), ...(CARE.c[key + ' ' + w.i] && Date.now() - CARE.c[key + ' ' + w.i][0] < 2592e5 ? [['trip', CARE.c[key + ' ' + w.i][0]]] : [])].filter(([why, t]) => t > last && !(why === 'trip' && w.i < 0)).map(q => q[0]); };
 const reasonFor = (key, w) => { const can = causes(key, w); return can[Math.random() * can.length | 0] || ''; };
 /* Five well visits a day take turns among everybody, and two of those five need help (Plaulu's numbers). Whose turn it is comes up at the checkup itself, and somebody with a cause is five times as likely.
    Anybody else can turn out to need something too: mostly when there is a cause, now and then by chance, and at most three a day. */
@@ -4714,7 +4749,7 @@ const NEEDY = { visits: 5, all: 2, cause: 4, extra: 3, odds: [0.15, 0.75], baby:
 function fallsIll(key, w) {
   todaysList(); const V = VET, now = Date.now(), dawn = new Date().setHours(0, 0, 0, 0), id = whoId(key, w), seen = looks(), due = LIST.due.find(q => q[0] === id), rested = k => now - (V.well[k] || 0) > 216e5; if (V.n[id] || !rested(id) || seen.get(id) >= Math.max(dawn, due?.[2] || 0)) return false;
   const ill = new Set(Object.keys(V.n)); for (const q of [...V.r, ...V.p]) if (q.t >= dawn && (q.f || q.m)) ill.add(q.k + ' ' + q.i); const plan = LIST.due.filter(q => q[3]).map(q => q[0]), why = causes(key, w);
-  if (!plan.includes(id)) return [...ill].filter(k => !plan.includes(k)).length < NEEDY.extra && Math.random() < (why.length ? NEEDY.odds[1] : w.i < 0 ? NEEDY.baby : NEEDY.odds[0]);
+  if (!plan.includes(id) || seen.get(id) >= dawn) return [...ill].filter(k => !plan.includes(k)).length < NEEDY.extra && Math.random() < (why.length ? NEEDY.odds[1] : w.i < 0 ? NEEDY.baby : NEEDY.odds[0]);
   const need = NEEDY.all - plan.filter(k => ill.has(k)).length, left = plan.filter(k => !ill.has(k) && !(seen.get(k) >= dawn) && rested(k)).map(k => { const [q, i] = k.split(' '), o = whoIn(q).find(o => o.i === +i); return { k, n: o && !o.a.gone ? 1 + NEEDY.cause * causes(q, o).length : 0 }; }).filter(q => q.n), me = left.find(q => q.k === id); if (need <= 0 || !me) return false;
   return left.length <= need || Math.random() < need * me.n / left.reduce((a, q) => a + q.n, 0);
 }
@@ -4831,10 +4866,139 @@ function setPond(who) {
 function toPond(w) { setPond(w); JOB.want = 'island'; const P = POND.view; if (Math.hypot(P.x - player.x, P.z - player.z) > 0.12 || Math.abs(swing(P.yaw - player.yaw)) > 0.08 || Math.abs(P.pitch - player.pitch) > 0.08) stroll(P); }
 /** A tap on a turtle with the vet bag or a medicine in view. */
 function pondTap(far = 9) {
-  if (player.z > DOOR.z) return false; let best = -1, near = 1; turtles.forEach((t, i) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(t.G.position)) / (0.5 * t.G.scale.x); if (d < near && t.G.position.distanceTo(camera.position) < Math.min(8, far)) { near = d; best = i; } });
+  if (player.z > DOOR.z || BIG.phase) return false; let best = -1, near = 1; turtles.forEach((t, i) => { const d = Math.sqrt(ray.ray.distanceSqToPoint(t.G.position)) / (0.5 * t.G.scale.x); if (d < near && t.G.position.distanceTo(camera.position) < Math.min(8, far)) { near = d; best = i; } });
   if (best < 0) return false; if (JOB.e) return true; JOB.idle = 0; const w = whoIn('island')[best], eats = t => t.lane && t.mode !== 'loop' || FEED.bits.some(b => b.on && (b.lane === t.lane || b.lane === t.meal));
   const sick = JOB.tool > BAG && whoIn('island').find(q => VET.n[whoId('island', q)] === MEDS[JOB.tool - BAG - 1]), who = sick || w; if (eats(who.t)) { whisper('Shh! This turtle is still eating. Try again in a moment.'); return true; }
   if (JOB.tool === BAG) { VET.w = w; toPond(w); } else useMedicine('island', POND, w.t); return true;
+}
+/* ════════════════════════════════════════════════════════════════════
+   15P. THE BIG TURTLE ESCAPE
+   Now and then, a little rarer than a rescue in the snow, one baluster of the island railing is bent
+   and all seven softshells are out: across the halls, and some of them in the snow. A tap brings the large pincher,
+   which holds one turtle at a time, low in the view. As soon as it holds one, that turtle's own place on the island glows.
+   With all seven back, the pincher squeezes the baluster straight. The turtles themselves move, so nothing is built twice;
+   nothing about it is saved while it lasts, and a reload finds everyone at home.
+   ════════════════════════════════════════════════════════════════════ */
+const STRAY_IN = [[-8.05, -6.05], [8.05, -6.05], [-8.05, 6.05], [8.05, 6.05], [8.15, -1.9], [-8.15, 1.9], [8.15, 2.5], [-8.15, -2.5], [-3.2, -6.1], [3.4, -6.1], [-4.6, 6.1], [4.6, 6.1]];
+const STRAY_OUT = [[2.3, 22.2], [-2.7, 21.4], [-6.4, 19.2], [6.4, 22.8], [9.4, 16.9], [-9.4, 16.9], [-5.2, 24.2]];
+const BIG = { phase: '', t: 0, all: [], hold: null, want: null, view: null, u: 0, bend: 1, seek: 0, told: 0, share: 0.35, apart: 2, side: 1, way: 1 };   // apart and share: after so many other escapes, how likely each next one is this one
+const strays = () => BIG.all.filter(b => !b.home), bigOut = i => BIG.all.length && !BIG.all[i].home;
+/** Where a turtle belongs, and where she stands to put it there: worked out as for a checkup, with the turtle back in its place. */
+function homeOf(t, i) {
+  const G = t.G, was = [G.position.clone(), G.quaternion.clone(), t.t]; G.position.copy(t.den.p); G.quaternion.copy(t.den.q); setPond({ i, t }); const view = { ...POND.view }, a = t.hold.a; t.hold = null; POND.t = null; G.position.copy(was[0]); G.quaternion.copy(was[1]); t.t = was[2];
+  if (!t.v) return { view, a: 0, p: t.den.p, q: t.den.q }; const [x, z, yaw] = loopAt(t, a); return { view, a, p: V(x, WATER - 0.085 * t.den.s, z), q: new THREE.Quaternion().setFromAxisAngle(upright, yaw) };
+}
+function buildBig() {
+  const B = BIG; if (B.mark) return; const glow = (g, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffe06a', transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide, vertexColors: !!g.attributes.color, blending: THREE.AdditiveBlending })); m.renderOrder = 12; return m; };
+  const beam = new THREE.CylinderGeometry(0.5, 0.56, 1.9, 36, 1, true).translate(0, 0.95, 0), p = beam.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const k = p.getY(i) < 0.1 ? 1 : 0; c.push(k, k, k); } beam.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  B.mark = new THREE.Group(); B.beam = glow(beam, 0.6); B.ring = glow(new THREE.RingGeometry(0.44, 0.6, 48).rotateX(-Math.PI / 2), 0.9); B.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffd23e', fog: false })); B.mark.add(B.beam, B.ring, B.arrow); B.mark.visible = false; scene.add(B.mark);
+  B.shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }), 7); B.shade.frustumCulled = false; B.shade.visible = false; scene.add(B.shade);
+}
+/** The bent baluster: it and its two neighbours, drawn apart from the others for as long as they are out of shape. */
+function bendRail(now) {
+  const R = RAILS, B = BIG, ok = R.list.map((m, i) => { const p = V(0, 0, 0).setFromMatrixPosition(m), near = [i - 1, i + 1].every(j => R.list[j] && p.distanceTo(V(0, 0, 0).setFromMatrixPosition(R.list[j])) < 0.13), onX = Math.abs(Math.abs(p.z) - 3) < 0.01, out = V(onX ? 0 : Math.sign(p.x), 0, onX ? Math.sign(p.z) : 0), s = [p.x + out.x * 0.86, p.z + out.z * 0.86], v = onX ? p.x : p.z;
+    return near && clearWay(s, s) && Math.abs(((v % 2) + 2) % 2 - 1) > 0.3 && Math.abs(v) < (onX ? 4.6 : 2.6) && !TRAYS.some(T => Math.hypot(T.x - p.x, T.z - p.z) < 0.7) && !(onX && p.z > 0 && (Math.abs(p.x) < 0.8 || Math.abs(p.x - TAGS.x) < 0.7)) && (now || !inView(p.x, p.z)) ? { i, p, out, onX, s } : null; }).filter(Boolean);
+  const K = B.bar = ok[Math.random() * ok.length | 0]; if (!K) return false; const g = R.mesh.geometry, n = g.attributes.position.count, pos = [], nor = [], idx = [], v = V(0, 0, 0), none = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let k = 0; k < 3; k++) { const m = R.list[K.i + k - 1]; for (let j = 0; j < n; j++) { pos.push(...v.fromBufferAttribute(g.attributes.position, j).applyMatrix4(m).toArray()); nor.push(...v.fromBufferAttribute(g.attributes.normal, j).transformDirection(m).toArray()); } for (const q of g.index.array) idx.push(q + k * n); R.mesh.setMatrixAt(K.i + k - 1, none); } R.mesh.instanceMatrix.needsUpdate = true;
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx); K.flat = Float32Array.from(pos); K.n = n; K.m = new THREE.Mesh(geo, M.rail); K.m.frustumCulled = false; scene.add(K.m); bendTo(1); return true;
+}
+/** How far out of shape: 1 as the turtles left it, 0 straight again. */
+function bendTo(k) {
+  const K = BIG.bar, A = K.m.geometry.attributes.position, a = A.array; BIG.bend = k; for (let j = 0; j < A.count; j++) { const h = (K.flat[j * 3 + 1] - FL - 0.24) / 0.66, w = Math.sin(Math.PI * THREE.MathUtils.clamp(h, 0, 1)) * k, who = (j / K.n | 0) - 1, out = who ? 0.05 * w : 0.3 * w * w, side = who ? who * 0.125 * w : 0.1 * w * Math.sin(h * 6.3);
+    a[j * 3] = K.flat[j * 3] + K.out.x * out + (K.onX ? side : 0); a[j * 3 + 1] = K.flat[j * 3 + 1] - (who ? 0 : 0.05 * w); a[j * 3 + 2] = K.flat[j * 3 + 2] + K.out.z * out + (K.onX ? 0 : side); } A.needsUpdate = true;
+}
+/** Everybody out. Only when nothing of it can be seen from where she stands; now: at once, for a parent's look. */
+function startBig(now = false) {
+  const B = BIG; if (B.phase || ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || POND.t || JOB.e || CHAIN.on || FEED.bits.some(b => b.on) || turtles.some(t => t.lane && t.mode !== 'loop')) return false;
+  if (!now && [-4, 0, 4].some(x => [-2.4, 0, 2.4].some(z => inView(x, z)))) return false;
+  const mix = l => l.filter(q => now || !inView(...q)).sort(() => Math.random() - 0.5), outside = mix(STRAY_OUT).slice(0, 2 + (Math.random() < 0.5)), halls = []; for (const q of mix(STRAY_IN)) if (halls.length < 7 - outside.length && halls.every(p => Math.hypot(p[0] - q[0], p[1] - q[1]) > 3.4)) halls.push(q); if (halls.length + outside.length < 7) return false;
+  endEscape(); buildBig(); if (!bendRail(now)) return false; const spots = [...halls, ...outside].sort(() => Math.random() - 0.5), K = B.bar, gate = [K.p.x + K.out.x * 0.75, K.p.z + K.out.z * 0.75], P = [], U = [], C = [];
+  B.all = turtles.map((t, i) => { const [x, z] = spots[i], G = t.G; t.den = { p: G.position.clone(), q: G.quaternion.clone(), s: G.scale.x, up: G.parent }; if (!t.v) t.den.p.y = t.y ?? G.position.y; t.hold = null; t.still = 0; t.t = 9; const b = { t, i, x, z, home: null, out: z > DOOR.z, a: Math.random() * 6.28, w: Math.random() * 9 }; t.stray = b; scene.add(G); G.traverse(o => { if (o.castShadow) { o.castShadow = false; o.userData.casts = true; } });
+    const w = route(gate, [x, z]) || [gate, [x, z]], curve = new THREE.CatmullRomCurve3([[K.p.x + K.out.x * 0.25, K.p.z + K.out.z * 0.25], ...w].map(p => V(p[0], 0, p[1])), false, 'catmullrom', 0.25), m = layTracks('tortoise', curve, curve.getLength()), g = m.geometry.attributes; P.push(...g.position.array); U.push(...g.uv.array); C.push(...g.color.array); m.geometry.dispose(); if (B.tracks) m.material.dispose(); else B.tracks = m; return b; });
+  const g = B.tracks.geometry = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); B.tracks.frustumCulled = false; scene.add(B.tracks);
+  Object.assign(B, { phase: 'out', t: 0, hold: null, want: null, view: null, seek: 0, told: 0, now }); B.shade.visible = true; renderer.shadowMap.needsUpdate = true; ESC.last.g = 0; try { remember('herp-escape', JSON.stringify(ESC.last)); } catch { /* not remembered */ } freshRound(); NEXT.big = undefined; for (const b of B.all) straying(b, 0); return true;
+}
+/** Everything as it was before, at once. */
+function endBig() {
+  const B = BIG; if (!B.phase) return; for (const b of B.all) if (!b.home) settle(b, true); dropPole(); railDone(); if (B.tracks) { B.tracks.removeFromParent(); B.tracks.geometry.dispose(); B.tracks.material.dispose(); B.tracks = null; } B.mark.visible = B.shade.visible = false; Object.assign(B, { phase: '', all: [], hold: null, want: null, view: null }); watchOff();
+}
+function railDone() { const K = BIG.bar; if (!K) return; for (let k = -1; k < 2; k++) RAILS.mesh.setMatrixAt(K.i + k, RAILS.list[K.i + k]); RAILS.mesh.instanceMatrix.needsUpdate = true; K.m.removeFromParent(); K.m.geometry.dispose(); BIG.bar = null; }
+function dropPole() { const P = POLE; P.G.visible = false; P.rest.visible = P.rods[0].visible = true; }
+/** A turtle is back where it lives, and goes on as if nothing had happened. */
+function settle(b, quiet) {
+  const t = b.t, G = t.G; b.home ||= homeOf(t, b.i); t.stray = null; t.den.up.add(G); G.scale.setScalar(t.den.s); G.position.copy(b.home.p); G.quaternion.copy(b.home.q); if (t.v) { t.a = b.home.a; t.mode = t.lane ? 'loop' : t.mode; t.ox = t.oz = t.oy = 0; t.idle = 0; } else t.y = G.position.y; for (const f of t.feet) f.rotation.set(0, f.userData.rest, 0); G.traverse(o => { if (o.userData.casts) o.castShadow = true; });
+  if (!quiet) { CARE.c['island ' + b.i] = [Date.now(), b.out ? 0 : 1, b.out ? 1 : 0]; saveCare(); }
+}
+/** Out and about: a few slow steps in a small circle, a rest, a look around. */
+function straying(b, dt) {
+  const { t } = b, G = t.G, c = clock.value, go = b.stop ? 0 : ease(Math.sin(c * 0.45 + b.w), 0.1, 0.5) * (still.matches ? 0 : 1), R = 0.28; b.go = (b.go || 0) + (go - (b.go || 0)) * (1 - Math.exp(-dt * 4)); b.a += dt * 0.32 * b.go; t.k += dt * 5 * b.go; t.t += dt; const p = t.t < 3 && !t.v ? poseTurtle(t, 0) : { nod: 0, turn: 0 }, tuck = t.t < 2.7 ? swell(t.t, 0, 0.35, 1.3, 2.7) : 0;
+  G.position.set(b.x + Math.sin(b.a) * R, groundAt(b.x, b.z) + 0.012 + (b.out ? 0.02 : 0) + 0.006 * b.go * Math.abs(Math.sin(t.k)), b.z + Math.cos(b.a) * R); G.rotation.set(0, b.a + Math.PI / 2, 0.02 * b.go * Math.sin(t.k)); if (b.out && !still.matches) G.position.x += 0.003 * Math.sin(c * 47) * ease(Math.sin(c * 0.9 + b.w), 0.2, 0.6);
+  t.head.position.z = 0.4 - 0.25 * tuck; t.head.rotation.set(-0.12 + 0.1 * Math.sin(c * 0.6 + b.w) + p.nod, 0.4 * Math.sin(c * 0.41 + b.w * 2) + p.turn, 0); for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * 0.45 * b.go * Math.sin(t.k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI));
+}
+const bigP = V(0, 0, 0), bigQ = new THREE.Quaternion(), bigE = new THREE.Euler(0, 0, 0, 'YXZ'), bigA = V(0, 0, 0), bigB = V(0, 0, 0), bigC = V(0, 0, 0), bigR = new THREE.Quaternion(), bigS = new THREE.Quaternion();
+/** A tap while the turtles are out. */
+function bigTap(hot) {
+  const B = BIG, r = ray.ray, seen = p => !touched || p.distanceTo(camera.position) < touched.distanceTo(camera.position) + 0.9; if (B.busy) return true; if (JOB.e) return false;
+  if (B.hold) {
+    const b = B.hold, h = b.home; if (player.z < DOOR.z && r.distanceSqToSegment(bigA.copy(h.p), bigB.copy(h.p).setY(FL + 1.9)) < 0.62 ** 2) { goBig('home', h.view); return true; }
+    if (r.distanceSqToPoint(b.t.G.position) < (0.42 * b.t.G.scale.x) ** 2) { b.wave = 0; animalSound('splash'); return true; }
+    if (player.z < DOOR.z) {
+      const k = (WATER - r.origin.y) / r.direction.y; if (k > 0 && k < 9) { r.at(k, bigA); if (Math.abs(bigA.x) < 4.8 && Math.abs(bigA.z) < 2.8 && !(hot?.sign || hot?.key === 'island')) { watch('Look for the glowing spot. That is where this turtle lives!', 'home', 5); return true; } } }
+    for (const o of strays()) if (o !== b && r.distanceSqToPoint(o.t.G.position) < (0.5 * o.t.den.s) ** 2 && seen(o.t.G.position)) { watch('One at a time! First take this one home.', 'turtle', 5); return true; } return false; }
+  if (B.phase === 'out') { let best = null, near = 13; for (const b of strays()) { const d = b.t.G.position.distanceTo(camera.position); if (d < near && r.distanceSqToPoint(b.t.G.position) < (Math.max(0.5 * b.t.den.s, 0.035 * d)) ** 2 && seen(b.t.G.position)) { near = d; best = b; } }
+    if (best) { const v = beside(best); if (v) { best.stop = true; goBig(best, v); } return true; } }
+  if (B.bar && player.z < DOOR.z && r.distanceSqToSegment(bigA.copy(B.bar.p).setY(FL + 0.2), bigB.copy(B.bar.p).setY(FL + (B.phase === 'fix' ? 1.9 : 1))) < (B.phase === 'fix' ? 0.4 : 0.16) ** 2) { if (B.phase === 'fix') goBig('fix', railView()); else watch(`So that is how they got out! Find all the turtles first. ${strays().length} to go.`, 'rail', 6); return true; }
+  return false;
+}
+/** A place to stand a step away from a stray turtle, the nearest one to her. */
+function beside(b) {
+  const g = b.t.G.position; let best = null, low = 1e9; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = g.x + Math.sin(a) * 1.5, z = g.z + Math.cos(a) * 1.5, d = Math.hypot(x - player.x, z - player.z); if (d < low && x * 0 === 0 && z > DOOR.z === g.z > DOOR.z && clearWay([x, z], [x, z]) && clearWay([x, z], [(x + g.x) / 2, (z + g.z) / 2])) { low = d; best = [x, z]; } }
+  if (!best) return null; const [x, z] = Math.hypot(g.x - player.x, g.z - player.z) < 2 && Math.hypot(g.x - player.x, g.z - player.z) > 1 ? [player.x, player.z] : best; return { x, z, yaw: Math.atan2(x - g.x, z - g.z), pitch: -0.72 };
+}
+const railView = () => { const { p, s } = BIG.bar; return { x: s[0] + (s[0] - p.x) * 0.25, z: s[1] + (s[1] - p.z) * 0.25, yaw: Math.atan2(s[0] - p.x, s[1] - p.z), pitch: -0.76 }; };
+function goBig(what, v) { const B = BIG; B.want = what; B.view = v; B.wait = 0; if (Math.hypot(v.x - player.x, v.z - player.z) > 0.15 || Math.abs(swing(v.yaw - player.yaw)) > 0.12 || Math.abs(v.pitch - player.pitch) > 0.12) stroll(v); }
+/** The seven dots on the watch. */
+const homeCount = () => BIG.all.filter(b => b.safe).length;
+function updateBig(dt) {
+  const B = BIG; if (!B.phase) { if (TRY === 'great' && !B.shown && !titled && !paused) B.shown = startBig(true); return; } B.t += dt; const quiet = !titled && !ending && !paused, left = strays();
+  for (const b of B.all) if (b.t.stray && b !== B.hold) straying(b, dt); B.all.forEach((b, i) => { const on = b.t.stray && b !== B.hold, s = b.t.den.s; bigP.copy(b.t.G.position).setY(groundAt(b.x, b.z) + 0.014 + (b.out ? 0.02 : 0)); B.shade.setMatrixAt(i, on ? flyM.compose(bigP, b.t.G.quaternion, flyV.set(1.25 * s, 1, 1.5 * s)) : flyM.makeScale(0, 0, 0)); }); B.shade.instanceMatrix.needsUpdate = true;
+  if (!quiet) return; const was = B.t - dt, past = v => was < v && B.t >= v;
+  if (B.phase === 'out') {
+    if (past(0.6)) animalSound('click'); if (past(1.1)) animalSound('splash'); if (past(1.7)) animalSound('click'); if (past(2.4)) animalSound('splash'); if (past(B.now ? 1.5 : 3.4)) { watch('All 7 softshell turtles got out! Can you bring them home?', 'great', 11); chime([392, 330, 392, 330]); }
+    if (!B.hold && !B.want && (B.seek += dt) > 70) { B.seek = 0; const cold = left.every(b => b.out); watch(cold ? `${left.length === 1 ? 'The last one is' : 'The last ones are'} out in the snow. Brrr!` : `${left.length} to find. Follow the tracks from the bent rail!`, cold ? 'snow' : 'tracks', 8); }
+  }
+  if (B.want && !glide) { const v = B.view; if (Math.hypot(v.x - player.x, v.z - player.z) > 0.6) { if (B.want.stop) B.want.stop = false; B.want = null; } else if ((B.wait += dt) > 0.12) { const w = B.want; B.want = null; B.busy = w === 'home' ? 'place' : w === 'fix' ? 'fix' : 'grab'; B.u = 0; if (w.t) { B.hold = w; w.home = null; if (JOB.tool >= 0) JOB.tool = -1; animalSound('click'); } } }
+  if (B.hold?.home && B.busy !== 'place' && (B.lost = (B.lost || 0) + dt) > 45) { B.lost = 0; watch(player.z > DOOR.z ? 'Carry it inside, where it is warm!' : 'Look for the glowing spot at the pond!', 'home', 7); }
+  if (B.phase === 'done') { if (B.tracks) { B.tracks.material.opacity = 0.8 * (1 - ease(B.t, 0.5, 3)); } if (B.t > 3.4 && !glide && shown === null) { LOG.rescue('island'); freshRound(); endBig(); CARDS.keeper.sub = 'All seven softshell turtles are home!'; openCard('keeper'); } }
+}
+/** The pincher, the turtle in it and the glowing spot. Runs once the camera has been placed. */
+function bigHands(dt) {
+  const B = BIG, P = POLE; if (!B.phase) return; const b = B.hold, gone = titled || ending; if (B.busy) B.u += dt; const u = B.u, near = 0.44, high = near * Math.tan(camera.fov * Math.PI / 360) / camera.zoom, wide = high * camera.aspect, walk = still.matches ? 0 : Math.min(1, glide ? 1 : Math.hypot(player.vx, player.vz) / 2.4);
+  const space = (x, y, z, out) => out.set(x, y, z).applyQuaternion(camera.quaternion).add(camera.position), mark = b?.home && B.busy !== 'grab' ? 1 - (B.busy === 'place' ? ease(u, 0.8, 1.6) : 0) : B.phase === 'fix' && !B.busy ? 1 : 0;
+  B.lit = (B.lit || 0) + (mark - (B.lit || 0)) * (1 - Math.exp(-dt * 5)); const M = B.mark; M.visible = B.lit > 0.02 && !gone; if (M.visible) { const c = clock.value, beat = 0.72 + 0.28 * Math.sin(c * 4), rail = !b?.home && B.bar; if (rail) M.position.copy(B.bar.p).setY(FL + 0.03); else if (b?.home) M.position.copy(b.home.p).setY(b.t.v ? WATER + 0.03 : b.home.p.y + 0.02 * b.t.den.s); const s = rail ? 0.3 : 1.05 * (b?.t.den.s ?? 0.8); B.beam.scale.set(s, 1, s); B.ring.scale.set(s * (1 + 0.1 * beat), 1, s * (1 + 0.1 * beat)); if (rail) B.ring.position.y = 0; else B.ring.position.y = b?.t.v ? 0 : 0.24 * s; B.beam.material.opacity = (rail ? 0.16 : 0.36) * B.lit * beat; B.ring.material.opacity = 0.7 * B.lit * beat; B.arrow.position.y = FL + 1.55 - M.position.y + 0.09 * Math.sin(c * 3.2); B.arrow.rotation.y = c * 1.6; B.arrow.scale.setScalar(Math.max(1e-3, B.lit)); }
+  if (gone || !b && B.busy !== 'fix') { if (P.G.visible && B.all.length) dropPole(); return; }
+  if (B.busy === 'place' && B.u <= dt * 1.01) {                             // the pole reaches in from the side where no column stands in its way
+    const clash = q => { space(q * Math.min(wide * 1.12, high * 1.5), -0.2 * high, -near * 0.52, bigA); const x = b.home.p.x - bigA.x, z = b.home.p.z - bigA.z, n = x * x + z * z; return COLUMNS.reduce((m, [cx, cz]) => { const k = THREE.MathUtils.clamp(((cx - bigA.x) * x + (cz - bigA.z) * z) / n, 0, 1); return Math.min(m, Math.hypot(bigA.x + x * k - cx, bigA.z + z * k - cz)); }, 0.4); }; B.way = clash(1) >= clash(-1) - 0.02 ? 1 : -1; }
+  P.G.visible = true; P.rest.visible = P.rods[0].visible = false; const size = Math.min(high * 0.92, wide * 0.8), over = B.busy === 'place' ? ease(u, 0, 0.7) : 0, grip = space(Math.min(wide * 1.12, high * 1.5) * (B.side += ((B.busy === 'place' ? B.way : 1) - B.side) * (1 - Math.exp(-dt * 7))), high * (-1.35 + 1.15 * over), -near * (0.62 - 0.1 * over), bigC); let open = 0, S = size;
+  if (B.busy === 'fix') {                                                // the pincher turns level, closes on the baluster and squeezes three times
+    const K = B.bar, come = ease(u, 0, 0.9), away = ease(u, 3.5, 4.2), k = come * (1 - away), sq = u < 1 ? 0 : [1.3, 1.95, 2.6].reduce((n, q) => n + ease(u, q, q + 0.28) / 3, 0); space(0.1, -high * 1.7, -near, bigA); bigB.copy(K.p).setY(FL + 0.56).addScaledVector(K.out, HUB * 0.42 - 0.02); P.hub.position.lerpVectors(bigA, bigB, k); 
+    bigQ.setFromRotationMatrix(poleM.makeBasis(bigA.crossVectors(K.out, upright).normalize(), K.out, bigB.set(0, 1, 0))); P.hub.quaternion.slerpQuaternions(camera.quaternion, bigQ, k); if (bigA.crossVectors(K.out, upright).dot(bigB.crossVectors(K.out, bigP.set(0, 1, 0))) < 0) P.hub.quaternion.copy(bigQ); S = size * (1 - k) + 0.42 * k; open = 0.5 * (1 - ease(u, 0.8, 1.15)) + 0.12 * (sq > 0 && sq < 1 ? Math.abs(Math.sin(u * 4.83)) : 0) + 0.5 * ease(u, 3.2, 3.5);
+    const at = q => u - dt < q && u >= q; for (const q of [1.3, 1.95, 2.6]) if (at(q)) { animalSound('click'); chime([[330], [392], [523]][[1.3, 1.95, 2.6].indexOf(q)]); } if (B.bend !== 1 - sq) bendTo((1 - sq) * (1 + 0.05 * Math.sin(u * 40) * (sq > 0 && sq < 1 ? 1 : 0))); if (at(2.95)) { bendTo(0); glint(bigP.copy(K.p).setY(FL + 0.6).addScaledVector(K.out, 0.1).clone(), 0.3); chime([523, 659, 784, 1047]); }
+    if (u > 4.2) { B.busy = null; B.phase = 'done'; B.t = 0; B.view = null; renderer.shadowMap.needsUpdate = true; dropPole(); railDone(); watch('Good as new! Everyone is safe at home.', 'check', 6, 7); return; } }
+  else {
+    const t = b.t, G = t.G, s0 = t.den.s, held = B.busy === 'grab' ? ease(u, 1.05, 1.95) : B.busy === 'place' ? 1 - ease(u, 0, 1.15) : 1; if (B.busy === 'grab' && !b.home) { b.stop = true; }
+    b.sway = (b.sway || 0) + (THREE.MathUtils.clamp(still.matches ? 0 : swing(player.yaw - (b.yaw ?? player.yaw)) / Math.max(dt, 0.01) * 0.12, -0.3, 0.3) - (b.sway || 0)) * (1 - Math.exp(-dt * 6)); b.yaw = player.yaw; b.wave = (b.wave ?? 9) + dt;
+    space(0, -high * 0.58 + size * 0.02 * walk * Math.sin(clock.value * 9), -near, bigA); bigQ.copy(camera.quaternion).multiply(bigR.setFromEuler(bigE.set(0.55, 0, b.sway + 0.03 * Math.sin(clock.value * 1.6)))).multiply(bigR.setFromAxisAngle(upright, Math.PI));   // held low, facing away from her, its back towards her
+    if (B.busy === 'grab' && held < 1) { straying(b, dt); bigP.copy(G.position); bigS.copy(G.quaternion); } else if (B.busy === 'place') { bigP.copy(b.home.p); bigP.y += 0.75 * (1 - ease(u, 1.15, 1.95)); bigS.copy(b.home.q); } else { bigP.copy(bigA); bigS.copy(bigQ); }
+    if (!(B.busy === 'place' && b.safe)) { G.position.lerpVectors(bigP, bigA, held); if (B.busy) G.position.y += (B.busy === 'grab' ? 0.18 : 0.3) * Math.sin(Math.PI * held); G.quaternion.slerpQuaternions(bigS, bigQ, held); G.scale.setScalar(s0 + (size - s0) * held); }
+    S = G.scale.x; const paddle = 0.25 + (b.wave < 1.6 ? 0.45 : 0); t.k += dt * (b.wave < 1.6 ? 13 : 3.2); if (t.stray) { t.head.position.z = 0.4; t.head.rotation.set(-0.15 + 0.1 * Math.sin(clock.value * 0.9), 0.45 * Math.sin(clock.value * 0.7), 0); if (B.busy !== 'grab' || u > 1) for (const f of t.feet) f.rotation.y = f.userData.rest + f.userData.q * paddle * Math.sin(t.k + (f.userData.q > 0 === f.userData.front ? 0 : Math.PI)); }
+    // The pincher: down from her side onto the shell, closed while it holds, and up again afterwards
+    const on = B.busy === 'grab' ? ease(u, 0, 0.72) : B.busy === 'place' ? 1 - ease(u, 2.4, 3.1) : 1; poleB.set(0, HUB, 0).multiplyScalar(S).applyQuaternion(G.quaternion).add(G.position); open = B.busy === 'grab' ? 0.42 * (1 - ease(u, 0.72, 1)) : B.busy === 'place' ? 0.42 * ease(u, 1.98, 2.3) : 0;
+    poleB.y += 0.4 * S * (B.busy === 'grab' ? 1 - ease(u, 0.4, 0.78) : B.busy === 'place' ? ease(u, 2.25, 2.6) : 0); space(wide * 0.5, -high * 2, -near, bigA); P.hub.position.lerpVectors(bigA, poleB, on); P.hub.quaternion.slerpQuaternions(bigQ, G.quaternion, on); S = size + (S - size) * on;
+    const at = q => u - dt < q && u >= q; if (B.busy === 'grab') { if (at(0.95)) animalSound('click'); if (at(1.3)) animalSound('rustle'); if (u >= 2) { B.busy = null; b.home = homeOf(t, b.i); B.seek = B.lost = 0; watch(player.z > DOOR.z ? 'Got it! Carry it inside. Its own spot in the pond is glowing.' : 'Got it! Now find its glowing spot at the pond.', 'home', 8); chime([659, 784]); } }
+    else if (B.busy === 'place') { if (at(1.95) || !b.safe && u > 1.95) { b.safe = true; settle(b); t.t = 9; if (t.v) { animalSound('splash'); ripple(G.position.x, G.position.z, 1.1 * s0); } else animalSound('rustle'); chime([523, 659, 784]); glint(G.position.clone().setY(G.position.y + 0.25), 0.4); }
+      if (t.v && b.safe && u < 2.3) t.still = 1; if (u >= 3.1) { B.busy = null; B.hold = null; B.view = null; B.seek = 0; dropPole(); const n = homeCount(), more = 7 - n; if (!more) { B.phase = 'fix'; B.t = 0; } watch(more ? `${n} home! ${more} more to find.` : 'All 7 are home! One last job: fix the bent rail.', more ? 'turtle' : 'rail', more ? 6 : 10, n); return; } } }
+  P.hub.scale.setScalar(S); P.arms.forEach((G, i) => { G.rotation.z = (i ? 1 : -1) * open; }); bigP.set(0, 0.03 * S, 0).applyQuaternion(P.hub.quaternion).add(P.hub.position); const D = bigA.subVectors(bigP, grip).length(), thick = THREE.MathUtils.clamp(S * 1.5, 0.28, 0.75); bigA.divideScalar(D); bigR.setFromUnitVectors(bigB.set(0, 0, 1), bigA); P.rods[1].position.copy(grip); P.rods[1].scale.set(thick, thick, D * 0.6); P.rods[2].position.copy(grip).addScaledVector(bigA, D * 0.5); P.rods[2].scale.set(thick, thick, D * 0.5); P.rods[1].quaternion.copy(bigR); P.rods[2].quaternion.copy(bigR);
 }
 const poleA = V(0, 0, 0), poleB = V(0, 0, 0), poleD = V(0, 0, 0), poleX = V(0, 0, 0), poleY = V(0, 0, 0), poleQ = new THREE.Quaternion(), poleR = new THREE.Quaternion(), poleM = new THREE.Matrix4(), HALF = new THREE.Quaternion(0, 1, 0, 0);
 /** The pole, frame by frame. Its one clock u runs up while it is needed and back down when the job is done. */
@@ -5037,8 +5201,9 @@ function whoIsDue(d, dawn) {
   const baby = whoIn(NEST.key).find(w => w.i < 0); if (baby && !L.due.some(q => q[0] === whoId(NEST.key, baby))) { L.due.push([whoId(NEST.key, baby), 'grow', dawn]); more = true; }
   for (const k of [...ORDER, 'island']) for (const [why, t] of troubles(k)) {
     const all = whoIn(k).filter(w => w.i >= 0), one = why === 'trip' ? all : [all[d % all.length]]; if (why !== 'trip' && all.some(w => at(whoId(k, w)) >= t || L.due.some(q => q[0] === whoId(k, w) && q[1] === why && (q[2] >= t || at(q[0]) < q[2])))) continue;
-    for (const w of one) { const id = whoId(k, w), q = L.due.find(q => q[0] === id); if (VET.n[id] || at(id) >= t || q && (q[2] >= t || q[1] === 'trip' && at(id) < q[2])) continue; if (why !== 'trip' && L.due.filter(q => !/well|grow|trip/.test(q[1]) && at(q[0]) < q[2]).length > 3) continue;
+    for (const w of one) { const id = whoId(k, w), q = L.due.find(q => q[0] === id); if (VET.n[id] && why !== 'trip' || at(id) >= t || q && (q[2] >= t || q[1] === 'trip' && at(id) < q[2])) continue; if (why !== 'trip' && L.due.filter(q => !/well|grow|trip/.test(q[1]) && at(q[0]) < q[2]).length > 3) continue;
       if (q) { q[1] = why; if (at(id) >= dawn) { q[2] = t; L.seen = L.seen.filter(m => m !== 'vet ' + id); } } else L.due.push([id, why, t]); more = true; } }
+  for (let i = 0; i < 7; i++) { const id = 'island ' + i, t = CARE.c[id]?.[0], q = L.due.find(q => q[0] === id); if (!t || Date.now() - t > 2592e5 || at(id) >= t || !q && !CARE.c[id][2] || q && (q[2] >= t || q[1] === 'trip' && at(id) < q[2])) continue; if (q) { q[1] = 'trip'; if (at(id) >= dawn) { q[2] = t; L.seen = L.seen.filter(m => m !== 'vet ' + id); } } else L.due.push([id, 'trip', t]); more = true; }   // after the big escape: whoever is on the list already, and those that were in the snow
   if (more) saveList(); return L.due.filter(q => find(q[0])).map(([id, why, t]) => ({ id, why, w: find(id), key: id.split(' ')[0], done: at(id) >= t }));
 }
 /** Today's page: rows of { head } or { text, small, items: [{ id, mark, done }] }. */
@@ -5374,14 +5539,14 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateSteps(dt); updateAir(dt); updateTools(dt); updateList(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateBig(dt); updateSteps(dt); updateAir(dt); updateTools(dt); updateList(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFinds(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
   const ax = Math.abs(player.x), az = Math.abs(player.z), S = THREE.MathUtils.smoothstep, side = ax - ISLE.x > az - ISLE.z, along = side ? player.z : player.x, off = side ? ax - ISLE.x : az - ISLE.z, toward = side ? Math.sin(player.yaw) * Math.sign(player.x) : Math.cos(player.yaw) * Math.sign(player.z);
   const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && (ax < 0.75 || Math.abs(player.x - TAGS.x) < 0.5)) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
-  const pond = !glide && (JOB.e === POND || POLE.u > 0) && Math.hypot(POND.view.x - player.x, POND.view.z - player.z) < 0.4;   // a checkup is always done leaning over the rail
+  const pond = !glide && (JOB.e === POND || POLE.u > 0) && Math.hypot(POND.view.x - player.x, POND.view.z - player.z) < 0.4 || !glide && !!BIG.view && (BIG.want === 'home' || BIG.busy === 'place') && Math.hypot(BIG.view.x - player.x, BIG.view.z - player.z) < 0.4;   // a checkup is always done leaning over the rail
   lean += (0.62 * (pond ? 1 : free * S(-player.pitch, 0.15, 0.5)) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
-  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); floatTools(dt); updateLights(dt);
+  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); bigHands(dt); floatTools(dt); updateLights(dt);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
 /* Getting ready ahead of time. The first time something is drawn, its shapes and pictures have to be sent to the graphics chip, which on a tablet
@@ -5446,7 +5611,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
