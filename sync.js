@@ -15,7 +15,7 @@
    Kept on the device: herp-sync (the code), herp-sync-base and herp-sync-next (the base,
    and a save whose answer has not come back yet). They are not part of save files.
    ════════════════════════════════════════════════════════════════════ */
-const PROJECT = '';                                                      // the Firebase project's ID; it is public, the lock is the family code
+const PROJECT = 'reptile-house';                                         // the Firebase project's ID; it is public, the lock is the family code
 const API = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`, ROOT = `projects/${PROJECT}/databases/(default)/documents`;
 const OWN = new Set(['herp-spots', 'herp-acts', 'herp-sound']);          // each device's own: where the animals rest today, the pace of the escapes, and whether the sound is on
 const MOST_PHOTOS = 40, SOON = 5e3, APART = 3e4, LOOK = 3e4, QUIET = 45e3;   // wait after a change, least time between saves, between looks for news, and without a touch before a newer game may come in
