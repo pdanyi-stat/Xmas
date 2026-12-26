@@ -3144,6 +3144,10 @@ const WATCH = { el: $('watch'), off: 0, faces: {
   snow: ['Cold alert', '#7cc8ff', '<path d="M32 7v50M10 19.500l44 25M54 19.500l-44 25M25 11l7 7 7-7M25 53l7-7 7 7M9 28l10-3-3-10M55 28l-10-3 3-10M9 36l10 3-3 10M55 36l-10 3 3 10" stroke-width="4"/>'],
   home: ['Take it home', '#5fe0a8', '<path d="M8 32 32 10l24 22M15 28v25h34V28M27 53V39h10v14" stroke-width="5"/>'],
   check: ['Well done', '#5fe0a8', '<circle cx="32" cy="32" r="24" stroke-width="5"/><path d="M20 33l9 9 16-19" stroke-width="6"/>'],
+  hot: ['Temperature', '#ff6b4a', '<path d="M25 37V14a7 7 0 0 1 14 0v23a13 13 0 1 1-14 0z" stroke-width="4.500"/><path d="M32 19v25" stroke-width="6"/><circle cx="32" cy="48" r="6.500" fill="currentColor" stroke="none"/>'],
+  cold: ['Temperature', '#7cc8ff', '<path d="M25 37V14a7 7 0 0 1 14 0v23a13 13 0 1 1-14 0z" stroke-width="4.500"/><path d="M32 41v7" stroke-width="6"/><circle cx="32" cy="48" r="6.500" fill="currentColor" stroke="none"/>'],
+  damp: ['Humidity', '#4fc3d9', '<path d="M32 7c9 12 17 21 17 31a17 17 0 0 1-34 0C15 28 23 19 32 7z" fill="currentColor" stroke-width="4"/>'],
+  dry: ['Humidity', '#ffd23e', '<path d="M32 7c9 12 17 21 17 31a17 17 0 0 1-34 0C15 28 23 19 32 7z" stroke-width="4.500"/><path d="M23 47h18" stroke-width="5"/>'],
   rail: ['Bent rail', '#ffd23e', '<path d="M6 10h52M6 54h52M14 10v44M50 10v44M32 10c0 8 14 12 14 22s-14 14-14 22" stroke-width="5"/>'] } };
 function watch(text, face = 'alert', sec = 7, n = BIG.phase ? homeCount() : -1) {
   const W = WATCH, [tag, tint, art] = W.faces[face], d = new Date(); hintGone = true; clearTimeout(said); hintEl.style.opacity = 0; hintEl.hidden = true; $('wtag').textContent = tag; $('wtime').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; $('wart').innerHTML = art; $('wtext').textContent = text; W.el.style.setProperty('--tint', tint);
@@ -4013,10 +4017,10 @@ function pressAir(a) {
   RED.setFromNormalAndCoplanarPoint(hop3.setFromMatrixColumn(a.M, 2), a.at); if (!ray.ray.intersectPlane(RED, hop3)) return; hop3.applyMatrix4(flat3.copy(a.M).invert());
   let best = -1, near = 0.075; KNOB.forEach(([x, y], k) => { const d = Math.hypot(hop3.x - x, hop3.y - y); if (d < near) { near = d; best = k; } }); if (best < 0) return;
   const [x, y, what, way] = KNOB[best], step = what ? 5 : 1, bad = wrongBy(a, 0) || wrongBy(a, 1); a.to = null; a.v[what] = THREE.MathUtils.clamp(a.v[what] + way * step, 10, what ? 95 : 40); animalSound('click'); showAir(a);
-  AIR.press = { a, k: best, t: 0, m: a.M.clone().multiply(new THREE.Matrix4().makeRotationZ(way < 0 ? Math.PI : 0).setPosition(x, y, 0.001)) }; AIR.next = Math.max(AIR.next, 25);
+  if (!BIG.phase && !/out|found|carry|in/.test(ESC.phase)) watchOff(); AIR.press = { a, k: best, t: 0, m: a.M.clone().multiply(new THREE.Matrix4().makeRotationZ(way < 0 ? Math.PI : 0).setPosition(x, y, 0.001)) }; AIR.next = Math.max(AIR.next, 25);
   if (bad && !wrongBy(a, 0) && !wrongBy(a, 1)) cozy(a);
 }
-function cozy(a) { a.told = true; whisper(`Just right! The ${called(a.key)} can get cozy now.`); chime([523, 659, 784]); worked(a.key); LOG.job(a.key, 4); for (const q of ANIMALS) if (q.key === a.key && !q.gone && !q.baby) { q.met = false; nextMove(q); } }
+function cozy(a) { a.told = true; watch(`Just right! The ${called(a.key)} can get cozy now.`, 'check', 5, -1); chime([523, 659, 784]); worked(a.key); LOG.job(a.key, 4); for (const q of ANIMALS) if (q.key === a.key && !q.gone && !q.baby) { q.met = false; nextMove(q); } }
 /** A job done counts as something she did, for the egg and for the pace of the escapes. */
 function worked(key) { warmed('job ' + key); act1('job ' + key); }
 /** What is wrong, in a few words. */
@@ -4034,7 +4038,7 @@ function updateAir(dt) {
   for (const a of off) {
     if (a.to && (a.wait -= dt) < 0) { const [k, v] = a.to, step = k ? 5 : 1; a.wait = trial ? 0.8 : 3; a.v[k] += Math.sign(v - a.v[k]) * step; if (a.v[k] === v) a.to = null; showAir(a, a.was); }
     const far = Math.hypot(a.at.x - player.x, a.at.z - player.z), dim = beat && far < 9 ? (wrongBy(a, 0) ? 1 : 0) + (wrongBy(a, 1) ? 2 : 0) : 0; if (dim !== a.was) { a.was = dim; showAir(a, dim); }
-    if (!a.told && !a.to && far < 1.9 && !glide && inView(a.at.x, a.at.z) && (wrongBy(a, 0) || wrongBy(a, 1))) { a.told = true; whisper(wrongWords(a), 7); A.tips++; }
+    if (!a.told && !a.to && far < 1.9 && !glide && inView(a.at.x, a.at.z) && WATCH.el.hidden && (wrongBy(a, 0) || wrongBy(a, 1))) { const t = wrongBy(a, 0); a.told = true; watch(wrongWords(a), t < 0 ? 'cold' : t ? 'hot' : wrongBy(a, 1) < 0 ? 'dry' : 'damp', 7, -1); A.tips++; }
   }
   for (const a of A.list) { a.core += (a.v[0] - a.core) * (1 - Math.exp(-dt / 100)); for (const i of [0, 1]) { const w = wrongBy(a, i), j = w > 0 ? i + 2 : i; for (const q of [i, i + 2]) if (!w || q !== j) a.off[q] = 0; if (w) { const was = a.off[j]; a.off[j] += dt; if (was < 60 && a.off[j] >= 60) { (VET.air[a.key] ||= [0, 0, 0, 0])[j] = Date.now(); saveVet(); } } } const bad = !!(wrongBy(a, 0) || wrongBy(a, 1)); if (!bad && a.was) { a.was = 0; showAir(a); } a.slow += ((bad ? 1 : 0) - a.slow) * (1 - Math.exp(-dt * 0.8)); }
 }
@@ -4276,7 +4280,7 @@ function useTool(key) {
   const for_ = i === 3 ? J.eggs[key] : J.dishes[key]; if (i && (!for_?.at || i === 2 && !MANY[key])) { poke(key); whisper(['', 'This water is for the snakes, the tortoises and the Gila monster.', 'These greens are for the tortoises.', 'These eggs are for the bullsnake and the Gila monster.'][i]); return; }
   if (i === 1 && for_.pool) { for_.walk ||= { t: 0 }; whisper('This one has its own pool to sip from. Watch!'); return; }
   if (i === 3 && for_.stage) { whisper(`The ${who} is still eating the last one!`); return; }
-  if (!i && a.v[1] >= a.like[2] && (a.v[1] > a.like[3] || a.like[2] < 65)) { poke(key); whisper(a.v[1] > a.like[3] ? `The air is damp enough for the ${who} already.` : `The ${who} ${MANY[key] ? 'like' : 'likes'} drier air. No mist needed!`); return; }
+  if (!i && a.v[1] >= a.like[2] && (a.v[1] > a.like[3] || a.like[2] < 65)) { poke(key); watch(a.v[1] > a.like[3] ? `The air is damp enough for the ${who} already.` : `The ${who} ${MANY[key] ? 'like' : 'likes'} drier air. No mist needed!`, 'damp', 5, -1); return; }
   J.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.35 || Math.abs(swing(P.yaw - player.yaw)) > 0.3) stroll(P);
 }
 /** Where to stand to see both the hatch and the animals. */
