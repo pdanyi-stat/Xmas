@@ -720,7 +720,7 @@ function softshell() {
 }
 /* The biggest swimmer's hats. Every hat is one mesh with painted corners and the same surface, so changing hats costs nothing to draw.
    They are built around the top of the head: x to its left, y up, z towards the nose, with the brim resting at y = 0. */
-const HAT = { mesh: null, on: 'santa', left: [], z: 0.29, y: 0.157, tip: 0.1, back: 0 };
+const HAT = { mesh: null, on: '', left: [], z: 0.29, y: 0.157, tip: 0.1, back: 0 };
 /** Height of the head under a hat, measured from the turtle's own head: it is round from side to side and slopes down to the neck. */
 function headUnder(x, z) {
   const Z = HAT.z + z, k = [[0.18, 0.11, 0.063], [0.22, 0.128, 0.062], [0.24, 0.137, 0.066], [0.26, 0.15, 0.076], [0.3, 0.159, 0.081], [0.36, 0.158, 0.077], [0.42, 0.135, 0.055]]; let i = 1; while (i < k.length - 1 && k[i][0] < Z) i++;
@@ -797,12 +797,13 @@ function wearHat(k) {
   const H = hatter(), m = HAT.mesh; HATS[k][2](H); HAT.on = k; const g = H.done(); if (m) { m.geometry.dispose(); m.geometry = g; return; }
   const o = HAT.mesh = new THREE.Mesh(g, inn('#ffffff', 0.78, 0.55, { vertexColors: true, side: THREE.DoubleSide })); o.castShadow = o.receiveShadow = true; o.position.set(0, HAT.y, HAT.z); o.rotation.x = -HAT.tip; turtles[0].head.add(o);
 }
-/** After every rescue the next hat comes out of the box. All of them take a turn, in a shuffled order, before one comes back (herp-hat). */
+/** At the start of a visit and after every rescue the next hat comes out of the box. All of them take a turn, in a shuffled order, before one comes back (herp-hat). */
 function nextHat() {
   if (!HAT.left.length) HAT.left = Object.keys(HATS).filter(k => k !== HAT.on).sort(() => Math.random() - 0.5);
   wearHat(HAT.left.shift()); try { remember('herp-hat', JSON.stringify({ on: HAT.on, left: HAT.left })); } catch { /* not remembered */ }
 }
-function firstHat() { try { const s = JSON.parse(localStorage.getItem('herp-hat')) || {}; if (HATS[s.on]) { HAT.on = s.on; if (Array.isArray(s.left)) HAT.left = s.left.filter((k, i, l) => HATS[k] && k !== s.on && l.indexOf(k) === i); } } catch { /* starts with the Santa hat */ } wearHat(HAT.on); }
+/** Every visit starts with the next hat from the shuffled box. */
+function firstHat() { try { const s = JSON.parse(localStorage.getItem('herp-hat')) || {}; if (HATS[s.on]) { HAT.on = s.on; if (Array.isArray(s.left)) HAT.left = s.left.filter((k, i, l) => HATS[k] && k !== s.on && l.indexOf(k) === i); } } catch { /* a fresh box of hats */ } nextHat(); }
 /** The frog's Santa hat: a floppy red cone with a furry white brim and pompom. */
 function santaHat(head) {
   const hat = new THREE.Group(), red = inn('#c8202c', 0.8, 0.5, { side: THREE.DoubleSide }), fur = inn('#fffaf0', 0.95, 0.7);
@@ -1458,7 +1459,7 @@ function buildHabitat() {
   // Seven softshells: one paddling round each corner pool, clear of the rocks, and three resting on rocks that face the rail
   const T = (s, o) => { const t = Object.assign(softshell(), { t: 9, k: 0, sound: o.v ? 'splash' : null }); t.G.scale.setScalar(s); if (o.v) t.G.rotation.order = 'YXZ'; STAGE.site.add(t.G); turtles.push(Object.assign(t, o)); return t; };
   for (const [cx, cz, rx, rz, s, v, a] of [[-3.52, 1.88, 0.72, 0.42, 0.92, 0.3, 0], [3.96, 1.94, 0.42, 0.46, 0.8, -0.32, 2], [-4.04, -2.14, 0.42, 0.34, 0.64, -0.3, 4], [3.78, -2.22, 0.6, 0.2, 0.64, 0.32, 1]]) T(s, { cx, cz, rx, rz, v, a });
-  firstHat();                                                            // the biggest swimmer wears the hat it had last time, a Santa hat to begin with
+  firstHat();                                                            // the biggest swimmer wears a different hat on every visit
   const ray = new THREE.Raycaster(), crest = (x, z) => { ray.set(V(x, F + 3, z), V(0, -1, 0)); return Math.max(Y(x, z), ...ray.intersectObjects(seats, false).map(h => h.point.y)); }; topAt = crest;
   for (const [x, z, yaw, s] of [[-0.25, 0.85, 0.45, 0.95], [2.4, 0.1, 0.95, 0.82], [1.2, -1.9, 2.7, 0.8]]) {
     const { G } = T(s, { a: x }), d = 0.26 * s, n = V(crest(x - d, z) - crest(x + d, z), 2 * d, crest(x, z - d) - crest(x, z + d)).normalize();
