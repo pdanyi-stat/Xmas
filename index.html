@@ -186,6 +186,13 @@ const remember = (key, text) => {                // when the store is full, the 
 const CARE = { f: {}, c: {}, b: {}, g: [] };
 try { const s = JSON.parse(localStorage.getItem('herp-care')) || {}, nums = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(Number.isFinite); for (const k in s.f) if (Array.isArray(s.f[k])) CARE.f[k] = s.f[k].filter(q => Array.isArray(q) && q[0] > 0 && typeof q[1] === 'string'); for (const k in s.c) if (nums(s.c[k], 3)) CARE.c[k] = s.c[k]; for (const k in s.b) if (s.b[k] > 0) CARE.b[k] = s.b[k]; if (Array.isArray(s.g)) CARE.g = s.g.filter(q => nums(q, 2)); } catch { /* starts today */ }
 const saveCare = () => { try { remember('herp-care', JSON.stringify(CARE)); } catch { /* not remembered */ } };
+/** Meals the computer has not typed in yet, oldest first, the newest six at most. The same thing given to several turtles is one line. q[3]: how many of a meal are typed already. */
+function freshMeals() {
+  const all = []; for (const id in CARE.f) for (const q of CARE.f[id]) { const n = (q[2] || 1) - (q[3] || 0); if (n > 0) all.push({ id, q, n }); }
+  const list = []; for (const m of all.sort((a, b) => a.q[0] - b.q[0])) { const pool = m.id.startsWith('island'), g = list.find(g => g.what === m.q[1] && Math.abs(g.t - m.q[0]) < 18e5 && (g.id === m.id || pool && g.id.startsWith('island'))); if (g) { g.n += m.n; g.of.push(m.q); if (g.id !== m.id) g.id = 'island'; } else list.push({ id: m.id, what: m.q[1], t: m.q[0], n: m.n, of: [m.q] }); }
+  for (const g of list.splice(0, Math.max(0, list.length - 6))) typedMeal(g); return list;
+}
+const typedMeal = g => { for (const q of g.of) q[3] = q[2] || 1; };
 /** Write down a meal. More of the same within half an hour stays one line. */
 function served(id, what) { const l = CARE.f[id] ||= [], q = l.at(-1), now = Date.now(); if (q && q[1] === what && now - q[0] < 18e5) q[2] = (q[2] || 1) + 1; else l.push([now, what, 1]); CARE.f[id] = l.slice(-40); saveCare(); }
 
@@ -1526,7 +1533,7 @@ function ripple(x, z, size) { const m = FEED.rings[FEED.ring++ % 3]; m.position.
 /** Toss one tidbit to each of these turtles that still has room for more. */
 function tossFood(lanes) {
   let n = 0; for (const L of lanes) { const b = FEED.bits.find(b => b.lane === L && !b.on); if (b) { b.on = true; b.left = 3; b.t = -0.12 * n++; served('island ' + turtles.indexOf(L.T), 'food'); } }
-  VET.ate.island = Date.now(); saveVet();
+  VET.ate.island = Date.now(); saveVet(); drawTerm();
 }
 const FLY = 0.85, crumbAt = new THREE.Matrix4();
 function updateFeeding(dt) {
@@ -4155,7 +4162,7 @@ function startJob(e) {
 }
 function jobDone() {
   if (JOB.tool > BAG) return medicineDone();
-  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; LOG.job(key, J.tool); served(key, ['mist', 'water', 'greens', 'egg'][J.tool]); if (J.tool === 2) { VET.ate[key] = Date.now(); saveVet(); if (key === NEST.key && EGG.trip) served(key + ' -1', 'leaf'); } if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}${key === NEST.key && EGG.trip ? `, and a tiny leaf for ${EGG.name || 'the baby'}` : ''}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
+  const J = JOB, key = J.e.id, who = called(key), a = AIR.list.find(a => a.key === key); swingHatch(J.e, 0); animalSound('click'); J.e = null; J.used++; J.idle = 0; LOG.job(key, J.tool); served(key, ['mist', 'water', 'greens', 'egg'][J.tool]); if (J.tool === 2) { VET.ate[key] = Date.now(); saveVet(); if (key === NEST.key && EGG.trip) served(key + ' -1', 'leaf'); } drawTerm(); if (!J.fixed) { worked(key + ' ' + J.tool); chime([523, 659, 784]); whisper([`Ahh! A nice misty shower for the ${who}.`, `Fresh, clean water for the ${who}!`, `Munch, munch! Dinner time for the ${who}${key === NEST.key && EGG.trip ? `, and a tiny leaf for ${EGG.name || 'the baby'}` : ''}.`, `Yum! An egg for the ${who}.`][J.tool]); } J.fixed = false;
 }
 function updateTools(dt) {
   const J = JOB; if (!TOOLS.length) return; if (VIEW.on && (J.tool !== CAMERA || titled || ending || paused)) lowerCamera(); VIEW.k = THREE.MathUtils.clamp(VIEW.k + (VIEW.on ? dt : -dt) / 0.28, 0, 1);
@@ -4853,7 +4860,7 @@ function buildTerm() {
 }
 /** The little screen in the building. */
 function drawTerm() {
-  const c = TERM.map.image, g = c.getContext('2d'), n = VET.p.length, k = g.createRadialGradient(160, 110, 20, 160, 120, 210); k.addColorStop(0, '#0d3a1d'); k.addColorStop(1, '#031008'); g.fillStyle = k; g.fillRect(0, 0, 320, 240); g.fillStyle = '#5bff8a'; g.font = '400 36px Tube, monospace'; g.textAlign = 'left'; const say = (t, y) => g.fillText(t, 26, y);
+  const c = TERM.map.image, g = c.getContext('2d'), n = VET.p.length + freshMeals().length, k = g.createRadialGradient(160, 110, 20, 160, 120, 210); k.addColorStop(0, '#0d3a1d'); k.addColorStop(1, '#031008'); g.fillStyle = k; g.fillRect(0, 0, 320, 240); g.fillStyle = '#5bff8a'; g.font = '400 36px Tube, monospace'; g.textAlign = 'left'; const say = (t, y) => g.fillText(t, 26, y);
   say('KEEPER RECORDS', 52); say(n ? `${n} NEW NOTE${n > 1 ? 'S' : ''}` : `${VET.r.length} SAVED`, 108); say(n ? 'TAP TO TYPE IT IN'.replace('IT', n > 1 ? 'THEM' : 'IT') : 'READY', 148); g.fillRect(26, 172, 17, 28); g.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < 240; y += 4) g.fillRect(0, y, 320, 1.5); TERM.map.needsUpdate = true;
 }
 CARDS.crt = { name: 'Keeper records', sub: '', html: '<div class="tube" id="tube" role="log"></div><div class="keys" id="keys"></div>' };
@@ -4916,9 +4923,15 @@ function termOpen() {
   const press = k => { const b = cap[k]; animalSound('clack'); if (!b) return; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 90); }, line = (t = '', cls = '') => { const p = document.createElement('p'); p.textContent = t; p.className = cls; tube.append(p); tube.scrollTop = 1e6; return p; };
   const type = async (t, cls, slow = 1) => { const p = line('', cls + ' cur'); for (const ch of t) { if (!live()) return p; p.textContent += ch; const up = plain(ch).toUpperCase(); if (ch === ' ') { if (Math.random() < 0.5) press('SPACE'); } else press(up); tube.scrollTop = 1e6; await nap((26 + Math.random() * 40) * slow); } p.classList.remove('cur'); press('ENTER'); await nap(130 * slow); return p; };
   let hit = () => {}; TERM.key = k => { const K = k.length === 1 ? k.toUpperCase() : { Enter: 'ENTER', Backspace: 'ERASE', ' ': 'SPACE' }[k]; if (!cap[K]) return false; if (live()) { press(K); hit(K); } return true; };
-  const notes = [...VET.p]; if (notes.length) typeUp(); else menu();
+  const notes = [...VET.p], meals = freshMeals(); if (notes.length || meals.length) typeUp(); else menu();
   async function typeUp() {
-    line('KEEPER RECORDS', 'hot'); line(); await nap(450); let i = 0; for (const q of notes) { const slow = notes.length > 2 ? 0.4 : i ? 0.6 : 1; i++; for (const [t, c] of entry(q)) { if (!live()) return; await type(t, c, slow); } line(); } if (live()) sign(notes); }
+    line('KEEPER RECORDS', 'hot'); line(); await nap(450); let i = 0;
+    if (meals.length) {                                                    // what was given to eat and drink since the last time
+      const slow = meals.length + notes.length > 3 ? 0.45 : 0.8; await type('FOOD AND WATER', 'hot', slow);
+      for (const g of meals) { if (!live()) return; const [key, n] = g.id.split(' '), w = n === undefined ? null : whoIn(key).find(w => w.i === +n); await type(stamp(g.t), 'dim', slow * 0.6); await type(`${w ? nameOf(key, w) || (w.i < 0 ? 'The baby' : w.says) : called(key)}: ${MENU[g.what] || g.what}${g.n > 1 ? ` x ${g.n}` : ''}`, '', slow); if (!live()) return; typedMeal(g); saveCare(); }
+      drawTerm(); line(); if (!notes.length) { chime([784, 1047]); line('ALL WRITTEN DOWN', 'hot'); await nap(1900); if (live()) menu(); return; }
+    }
+    for (const q of notes) { const slow = notes.length > 2 ? 0.4 : i ? 0.6 : 1; i++; for (const [t, c] of entry(q)) { if (!live()) return; await type(t, c, slow); } line(); } if (live()) sign(notes); }
   function entry(q) { const who = titleOf(q); return q.m ? [[who, 'hot'], [`${FIX[q.m].need} given`, '']] : [[who, 'hot'], [`WEIGHT  ${pounds(q.w)} (${q.w < 1 ? Math.round(q.w * 1000) + ' g' : +q.w.toFixed(q.w > 20 ? 0 : 1) + ' kg'})`, ''], [`LENGTH  ${inches(q.l, q.k)}`, ''], [`HEART   ${q.b} beats a minute`, ''], [`WARMTH  ${(+q.c).toFixed(1)} C${q.o ? q.o > 1 ? ', cold from the snow' : ', cool from being out' : ''}`, ''], [q.f ? `FOUND   ${FIX[q.f].sign}` : 'FOUND   all healthy', q.f ? 'hot' : ''], ...(q.f ? [[`NEEDS   ${FIX[q.f].need}`, 'hot']] : []), ...(q.y && WHY[q.y] ? [[`CAUSE   ${WHY[q.y][1]}`, '']] : [])]; }
   function sign(list) {
     let buf = ''; const p = line('', 'hot cur'), tip = line(VET.s ? `Enter = ${VET.s} again` : 'Tap your letters, then ENTER', 'dim'), show = () => { p.textContent = `YOUR INITIALS: ${buf}`; tube.scrollTop = 1e6; }; show();
@@ -4958,9 +4971,11 @@ function termOpen() {
     if (key === 'island' && !one) return herd(); tube.replaceChildren(); const all = one ? [one] : whoIn(key); line(all.length > 1 ? called(key) : title(key, all[0]), 'hot');
     pick(all.map((w, j) => ['VWXY'[j], (w.i < 0 ? 'Growth chart' : 'Vitals over time') + (all.length > 1 ? `: ${nameOf(key, w) || w.says}` : ''), () => plots(key, w, one)])); const charts = hit;
     for (const w of all) { const rows = VET.r.filter(q => q.k === key && q.i === w.i).slice(-6).reverse(), need = VET.n[whoId(key, w)]; line(); if (all.length > 1) line(title(key, w), 'hot'); if (need) line(`NEEDS ${FIX[need].need}!`, 'hot'); if (!rows.length) line('No checkups yet', 'dim'); for (const q of rows) { line(`${stamp(q.t)}  ${q.s}`, 'dim'); line(brief(q)); } }
-    const fed = all.flatMap(w => (CARE.f[whoId(key, w)] || []).map(q => [...q, w])).concat((one ? [] : CARE.f[key] || []).map(q => [...q, null])).sort((a, b) => b[0] - a[0]).slice(0, 10), n = all.filter(w => w.i >= 0).length; line(); line(`Food and water${n > 1 ? ', shared by all' : ''}`, 'hot'); if (!fed.length) line('Nothing written down yet', 'dim'); for (const [t, what, k, w] of fed) { line(stamp(t), 'dim'); line(`${MENU[what] || what}${w?.i < 0 ? ` for ${EGG.name || 'the baby'}` : ''}${k > 1 ? ` x ${k}` : ''}`); }
-    line(); pick([...(one ? [['9', 'Softshells', herd]] : []), ['0', 'Menu', menu]]); const other = hit; hit = k => { other(k); charts(k); const i = k.charCodeAt(0) - 65; if (k.length === 1 && LEDGER[i]) page(LEDGER[i]); }; tube.scrollTop = 0;
+    const fed = all.flatMap(w => (CARE.f[whoId(key, w)] || []).map(q => [q[0], q[1], q[2], w])).concat((one ? [] : CARE.f[key] || []).map(q => [q[0], q[1], q[2], null])).sort((a, b) => b[0] - a[0]).slice(0, 10), n = all.filter(w => w.i >= 0).length; line(); line(`Food and water${n > 1 ? ', shared by all' : ''}`, 'hot'); if (!fed.length) line('Nothing written down yet', 'dim'); for (const [t, what, k, w] of fed) { line(stamp(t), 'dim'); line(`${MENU[what] || what}${w?.i < 0 ? ` for ${EGG.name || 'the baby'}` : ''}${k > 1 ? ` x ${k}` : ''}`); }
+    line(); pick([...(one ? [['9', 'Softshells', herd]] : []), ['0', 'Menu', menu]]); const other = hit; hit = k => { other(k); charts(k); const i = k.charCodeAt(0) - 65; if (k.length === 1 && LEDGER[i]) page(LEDGER[i]); }; tube.scrollTop = 0; await rollOut([...tube.querySelectorAll(':scope > p')]);
   }
+  /** Lines come up one after the other, as on an old screen. */
+  async function rollOut(rows) { for (const p of rows) p.style.visibility = 'hidden'; for (const [i, p] of rows.entries()) { if (!p.isConnected) return; p.style.visibility = ''; if (i < 16) { if (i % 4 === 1) animalSound('clack'); await nap(45); } } }
   /** Every vital of one animal over time, drawn with the keys of a typewriter. */
   async function plots(key, w, one) {
     tube.replaceChildren(); const baby = w.i < 0, back = () => page(key, one), rec = VET.r.filter(q => q.k === key && q.i === w.i && q.w > 0), probe = line('0'.repeat(20)); probe.style.width = 'max-content'; const wide = Math.max(24, Math.min(64, Math.floor((tube.clientWidth - parseFloat(getComputedStyle(tube).paddingLeft) * 2) / (probe.getBoundingClientRect().width / 20) - 0.2))); probe.remove();
@@ -4969,8 +4984,8 @@ function termOpen() {
     if (baby) { say(); say(`Hatched ${inches(4.3, '')}, now ${inches(4.3 * GROWN, '')}`); }
     const all = [['w', oz ? 'Weight (oz)' : 'Weight (lb)', oz ? 35.274 : 2.20462, both, 0.007], ['l', /^west-[12]|^island/.test(key) ? 'Shell length (in)' : 'Length (in)', 1 / 2.54, both, 0.004], ['b', 'Heartbeats a minute', 1, rec, 3], ['c', 'Warmth (C)', 1, rec, 1]]; if (baby) all.splice(0, 2, all[1], all[0]);
     for (const [v, name, by, list, least] of all) { say(); say(name, 'hot'); const pts = list.filter(q => Number.isFinite(q[v])).map(q => [q.t, (Array.isArray(q.x) && q.x['wlbc'.indexOf(v)] || q[v]) * by]); if (!pts.length) say('No checkups saved yet', 'dim'); else for (const t of asciiPlot(pts, wide, least)) say(t); }
-    say(); rows.forEach(p => p.style.visibility = 'hidden'); pick([['9', 'Back', back], ['0', 'Menu', menu]]); const other = hit; hit = k => k === 'SPACE' ? tube.scrollBy({ top: tube.clientHeight * 0.8, behavior: still.matches ? 'auto' : 'smooth' }) : other(k); tube.scrollTop = 0;
-    for (const [i, p] of rows.entries()) { if (!p.isConnected) return; p.style.visibility = ''; if (i < 16) { if (i % 4 === 1) animalSound('clack'); await nap(45); } }
+    say(); pick([['9', 'Back', back], ['0', 'Menu', menu]]); const other = hit; hit = k => k === 'SPACE' ? tube.scrollBy({ top: tube.clientHeight * 0.8, behavior: still.matches ? 'auto' : 'smooth' }) : other(k); tube.scrollTop = 0;
+    await rollOut(rows);
   }
   function newest() { tube.replaceChildren(); line('NEWEST RECORDS', 'hot'); const l = VET.r.slice(-10).reverse(); if (!l.length) line('Nothing saved yet', 'dim'); for (const q of l) { line(`${stamp(q.t)}  ${q.s}`, 'dim'); line(titleOf(q), 'hot'); line(brief(q)); } line(); pick([['0', 'Menu', menu]]); tube.scrollTop = 0; }
   function brief(q) { return q.m ? `${FIX[q.m].need} given` : `${pounds(q.w)}, ${inches(q.l, q.k)}, heart ${q.b}, ${q.f ? FIX[q.f].sign : 'healthy'}${q.o ? ', chilly' : ''}`; }
@@ -5073,7 +5088,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
