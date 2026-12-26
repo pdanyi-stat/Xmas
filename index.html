@@ -85,19 +85,21 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 #card .pals{width:100%;height:auto;margin:0 0 14px;border-radius:20px;background:#eef6e6}
 #card .palbox{cursor:pointer}#card [hidden]{display:none}#card h3{margin:0 0 6px;font-size:23px;line-height:1.2;color:var(--rust)}#card ol{margin:0 0 14px;padding-left:28px;font-size:19px;line-height:1.35}#card ol li{margin-bottom:6px}#card ol li::marker{color:var(--rust);font-weight:700}
 /* the keeper's smart watch */
-#watch{position:fixed;z-index:4;left:50%;bottom:0;width:262px;margin-left:-131px;padding:26px 0 calc(24px + env(safe-area-inset-bottom));pointer-events:none;transform:translateY(105%);transition:transform .42s cubic-bezier(.5,0,.8,.4);color:#fff}
-#watch.up{transform:none;transition:transform .55s cubic-bezier(.2,1.25,.4,1)}
-#watch:before,#watch:after{content:"";position:absolute;left:50%;width:168px;margin-left:-84px;background:linear-gradient(90deg,#17362f,#2f7565 18%,#37846f 50%,#2f7565 82%,#17362f)}
-#watch:before{top:0;height:44px;border-radius:26px 26px 0 0}#watch:after{bottom:0;height:calc(42px + env(safe-area-inset-bottom))}
+#watch{position:fixed;z-index:4;right:calc(22px + env(safe-area-inset-right));bottom:0;width:236px;padding:24px 0 calc(24px + env(safe-area-inset-bottom));pointer-events:none;transform:translateY(105%);transition:transform .42s cubic-bezier(.5,0,.8,.4);color:#fff}
+#watch.up{transform:rotate(-9deg);pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;transition:transform .55s cubic-bezier(.2,1.25,.4,1)}
+#watch.fly{pointer-events:none;transition:translate .24s ease-in,rotate .24s}#watch.back{transition:translate .32s cubic-bezier(.2,1.4,.4,1),rotate .32s}
+#watch:before,#watch:after{content:"";position:absolute;left:18%;width:64%;background:linear-gradient(90deg,#17362f,#2f7565 18%,#37846f 50%,#2f7565 82%,#17362f)}
+#watch:before{top:0;height:44px;border-radius:26px 26px 0 0}#watch:after{bottom:-24px;height:calc(66px + env(safe-area-inset-bottom))}
 #watch .case{position:relative;z-index:1;padding:7px;border-radius:50px;background:linear-gradient(135deg,#f3f6f7,#9aa4a9 34%,#59636a 62%,#c9d1d5);box-shadow:0 10px 26px rgba(0,0,0,.45)}
 #watch .case:after{content:"";position:absolute;right:-7px;top:58px;width:8px;height:36px;border-radius:0 5px 5px 0;background:repeating-linear-gradient(#cfd6d9 0 2px,#7b858b 2px 4px)}
-#watch .face{border-radius:43px;padding:15px 20px 13px;background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--tint) 26%,#0b0f12),#07090b 68%);border:3px solid #050708;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);text-align:center;min-height:196px;display:flex;flex-direction:column;align-items:center}
-#watch .top{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;font-size:15px;line-height:1.2;white-space:nowrap}#wtag{color:var(--tint);font-weight:600}#wtime{font-variant-numeric:tabular-nums;opacity:.85}
-#wart{width:54px;height:54px;margin:7px 0 5px;color:var(--tint)}#watch.up #wart{animation:tick .5s .45s 2}
+#watch .face{border-radius:43px;padding:15px 20px 13px;background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--tint) 26%,#0b0f12),#07090b 68%);border:3px solid #050708;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);text-align:center;min-height:168px;display:flex;flex-direction:column;align-items:center}
+#watch .top{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:6px;padding:0 2px;font-size:14px;line-height:1.2;white-space:nowrap}#wtag{color:var(--tint);font-weight:600}#wtime{font-variant-numeric:tabular-nums;opacity:.85}
+#wart{width:46px;height:46px;flex:none;margin:6px 0 4px;color:var(--tint)}#watch.up #wart{animation:tick .5s .45s 2}
 #wtext{margin:auto 0;font-size:19px;line-height:1.24;font-weight:500;text-wrap:balance}
 #wdots{display:flex;gap:7px;margin-top:9px}#wdots:empty{display:none}#wdots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--tint);opacity:.55}#wdots i.on{background:var(--tint);opacity:1}
 @keyframes tick{0%,100%{rotate:0deg}25%{rotate:-9deg}75%{rotate:9deg}}
-@media (max-width:620px){#watch{bottom:132px;scale:.9;transform-origin:50% 100%;transform:translateY(200%)}#watch:after{border-radius:0 0 26px 26px;height:42px}}.touring #watch{visibility:hidden}@media (prefers-reduced-motion:reduce){#watch,#watch.up{transition:none}#watch.up #wart{animation:none}}
+@media (max-width:620px),(max-height:520px){#watch{width:170px;padding-top:15px}#watch .case{padding:5px;border-radius:36px}#watch .case:after{top:40px;height:26px;right:-6px;width:7px}#watch .face{border-radius:31px;border-width:2px;padding:11px 12px 10px;min-height:118px}#watch .top{font-size:12.5px;gap:4px}#wart{width:32px;height:32px;margin:4px 0 2px}#wtext{font-size:16px;line-height:1.2}#wdots{gap:4px;margin-top:6px}#wdots i{width:11px;height:11px}}
+@media (max-width:620px){#watch{right:calc(8px + env(safe-area-inset-right))}}.touring #watch{visibility:hidden}@media (prefers-reduced-motion:reduce){#watch,#watch.up{transition:none}#watch.up #wart{animation:none}}
 #hint.alert{font-size:21px;font-weight:600;padding:14px 26px;border:4px solid var(--tile);transform-origin:0 50%;animation:pop .5s}@keyframes pop{0%{scale:.7}60%{scale:1.06}}
 #babyname{width:100%;min-height:62px;padding:6px 18px;font:600 28px/1.2 Fredoka,system-ui,sans-serif;text-align:center;color:var(--ink);background:#fff;border:4px solid var(--sea);border-radius:22px;-webkit-user-select:text;user-select:text}#babyname:focus{outline:none;border-color:var(--deep)}#naming p{margin:14px 0 8px;text-align:center}
 .names{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.names .plain{padding-left:6px;padding-right:6px;font-size:18px}.names [aria-pressed=true]{background:var(--sea);box-shadow:inset 0 -5px 0 #5da88b}#named{width:100%;min-height:62px;font-size:23px}#named:disabled{opacity:.45;cursor:default}
@@ -2699,19 +2701,22 @@ $('again').addEventListener('click', () => {
 });
 veil2.addEventListener('click', e => { if (e.detail && performance.now() - openedAt < 350) e.stopPropagation(); }, true);   // the tap that opened a card must not also press what appears under it
 $('shut').addEventListener('click', closeCard);
-/* The checklist fills the screen: it goes along with a finger, and a flick or a long pull in any direction sends it off. A small pull lets it swing back. */
-const FLICK = { id: null, t: 0 };
-const flickTo = (x, y) => { card2.style.translate = `${x}px ${y}px`; card2.style.rotate = `${THREE.MathUtils.clamp(x * 0.03, -14, 14)}deg`; }, flickReset = () => { FLICK.id = null; clearTimeout(FLICK.t); card2.classList.remove('back', 'fly'); card2.style.translate = card2.style.rotate = ''; };
-card2.addEventListener('pointerdown', e => { if (!card2.classList.contains('clip') || !e.isPrimary || card2.classList.contains('fly')) return; flickReset(); Object.assign(FLICK, { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, way: [[e.clientX, e.clientY, e.timeStamp]] }); });
-card2.addEventListener('pointermove', e => {
-  const F = FLICK; if (e.pointerId !== F.id) return; const x = e.clientX - F.x, y = e.clientY - F.y; if (!F.on) { if (Math.hypot(x, y) < 9) return; F.on = true; card2.setPointerCapture(F.id); }
-  F.way.push([e.clientX, e.clientY, e.timeStamp]); while (F.way.length > 2 && e.timeStamp - F.way[0][2] > 110) F.way.shift(); flickTo(x, y);
-});
-for (const ev of ['pointerup', 'pointercancel']) card2.addEventListener(ev, e => {
-  const F = FLICK; if (e.pointerId !== F.id) return; F.id = null; if (!F.on) return; const [a, b] = [F.way[0], F.way.at(-1)], gap = Math.max(16, e.timeStamp - a[2]), vx = (b[0] - a[0]) / gap, vy = (b[1] - a[1]) / gap, x = e.clientX - F.x, y = e.clientY - F.y, far = Math.hypot(x, y), fast = Math.hypot(vx, vy), along = (x * vx + y * vy) / Math.max(1e-6, far * fast);
-  const quick = fast > 0.45 && along > 0.5; if (ev === 'pointerup' && (quick || far > Math.min(170, innerWidth * 0.3))) { const [p, q] = quick ? [vx / fast, vy / fast] : [x / far, y / far], go = Math.hypot(innerWidth, innerHeight); card2.classList.add('fly'); flickTo(x + p * go, y + q * go); animalSound('swish'); F.t = setTimeout(() => { closeCard(); flickReset(); }, still.matches ? 0 : 230); }
-  else { card2.classList.add('back'); flickTo(0, 0); F.t = setTimeout(flickReset, 340); }
-});
+/** Lets a thing go along with a finger: a flick or a long pull in any direction sends it off, after a small pull it swings back. Returns what puts it straight again. */
+function flickable(el, ready, gone, held = () => {}) {
+  const F = { id: null, t: 0 }, to = (x, y) => { el.style.translate = `${x}px ${y}px`; el.style.rotate = `${THREE.MathUtils.clamp(x * 0.03, -14, 14)}deg`; }, reset = () => { F.id = null; clearTimeout(F.t); el.classList.remove('back', 'fly'); el.style.translate = el.style.rotate = ''; };
+  el.addEventListener('pointerdown', e => { if (!ready() || !e.isPrimary || el.classList.contains('fly')) return; reset(); Object.assign(F, { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, way: [[e.clientX, e.clientY, e.timeStamp]] }); });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== F.id) return; const x = e.clientX - F.x, y = e.clientY - F.y; if (!F.on) { if (Math.hypot(x, y) < 9) return; F.on = true; el.setPointerCapture(F.id); held(true); }
+    F.way.push([e.clientX, e.clientY, e.timeStamp]); while (F.way.length > 2 && e.timeStamp - F.way[0][2] > 110) F.way.shift(); to(x, y);
+  });
+  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, e => {
+    if (e.pointerId !== F.id) return; F.id = null; if (!F.on) return; const [a, b] = [F.way[0], F.way.at(-1)], gap = Math.max(16, e.timeStamp - a[2]), vx = (b[0] - a[0]) / gap, vy = (b[1] - a[1]) / gap, x = e.clientX - F.x, y = e.clientY - F.y, far = Math.hypot(x, y), fast = Math.hypot(vx, vy), along = (x * vx + y * vy) / Math.max(1e-6, far * fast);
+    const quick = fast > 0.45 && along > 0.5; if (ev === 'pointerup' && (quick || far > Math.min(170, innerWidth * 0.3, el.offsetWidth * 0.6))) { const [p, q] = quick ? [vx / fast, vy / fast] : [x / far, y / far], go = Math.hypot(innerWidth, innerHeight); el.classList.add('fly'); to(x + p * go, y + q * go); animalSound('swish'); F.t = setTimeout(() => { gone(); reset(); }, still.matches ? 0 : 230); }
+    else { el.classList.add('back'); to(0, 0); F.t = setTimeout(reset, 340); held(false); }
+  });
+  return reset;
+}
+const flickReset = flickable(card2, () => card2.classList.contains('clip'), () => closeCard());   // the checklist fills the screen
  veil2.addEventListener('click', e => { if (e.target === veil2) closeCard(); });
 addEventListener('keydown', e => {
   document.documentElement.dataset.input = 'key';
@@ -3135,8 +3140,8 @@ const farTray = (key, T, lanes) => { ACTS[key] = () => { if (nobodyIn()) return;
   if (Math.hypot(player.x - T.x, player.z - T.z) > 3.2) return; const P = viewOf({ key });
   if (Math.hypot(player.x - P.x, player.z - P.z) > 0.6 || Math.abs(player.pitch - P.pitch) > 0.25 || Math.abs(swing(player.yaw - P.yaw)) > 0.4) walkTo(P, true); tossFood(lanes()); }; };
 farTray('feed2', TRAYS[1], () => [turtles[6].meal, LANES[3]]); farTray('feed3', TRAYS[2], () => [turtles[5].meal]);
-/* The keeper's smart watch: everything about an escape shows on it, at the foot of the screen, and never beside another message. */
-const WATCH = { el: $('watch'), off: 0, faces: {
+/* The keeper's smart watch: everything about an escape shows on it, at the lower right, askew as on a wrist, and never beside another message. A flick puts it away. */
+const WATCH = { el: $('watch'), off: 0, straight: null, faces: {
   alert: ['Escape alert', '#ff6b4a', '<path d="M32 9 57 53H7z" fill="none" stroke-width="5"/><path d="M32 25v13M32 45.500v.5" stroke-width="6"/>'],
   great: ['The Great Escape', '#ff6b4a', '<use href="#turtle" fill="currentColor" stroke="none"/>'],
   turtle: ['Turtles home', '#5fe0a8', '<use href="#turtle" fill="currentColor" stroke="none"/>'],
@@ -3151,8 +3156,9 @@ const WATCH = { el: $('watch'), off: 0, faces: {
   rail: ['Bent rail', '#ffd23e', '<path d="M6 10h52M6 54h52M14 10v44M50 10v44M32 10c0 8 14 12 14 22s-14 14-14 22" stroke-width="5"/>'] } };
 function watch(text, face = 'alert', sec = 7, n = BIG.phase ? homeCount() : -1) {
   const W = WATCH, [tag, tint, art] = W.faces[face], d = new Date(); hintGone = true; clearTimeout(said); hintEl.style.opacity = 0; hintEl.hidden = true; $('wtag').textContent = tag; $('wtime').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; $('wart').innerHTML = art; $('wtext').textContent = text; W.el.style.setProperty('--tint', tint);
-  $('wdots').innerHTML = n < 0 ? '' : Array.from({ length: 7 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join(''); W.el.hidden = false; W.el.classList.remove('up'); void W.el.offsetWidth; W.el.classList.add('up'); animalSound('buzz'); clearTimeout(W.off); W.off = setTimeout(watchOff, sec * 1000);
+  $('wdots').innerHTML = n < 0 ? '' : Array.from({ length: 7 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join(''); W.straight(); W.el.hidden = false; W.el.classList.remove('up'); void W.el.offsetWidth; W.el.classList.add('up'); animalSound('buzz'); clearTimeout(W.off); W.off = setTimeout(watchOff, sec * 1000);
 }
+WATCH.straight = flickable(WATCH.el, () => WATCH.el.classList.contains('up'), () => { clearTimeout(WATCH.off); WATCH.el.classList.remove('up'); WATCH.el.hidden = true; }, on => { clearTimeout(WATCH.off); if (!on) WATCH.off = setTimeout(watchOff, 2500); });
 function watchOff() { const W = WATCH; clearTimeout(W.off); if (W.el.hidden) return; W.el.classList.remove('up'); W.off = setTimeout(() => { W.el.hidden = true; }, 450); }
 function whisper(text, sec = 5.5, big = false) { watchOff(); hintGone = true; hintEl.classList.toggle('alert', big); hintEl.textContent = text; hintEl.hidden = false; hintEl.style.opacity = 1; clearTimeout(said); said = setTimeout(() => hintEl.style.opacity = 0, sec * 1000); }
 const beamMat = new THREE.ShaderMaterial({
