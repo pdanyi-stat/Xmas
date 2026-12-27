@@ -197,7 +197,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
-const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|egg|jobs|vet|grown)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet and ?try=grown: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups or the baby after many visits. Such a visit saves nothing on the device.
+const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|egg|jobs|vet|grown)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet and ?try=grown: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups or the baby after many visits. Such a visit saves nothing on the device.
 const DUTY = { stale: true };                    // stale: something was saved that the clipboard should show
 const SAVES = { shut: false };                   // shut: a save file was just loaded, so nothing of the old visit may be written over it before the page starts again
 const KEEP = ['egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound'].map(k => 'herp-' + k);
@@ -918,12 +918,12 @@ const EYE = '#0c0a08', ANIMALS = [], EYES = [];                // eyes are kept 
 function enliven(K, o, meshes) {
   const v0 = V(0, 0, 0), back = K.M4.clone().invert(), w = v => V(...v).applyMatrix4(K.M4), d = v => V(...v).transformDirection(K.M4), n = v => ({ value: v });
   const u = { uT: clock, uPhase: n(ANIMALS.length * 1.7), uAwake: n(0), uMove: n(V(0, 0, 0)), uStepA: n(V(0, 0, 0)), uStepB: n(V(0, 0, 0)), uStepC: n(V(0, 0, 0)), uStepD: n(V(0, 0, 0)), uPuff: n(0), uShake: n(0), uFlick: n(0), uBlink: n(0), uBreath: n(o.breath || 0), uSway: n(o.sway), uRise: n(o.rise || 0), uHead: n(w(o.head)), uSide: n(d([-o.fwd[2], 0, o.fwd[0]]).normalize()),
-    uTurn: n(V(0, 0, 0)), uNeck: n(w(o.head.map((v, i) => v - o.fwd[i] * (o.neck || 0.1)))), uBend: n(0), uTail: n(V(0, 0, 0)), uHood: n(0), uHoodAt: n(new THREE.Vector2(...(o.hood || [0, 1]))), uFlat: n(0), uGulp: n(new THREE.Vector2(0, 0)), uLift: n(0), uLung: n(0), uThroat: n(0), uRibs: n(new THREE.Vector2(o.r ? 1 : 0, o.r || o.feet ? 1 : 0)), uPerk: n(0.23), uBody: n(V(0, 0, 0)), uSpin: n(new THREE.Vector2(0, 0)), uBase: n(w(o.base || o.head)), uWave: n(V(0, 0, 0)), uCarry: n(V(0, 0, 0)), uDull: n(0) };
+    uTurn: n(V(0, 0, 0)), uNeck: n(w(o.head.map((v, i) => v - o.fwd[i] * (o.neck || 0.1)))), uBend: n(0), uTail: n(V(0, 0, 0)), uHood: n(0), uHoodAt: n(new THREE.Vector2(...(o.hood || [0, 1]))), uFlat: n(0), uGulp: n(new THREE.Vector2(0, 0)), uLift: n(0), uLung: n(0), uThroat: n(0), uRibs: n(new THREE.Vector2(o.r ? 1 : 0, o.r || o.feet ? 1 : 0)), uPerk: n(0.23), uBody: n(V(0, 0, 0)), uSpin: n(new THREE.Vector2(0, 0)), uBase: n(w(o.base || o.head)), uWave: n(V(0, 0, 0)), uCarry: n(V(0, 0, 0)), uDull: n(0), uPeel: n(new THREE.Vector2(2, 0)) };
   for (const m of meshes) {
     m.material.onBeforeCompile = h => { Object.assign(h.uniforms, u); h.vertexShader = h.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove, uStepA, uStepB, uStepC, uStepD, uTurn, uNeck, uTail, uBody, uBase; uniform float uBend, uHood, uFlat, uLift; uniform float uLung, uThroat; uniform vec2 uHoodAt, uGulp, uSpin, uRibs; uniform float uPerk; uniform vec3 uWave, uCarry;
+      attribute vec2 live; uniform float uT, uPhase, uAwake, uPuff, uShake, uFlick, uBlink, uBreath, uSway, uRise; uniform vec3 uHead, uSide, uMove, uStepA, uStepB, uStepC, uStepD, uTurn, uNeck, uTail, uBody, uBase; uniform float uBend, uHood, uFlat, uLift; uniform float uLung, uThroat; uniform vec2 uHoodAt, uGulp, uSpin, uRibs; uniform float uPerk; uniform vec3 uWave, uCarry; varying float vAlong;
       vec3 spin(vec3 p, vec3 k, float a) { return p * cos(a) + cross(k, p) * sin(a) + k * dot(k, p) * (1. - cos(a)); }`).replace('#include <begin_vertex>', `#include <begin_vertex>
-      if (live.y > .5) { transformed = mix(uHead, transformed, uFlick); transformed.y += uRibs.y * uFlick * .55 * distance(transformed, uHead) * sin(uT * 24.); } if (live.y < -.5) transformed.y = mix(transformed.y, uHead.y, uBlink);
+      vAlong = uv.x; if (live.y > .5) { transformed = mix(uHead, transformed, uFlick); transformed.y += uRibs.y * uFlick * .55 * distance(transformed, uHead) * sin(uT * 24.); } if (live.y < -.5) transformed.y = mix(transformed.y, uHead.y, uBlink);
       float limb = clamp((abs(live.y) - .1) / .3, 0., 1.); if (abs(live.y) < .5) transformed += limb * (live.x < -2.5 ? (live.y > 0. ? uStepC : uStepD) : live.y > 0. ? uStepA : uStepB);   // a lizard's feet, front and back
       float head = max(live.x, 0.), tail = clamp(-live.x, 0., 1.), loose = head * head, now = uT + uPhase; vec3 up = vec3(0., 1., 0.), ahead = cross(up, uSide);
       float bend = smoothstep(.35, 1., head); vec3 q = transformed - uNeck; q = spin(q, ahead, uTurn.z * bend); q = spin(q, uSide, uTurn.y * bend); transformed = uNeck + spin(q, up, uTurn.x * bend);   // turn, nod and tilt the head on its neck
@@ -938,8 +938,8 @@ function enliven(K, o, meshes) {
       transformed = uBase + uBody + spin(spin(transformed - uBase, ahead, uSpin.y), up, uSpin.x);
       { mat3 mm = mat3(modelMatrix); transformed += (uCarry * mm) / dot(mm[1], mm[1]); }   // carried onto the scale, just as it is
       `); };   // the whole animal at once: a hop, a shuffle
-    const grow = m.material.onBeforeCompile; m.material.onBeforeCompile = h => { grow(h); h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\n      uniform float uDull;').replace('#include <color_fragment>', `#include <color_fragment>
-      diffuseColor.rgb = max(vec3(0.), mix(diffuseColor.rgb, (dot(diffuseColor.rgb, vec3(.3, .59, .11)) * .62 + .05) * vec3(.97, 1., 1.03), uDull));   // an old skin about to come off`); };
+    const grow = m.material.onBeforeCompile; m.material.onBeforeCompile = h => { grow(h); h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\n      uniform float uDull; uniform vec2 uPeel; varying float vAlong;').replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb = max(vec3(0.), mix(diffuseColor.rgb, (dot(diffuseColor.rgb, vec3(.3, .59, .11)) * .62 + .05) * vec3(.97, 1., 1.03), vAlong > uPeel.x ? uPeel.y : uDull));   // an old skin about to come off; new and bright in front of uPeel.x`); };
     m.material.customProgramCacheKey = () => 'living';
   }
   ANIMALS.push({ key: K.key, u, meshes, feet: o.feet, paws: (o.paws || []).map(q => ({ ...q, p: w(q.p) })), spots: o.spots.map(w), size: o.size, slow: !!o.slow, sound: o.sound, jab: o.jab, lift: o.lift || 0.06, big: o.big || 1, fwd: d(o.fwd).normalize(), moves: [...o.moves[0]], spare: [...(o.moves[1] || [])], move: 'tuck', hold: 0, still: false, high: o.rise || 0, fits: {}, nape: o.nape && w(o.nape), trunk: (o.trunk || []).map(w), line: (o.line || []).map(w), room: q => K.room(v0.copy(q).applyMatrix4(back)), s: o.s || 1, r: o.r || 0.04, wagged: new THREE.Vector2(), pose: { f: 0, s: 0, u: 0, turn: 0, nod: 0, tilt: 0, bend: 0, spin: 0, roll: 0, body: 0, lift: 0, puff: 0, shake: 0, hood: 0, flat: 0 }, at: w(o.head), t: 9, idle: 9, wait: 1 + ANIMALS.length % 5, own: nature(o.name || ''), drift: o.sway || 0, lung: ANIMALS.length * 0.37 % 1, licks: 1, gaze: { k: 0, to: 0, t: 6 + ANIMALS.length * 3.1 % 14 }, stirred: 0 });
@@ -4534,13 +4534,13 @@ function slide(D, d, lump) {
 /** Back to exactly how it lay, at once. */
 function stopFeeding(D) {
   if (D.walk && D.way && D.a) { const { a, calm } = D, m = a.meshes[1]; if (D.rest) { const p = a.meshes[0].geometry.attributes.position; p.array.set(D.rest); p.needsUpdate = true; } m.matrix.identity(); m.matrixWorldNeedsUpdate = true; if (calm) [a.u.uSway.value, a.u.uRise.value, a.u.uBreath.value] = calm; a.slid = false; a.t = 9; for (const q of a.meshes) q.frustumCulled = true; }
-  D.walk = null; D.sip = null; D.calm = null; if (D.egg) { D.stage = ''; if (D.G) D.G.visible = false; }
+  if (D.walk?.shed) endShed(D); D.walk = null; D.sip = null; D.calm = null; if (D.egg) { D.stage = ''; if (D.G) D.G.visible = false; }
 }
 function loosen(D) { const { a } = D, u = a.u; D.calm = [u.uSway.value, u.uRise.value, u.uBreath.value]; a.slid = true; for (const q of a.meshes) q.frustumCulled = false; }
 /** While it glides, the small movements of rest fade away. */
 function hush({ a, calm }, quiet, flick) { const u = a.u; [u.uSway, u.uRise, u.uBreath].forEach((q, i) => { q.value = calm[i] * quiet; }); a.t = 9; a.move = 'tuck'; u.uFlick.value = Math.max(flick, 0); for (const q of [u.uMove, u.uTurn, u.uTail]) q.value.multiplyScalar(quiet); for (const q of [u.uBend, u.uHood, u.uLift, u.uPuff, u.uShake, u.uFlat]) q.value *= quiet; }
 function slither(D, dt) {
-  const w = D.walk, { a, L, len } = D; if (a.gone || !ANIMALS.includes(a)) return stopFeeding(D); if (!D.calm && a.t < 4 && (w.wait = (w.wait || 0) + dt) < 6) return; const u = a.u, t = w.t += dt, was = t - dt, past = v => was < v && t >= v, T = Math.min(4.2, 0.9 + len / 0.21); if (!D.calm) loosen(D);
+  const w = D.walk, { a, L, len } = D; if (a.gone || !ANIMALS.includes(a)) return stopFeeding(D); if (!D.calm && a.t < 4 && (w.wait = (w.wait || 0) + dt) < 6) return; if (w.shed) return shedding(D, dt); const u = a.u, t = w.t += dt, was = t - dt, past = v => was < v && t >= v, T = Math.min(4.2, 0.9 + len / 0.21); if (!D.calm) loosen(D);
   let d, end, lump = null, flick = 0;
   if (D.egg) {                                                           // up to the egg, a taste of the air, then slowly over it; down the neck, a squeeze, and home
     const at = len - EGG_L * 2 - 0.012, t1 = T + 1.1, t2 = t1 + 3, back = t2 + 1.6; end = back + T * 1.2; d = at * ease(t, 0, T) + (len - at) * (ease(t, t1, t2) + 0.03 * Math.sin((t - t1) * 5) * swell(t, t1, t1 + 0.4, t2 - 0.5, t2)); d -= len * ease(t, back, end); flick = t > T - 1 && t < t1 - 0.1 ? Math.max(0, Math.sin((t - T) * 9)) : 0;
@@ -4627,6 +4627,7 @@ function useTool(key) {
   if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { if (key === NEST.key && EGG.stage === 'baby') { poke(key); whisper(`Only ${EGG.name || 'the baby'} is home! Whose tracks are those?`); } else whisper('Nobody\u2019s home! Whose tracks are those?'); return; }
   if (key === 'west-2' && HEAVY.phase && heavyLeft().length) { watch('Somebody is missing here! Look for tracks in the snow.', 'tracks', 6); return; }
   if (key === NEST.key && eggBusy()) { whisper('Shh! Let\u2019s watch the egg first.'); return; }
+  if (J.dishes[key]?.walk?.shed) { whisper('Let it finish shedding first. Watch!'); return; }
   if (i >= CARE0) return useChore(key, e); if (i >= BAG) return i === BAG ? toVet(key, e) : useMedicine(key, e);
   const for_ = i === 3 ? J.eggs[key] : J.dishes[key]; if (i && (!for_?.at || i === 2 && !MANY[key])) { poke(key); whisper(['', 'This water is for the snakes, the tortoises and the Gila monster.', 'These greens are for the tortoises.', 'These eggs are for the bullsnake and the Gila monster.'][i]); return; }
   if (i === 1 && for_.pool) { for_.walk ||= { t: 0 }; whisper('This one has its own pool to sip from. Watch!'); return; }
@@ -5114,7 +5115,7 @@ const shedTurn = n => n < 5204 ? n * 3 : n * 4 + 7;      // every snake gets its
 const SHY = () => Object.keys(BUILT).filter(k => ORDER.includes(k) && k !== 'east-2'), nextShed = (d = LIST.d) => { const left = (5 - d % 4) % 4, all = SHY(); return { left, key: all[shedTurn(d + left >> 2) % all.length] }; }, milky = key => { const q = nextShed(); return q.key === key && q.left === 3; };
 const MILK = new THREE.Color('#9db4c6'), DARK = new THREE.Color(EYE);
 /** How a snake's coat looks: dull while its eyes are cloudy, bright and new on the day it has shed. */
-const coat = key => { const q = nextShed(); return !BUILT[key] || q.key !== key ? 0 : q.left === 3 ? 0.48 : q.left ? 0 : -0.22; };
+const coat = key => { const q = nextShed(); if (TRY === 'shed' && BUILT[key]) return shedDue() === key ? 0.26 : LIST.skin[key] ? coatNew : 0; return !BUILT[key] || q.key !== key ? 0 : q.left === 3 ? 0.48 : q.left ? 0 : shedDue() === key ? 0.26 : coatNew; }, coatNew = -0.22;
 function tintEyes() {
   for (const a of ANIMALS) if (a.line.length && !a.feet && !a.baby) a.u.uDull.value = coat(a.key);
   for (const q of EYES) if (q.skin) { const a = ANIMALS[q.a], [m, from, n, ring] = q.skin, on = BUILT[a?.key] && !a.baby && milky(a.key); if (!!q.milk === !!on) continue; q.milk = on; const c = m.geometry.attributes.color, C = on ? MILK : DARK; for (let i = from; i < from + n; i++) c.setXYZ(i, C.r, C.g, C.b);
@@ -6027,9 +6028,9 @@ function whoIsDue(d, dawn) {
   for (const id of [0, 1, 2, 3, 4, 5, 6].map(i => 'island ' + i).concat([0, 1, 2].map(i => 'west-2 ' + i))) { const t = CARE.c[id]?.[0], q = L.due.find(q => q[0] === id); if (!t || Date.now() - t > 2592e5 || at(id) >= t || !q && !CARE.c[id][2] || q && (q[2] >= t || q[1] === 'trip' && at(id) < q[2])) continue; if (q) { q[1] = 'trip'; if (at(id) >= dawn) { q[2] = t; L.seen = L.seen.filter(m => m !== 'vet ' + id); } } else L.due.push([id, 'trip', t]); more = true; }   // after the big escape: whoever is on the list already, and those that were in the snow
   if (more) saveList(); return L.due.filter(q => find(q[0])).map(([id, why, t]) => ({ id, why, w: find(id), key: id.split(' ')[0], done: at(id) >= t }));
 }
-/** Old skins of every shed since the list was last opened, three at most, so that a missed day is not a lost skin. One that was already picked up, here or on another device, stays gone. */
+/** Old skins of the sheds she missed since the list was last opened, three at most. Today's is still on: she can watch it come off. One that was already picked up, here or on another device, stays gone. */
 function layShed(was, d, now) {
-  const L = LIST; for (let q = was ? Math.max(was + 1, d - 11) : d; q <= d; q++) if (q % 4 === 1) { const key = nextShed(q).key, t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (d - q)).getTime(); if (!pickedUp(key, t)) L.skin[key] ||= t; }
+  const L = LIST; for (let q = was ? Math.max(was, d - 12) : d; q < d; q++) if (q % 4 === 1) { const key = nextShed(q).key, t = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (d - q)).getTime(); if (!pickedUp(key, t)) L.skin[key] ||= t; }
 }
 const pickedUp = (key, t) => (CARE.f[key] || []).some(q => q[1] === 'skin' && q[0] > t);
 /** Today's page: rows of { head } or { text, small, why, items: [{ id, done }] }. */
@@ -6044,6 +6045,7 @@ function todaysList() {
   const care = careFor(d).map(q => q.join(' ')), also = L.seen.filter(m => /^(greens|egg|food|water|mist|wipe|scoop|brush) /.test(m) && !care.includes(m) && fed(m.split(' ')[1], m.split(' ')[0]));   // also: done today on another device, whose page asked for something else
   for (const [what, key] of [...care, ...also].map(m => m.split(' '))) rows.push({ text: `${{ greens: 'Greens', egg: 'Egg', food: 'Turtle food', water: 'Fresh water', mist: 'Mist', wipe: 'Wipe the window', scoop: 'Scoop up', brush: 'Brush the shells' }[what]}: ${theirName(key)}`, small: theirName(key) === home(key) ? '' : home(key), items: [{ id: `${what} ${key}`, done: fed(key, what) }] });
   for (const key of Object.keys(BUILT).filter(k => ORDER.includes(k) && (L.skin[k] || fed(k, 'skin')))) rows.push({ text: `Pick up the old skin: ${theirName(key)}`, small: theirName(key) === home(key) ? '' : home(key), items: [{ id: `skin ${key}`, done: !L.skin[key] }] });
+  const due = shedDue(); if (due) rows.push({ text: `Watch the shed: ${theirName(due)}`, small: theirName(due) === home(due) ? '' : home(due), items: [{ id: `skin ${due}`, done: false }] });
   const lines = rows.filter(q => q.items), open = new Set(lines.flatMap(q => q.items).filter(it => !it.done).map(it => it.id)); if (L.seen.some(m => open.has(m))) { L.seen = L.seen.filter(m => !open.has(m)); saveList(); }   // what has to be done again is never shown crossed off
   return { day: now.toLocaleDateString('en-US', { weekday: 'long' }), rows, lines };
 }
@@ -6159,22 +6161,23 @@ function buildChores() {
 /** Glints pop up one after the other round a place, within r. */
 function glint(p, r) { LITTER.glints.forEach((m, i) => { const a = i * 2.4 + Math.random(), q = r * (0.35 + 0.65 * Math.random()); m.t = -i * 0.09; m.at = V(Math.cos(a) * q, Math.sin(a) * q * 0.7, 0).applyQuaternion(camera.quaternion).add(p); m.big = 0.05 + 0.05 * Math.random(); }); }
 /** Open floor for something small: near the glass, not far from the hatch, and away from the animals, their dishes and the ways they take. */
-function litterSpot(e, q, free = false) {
+function litterSpot(e, q, free = false, by = null) {
   const K = e.K, back = K.M4.clone().invert(), near = [], h = e.hatch.at.clone().applyMatrix4(back); for (const a of ANIMALS) if (a.key === e.id) for (const p of a.spots) { const v = p.clone().applyMatrix4(back); near.push([v.x, v.z, a.slow ? 0.62 * a.s : a.feet ? 0.17 : a.frog ? 0.2 : a.r * 1.5]); }
-  for (const D of [JOB.dishes[e.id], JOB.eggs[e.id]]) if (D?.way?.length) for (let i = D.n0; i < D.way.length; i += 2) { const v = D.way[i].c.clone().applyMatrix4(back); near.push([v.x, v.z, 0.04]); } for (const c of [K.dish, K.baby, ...LITTER.at(e.id)]) if (c) near.push(c); const dry = (x, z) => K.wet ? Math.max(0, q + 0.04 - K.wet(x, z)) * 40 : 0;
+  for (const D of [JOB.dishes[e.id], JOB.eggs[e.id]]) if (D?.way?.length) for (let i = D.n0; i < D.way.length; i += 2) { const v = D.way[i].c.clone().applyMatrix4(back); near.push([v.x, v.z, 0.04]); } for (const c of [K.dish, K.baby, ...LITTER.at(e.id)]) if (c) near.push(c); if (by) { const D = JOB.dishes[e.id]; for (let i = 0; i < D.n0; i += 5) { const v = D.way[i].c.clone().applyMatrix4(back); near.push([v.x, v.z, D.a.r]); } } const dry = (x, z) => K.wet ? Math.max(0, q + 0.04 - K.wet(x, z)) * 40 : 0;
   if (free) {                                                             // droppings lie anywhere she can see and reach: near the glass, farther back, or off to a side
     const W = Math.min(e.w, K.w ?? 9) / 2, far = Math.min(K.D - 0.45, e.id === 'west-2' ? 2.1 : 1.55), tx = spread(Math.max(0.25 - W, h.x - 2.2), W - 0.25), tz = -spread(0.3 + q, far), eye = V(0, 0, 0), p = V(0, 0, 0); let best = null, low = 1e9;
     for (let i = 0; i < 500; i++) { const wide = Math.min(1, i / 200), x = THREE.MathUtils.clamp(tx + spread(-1, 1) * wide * 1.3, Math.max(0.2 - W, h.x - 2.3), W - 0.22), z = THREE.MathUtils.clamp(tz + spread(-1, 1) * wide * 0.9, -far, -0.26 - q), gap = Math.min(9, ...near.map(([a, b, c]) => Math.hypot(a - x, b - z) - c - q)); let bad = 0.12 * Math.hypot(x - tx, z - tz) + (K.clear(x, z, q + 0.01) && K.clear(x, Math.min(-0.23, z + 0.13), 0.05) ? 0 : 2) + dry(x, z) + Math.max(0, (q < 0.09 ? 0.09 : 0.03) - gap) * 30; if (bad >= low) continue;
       const y = K.y(x, z) + 0.03; for (const [ex, ey] of [[h.x + (THREE.MathUtils.clamp(x, h.x - 2.4, h.x) - h.x) * 0.75, 0.75], [x * 0.7, 0.75]]) { eye.set(ex, ey, 1.15); for (let k = 1; k < 14; k++) { p.set(x, y, z).lerp(eye, k / 14 * (z - 0.02) / (z - 1.15)); if (p.z < -0.03 && (K.room(p) < 0.015 || inLog(K, p, 0.03) || near.some(([a, b, c]) => c < 0.6 && Math.hypot(a - p.x, b - p.z) < c * 0.8 && p.y < K.y(a, b) + Math.min(0.22, c * 1.3)))) bad += 0.25; } } if (bad < low) { low = bad; best = [x, z, q]; } if (low < 0.02) break; }
     if (low < 1) return best;
   }
-  let best = null, low = 1e9; for (let i = 0; i < 400; i++) { const x = spread(Math.max(0.2 - e.w / 2, h.x - 2), Math.min(e.w / 2 - 0.25, h.x)), z = -spread(0.24 + q, 0.95), free = Math.min(...near.map(([a, b, c]) => Math.hypot(a - x, b - z) - c - q)), bad = (K.clear(x, z, q) ? 0 : 2) + (near.some(([a, b]) => b > z && Math.abs(a - x) < q + 0.05) ? 0.7 : 0) + dry(x, z) + Math.max(0, (q < 0.09 ? e.id === 'south-4' ? 0.2 : 0.09 : 0.03) - free) * 30 + Math.max(0, -free) * 40 - z * 1.2 + Math.abs(h.x - 0.75 - x) * 0.25; if (bad < low) { low = bad; best = [x, z, q]; } } return best;
+  let best = null, low = 1e9; for (let i = 0; i < 400; i++) { const x = spread(Math.max(0.2 - e.w / 2, h.x - 2), Math.min(e.w / 2 - 0.25, h.x)), z = -spread(0.24 + q, 0.95), free = Math.min(...near.map(([a, b, c]) => Math.hypot(a - x, b - z) - c - q)), bad = (K.clear(x, z, q) ? 0 : 2) + (near.some(([a, b]) => b > z && Math.abs(a - x) < q + 0.05) ? 0.7 : 0) + dry(x, z) + Math.max(0, (q < 0.09 ? e.id === 'south-4' ? 0.2 : 0.09 : 0.03) - free) * 30 + Math.max(0, -free) * 40 + (by ? 1.4 * Math.hypot(x - by.x, z - by.z) - z * 0.2 + (inLog(K, V(x, K.y(x, z) + 0.04, z), 0.16) ? 3 : 0) + (K.room(V(x, K.y(x, z) + 0.06, z)) < 0.08 ? 0.5 : 0) : -z * 1.2 + Math.abs(h.x - 0.75 - x) * 0.25); if (bad < low) { low = bad; best = [x, z, q]; } } return best;
 }
 let NET = null;
+function netMap() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = 'rgba(255,250,232,.62)'; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(150,128,92,.8)'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke(); NET = toTexture(c, true); NET.repeat.set(34, 4); }
 /** An old skin: a pale, see-through sleeve in soft folds. It keeps two shapes, lying on the floor and hanging from the pinchers. */
-function makeSkin(key) {
-  const e = EXHIBITS.find(e => e.id === key), K = e.K, spot = litterSpot(e, 0.17), R = THREE.MathUtils.clamp(BUILT[key][1] * 0.8, 0.016, 0.028), turn = spread(-0.5, 0.5), N = 30, S = 9, line = Array.from({ length: N + 1 }, (_, i) => { const t = i / N - 0.5, x = t * 0.42, z = 0.055 * Math.sin(t * 11 + 1) * (1 - 0.6 * Math.abs(t)); return [spot[0] + x * Math.cos(turn) - z * Math.sin(turn), spot[1] + x * Math.sin(turn) + z * Math.cos(turn)]; });
-  if (!NET) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = 'rgba(255,250,232,.62)'; g.fillRect(0, 0, 64, 64); g.strokeStyle = 'rgba(150,128,92,.8)'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(0, 32); g.lineTo(32, 0); g.lineTo(64, 32); g.lineTo(32, 64); g.closePath(); g.stroke(); NET = toTexture(c, true); NET.repeat.set(34, 4); }
+function makeSkin(key, by) {
+  const e = EXHIBITS.find(e => e.id === key), K = e.K, spot = litterSpot(e, 0.17, false, by), R = THREE.MathUtils.clamp(BUILT[key][1] * 0.8, 0.016, 0.028), turn = spread(-0.5, 0.5), N = 30, S = 9, line = Array.from({ length: N + 1 }, (_, i) => { const t = i / N - 0.5, x = t * 0.42, z = 0.055 * Math.sin(t * 11 + 1) * (1 - 0.6 * Math.abs(t)); return [spot[0] + x * Math.cos(turn) - z * Math.sin(turn), spot[1] + x * Math.sin(turn) + z * Math.cos(turn)]; });
+  if (!NET) netMap();
   const lie = [], hang = [], uv = [], col = [], idx = []; for (let i = 0; i <= N; i++) { const [x, z] = line[i], [a, b] = line[Math.max(0, i - 1)], [c, d] = line[Math.min(N, i + 1)], l = Math.hypot(c - a, d - b), sx = -(d - b) / l, sz = (c - a) / l, r = R * (0.35 + 0.65 * Math.min(1, i / 9)) * (i > N - 2 ? 0.75 : 1) * (1 + 0.16 * Math.sin(i * 2.1)), t = i / N * 2 - 1, y = K.y(x, z) + 0.004;
     for (let j = 0; j <= S; j++) { const q = j / S * Math.PI * 2, w = Math.cos(q) * r, u = (1 + Math.sin(q)) * r * 0.42; lie.push(...V(x + sx * w, y + u, z + sz * w).applyMatrix4(K.M4).toArray()); hang.push(Math.sign(t) * Math.min(1, Math.abs(t) * 5) * (0.017 + 0.012 * Math.abs(t)) + Math.sin(q) * r * 0.6, 0.012 - Math.abs(t) * 0.23, w); uv.push(i / N, j / S); const k = 0.72 + 0.28 * Math.sin(q) + 0.06 * Math.sin(i * 2.1); col.push(k, k * 0.96, k * 0.86); if (i && j) { const o = i * (S + 1) + j; idx.push(o - S - 2, o - 1, o - S - 1, o - S - 1, o - 1, o); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lie, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: NET, vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 1; Object.assign(m, { spot, lie: Float32Array.from(lie), hang: Float32Array.from(hang), row: S + 1, N, mid: V(spot[0], K.y(spot[0], spot[1]) + R * 0.7, spot[1]).applyMatrix4(K.M4) }); STAGE.tanks.add(m); LITTER.skins[key] = m; return m;
@@ -6194,6 +6197,7 @@ function dropHeap(key) {
   const L = LITTER, e = EXHIBITS.find(e => e.id === key), [kind, size] = POO(key), s = litterSpot(e, 0.045 * size, true), m = L.make(L.shapes[kind]); m.scale.setScalar(size); m.position.set(s[0], e.K.y(s[0], s[1]), s[1]).applyMatrix4(e.K.M4); m.rotation.set(0, s[0] * 9, 0); STAGE.tanks.add(m); L.heaps[key] = { m, spot: s, size, kind, born: Date.now() };
 }
 const clearHeap = m => { m.removeFromParent(); m.traverse(o => o.geometry?.dispose()); };
+const dropSkin = key => { const m = LITTER.skins[key]; m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); delete LITTER.skins[key]; };
 /** Put out what today's page asks for, and a little more. */
 function setLitter() {
   const L = LITTER, d = LIST.d, dawn = new Date().setHours(0, 0, 0, 0), done = (key, what) => (CARE.f[key] || []).some(q => q[1] === what && q[0] >= dawn), glass = careFor(d).find(q => q[0] === 'wipe')[1], wipe = done(glass, 'wipe') ? '' : glass, messy = messyNow(dawn);
@@ -6201,13 +6205,75 @@ function setLitter() {
   tintEyes();
   for (const key in L.heaps) if (!messy.includes(key)) { clearHeap(L.heaps[key].m); delete L.heaps[key]; }
   for (const key of messy) if (!L.heaps[key]) { const e = EXHIBITS.find(e => e.id === key), p = e.hatch.at; if (L.set && Math.hypot(p.x - player.x, p.z - player.z) < 7 && inView(p.x, p.z)) { L.later = 5; continue; } dropHeap(key); } L.set = true;      // never out of nowhere while she looks
-  for (const key in L.skins) if (!LIST.skin[key]) { const m = L.skins[key]; m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); delete L.skins[key]; }
+  L.due = shedDue(); if (L.due && !(JOB.dishes[L.due]?.way && JOB.dishes[L.due].at)) { LIST.skin[L.due] = Date.now(); saveList(); L.due = ''; }      // no room to creep forward here: it has shed on its own
+  for (const key in L.skins) if (!LIST.skin[key]) dropSkin(key);
   for (const key in LIST.skin) if (!L.skins[key]) { const m = makeSkin(key); if (L.fresh === key) { L.fresh = ''; m.out = -1.6; m.geometry.setDrawRange(0, 0); } }
 }
 function updateLitter(dt) {
-  const L = LITTER; if (!L.smear) return; canMoves(dt); if ((L.wait = (L.wait || 0) + dt) > 90) { L.wait = 0; DUTY.stale = true; } if (L.later > 0 && (L.later -= dt) <= 0) DUTY.stale = true; if (DUTY.stale && !paused && !JOB.e) { if (!LIST.d) todaysList(); setLitter(); }
+  const L = LITTER; if (!L.smear) return; canMoves(dt); if ((L.wait = (L.wait || 0) + dt) > 90) { L.wait = 0; DUTY.stale = true; } if (L.later > 0 && (L.later -= dt) <= 0) DUTY.stale = true; if (DUTY.stale && !paused && !JOB.e) { if (!LIST.d) todaysList(); setLitter(); } if (L.due) watchShed(dt); else if (TRY === 'shed' && LIST.d) L.due = shedDue();
   for (const key in L.skins) { const m = L.skins[key]; if (m.out < 2.6) { const was = m.out; m.out += dt; if (was < 0 && m.out >= 0) { animalSound('rustle'); whisper('Look, the old skin came off! The pinchers can pick it up.', 7); } m.geometry.setDrawRange(0, Math.floor(m.N * ease(m.out, 0, 2.5)) * (m.row - 1) * 6); if (m.out >= 2.6) m.geometry.setDrawRange(0, Infinity); } }   // it slides off bit by bit
   for (const m of L.glints) if (m.t < 0.8) { m.t += dt; const k = m.t < 0 ? 0 : Math.sin(Math.PI * Math.min(1, m.t / 0.75)); m.visible = k > 0.01; if (m.visible) { m.position.copy(m.at); m.scale.setScalar(m.big * k); m.material.rotation = m.t * 0.9; } }
+}
+/* A shed she can watch. On its day the snake waits until she stands at its window. It rubs its nose along the rim of its dish until the old skin comes
+   loose at the lips, creeps forward out of it while the skin rolls back towards the tail, and leaves it lying on the floor for the pinchers. */
+const SHED = { near: 0 };
+/** Whose turn it is today, as long as the old skin is still on. */
+function shedDue() {
+  if (TRY === 'shed') return SHY().filter(k => !LIST.skin[k]).map(k => { const p = ANIMALS.find(a => a.key === k).at; return [Math.hypot(p.x - player.x, p.z - player.z), k]; }).sort((a, b) => a[0] - b[0])[0]?.[1] || '';      // a parent's look: whichever snake is nearest
+  const q = nextShed(); return !LIST.d || q.left || LIST.skin[q.key] || pickedUp(q.key, new Date().setHours(0, 0, 0, 0)) ? '' : q.key;
+}
+function watchShed(dt) {
+  if (TRY === 'shed' && !JOB.dishes[LITTER.due]?.walk) { const k = shedDue(); if (k !== LITTER.due) { LITTER.due = k; tintEyes(); if (!k) return; } }
+  const key = LITTER.due, D = JOB.dishes[key], S = SHED; if (!D || D.walk) return; const a = D.a, J = JOB;
+  if (!D.way || !D.at || paused || titled || ending || J.e || J.food || D.sip || J.eggs[key]?.walk || J.eggs[key]?.stage || ESC.phase || BIG.phase || HEAVY.phase || HAUL.phase || a.gone || !ANIMALS.includes(a) || Math.hypot(a.at.x - player.x, a.at.z - player.z) > 3.1 || !inView(a.at.x, a.at.z)) { S.near = 0; return; }
+  if ((S.near += dt) > 1.4) { S.near = 0; D.walk = { t: 0, shed: true }; whisper(`${theirName(key) === home(key) ? 'The ' + called(key) : theirName(key)} is shedding its old skin. Watch!`, 8); }
+}
+/** A loose sleeve over the snake's body, ring for ring. */
+function sleeve(D) {
+  const n = D.n0, g = new THREE.BufferGeometry(), src = D.a.meshes[0].geometry, uv = new Float32Array(n * 22), col = new Float32Array(n * 33); if (!NET) netMap();
+  for (let i = 0; i < n; i++) for (let j = 0; j < 11; j++) { const o = i * 11 + j, q = j / 10 * Math.PI * 2, k = 0.78 + 0.22 * Math.sin(q); uv[o * 2] = D.way[i].at / 0.42; uv[o * 2 + 1] = j / 10; col.set([k, k * 0.96, k * 0.86], o * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 33), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(src.index.clone());
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: NET, vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 1; STAGE.tanks.add(m); return m;
+}
+/** Fit the sleeve round the snake as it lies now, from its tail up to `edge`, where the skin is rolled back into a soft, thick fold. */
+function fitSleeve(D, m, edge, roll) {
+  const n = D.n0, W = D.way, B = D.a.meshes[0].geometry.attributes.position.array, P = m.geometry.attributes.position, A = P.array, R = D.a.make.R; let last = 0;
+  for (let i = 0; i < n; i++) {
+    if (i && W[i - 1].at >= edge) { A.copyWithin(i * 33, last * 33, last * 33 + 33); continue; } last = i; const own = Math.min(W[i].at, edge), f = i ? (own - W[i - 1].at) / Math.max(1e-6, W[i].at - W[i - 1].at) : 1; let x = 0, y = 0, z = 0;
+    const at = (j, c) => { const b = B[(i * 11 + j) * 3 + c]; return f === 1 ? b : B[((i - 1) * 11 + j) * 3 + c] * (1 - f) + b * f; }; for (let j = 0; j < 10; j++) { x += at(j, 0) / 10; y += at(j, 1) / 10; z += at(j, 2) / 10; }
+    const e = edge - own, wrinkle = Math.exp(-e / (7 * R)), k = 1.05 + roll * Math.exp(-((e / R - 0.7) ** 2) / 0.8) + 0.075 * wrinkle * Math.sin(e / R * 5.5), more = 0.0012;
+    for (let j = 0; j < 11; j++) { const o = (i * 11 + j) * 3, a = at(j, 0) - x, b = at(j, 1) - y, c = at(j, 2) - z, l = 1 / (Math.hypot(a, b, c) || 1); A[o] = x + a * (k + more * l); A[o + 1] = y + b * (k + more * l); A[o + 2] = z + c * (k + more * l); }
+  }
+  P.needsUpdate = true;
+}
+/** Move the front of the body a little to the side, most at the nose. */
+function noseAside(D, v, r) {
+  const n = D.n0, P = D.a.meshes[0].geometry.attributes.position, A = P.array, m = D.a.meshes[1].matrix, W = D.way, reach = Math.min(0.2, D.L * 0.18), at = i => { const k = Math.max(0, 1 - (W[n - 1].at - W[i].at) / reach); return k * k * (3 - 2 * k); }, i0 = D.neck * 33, sx = A[i0] - A[i0 + 15], sz = A[i0 + 2] - A[i0 + 17], l = v / (Math.hypot(sx, sz) || 1);
+  for (let i = n - 1; i >= 0; i--) { const k = at(i); if (!k) break; for (let q = i * 11; q < i * 11 + 11; q++) { A[q * 3] += sx * l * k; A[q * 3 + 1] += r * k; A[q * 3 + 2] += sz * l * k; } }
+  const k = at(D.neck); m.elements[12] += sx * l * k; m.elements[13] += r * k; m.elements[14] += sz * l * k; D.a.meshes[1].matrixWorldNeedsUpdate = true;
+}
+/** The end of the old skin lets go: from round the tail it sinks to where it will lie. */
+function slipOff(D, m, b, d) {
+  const S = m.row, n = m.N, W = D.way, A = new Float32Array(m.lie.length); let j = 1; for (let i = 0; i <= n; i++) { const own = b * i / n; while (j < D.n0 - 1 && W[j].at < own) j++; const wide = Math.max(D.wide[j], 0.004) * 1.12 + 0.001; let q = 1; while (q < W.length - 1 && W[q].at < own + d) q++; const w = W[q], v = W[q - 1], f = Math.min(1, (own + d - v.at) / Math.max(1e-6, w.at - v.at)); slideD.lerpVectors(v.c, w.c, f); for (let k = 0; k < S; k++) { const t = k / (S - 1) * Math.PI * 2, c = Math.cos(t) * wide * (1 + 0.07 * Math.sin(i * 2.1)), u = Math.sin(t) * wide * 0.9; slideS.copy(slideD).addScaledVector(w.s, c).addScaledVector(w.u, u).toArray(A, (i * S + k) * 3); } } m.falls = { from: A, k: 0 };
+}
+function fallSkin(m, t) {
+  const F = m.falls, A = m.geometry.attributes.position.array, L = m.lie, up = 0.09; for (let i = 0; i <= m.N; i++) { const k = ease(t, 0.9 * (1 - i / m.N) * 0.5, 2.3 + 0.9 * (1 - i / m.N) * 0.5), h = up * Math.sin(Math.PI * k); for (let q = i * m.row * 3; q < (i + 1) * m.row * 3; q++) A[q] = F.from[q] + (L[q] - F.from[q]) * k + (q % 3 === 1 ? h : 0); } m.geometry.attributes.position.needsUpdate = true;
+}
+/** Whatever is still on its way is where it belongs, at once. */
+function endShed(D) {
+  const w = D.walk, m = w.skin; if (w.m) { w.m.removeFromParent(); w.m.geometry.dispose(); w.m.material.dispose(); w.m = null; } if (m?.falls) { m.geometry.attributes.position.array.set(m.lie); m.geometry.attributes.position.needsUpdate = true; m.falls = null; } D.a.u.uPeel.value.set(2, 0); D.walk = null; DUTY.stale = true; tintEyes();
+}
+function shedding(D, dt) {
+  const w = D.walk, { a, L, len } = D, R = a.make.R, key = a.key, u = a.u, was = w.t, t = w.t += dt, past = v => was < v && t >= v, S = ease; if (!D.calm) loosen(D);
+  const rim = Math.max(0.03, len - D.R * 0.5), t1 = 1 + Math.min(4, rim / 0.1), t2 = t1 + 4.6, t3 = t2 + THREE.MathUtils.clamp(9 + L * 2.6, 11, 17), t4 = t3 + 3.6, end = t4 + 1 + Math.min(4.2, 0.9 + len / 0.21), b = Math.min(0.3, 0.36 * L), lip = Math.min(0.13, R * 3.4);
+  // Up to the rim, a little back while the skin comes over the head, slowly forward out of it, and home
+  const peel = THREE.MathUtils.clamp((t - t2) / (t3 - t2), 0, 1), step = peel + 0.012 * Math.sin(peel * 44) * (1 - peel) * Math.min(1, peel * 8), gone = lip * S(t, t1 + 1.2, t2), edge = L - gone - (L - b - lip) * step, back = 0.45 * rim, d = t < t2 ? rim * S(t, 0.2, t1) + 0.005 * Math.sin(t * 5) * swell(t, t1, t1 + 0.4, t2 - 0.4, t2) : t < t4 ? rim - (rim - back) * S(t, t2, t2 + 2.6) + (len - R * 0.4 - back) * (0.6 * S(peel, 0.2, 1) + 0.4 * S(t, t3, t4 - 0.4)) : (len - R * 0.4) * (1 - S(t, t4 + 0.8, end));
+  const rub = swell(t, t1, t1 + 0.4, t2 - 0.5, t2), quiet = 1 - S(t, 0, 0.5) * (1 - S(t, end - 0.4, end)); hush(D, quiet, t > t4 ? Math.max(0, Math.sin(t * 6)) * (1 - S(t, end - 1, end - 0.5)) : 0);
+  if (t >= end) return stopFeeding(D); slide(D, Math.max(0, d), t > t2 && t < t3 ? [edge, a.make.R * 1.02 * (1 - S(peel, 0.7, 0.97)), 0.05] : null); const wind = swell(peel, 0, 0.1, 0.9, 1); if (rub || wind) noseAside(D, rub * R * 0.95 * Math.sin((t - t1) * 3.3) + wind * R * 0.7 * Math.sin(t * 1.25), rub * R * 0.3 * Math.max(0, Math.sin((t - t1) * 3.3 + 1.2)));
+  if (past(t1 + 0.5) || past(t1 + 2.4) || past(t2 + 2) || past((t2 + t3) / 2) || past(t3 + 0.8)) animalSound('rustle');
+  if (t < t3) { w.m ||= sleeve(D); w.m.visible = t > t1 + 1.2; if (w.m.visible) { w.m.material.opacity = 0.86 * S(t, t1 + 1.2, t2); fitSleeve(D, w.m, edge, 0.08 + 0.22 * S(t, t1 + 1.6, t2 + 3)); u.uPeel.value.set(Math.max(0, edge / L), coatNew); } return; }
+  if (!w.skin && !w.done) { w.done = true; if (LITTER.skins[key]) dropSkin(key); const p = D.way[0].c.clone().applyMatrix4(D.e.K.M4.clone().invert()), m = w.skin = makeSkin(key, p); slipOff(D, m, b, d); LIST.skin[key] = Date.now(); LITTER.due = ''; saveList(); w.m.visible = false; u.uPeel.value.set(-1, coatNew); }
+  if (w.skin?.falls) { if (LITTER.skins[key] !== w.skin) w.skin = null; else { fallSkin(w.skin, t - t3); if (t > t3 + 2.9) { w.skin.falls = null; whisper('Look, the old skin came off! The pinchers can pick it up.', 7); } } }
 }
 /* The poo can fills up: what she scooped lies in it until, at ten or more, it goes out to the lawn. A tap on the full can lifts it, a light shows
    where the grass is, and there it is tipped out. How much is in it is worked out from the feeding records, so there is nothing new to save. */
@@ -6271,7 +6337,7 @@ function useChore(key, e) {
   if (i === 1 && L.heaps[key] && inCan() + L.load.length >= FULL) return no(L.load.length ? 'That will fill the can! Empty the scoop, then carry the can out to the grass.' : 'The can is full! It must be emptied on the grass first.');
   if (i === 1 && !L.heaps[key]) return no(L.load.length ? 'All clean here! The can under the light switch is for the full scoop.' : mess.length ? `All clean here! ${who(mess[0])} needs the scoop.` : 'Every home is nice and clean!');
   if (i === 2 && !/^west-[12]$/.test(key)) return no('The shell brush is for the tortoises. They love a good scrub!');
-  if (i === 3 && !L.skins[key]) return no(skins.length ? `No old skin here. Look at ${who(skins[0])}!` : 'No old snake skins today!'); if (L.skins[key]?.out < 2.6) return;
+  if (i === 3 && !L.skins[key]) return no(skins.length ? `No old skin here. Look at ${who(skins[0])}!` : 'No old snake skins today!'); if (L.skins[key]?.out < 2.6 || L.skins[key]?.falls) return;
   J.want = key; const P = jobView(e); if (Math.hypot(P.x - player.x, P.z - player.z) > 0.25 || Math.abs(swing(P.yaw - player.yaw)) > 0.15) stroll(P);
 }
 /** Where the nose goes during each chore. Every stop has its own path. */
@@ -6582,7 +6648,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, nextShed, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, nextShed, shedDue, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
