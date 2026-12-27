@@ -5,14 +5,14 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=6';
-import { folk as makeFolk } from './amphibian-folk.js?v=6';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=6';
-import { life as makeLife } from './amphibian-life.js?v=6';
-import { care as makeCare } from './amphibian-care.js?v=6';
-import { signs as makeSigns } from './amphibian-signs.js?v=6';
-import { night as makeNight } from './amphibian-night.js?v=6';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=6';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=7';
+import { folk as makeFolk } from './amphibian-folk.js?v=7';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=7';
+import { life as makeLife } from './amphibian-life.js?v=7';
+import { care as makeCare } from './amphibian-care.js?v=7';
+import { signs as makeSigns } from './amphibian-signs.js?v=7';
+import { night as makeNight } from './amphibian-night.js?v=7';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=7';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
@@ -87,6 +87,12 @@ export function start(c) {
     for (const [key, list] of heap) { const [b, into, kind] = key.split('|'); if (b !== which) continue; heap.delete(key); const air = b === 'lock', m = mats[kind + b] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]); const mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (into ? parts[into] : home).add(mesh); }
   }
   const parts = {};
+  /** Furniture for the keeper's corner, in the first room's wood: the grain runs the long way of every board. */
+  const OAK = C('#ffe9cd').multiplyScalar(1.45), PINE = C('#f0cfae').multiplyScalar(1.35);
+  function put(kind, g, tint, sun) {
+    const o = sun ? { sun } : {}; if (kind === 'wood') { g.computeBoundingBox(); const s = g.boundingBox.getSize(V(0, 0, 0)).toArray(), l = s.indexOf(Math.max(...s)), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, t = kinds.wood[1]; for (let i = 0; i < p.count; i++) { const a = [p.getX(i), p.getY(i), p.getZ(i)], m = [n.getX(i), n.getY(i), n.getZ(i)].map(Math.abs), f = m.indexOf(Math.max(...m)), u = [0, 1, 2].find(q => q !== l && q !== f); uv.setXY(i, a[u] / t, (f === l ? a[[0, 1, 2].find(q => q !== l && q !== u)] * 0.2 : a[l]) / t); } o.uv = true; }
+    add(kind, g, tint === 'pine' ? PINE : tint === 'oak' ? OAK : tint, o);
+  }
 
   /* The light of each place, worked out for one spot at a time: [red, green, blue by day, red, green, blue by night] */
   const SKY = []; for (const x of [-3, 0, 3]) for (const z of [-1.4, 1.4]) SKY.push(V(x, H + 0.5, ZC + z));
@@ -249,11 +255,9 @@ export function start(c) {
       const { a, b, top, deep } = NOOK, z = ZS + deep, m = (a + b) / 2, o = { sun: V(m, top - 0.1, ZS - 0.5) }, bx = (kind, x0, x1, y0, y1, z0, z1, t) => box(kind, x0, x1, y0, y1, z0, z1, t, o);
       sheet('wall', cuts(a, b, 0.3), cuts(0, top, 0.3), (u, v) => [u, v, z], [0, 0, -1], (x, y) => y < 0.86 ? '#b9c8a8' : '#eeecdc', o); for (const [u, n] of [[a, 1], [b, -1]]) sheet('wall', cuts(ZS, z, 0.3), cuts(0, top, 0.3), (d, v) => [u, v, d], [n, 0, 0], (x, y) => y < 0.86 ? '#b9c8a8' : '#eeecdc', o); sheet('wall', cuts(a, b, 0.5), cuts(ZS, z, 0.3), (u, d) => [u, top, d], [0, -1, 0], WHITE, o); sheet('wall', cuts(a, b, 0.3), cuts(ZS, z, 0.3), (u, d) => [u, 0.002, d], [0, 1, 0], '#a08f8b', o);
       for (const u of [a, b]) box('plain', u - 0.1, u + 0.1, 0, top + 0.12, ZS - 0.08, ZS + 0.02, CREAM); box('plain', a, b, top, top + 0.12, ZS - 0.08, ZS + 0.02, CREAM); slab('plain', 's', a - 0.18, b + 0.18, top + 0.12, top + 0.19, 0, 0.13, WHITE); bx('plain', a + 0.15, b - 0.15, top - 0.05, top - 0.01, ZS + 0.02, ZS + 0.08, '#ffffff');
-      bx('wood', a, 4.86, 0.81, 0.86, ZS + 0.16, z, '#f2c79a'); for (const u of [3.72, 4.8]) bx('wood', u - 0.03, u + 0.03, 0, 0.81, ZS + 0.2, z, '#d9a878');                                                                                                 // counter
-      // The board's frame, the logbook and the computer; everything she picks up belongs to amphibian-care.js
-      bx('wood', 3.77, 4.83, 1.65, 2.39, z - 0.035, z, '#c98f5c');
-      bx('plain', 4.46, 4.76, 0.86, 0.9, ZS + 0.24, ZS + 0.46, '#3f7a52'); bx('plain', 4.47, 4.75, 0.868, 0.892, ZS + 0.235, ZS + 0.45, '#fffbea'); bx('plain', 4.46, 4.76, 0.895, 0.905, ZS + 0.24, ZS + 0.46, '#3f7a52'); bx('plain', 4.54, 4.68, 0.904, 0.908, ZS + 0.31, ZS + 0.39, '#f3e3b8');
-      bx('plain', 3.78, 4.22, 0.92, 1.3, z - 0.42, z - 0.06, '#d9d0b8'); bx('plain', 3.9, 4.1, 0.86, 0.93, z - 0.34, z - 0.12, '#c2b99f'); bx('plain', 3.82, 4.18, 0.97, 1.26, z - 0.432, z - 0.42, '#0d2016'); for (let i = 0; i < 5; i++) box('plain', 4.13 - [0.2, 0.27, 0.16, 0.24, 0.1][i], 4.13, 1.2 - i * 0.045, 1.212 - i * 0.045, z - 0.436, z - 0.43, '#58e08a', { even: 1.3, dusk: [0.6, 1.4, 0.8] }); bx('plain', 3.8, 4.2, 0.86, 0.885, ZS + 0.2, ZS + 0.34, '#cfc6ae'); for (let i = 0; i < 3; i++) bx('plain', 3.83, 4.17, 0.885, 0.892, ZS + 0.215 + i * 0.04, ZS + 0.243 + i * 0.04, '#efe8d3');
+      // The desk: a planked top on square legs, with a rail between them. Everything on it and on the wall belongs to amphibian-care.js
+      const sun = V(4.2, NOOK.top - 0.1, ZS - 0.5), plank = (x0, x1, y0, y1, z0, z1, t) => put('wood', new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), t, sun); plank(a, 4.88, 0.822, 0.86, ZS + 0.15, z, 'oak'); plank(a, 4.86, 0.74, 0.822, ZS + 0.19, ZS + 0.21, 'pine'); for (const u of [2.56, 3.72, 4.82]) for (const d of [ZS + 0.2, z - 0.07]) plank(u - 0.028, u + 0.028, 0, 0.822, d, d + 0.056, 'pine'); for (const u of [3.72, 4.82]) plank(u - 0.015, u + 0.015, 0.16, 0.2, ZS + 0.25, z - 0.07, 'pine'); plank(a, 4.82, 0.16, 0.2, z - 0.06, z - 0.03, 'pine');
+      plank(3.77, 4.83, 1.65, 2.39, z - 0.035, z, 'pine');
     }, () => {                                                                     // the stream: a low rim, a cobbled bed, flat rocks to hide under, one small cascade
       const path = (x, y) => '#f0e4cb'; oval('stone', A, B, [[0.6, 0.004], [0.24, 0.006]], path, 72, { cast: false }); oval('stone', A, B, [[0.24, 0], [0.24, 0.09], [0.2, 0.11]], '#fff4dd'); oval('frieze', A, B, [[0.19, 0.1], [0.19, 0.38]], '#fff6e0', 72, { uv: true }); oval('stone', A, B, [[0.19, 0.38], [0.24, 0.4], [0.27, 0.43], [0.27, 0.47], [0.24, RIM], [0.02, RIM], [-0.03, 0.48], [-0.04, 0.42], [-0.04, 0.02]], '#fff4dd');
       const P = [], N = [], I = [], rows = 9, seg = 56; for (let r = 0; r <= rows; r++) for (let i = 0; i <= seg; i++) { const a = i / seg * 6.28319, k = r / rows, x = Math.cos(a) * A * k, z = Math.sin(a) * B * k; P.push(x, 0.05 + 0.03 * Math.sin(x * 2.1) * Math.cos(z * 2.6) + 0.12 * S(k, 0.75, 1), ZC + z); N.push(0, 1, 0); if (r < rows && i < seg) { const p = r * (seg + 1) + i, q = p + seg + 1; I.push(p, p + 1, q, q, p + 1, q + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); shade = [[-0.95, 1.05, 0.2, 0.3, ZC - 0.45, ZC + 0.75]]; add('wetpebble', g, '#efe9d6', { cast: true });
@@ -274,7 +278,7 @@ export function start(c) {
   function folks() {
     const F = makeFolk({ THREE, c, tex, time, day, canvas }), looks = makeKinds(F.rnd); L = makeLife({ THREE, F, looks, homes: HOMES, room, FL, night: () => !I.on, sound: c.sound, stream: BED, halo: c.halo });
     for (const h of [BED, ...HOMES]) tasks.push(() => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(h.M); g.matrix.elements[13] += FL; room.add(g); g.updateMatrixWorld(true); L.settle(h, g, h === BED ? V(0.6, H, ZC + 0.8) : V(0.25, TOP - SILL - 0.05, -0.3).applyMatrix4(g.matrixWorld), h === BED ? '#2c5a55' : h.murk || '#5c8a8c'); });
-    tasks.push(() => { K = makeCare({ THREE, c, room, stage, FL, L, F, HOMES, BED, NOOK, X, ZS, ZN, ZC, A, B, WET, SILL, spun, inward, nightly, EYE, homeAt }); });
+    tasks.push(() => { K = makeCare({ THREE, c, room, stage, FL, L, F, HOMES, BED, NOOK, X, ZS, ZN, ZC, A, B, WET, SILL, spun, inward, nightly, EYE, homeAt, SWITCH, put, flush: () => flush('room', room) }); });
     tasks.push(() => { N = makeSigns({ THREE, c, room, FL, SILL, ZC, A, B, X, ZN, spun, inward, night: () => !I.on }, K); });
     tasks.push(() => { T3 = makeTadpoles({ THREE, c, room, FL, L, I, EYE, nightly }, K); });
     tasks.push(() => { G3 = makeNight({ THREE, c, room, FL, L, I, ZS, ZN, ZC, A, B, H, WET, BED, day, nightly, homeAt, dark: () => !I.on, lights: (on, quiet) => { I.on = on; quiet || c.sound('click'); }, ripple: (x, z) => RING.value.set(x, z, 0, 0) }, K); });
