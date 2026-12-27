@@ -199,7 +199,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
-const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown|night|goodnight)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet, ?try=grown, ?try=night and ?try=goodnight: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups, the baby after many visits, the games in the dark or the goodnight. Such a visit saves nothing on the device.
+const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown|night|goodnight|morning)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet, ?try=grown, ?try=night and ?try=goodnight: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups, the baby after many visits, the games in the dark or the goodnight. Such a visit saves nothing on the device.
 const DUTY = { stale: true };                    // stale: something was saved that the clipboard should show
 const SAVES = { shut: false };                   // shut: a save file was just loaded, so nothing of the old visit may be written over it before the page starts again
 const KEEP = ['egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound'].map(k => 'herp-' + k);
@@ -2630,7 +2630,7 @@ canvas.addEventListener('pointermove', e => {
   if (PINCH.at.has(e.pointerId)) { PINCH.at.set(e.pointerId, [e.clientX, e.clientY]); if (PINCH.on) return movePinch(); }
   if (!drag || drag.id !== e.pointerId) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > 12) glide = null;   // a real drag takes over from a walk
-  if (NITE.on && niteDrag(e, dx, dy)) return;
+  if (NITE.on && niteDrag(e, dx, dy) || MORN.on && mornDrag(e, dx, dy)) return;
   look(-dx, -dy, (e.pointerType === 'mouse' ? 0.0032 : 0.0048) / (VIEW.on ? camera.zoom : 1));
 });
 const endDrag = e => {
@@ -3019,7 +3019,7 @@ function rescueTap(cx, cy) {
 }
 function tap(cx, cy) {
   if (NITE.on) return niteTap(cx, cy);
-  if (rescueTap(cx, cy)) return; if (VIEW.on) return shutter();
+  if (rescueTap(cx, cy)) return; if (VIEW.on) return shutter(); if (MORN.on && mornTap(cx, cy)) return;
   { const f = document.querySelector('#snap .pola'), b = f?.getBoundingClientRect(); if (b && SHOTS.busy?.ready && cx > b.left && cx < b.right && cy > b.top && cy < b.bottom) return SHOTS.busy(); }   // a tap on a finished photo sends it to the pinboard
   const hot = pick(cx, cy); if (ESC.phase === 'carry' && pokeRunaway()) return;
   if (VET.on) return vetTap(cx, cy);
@@ -3418,13 +3418,13 @@ const WATCH = { el: $('watch'), off: 0, straight: null, faces: {
   skin: ['Old skin', '#e9dcb8', '<path d="M8 50c10 6 20 2 19-8s-12-9-9-19S38 9 45 17" stroke-width="8"/><path d="M45 17c5 5 4 12-2 17s-3 14 5 15" stroke-width="8" stroke-dasharray="3 6" stroke-linecap="butt"/>'],
   rail: ['Bent rail', '#ffd23e', '<path d="M6 10h52M6 54h52M14 10v44M50 10v44M32 10c0 8 14 12 14 22s-14 14-14 22" stroke-width="5"/>'] } };
 function watch(text, face = 'alert', sec = 7, n = BIG.phase ? homeCount() : -1) {
-  if (NITE.on && !NITE.talk) return;                                     // during the goodnight all else can wait
+  if ((NITE.on || mornBusy()) && !NITE.talk) return;                                     // during the goodnight all else can wait
   const W = WATCH, [tag, tint, art] = W.faces[face], d = new Date(); hintGone = true; clearTimeout(said); hintEl.style.opacity = 0; hintEl.hidden = true; $('wtag').textContent = tag; $('wtime').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; $('wart').innerHTML = art; $('wtext').textContent = text; W.el.style.setProperty('--tint', tint);
   $('wdots').innerHTML = n < 0 ? '' : Array.from({ length: 7 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join(''); W.straight(); W.el.hidden = false; W.el.classList.remove('up'); void W.el.offsetWidth; W.el.classList.add('up'); if (!NITE.on) animalSound('buzz'); clearTimeout(W.off); W.off = setTimeout(watchOff, sec * 1000);
 }
 WATCH.straight = flickable(WATCH.el, () => WATCH.el.classList.contains('up'), () => { clearTimeout(WATCH.off); WATCH.el.classList.remove('up'); WATCH.el.hidden = true; }, on => { clearTimeout(WATCH.off); if (!on) WATCH.off = setTimeout(watchOff, 2500); });
 function watchOff() { const W = WATCH; clearTimeout(W.off); if (W.el.hidden) return; W.el.classList.remove('up'); W.off = setTimeout(() => { W.el.hidden = true; }, 450); }
-function whisper(text, sec = 5.5, big = false) { if (NITE.on) return; watchOff(); hintGone = true; hintEl.classList.toggle('alert', big); hintEl.textContent = text; hintEl.hidden = false; hintEl.style.opacity = 1; clearTimeout(said); said = setTimeout(() => hintEl.style.opacity = 0, sec * 1000); }
+function whisper(text, sec = 5.5, big = false) { if (NITE.on || mornBusy()) return; watchOff(); hintGone = true; hintEl.classList.toggle('alert', big); hintEl.textContent = text; hintEl.hidden = false; hintEl.style.opacity = 1; clearTimeout(said); said = setTimeout(() => hintEl.style.opacity = 0, sec * 1000); }
 const beamMat = new THREE.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, uniforms: { k: { value: 0 }, beam: { value: 0 }, at: { value: new THREE.Vector2() }, wide: { value: 1 }, soft: { value: 1 }, tone: { value: new THREE.Color(0.12, 0.14, 0.2) }, warm: { value: new THREE.Color(1, 0.86, 0.62) } },
   vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -3572,7 +3572,7 @@ function buildGlow() {
   const g = new THREE.PlaneGeometry(2, 2), N = 90, m = GLOW.m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: 'attribute vec4 tint; varying vec4 c; varying vec2 q; void main() { c = tint; q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
-    // tint.a says what the card shows: 0 a star, 1 a line, 2 a ring, 3 a soft glow, 4 a lit pane, 5 the moon, 6 a letter z, 7 a music note
+    // tint.a says what the card shows: 0 a star, 1 a line, 2 a ring, 3 a soft glow, 4 a lit pane, 5 the moon, 6 a letter z, 7 a music note, 8 a sun
     fragmentShader: `varying vec4 c; varying vec2 q;
       void main() { float d = length(q), v;
         if (c.a < .5) { float a = mod(atan(q.x, q.y) + 3.14159265, 1.2566371) - .6283185, e = d * cos(a) + d * abs(sin(a)) * 2.03; v = smoothstep(.62, .54, e) + .5 * pow(max(0., 1. - d), 2.); }
@@ -3582,6 +3582,7 @@ function buildGlow() {
         else if (c.a < 4.5) v = smoothstep(1., .93, abs(q.x)) * smoothstep(1., .95, abs(q.y)) * (.75 + .25 * smoothstep(1., -1., q.y));
         else if (c.a < 5.5) v = smoothstep(.9, .84, length(q)) * smoothstep(.72, .8, length(q - vec2(.36, .22)));
         else if (c.a < 6.5) { vec2 z = abs(q); float s = abs(q.x * .77 - q.y * .64), h = max(abs(z.y - .6), z.x - .55); v = smoothstep(.2, .1, h) + smoothstep(.2, .1, max(s, z.y - .6)); v = min(v, 1.); }
+        else if (c.a > 7.5) { float n = length(q), t = atan(q.y, q.x); v = max(smoothstep(.46, .4, n), smoothstep(.55, .6, n) * smoothstep(.95, .85, n) * smoothstep(.55, .75, cos(t * 8.))); }
         else { vec2 h = q - vec2(-.25, -.55); h.y -= h.x * .3; float n = length(h * vec2(1., 1.35)) - .3, s = max(abs(q.x - .02) - .06, abs(q.y - .12) - .66), f = max(abs(q.y - .72 + (q.x - .02) * .75) - .15, abs(q.x - .24) - .27); v = smoothstep(.07, -.03, min(n, min(s, f))); }
         gl_FragColor = vec4(c.rgb * v, 1.); }` }), N);
   GLOW.tint = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); g.setAttribute('tint', GLOW.tint); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); GLOW.tint.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 22; m.visible = false; m.count = 1; scene.add(m);
@@ -3694,7 +3695,7 @@ function nightTap(hot) {
 }
 function updateNight(dt) {
   if (TRY === 'night' && LIGHTS.on && !NIGHT.tried && player.z < DOOR.z - 0.6 && !titled) { NIGHT.tried = true; setLights(false); }     // a parent's look: the lights are off already
-  const k = LIGHTS.k * THREE.MathUtils.smoothstep(DOOR.z + 0.6 - player.z, 0, 1.4) * THREE.MathUtils.smoothstep(LIGHTS.t, 0.3, 1.2) * (LIGHTS.on ? 0 : 1), G = GLOW; if (k < 0.002) { SING.phase = ''; const q = NITE.q; if (q < 0.01 && !(evening() && NITE.lamp && player.z < 22 && LIGHTS.on)) { G.m.visible = false; return; } G.n = 0; if (q < 0.01) { if (player.z < 12) glowCard(3, starAt.copy(HOOK_AT), camera.quaternion, 0.5, 0.5, GOLD, 0.4 + 0.05 * Math.sin(clock.value * 2)); } else drawNite(q); G.m.visible = G.n > 0; G.m.count = G.n; G.m.instanceMatrix.needsUpdate = G.tint.needsUpdate = true; return; }
+  const k = LIGHTS.k * THREE.MathUtils.smoothstep(DOOR.z + 0.6 - player.z, 0, 1.4) * THREE.MathUtils.smoothstep(LIGHTS.t, 0.3, 1.2) * (LIGHTS.on ? 0 : 1), G = GLOW; if (k < 0.002) { SING.phase = ''; const q = NITE.q; const dawn = MORN.on && player.z < DOOR.z + 1; if (q < 0.01 && !dawn && !(evening() && NITE.lamp && player.z < 22 && LIGHTS.on)) { G.m.visible = false; return; } G.n = 0; if (q < 0.01) { if (dawn) drawMorn(); if (player.z < 12 && evening()) glowCard(3, starAt.copy(HOOK_AT), camera.quaternion, 0.5, 0.5, GOLD, 0.4 + 0.05 * Math.sin(clock.value * 2)); } else drawNite(q); G.m.visible = G.n > 0; G.m.count = G.n; G.m.instanceMatrix.needsUpdate = G.tint.needsUpdate = true; return; }
   const gaze = GLOW.gaze = GLOW.gaze + ((HUNT.t > 0 && player.pitch > 0.45 ? 1 : 0) - GLOW.gaze) * (1 - Math.exp(-dt * 1.6)); beamMat.uniforms.beam.value *= 1 - 0.72 * gaze;     // the flashlight dims while she looks at the stars
   const play = nightPlay() && LIGHTS.t > 2.7; G.n = 0; drawStars(dt, k, play); updateSong(dt, play); drawSong(k); updatePond(dt, k, play); G.m.visible = G.n > 0; G.m.count = G.n; G.m.instanceMatrix.needsUpdate = G.tint.needsUpdate = true;
 }
@@ -3805,7 +3806,7 @@ RUNAWAYS['east-2'] = ['snake', 'blunt-nosed viper'];
 for (const k in RUNAWAYS) { const [kind, who] = RUNAWAYS[k]; RUNAWAYS[k] = { kind, who, it: /s$/.test(who) ? 'them' : 'it' }; }
 Object.assign(RUNAWAYS['east-2'], { wet: true });                 // one of the two at the waterfall, dripping wet; the other stays at home
 RUNAWAYS.baby = { kind: 'tortoise', who: 'baby tortoise', it: 'it', home: 'west-1', baby: true };      // once it has hatched and has its name. It is the very same baby that comes back, and nothing about it is saved here
-const mayRun = k => k !== 'baby' || EGG.stage === 'baby' && !!EGG.name && !(EGG.born && !EGG.met);
+const mayRun = k => !(MORN.on && (k === 'baby' || k === NEST.key)) && (k !== 'baby' || EGG.stage === 'baby' && !!EGG.name && !(EGG.born && !EGG.met));
 /** The ones that are out, or were: everyone in the window, one of the two at the waterfall, or only the baby. */
 const leavers = (all = ANIMALS) => { if (ESC.R?.baby) return [EGG.a]; const list = all.filter(a => a.key === ESC.home && !a.baby); return ESC.only == null ? list : [list[ESC.only]]; };
 const outIs = () => ESC.R.baby ? -1 : ESC.only ?? (whoIn(ESC.home).filter(w => w.i >= 0).length < 2 ? 0 : -2);
@@ -3827,7 +3828,7 @@ const inView = (x, z) => { const dx = x - player.x, dz = z - player.z, d = Math.
 function updatePace(dt) {
   if (NITE.on) return;
   if (/^(rescue|babyout|waterfall)$/.test(TRY) && !NEXT.on && !ESC.phase && player.z < 4 && !ending && !paused) { startEscape(TRY === 'babyout' ? { key: 'baby' } : TRY === 'waterfall' ? { key: 'east-2' } : { lair: LAIRS.length + (Math.random() * OUTSIDE.length | 0) }); return; }
-  const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || EGG.trip || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) { N.t += dt; N.now += dt; } N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
+  const N = NEXT; if (!N.on || ending || titled || JOB.e || JOB.food || EGG.trip && !MORN.on || Object.values(JOB.dishes).concat(Object.values(JOB.eggs)).some(d => d.sip || d.walk || d.stage) || eggBusy() || EGG.born && !EGG.met) return; if ((N.idle += dt) < 60) { N.t += dt; N.now += dt; } N.still = glide || Math.hypot(player.vx, player.vz) > 0.05 ? 0 : N.still + dt;
   if (BIG.phase || HEAVY.phase || HAUL.phase || ESC.phase && !(ESC.phase === 'safe' && ESC.thanked) || N.t < N.wait || N.n < N.need || player.z > 8 || N.idle > 60) return;
   if (N.still < 1.5 || shown === null && paused || (N.tries -= dt) > 0) return; N.tries = 0.4;   // built while she stands still or reads a sign, so that no pause shows
   if ((N.heavy ??= !!N.gentle && (ESC.last.h ?? 2) >= HEAVY.apart && Math.random() < HEAVY.share)) { startHeavy(); return; }                   // or a giant tortoise walks out through the steel door
@@ -4195,7 +4196,7 @@ function wellDone(text, n) { watch(`Great work, Keeper Emmie! ${text}`, 'medal',
 const NEST = { key: 'west-1', x: -1.02, z: -0.5, s: 0.14, to: [-0.79, -0.33], a: 0.075, b: 0.062 };       // where it is in the window, the baby's size and where it stands, and the egg's half length and width
 const EGG = { need: 20, stage: 'egg', on: false, n: 0, name: '', glow: 0, seen: {}, p: 0, q: 0, t: 0, push: 9, wait: 2, told: 0, away: 0, met: false };   // stage: egg, wobble, hatch, stand, baby. n: things she did while the lamp was on
 if (TRY !== 'egg') try { const s = JSON.parse(localStorage.getItem('herp-egg')); if (s) Object.assign(EGG, { on: !!s.on, n: +s.n || 0, name: String(s.name || '').slice(0, 14), stage: s.baby ? 'baby' : 'egg' }); } catch { /* a new egg */ }
-if (/^(babyout|goodnight)$/.test(TRY) && !(EGG.stage === 'baby' && EGG.name) || TRY === 'grown') Object.assign(EGG, { stage: 'baby', name: EGG.name || 'Pebble' });
+if (/^(babyout|goodnight|morning)$/.test(TRY) && !(EGG.stage === 'baby' && EGG.name) || TRY === 'grown') Object.assign(EGG, { stage: 'baby', name: EGG.name || 'Pebble' });
 /** How the baby grows (herp-baby): n days she has come back since it hatched, d the last of them, p the times she played with it, k the tricks it knows.
     A little each day she visits, quickest at first; after a month or two of visits it is a juvenile, and stays one for good. It is only ever resized as the page loads. */
 const BABY = { n: 0, d: '', p: 0, k: 0, l: null, s: 0, owed: 0, grew: false }, HATCHED = NEST.s; try { const s = JSON.parse(localStorage.getItem('herp-baby')); if (s) Object.assign(BABY, { n: Math.max(0, +s.n || 0), d: String(s.d || ''), p: Math.max(0, +s.p || 0), k: Math.max(0, +s.k || 0), l: Array.isArray(s.l) ? s.l.filter((q, i, l) => Number.isInteger(q) && q >= 0 && q < 100 && l.indexOf(q) === i) : null, s: Math.max(0, +s.s || 0), owed: Math.max(0, +s.owed || 0) }); } catch { /* as it hatched */ }
@@ -4208,7 +4209,9 @@ noteSize();
 if (TRY === 'can') { CARE.f.can = [[Date.now() - 9e5, 'empty', 1, 1]]; for (const [k, n] of [['north-1', 3], ['west-1', 2], ['north-2', 2], ['west-2', 2], ['south-4', 1]]) CARE.f[k] = k === 'south-4' ? [[Date.now() - 6e5, 'skin', 1, 1]] : [[Date.now() - 5e5, 'scoop', n, n]]; }
 if (TRY === 'egg') EGG.need = 3;                                         // ?try=egg: a parent's look at the hatching, a few taps after the lamp goes on
 const saveEgg = () => { try { remember('herp-egg', JSON.stringify({ on: EGG.on, n: EGG.n, name: EGG.name, baby: /stand|baby/.test(EGG.stage) })); } catch { /* not remembered */ } paintNames(NEST.key); };
-const eggBusy = () => /wobble|hatch|stand/.test(EGG.stage);
+const MORN = { on: false, step: '', t: 0, taps: 0, nap: 1, lie: 1.2, wait: 0, calm: 0, told: 0, touch: 9, idle: 0, tune: -1, auto: false, done: false, mapped: false };   // the wake-up in the morning, see 15F5
+const mornBusy = () => MORN.on && MORN.step !== 'sleep' && (!/pull|tap/.test(MORN.step) || Math.hypot(player.x - NITE.bed.view.x, player.z - NITE.bed.view.z) < 2);
+const eggBusy = () => /wobble|hatch|stand/.test(EGG.stage) || mornBusy();
 /** Something she did while the lamp was on. The same thing counts twice at most, so it takes a real walk around. */
 function warmed(what) { if (!EGG.on || EGG.stage !== 'egg' || (EGG.seen[what] = (EGG.seen[what] || 0) + 1) > 2) return; EGG.n++; saveEgg(); }
 /** The nest, lamp and egg, built with the window they are in. All of it is still until needed. */
@@ -4463,7 +4466,7 @@ function playTime() {
 }
 /** While she stands and watches, the baby plays by itself now and then, and sometimes that is how it finds out something new. */
 function playsAlone(dt) {
-  if (NITE.on) return;
+  if (NITE.on || MORN.on) return;
   const E = EGG, a = E.a; E.lone ??= 9; if (JOB.e || JOB.tool >= 0 && JOB.tool !== CAMERA || VET.on || glide || a.t < 4 || !a.met || Math.hypot(player.x - E.base.x, player.z - E.base.z) > 2.6 || !inView(E.base.x, E.base.z) || Math.hypot(player.vx, player.vz) > 0.05) return;
   E.found = (E.found ?? 60) - dt; if ((E.lone -= dt) > 0) return; E.lone = 16 + Math.random() * 26; if (E.found < 0 && Math.random() < 0.4 && pickUp(true)) { E.found = 150; return; } showOff();
 }
@@ -6581,7 +6584,7 @@ function* shedWay(a, e) {
   const all = measured(A), way = { a, way: A, n0, L: A[n0 - 1].at, rest: null, d0, end: A[C.length - n0].at, all, R }; way.c = Math.min(1, (way.end - way.L - d0 - 0.03) / way.L); if (way.c < 0.3) return null; skinOn(way); return way;
 }
 function watchShed(dt) {
-  if (NITE.on) return;
+  if (NITE.on || MORN.on && (mornBusy() || MORN.t < 180)) return;
   if (TRY === 'shed' && !SHED.S) { const k = shedDue(); if (k !== LITTER.due) { LITTER.due = k; tintEyes(); if (!k) return; } }
   const key = LITTER.due, D = JOB.dishes[key], S = SHED, a = D?.a, J = JOB; if (!D || S.S || !a || a.gone || !planShed(key)) return;
   const W = S.plans[key].way, mid = W.way[W.n0 >> 1].c;
@@ -7047,6 +7050,10 @@ function buildNite() {
   const pg = new THREE.SphereGeometry(1, 36, 20), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), l = Math.hypot(x, z) || 1e-9, c = x / l, d = z / l, sq = l < 1e-4 ? 0 : (Math.abs(c) ** 5 + Math.abs(d) ** 5) ** -0.2, m = l * sq, dip = 1 - 0.2 * Math.exp(-((x * x + z * z) / 0.12)); pp.setXYZ(i, c * m * 0.5 * (1 - 0.07 * (1 - d * d * c * c * 4)), Math.sign(y) * Math.abs(y) ** 0.85 * 0.2 * (y > 0 ? dip : 0.6), d * m * 0.4 * (1 - 0.07 * (1 - d * d * c * c * 4))); }
   pg.computeVertexNormals(); const hem = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => { const c = Math.cos(i * Math.PI / 24), d = Math.sin(i * Math.PI / 24), m = (Math.abs(c) ** 5 + Math.abs(d) ** 5) ** -0.2 * (1 - 0.07 * (1 - d * d * c * c * 4)); return V(c * m * 0.5, 0, d * m * 0.4); }), true), 96, 0.012, 6, true); N.pillow = niteModel([[pg, '#ffffff'], [hem, '#d9d2c8']]); { const g = N.pillow.geometry.attributes.color, q = N.pillow.geometry.attributes.position; for (let i = 0; i < g.count; i++) { const e = 1 - 0.42 * Math.min(1, Math.max(Math.abs(q.getX(i)) / 0.5, Math.abs(q.getZ(i)) / 0.4)) ** 5 - 0.12 * Math.exp(-(q.getX(i) ** 2 + q.getZ(i) ** 2) / 0.02); g.setXYZ(i, g.getX(i) * e, g.getY(i) * e, g.getZ(i) * (0.4 + 0.6 * e) ); } } N.pillow.material.transparent = true; N.pillow.material.color.set('#fbf4ea'); N.pillow.renderOrder = 21; N.pillow.frustumCulled = false; N.pillow.visible = false; STAGE.tanks.add(N.pillow);
   N.box = boxModel(); N.toy = toyModel(); N.box.add(N.mark = boxMark()); for (const m of [N.box, N.toy]) { m.material.transparent = true; m.material.color.set('#f6e6d2'); m.renderOrder = 21; m.frustumCulled = false; m.visible = false; STAGE.tanks.add(m); }
+  // The small bag for the morning: a drawstring pouch, open and pulled shut, with a golden star on it
+  const pouch = p => niteModel([[new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), 28), '#35528f']]), open_ = [[0.001, 0], [0.2, 0.004], [0.3, 0.05], [0.34, 0.16], [0.335, 0.3], [0.31, 0.42], [0.3, 0.5], [0.31, 0.54], [0.335, 0.6], [0.35, 0.64]], shut_ = [[0.001, 0], [0.2, 0.004], [0.31, 0.05], [0.355, 0.16], [0.335, 0.3], [0.24, 0.42], [0.085, 0.5], [0.075, 0.54], [0.13, 0.6], [0.165, 0.65]];
+  { const a = pouch(open_), b = pouch(shut_), G = N.sack = new THREE.Group(), inner = new THREE.Mesh(a.geometry, new THREE.MeshBasicMaterial({ color: '#16223f', side: THREE.BackSide, fog: false })), cord = niteModel([[new THREE.TorusGeometry(1, 0.075, 8, 32).rotateX(Math.PI / 2), '#e9c46a']]), st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.045 : 0.1, t = i * Math.PI / 5; st[i ? 'lineTo' : 'moveTo'](r * Math.sin(t), r * Math.cos(t)); }
+    const star = niteModel([[new THREE.ExtrudeGeometry(st, { depth: 0.012, bevelEnabled: false }).translate(0, 0.21, 0.342), '#ffdc7c']]); G.add(inner, a, cord, star); N.pouch = { from: a.geometry.attributes.position.array.slice(), to: b.geometry.attributes.position.array, at: a.geometry.attributes.position, cord }; b.geometry.dispose(); G.visible = false; for (const m of G.children) { m.material.transparent = true; m.renderOrder = 21; m.frustumCulled = false; } inner.renderOrder = 20.9; STAGE.tanks.add(G); }
   // The quilt: its real top and its real underside on the two faces of one cloth
   const q = new THREE.PlaneGeometry(1, 1, QUILT.nu, QUILT.nv), pic = src => { const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = src; return t; }; q.setAttribute('color', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count * 3), 3));
   N.quilt = new THREE.Group(); for (const [src, side] of [[QUILT.top, THREE.FrontSide], [QUILT.under, THREE.BackSide]]) { const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: pic(src), side, color: '#f0dcc0', vertexColors: true, fog: false, transparent: true })); m.renderOrder = 21; m.frustumCulled = false; N.quilt.add(m); } N.quilt.matrixAutoUpdate = false; N.quilt.visible = false; STAGE.tanks.add(N.quilt);
@@ -7055,7 +7062,7 @@ function buildNite() {
 ACTS.lantern = () => { if (!evening()) { whisper('This lantern lights up at six o\u2019clock, for Goodnight Herpetarium.', 5); return; } startNite(); };
 /** Nobody may be out of bed, and no job half done, when it begins. */
 function startNite() {
-  const N = NITE; if (N.on || N.q > 0.3) return; if (ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase || VET.on || JOB.e || SHED.S || eggBusy() || LITTER.held) { watch('Finish this job first. Then the lantern is ready for goodnight.', 'moon', 5, -1); return; }
+  const N = NITE; if (N.on || N.q > 0.3) return; if (MORN.on && MORN.step === 'sleep') mornOff(); if (ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase || VET.on || JOB.e || SHED.S || eggBusy() || LITTER.held) { watch('Finish this job first. Then the lantern is ready for goodnight.', 'moon', 5, -1); return; }
   if (VIEW.on) lowerCamera(); JOB.tool = -1; JOB.want = null; if (!LIGHTS.on) setLights(true); Object.assign(N, { on: true, phase: 'round', t: 0, done: {}, slept: {}, want: '', step: '', p: 0, p0: 0, tune: -1.5, note: 0, out: -1, best: '', song: '', lean: 0, lit: 0, hinted: false, still: 0, opened: false, wait: 0, runs: NEXT.on, bed: null, map: null }); NEXT.on = false; WATCH.el.hidden = true;
   bell(523, 0.12); bell(784, 0.1, 2, 0.25); niteSay('Time for goodnight! Tap every golden moon to turn its light down.', 8); N.ui.hidden = false; document.documentElement.classList.add('nite'); if (SOUND.wild) SOUND.wild.gain.setTargetAtTime(0.4, SOUND.ctx.currentTime, 1.5); count();
   if (EGG.stage === 'baby' && EGG.trip) settleBaby();
@@ -7099,7 +7106,7 @@ const GRID = { nx: 65, nz: 31, x: -1.6, z: -1.3, d: 0.05 };
 function mapBed(rows) {
   const E = EGG, K = E.K, S = NEST.s, back = K.M4.clone().invert(), D = JOB.dishes[NEST.key], big = ANIMALS.filter(q => q.key === NEST.key && q !== E.a && !q.gone).flatMap(a => a.spots.slice(0, 2).map((p, j) => [p.clone().applyMatrix4(back), (j ? 0.2 : 0.56) * a.s])); big.push([NEST, 0.2], [{ x: NEST.x - 0.235, z: NEST.z + 0.06 }, 0.05]); if (D?.at) big.push([D.at, D.R]); const M = NITE.map ||= { n: 0, k: new Float32Array(GRID.nx * GRID.nz), y: new Float32Array(GRID.nx * GRID.nz), o: new Float32Array(GRID.nx * GRID.nz) };
   const room_ = (x, z, r) => { let k = Math.max(0, z + 0.05) * 8 + Math.max(0, Math.abs(x) - K.w / 2 + 0.05) * 8 + Math.max(0, 0.03 - K.room(V(x, K.y(x, z) + 0.04, z))) * 6; for (const [c, q] of big) k += Math.max(0, q + r - Math.hypot(c.x - x, c.z - z)) * 5; return k; };
-  for (; rows-- > 0 && M.n < GRID.nz; M.n++) for (let i = 0; i < GRID.nx; i++) { const x = GRID.x + i * GRID.d, z = GRID.z + M.n * GRID.d, j = M.n * GRID.nx + i; M.k[j] = room_(x, z, 0.03); M.y[j] = K.y(x, z); const open = z > -0.24 || K.clear(x, z, 0.04), tall = big.some(([c, q]) => q > 0.24 && Math.hypot(c.x - x, c.z - z) < q); if (!open) M.k[j] += 0.7; M.o[j] = open && !tall ? 0 : 1; if (x > 0.95 && z > -0.6) M.k[j] += 0.3; }   // the open hatch stands at the right
+  for (; rows-- > 0 && M.n < GRID.nz; M.n++) for (let i = 0; i < GRID.nx; i++) { const x = GRID.x + i * GRID.d, z = GRID.z + M.n * GRID.d, j = M.n * GRID.nx + i; M.k[j] = room_(x, z, 0.03); M.y[j] = K.y(x, z); const open = z > -0.24 || K.clear(x, z, 0.04), tall = big.some(([c, q]) => q > 0.12 && Math.hypot(c.x - x, c.z - z) < q); if (!open) M.k[j] += 0.7; M.o[j] = open && !tall ? 0 : 1; if (x > 0.95 && z > -0.6) M.k[j] += 0.3; }   // the open hatch stands at the right
 }
 /** Flat, open ground for the baby and its quilt, as near to it as can be. */
 function findBed() {
@@ -7109,14 +7116,18 @@ function findBed() {
     for (let i = 1; i < 8; i++) { const k = i / 8; bad += 1.5 * M.k[at(H.x + (x - H.x) * k, H.z + (z - H.z) * k)]; } const cost = bad * 3 + 0.35 * Math.hypot(x - H.x, z - H.z) + 0.25 * Math.abs(z + 0.42) + 0.1 * Math.abs(x) + (h > 1 ? 0.35 : 0); if (!best || cost < best.cost) best = { x, z, h, cost, bad }; } }
   return best || { ...H, cost: 9, bad: 9 };
 }
+/** Finds the place for the bed and lays the cloth out for it. */
+function makeBed() {
+  const N = NITE; if (EGG.trip) settleBaby(); const B = findBed(), K = EGG.K, S = NEST.s, w = V(B.x, K.y(B.x, B.z) + 0.24 * S, B.z).applyMatrix4(K.M4), x = -HALL.x + 0.62; 
+  Object.assign(B, { y: levelAt(B) - 0.1 * S, on: 0, way: ramble(EGG.home, [{ h: Math.atan2(-(B.z - EGG.home.z), B.x - EGG.home.x) }, { x: B.x, z: B.z }, { h: B.h }]), view: { x, z: w.z, yaw: Math.PI / 2, pitch: Math.atan2(w.y - FL - player.eye, x - w.x) - (camera.aspect < 1 ? 0 : 0.03) }, at: w, head: V(B.x + 0.72 * S * Math.cos(B.h), K.y(B.x, B.z) + 0.4 * S, B.z - 0.72 * S * Math.sin(B.h)).applyMatrix4(K.M4) }); B.way.pace = 0.1 * GROWN; N.bed = B; layQuilt(B); tidyBed(true);
+}
 function toBed() {
   const N = NITE; N.want = ''; N.wait = 0; if (EGG.stage !== 'baby' || EGG.a.gone) { if (EGG.stage !== 'egg') return toNote(); N.phase = 'egg'; N.step = ''; count(); niteSay('Everyone is asleep. Now tap the egg softly to say goodnight.', 8); N.look = 1.6; return; }
-  if (EGG.trip) settleBaby(); const B = findBed(), K = EGG.K, S = NEST.s, w = V(B.x, K.y(B.x, B.z) + 0.24 * S, B.z).applyMatrix4(K.M4), x = -HALL.x + 0.62; N.phase = 'baby'; N.step = 'walk'; N.p = N.p0 = 0; N.go = false; N.cuddle = 0;
-  Object.assign(B, { y: levelAt(B) - 0.1 * S, on: 0, way: ramble(EGG.home, [{ h: Math.atan2(-(B.z - EGG.home.z), B.x - EGG.home.x) }, { x: B.x, z: B.z }, { h: B.h }]), view: { x, z: w.z, yaw: Math.PI / 2, pitch: Math.atan2(w.y - FL - player.eye, x - w.x) - (camera.aspect < 1 ? 0 : 0.03) }, at: w, head: V(B.x + 0.72 * S * Math.cos(B.h), K.y(B.x, B.z) + 0.4 * S, B.z - 0.72 * S * Math.sin(B.h)).applyMatrix4(K.M4) }); B.way.pace = 0.1 * GROWN; N.bed = B; layQuilt(B); tidyBed(true); count();
+  makeBed(); Object.assign(N, { phase: 'baby', step: 'walk', p: 0, p0: 0, go: false, cuddle: 0 }); count();
   niteSay(`Everyone is in bed but ${EGG.name}! Let\u2019s tuck ${EGG.name} in.`, 7); N.look = 1.6;
 }
 /** How far the view leans in: the quilt fills a good part of the picture, on a wide tablet and on a tall phone. */
-function niteZoom() { const N = NITE; if (!N.on || N.phase !== 'baby' && N.phase !== 'egg' || glide || !(N.phase === 'egg' ? atEgg() : atBed())) return 0; const d = N.phase === 'egg' ? 1.2 : N.bed.at.distanceTo(camera.position), wide = 2 * d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; return THREE.MathUtils.clamp(wide / (N.phase === 'egg' ? 0.8 : (camera.aspect < 1 ? 4 : 4.7) * NEST.s), 1, 5.2) * (1 + (camera.aspect < 1 ? 1 : 0.75) * N.lean); }
+function niteZoom() { const N = NITE; if (!(MORN.on && MORN.step !== 'sleep') && (!N.on || N.phase !== 'baby' && N.phase !== 'egg') || glide || !(N.phase === 'egg' ? atEgg() : atBed())) return 0; const d = N.phase === 'egg' ? 1.2 : N.bed.at.distanceTo(camera.position), wide = 2 * d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect; return THREE.MathUtils.clamp(wide / (N.phase === 'egg' ? 0.8 : (camera.aspect < 1 ? 4 : 4.7) * NEST.s), 1, 5.2) * (1 + (camera.aspect < 1 ? 1 : 0.75) * N.lean); }
 /** The cloth at rest over the sleeping baby: a sheet that is pulled down until it lies on the shell and the sand, then measured along its width so that the pattern does not stretch. */
 function layQuilt(B) {
   const S = NEST.s, { nu, L, e } = QUILT, X0 = (QUILT.X - e * L) * S, len = L * S, W = len * 13.5 / 16.5, NX = 48, NY = 44, x0 = X0 - 0.06 * S, dx = ((QUILT.X + 0.06) * S - x0) / (NX - 1), wide = W * 1.04, dy = wide / (NY - 1), f = [Math.cos(B.h), -Math.sin(B.h)], q = [Math.sin(B.h), Math.cos(B.h)], base = new Float32Array(NX * NY), H = new Float32Array(NX * NY);
@@ -7143,6 +7154,68 @@ const bearA = V(0, 0, 0), bearB = V(0, 0, 0), bearQ = new THREE.Quaternion(), be
 /** A place on the picture, x and y from -1 to 1, at the depth of the baby. */
 function bedPoint(x, y, out) { const N = NITE; bearRay.setFromCamera(ndc.set(x, y), camera); camera.getWorldDirection(ahead); const { origin: o, direction: d } = bearRay.ray; return out.copy(d).multiplyScalar((quiltP.copy(N.bed.at).sub(o).dot(ahead) - 0.12) / d.dot(ahead)).add(o); }
 /** Her finger moves the bear, then pulls the quilt. Anywhere on the picture will do. Returns true when the drag was used for that. */
+/* ────────────────────────────────────────────────────────────────────
+   15F5. GOOD MORNING. Once she has tucked the baby in for the first time ever, it is found in its bed at the
+   start of every new day: she pulls the quilt back, taps the baby softly, and its things go into a small bag.
+   CARE.f.bed holds [ms, 'tucked' or 'woke', 1, 1], like the sheds. A day begins at five.
+   ──────────────────────────────────────────────────────────────────── */
+const bedDay = t => new Date(t - 18e6).toDateString(), noteBed = w => { (CARE.f.bed ||= []).push([Date.now(), w, 1, 1]); saveCare(); };
+WATCH.faces.sun = ['Good morning', '#ffd166', '<circle cx="32" cy="32" r="12" fill="currentColor" stroke-width="2"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M13.6 50.4l5.7-5.7M44.7 19.3l5.7-5.7" stroke-width="5"/>'];
+function mornSay(text, sec = 7) { NITE.talk = true; watch(text, 'sun', sec, -1); NITE.talk = false; }
+function morningDue() { const E = EGG, L = CARE.f.bed || [], h = new Date().getHours(); if (E.stage !== 'baby' || !E.name || !E.a?.meshes || E.a.gone || E.born && !E.met || !E.K?.M4) return false; if (TRY) return TRY === 'morning' && !MORN.done; return h >= 5 && h < 18 && L.length > 0 && !L.some(q => bedDay(q[0]) === bedDay(Date.now())); }
+const mornFree = () => !paused && !ending && !NITE.on && LIGHTS.on && !JOB.e && !JOB.food && !VET.on && !BIG.phase && !HEAVY.phase && !HAUL.phase && !LITTER.held && (!ESC.phase || ESC.phase === 'safe');
+const nestHidden = () => player.z > DOOR.z - 0.5 || Math.hypot(player.x - EGG.base.x, player.z - EGG.base.z) > 2.6 && !inView(EGG.base.x, EGG.base.z);
+function mornOff() { const N = NITE; if (N.bed) { upAgain(); N.sack.visible = false; } Object.assign(MORN, { on: false, step: '', mapped: false, wait: 5 }); }
+/** While nobody looks: the baby lies in its bed, with everything that belongs there. */
+function foundInBed(dt) {
+  const M = MORN, N = NITE; if (M.dirt && (nestHidden() || JOB.tool >= 0)) { M.dirt = false; tidyBed(false); } if (N.on || N.bed || N.q > 0.01 || (M.wait -= dt) > 0) return; if (!morningDue() || EGG.trip || !(titled || mornFree())) { M.wait = 4; M.mapped = false; return; } if (!nestHidden()) { M.wait = 0.5; return; }
+  if (!M.mapped) { M.mapped = true; N.map = null; } if (!N.map || N.map.n < GRID.nz) return mapBed(1); makeBed(); N.bed.on = 1; Object.assign(N, { phase: '', song: '', step: 'asleep', p: 1, p0: 1, pull: 1, hug: 1, bearFrom: null, puff: 1, lie: 1.2, lean: 0, lit: 0, wait: 0, hold: null, last: null, go: false, auto: false }); Object.assign(M, { on: true, step: 'sleep', t: 0, taps: 0, nap: 1, lie: 1.2, calm: 0, told: 0, touch: 9, idle: 0, tune: -1, auto: false });
+}
+/** Morning Mood (Grieg, 1875), once, on the music box. [note, eighths] */
+const DAWN = (() => { const [E, F, G, B, C] = [329.6, 370, 415.3, 493.9, 554.4], all = []; let t = 0; for (const [f, l] of [[B, 1], [G, 1], [F, 1], [E, 1], [F, 1], [G, 1], [B, 1], [G, 1], [F, 1], [E, 1], [F, 0.5], [G, 0.5], [F, 0.5], [G, 0.5], [B, 1], [G, 1], [B, 1], [C, 1], [G, 1], [C, 1], [B, 1], [G, 1], [F, 1], [E, 3]]) { all.push([t, f * 2, 0.05, 0.9 + l * 0.5]); t += l; } for (const [q, f] of [[0, 164.8], [6, 164.8], [12, 164.8], [18, 123.5], [21, 164.8]]) all.push([q, f, 0.05, 2.8], [q + 2, f * 1.5, 0.02, 2]); return all; })();
+const SACKED = ['toy', 'box', 'bear', 'quilt', 'pillow'], sackAt = V(0, 0, 0), mouth = V(0, 0, 0), sackM = new THREE.Matrix4();
+function updateMorn(dt) {
+  const M = MORN, N = NITE, E = EGG, B = N.bed, S = NEST.s; if (!M.on) return foundInBed(dt); if (paused) return; M.t += dt; M.idle += dt; M.touch += dt; tidyBed(true); const next = step => Object.assign(M, { step, t: 0, idle: 0 });
+  if (M.step === 'sleep') {
+    if (titled) M.t = Math.min(M.t, 2);
+    if ((M.look = (M.look || 0) - dt) < 0) { M.look = 2; if (!morningDue() && nestHidden()) return mornOff(); }   // woken on another tablet or phone, or the day is over
+    if (mornFree() && !titled) { if (player.z < DOOR.z - 0.3 && WATCH.el.hidden && (M.calm += dt) > 2.5 && M.told < 2) { M.told++; M.calm = -90; mornSay(`Good morning, Keeper Emmie! ${E.name} is still asleep. Tap the glowing sun to wake ${E.name} up.`, 10); }
+      if (atBed()) { JOB.tool = -1; JOB.want = null; if (VIEW.on) lowerCamera(); next('pull'); M.tune = -0.6; mornSay('Swipe the quilt back, nice and slow.', 9); } }
+    if (M.t > 1 && Math.hypot(player.x - E.base.x, player.z - E.base.z) > 7) return;
+  }
+  if (M.tune > -1) { const was = M.tune; M.tune += dt / 0.36; for (const [t, f, v, l] of DAWN) if (t > was && t <= M.tune) bell(f, v, l); if (M.tune > 30) M.tune = -1; }
+  if (M.step === 'home') { N.pillow.visible = N.bear.visible = N.quilt.visible = N.box.visible = N.toy.visible = N.shade.visible = N.sack.visible = false; E.a.nap = 0; if (tread(M.way, dt)) { const n = E.name; mornOff(); tidyBed(true); M.dirt = M.done = true; mornSay(`${n} is ready for a new day!`, 5); } return; }
+  if (M.step === 'pull') { if (M.auto || N.p < 0.25) N.p = Math.max(0, N.p - dt * 0.7); if (N.p <= 0 && N.pull < 0.04) { next('tap'); bell(659, 0.1, 1.8); mornSay(`Shh! Now tap ${E.name} softly.`, 9); } }
+  if (M.step === 'tap') { M.nap += ([1, 0.72, 0.42, 0][M.taps] - 0.2 * hump(M.touch, 0, 0.7) - M.nap) * (1 - Math.exp(-dt * 6)); if (M.taps > 2 && M.touch > 0.5) { next('up'); noteBed('woke'); chime([659, 784, 988, 1319]); mornSay(`Good morning, ${E.name}!`, 5); } }
+  if (M.step === 'up') { M.nap = Math.max(0, M.nap - dt * 1.5); M.lie = Math.max(0, 1.2 - M.t * 1.1); if (M.t > 4.6) { next('pack'); mornSay('Teddy and the Tonies box go in the bag until tonight.', 7); } }
+  N.shade.visible = true; bedtime(dt); if (/up|pack/.test(M.step)) { const t = M.step === 'up' ? M.t - 1.1 : 0; if (t > 0 && t < 3.4) { E.a.move = 'reach'; E.a.t = t; } }
+  if (M.step === 'pack') packUp();
+}
+/** One after the other its things hop into the bag; the bag is pulled shut, wiggles and fades away. */
+function packUp() {
+  const M = MORN, N = NITE, B = N.bed, S = NEST.s, K = EGG.K, t = M.t, f = B.cloth.f, x = B.x + f[0] * 1.02 * S, z = B.z + f[1] * 1.02 * S + 0.62 * S, first = 0.7, gap = 0.6, long = 0.85, end = first + gap * 4 + long, G = N.sack, tie = ease(t, end + 0.1, end + 0.7), fade = ease(t, end + 1.5, end + 2.4), past = v => t >= v && !(M.past >= v); let gulp = 0; if (t < 0.1) M.past = -1;
+  sackAt.set(x, sand(x, z) - 0.01 * S, z).applyMatrix4(K.M4); mouth.copy(sackAt).setY(sackAt.y + 0.36 * S);
+  SACKED.forEach((name, i) => { const at = first + gap * i, q = ease(t, at, at + long), m = N[name]; gulp = Math.max(gulp, hump(t, at + long - 0.12, at + long + 0.3)); if (past(at)) animalSound('rustle'); if (past(at + long - 0.05)) bell([523, 587, 659, 784, 880][i], 0.09, 1.6); if (name === 'bear') N.shade.visible = q < 0.05; if (q >= 1) { m.visible = false; return; } if (!q) return; const up = 0.55 * S * Math.sin(Math.PI * Math.min(1, q * 1.05)), size = 1 - 0.8 * q;
+    if (name === 'quilt') { starAt.set(B.x - f[0] * 0.55 * S, B.y + 0.35 * S, B.z - f[1] * 0.55 * S).applyMatrix4(K.M4); bearA.lerpVectors(starAt, mouth, q); m.matrix.premultiply(sackM.makeTranslation(-starAt.x, -starAt.y, -starAt.z)).premultiply(sackM.makeRotationY(1.6 * q)).premultiply(sackM.makeScale(size * (1 - 0.45 * q), size, size * (1 - 0.45 * q))).premultiply(sackM.makeTranslation(bearA.x, bearA.y + up, bearA.z)); m.matrixWorldNeedsUpdate = true; }
+    else { m.position.lerp(mouth, q); m.position.y += up; m.scale.multiplyScalar(size); m.rotateY(2.2 * q); } });
+  const P = N.pouch, a = P.at.array; if (tie !== M.tied) { M.tied = tie; for (let i = 0; i < a.length; i++) a[i] = P.from[i] + (P.to[i] - P.from[i]) * tie; P.at.needsUpdate = true; P.cord.scale.set(0.315 - 0.235 * tie, 0.315 - 0.18 * tie, 0.315 - 0.235 * tie); P.cord.position.y = 0.52; }
+  if (past(end + 0.1)) animalSound('rustle'); if (past(end + 0.7)) { bell(1047, 0.1, 2); bell(1319, 0.08, 2.4, 0.15); } if (past(end + 2.45)) { const H = EGG.home; Object.assign(M, { step: 'home', t: 0 }); M.way = ramble({ x: B.x, z: B.z, h: B.h }, [{ h: Math.atan2(-(H.z - B.z), H.x - B.x) }, { x: H.x, z: H.z }, { h: H.h }]); M.way.pace = 0.1 * GROWN; }
+  const pop = ease(t, 0, 0.45), big = 0.8 * S * pop * (1 + 0.12 * hump(t, 0.25, 0.7)); G.visible = fade < 1; G.position.copy(sackAt); G.position.y += 0.3 * S * fade; G.scale.set(big * (1 + 0.09 * gulp), big * (1 - 0.1 * gulp), big * (1 + 0.09 * gulp)); G.rotation.set(0, Math.PI / 2 + 0.12 * Math.sin(t * 16) * hump(t, end + 0.7, end + 1.5), 0.08 * Math.sin(t * 19) * hump(t, end + 0.7, end + 1.5)); for (const m of G.children) m.material.opacity = 1 - fade; M.fade = hump(t, end + 1.2, end + 2.6); M.past = t;
+}
+function mornDrag(e, dx, dy) {
+  const M = MORN, N = NITE; if (M.step === 'sleep' || !atBed()) return false; if (M.step === 'pull') { const f = N.bed.right ? 1 : -1; N.p = Math.max(0, N.p - Math.max(0, -dx * f + Math.abs(dy) * 0.5) / Math.min(460, innerWidth * 0.55)); M.idle = 0; if (Math.random() < 0.1) animalSound('rustle'); } return true;
+}
+function mornTap(cx, cy) {
+  const M = MORN, N = NITE; if (!N.bed || M.step === 'sleep' && !mornFree()) return false; const hot = pick(cx, cy), nest = hot?.key === NEST.key && !hot.sign || M.step === 'sleep' && ray.ray.distanceToPoint(sunAt()) < 0.3; if (M.step === 'sleep' || !atBed()) { if (!nest || !/sleep|pull|tap/.test(M.step)) return false; stroll(N.bed.view); return true; }
+  if (M.step === 'pull') M.auto = true; else if (M.step === 'tap' && M.taps < 3 && M.touch > 0.35) { const p = starAt.set(N.bed.x, N.bed.y + 0.3 * NEST.s, N.bed.z).applyMatrix4(EGG.K.M4); if (Math.min(ray.ray.distanceToPoint(p) / 0.75, ray.ray.distanceToPoint(N.bed.head) / 0.5) < NEST.s) { M.taps++; M.touch = 0; M.idle = 0; bell([523, 659, 784][M.taps - 1], 0.12, 1.6); animalSound('breath'); } } return true;
+}
+const sunP = V(0, 0, 0), sunAt = () => { const e = EXHIBITS.find(e => e.id === NEST.key); return sunP.set(e.face - e.out * 0.14, e.y0 + e.h - 0.22 + 0.025 * Math.sin(clock.value * 1.6), e.c); };
+function drawMorn() {
+  const M = MORN, N = NITE, S = NEST.s; if (!N.bed) return; if (/sleep|pull/.test(M.step)) zees({ at: N.bed.head }, 1, S / 0.22);
+  if (M.step === 'sleep') { const p = sunAt(); glowCard(8, p, FACE.e, 0.21, 0.21, [1, 0.8, 0.32], 1); glowCard(3, p, FACE.e, 0.7, 0.7, GOLD, 0.45 + 0.12 * Math.sin(clock.value * 2)); }
+  if (M.step === 'tap') { const u = M.touch < 0.8 ? M.touch / 0.8 : M.idle > 1 ? (clock.value * 0.6) % 1 : 1, w = (0.35 + 0.9 * u) * S; starAt.set(N.bed.x, N.bed.y + 0.62 * S, N.bed.z).applyMatrix4(EGG.K.M4).lerp(camera.position, 0.15); if (u < 1) glowCard(2, starAt, camera.quaternion, w, w, GOLD, 0.8 * (1 - u) * Math.min(1, u * 6)); }
+  if (M.step === 'pack' && M.fade > 0) for (let i = 0; i < 7; i++) { const a = i * 0.9 + M.t * 0.8, r = (0.25 + 0.3 * ((i * 0.37) % 1)) * S; starAt.copy(sackAt); starAt.y += (0.15 + 0.55 * ((i * 0.61 + M.t * 0.35) % 1)) * S; starAt.z += Math.cos(a) * r; starAt.x += Math.sin(a) * r; glowCard(0, starAt, camera.quaternion, 0.11 * S, 0.11 * S, GOLD, M.fade); }
+}
 function niteDrag(e, dx, dy) {
   const N = NITE; if (!N.on || N.phase === 'out') return N.on; if (N.phase !== 'baby' || !atBed() || N.step === 'walk') return false; if (/^(bear|box|toy)$/.test(N.step)) { N.last = N.hold = [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2]; N.idle = 0; }
   if (N.step === 'quilt' && N.p0 > 0.6) { const f = N.bed.right ? 1 : -1; N.p = Math.min(1, N.p + Math.max(0, dx * f * 1.0 + Math.abs(dy) * 0.5) / Math.min(460, innerWidth * 0.55)); N.idle = 0; if (Math.random() < 0.1) animalSound('rustle'); } return true;
@@ -7166,7 +7239,7 @@ function bedToy(name, dt) {
 function bedtime(dt) {
   const N = NITE, B = N.bed, E = EGG, a = E.a, S = NEST.s, K = E.K; N.idle = (N.idle || 0) + dt; B.right ??= Math.cos(B.h) > 0; B.side ??= Math.cos(B.h) > 0 ? 1 : -1;
   if (N.step === 'walk' && !B.on) { E.trip ||= { t: 0, hop: 9, i: -1, play() {} }; if (Math.hypot(player.x - B.view.x, player.z - B.view.z) < 3 && tread(B.way, dt)) { B.on = 1; N.lie = 0; animalSound('breath'); } }
-  if (B.on) { N.lie = Math.min(1.2, (N.lie || 0) + dt * 0.8); const k = ease(N.lie, 0, 1); E.trip ||= { t: 0, hop: 9, i: -1, play() {} }; const y = levelAt(B); standBaby(B, y + (B.y - y) * k + 0.0012 * Math.sin(clock.value * 1.7) * k); follow(B, y); poseLegs(TOES.map((t, i) => [0, sand(...toeAt(B, t)) - y - E.legs.low[i] + 0.1 * S * k, 0]), Array(4).fill(1 - 0.45 * k)); a.move = 'bed'; a.t = 2; a.fit = [1, 0, 1]; a.nap = N.step === 'walk' ? 0 : N.step === 'bear' ? 0.25 + 0.2 * Math.sin(clock.value * 0.9) : /box|toy/.test(N.step) ? 0.4 + 0.12 * Math.sin(clock.value * 0.9) : Math.min(1, 0.45 + 0.55 * N.p + (N.step === 'asleep' ? 1 : 0)); }
+  if (B.on) { N.lie = MORN.on ? MORN.lie : Math.min(1.2, (N.lie || 0) + dt * 0.8); const k = ease(N.lie, 0, 1); E.trip ||= { t: 0, hop: 9, i: -1, play() {} }; const y = levelAt(B); standBaby(B, y + (B.y - y) * k + 0.0012 * Math.sin(clock.value * 1.7) * k); follow(B, y); poseLegs(TOES.map((t, i) => [0, sand(...toeAt(B, t)) - y - E.legs.low[i] + 0.1 * S * k, 0]), Array(4).fill(1 - 0.45 * k)); a.move = 'bed'; a.t = 2; a.fit = [1, 0, 1]; a.nap = MORN.on ? MORN.nap : N.step === 'walk' ? 0 : N.step === 'bear' ? 0.25 + 0.2 * Math.sin(clock.value * 0.9) : /box|toy/.test(N.step) ? 0.4 + 0.12 * Math.sin(clock.value * 0.9) : Math.min(1, 0.45 + 0.55 * N.p + (N.step === 'asleep' ? 1 : 0)); }
   if (N.step === 'walk' && N.lie >= 1.2 && atBed()) { N.step = 'bear'; N.idle = 0; N.bearIn = 0; niteSay(`A teddy bear for ${E.name}! Swipe it over to cuddle.`, 9); }
   // The pillow lies ready before the baby comes, and gives a little under its head
   const soft = N.pillow, lay = ease(N.lie || 0, 0.4, 1), pop = N.puff = Math.min(1, (N.puff || 0) + dt * 1.4), wide = 0.47 * S * ease(pop, 0, 1); soft.visible = true; quiltP.set(B.x + B.cloth.f[0] * PILLOW.f * S, 0, B.z + B.cloth.f[1] * PILLOW.f * S + PILLOW.z * S); soft.position.copy(quiltP).setY(sand(quiltP.x, quiltP.z) + 0.07 * wide * (1 - 0.12 * lay)).applyMatrix4(K.M4); soft.scale.set(wide, wide * (1 - 0.12 * lay), wide); soft.quaternion.setFromRotationMatrix(K.M4).multiply(bearQ.setFromAxisAngle(UP, B.h + Math.PI / 2 - B.side * 0.2));
@@ -7182,10 +7255,11 @@ function bedtime(dt) {
     if (N.step === 'cuddle' && N.hug >= 1 && (N.wait += dt) > 1.1) { nextToy('box', `${E.name} loves it! Now swipe the Tonies box next to the bed.`); }
   }
   bedToy('box', dt); bedToy('toy', dt); N.lit = N.song === 'sleep' && N.toy.visible ? Math.min(1, (N.lit || 0) + dt * 2.5) : 0; N.mark.material.color.lerpColors(markOff, markOn, N.lit); N.mark.children[0].material.opacity = N.lit * (0.85 + 0.15 * Math.sin(clock.value * 1.5)); N.mark.children[0].visible = N.lit > 0;
-  if (N.step === 'quilt' || N.step === 'asleep') {
+  if (MORN.on) { N.quilt.visible = true; N.pull += (N.p - N.pull) * (1 - Math.exp(-dt * 7)); drawQuilt(0.5 + (QUILT.e - 0.5) * Math.max(0, N.pull - (MORN.step === 'pull' && N.p > 0.95 ? 0.07 * hump(MORN.idle % 3.2, 2, 2.8) : 0)), 1, 0.0022 * Math.sin(clock.value * 1.7)); }
+  else if (N.step === 'quilt' || N.step === 'asleep') {
     N.p0 = Math.min(1, N.p0 + dt * 0.9); N.quilt.visible = true; if (N.go) { N.go = false; N.auto = true; } if (N.auto || N.p > 0.8) N.p = Math.min(1, N.p + dt * 0.7); N.pull = (N.pull ?? 0) + (N.p - (N.pull ?? 0)) * (1 - Math.exp(-dt * 7)); const hint = N.p < 0.05 && N.p0 >= 1 ? 0.05 * hump(N.idle % 3.2, 2, 2.8) : 0;
     drawQuilt(0.5 + (QUILT.e - 0.5) * Math.min(1, N.pull + hint), ease(N.p0, 0, 1), 0.0022 * Math.sin(clock.value * 1.7));
-    if (N.step === 'quilt' && N.p >= 1 && N.pull > 0.97) { N.step = 'asleep'; N.wait = 0; N.auto = false; bell(523, 0.12, 2); bell(659, 0.1, 2, 0.2); bell(784, 0.1, 2.4, 0.4); niteSay(`Goodnight, ${E.name}. Sweet dreams!`, 6); N.done.baby = true; }
+    if (N.step === 'quilt' && N.p >= 1 && N.pull > 0.97) { N.step = 'asleep'; N.wait = 0; N.auto = false; bell(523, 0.12, 2); bell(659, 0.1, 2, 0.2); bell(784, 0.1, 2.4, 0.4); niteSay(`Goodnight, ${E.name}. Sweet dreams!`, 6); N.done.baby = true; noteBed('tucked'); }
     if (N.step === 'asleep' && N.phase === 'baby' && (N.wait += dt) > 12) toNote();
   }
 }
@@ -7201,7 +7275,7 @@ function dayList() {
   for (const id in CARE.c) if (sameDay(CARE.c[id][0])) add(`rescued ${the(id)}`);
   for (const q of [...VET.r, ...VET.p]) if (sameDay(q.t)) add(q.m ? `helped ${the(q.k + ' ' + q.i)} feel better` : `gave ${the(q.k + ' ' + q.i)} a checkup`);
   for (const id in CARE.f) for (const q of CARE.f[id]) if (sameDay(q[0])) { const w = q[1].split(' ')[0]; if (/^(greens|egg|leaf|food)$/.test(w)) add(`fed ${the(id)}`); else if (w === 'brush') add(`brushed ${the(id)}`); else if (/^(wipe|scoop|water|mist)$/.test(w)) count_[w] = (count_[w] || 0) + (q[2] || 1); }
-  if (HUNT.t > 5) add('found seven glow stars'); if (SING.shy || SING.len >= 5) add('sang the frog song'); const pics = SHOTS.list.filter(p => sameDay(p.t)).length; if (pics) add(`took ${pics} photo${pics > 1 ? 's' : ''}`); if (count_.wipe) add(`cleaned ${count_.wipe} window${count_.wipe > 1 ? 's' : ''}`); if (count_.water) add('gave fresh water'); if (count_.scoop) add('kept the homes clean'); return all.map(q => q[0]);
+  if ((CARE.f.bed || []).some(q => q[1] === 'woke' && sameDay(q[0]))) add(`woke ${EGG.name} up`); if (HUNT.t > 5) add('found seven glow stars'); if (SING.shy || SING.len >= 5) add('sang the frog song'); const pics = SHOTS.list.filter(p => sameDay(p.t)).length; if (pics) add(`took ${pics} photo${pics > 1 ? 's' : ''}`); if (count_.wipe) add(`cleaned ${count_.wipe} window${count_.wipe > 1 ? 's' : ''}`); if (count_.water) add('gave fresh water'); if (count_.scoop) add('kept the homes clean'); return all.map(q => q[0]);
 }
 function toNote() { const N = NITE; if (N.song !== 'sleep') { N.song = 'sleep'; N.tune = -1; } N.phase = 'note'; N.wait = 0; N.opened = false; N.look = 1.4; count(); niteSay('One last thing. The computer has a note for you.', 5); }
 function toDoor() { const N = NITE; N.phase = 'out'; N.wait = 0; N.out = -1; if (!veil2.hidden) closeCard(); count(); N.look = 0.5; N.ui.hidden = true; }
@@ -7244,7 +7318,7 @@ function endNite() {
   const N = NITE; if (!N.on) return; if (!veil2.hidden) closeCard(); upAgain(); N.on = false; N.phase = ''; N.slept = {}; N.want = ''; if (N.runs) NEXT.on = true; N.ui.hidden = true; $('sleepy').classList.remove('on'); setTimeout(() => { if (!NITE.on) $('sleepy').hidden = true; }, 900); document.documentElement.classList.remove('nite'); watchOff(); SOUND.mix = -1; blendSound(); N.said = true; for (const a of ANIMALS) if (a.move === 'bed') a.t = 9;
 }
 function updateNite(dt) {
-  const N = NITE, lit = evening(); if (!N.lamp) return; const inn = player.z < DOOR.z, core = N.core.material.color; core.set(lit || N.on ? '#ffd98a' : '#8a8172');
+  const N = NITE, lit = evening(); if (!N.lamp) return; updateMorn(dt); const inn = player.z < DOOR.z, core = N.core.material.color; core.set(lit || N.on ? '#ffd98a' : '#8a8172');
   if (!N.on) { N.lamp.position.lerp(HOOK_AT, 1 - Math.exp(-dt * 3)); N.lamp.rotation.set(0, 0, 0); N.lamp.scale.setScalar(1);
     if (lit && !N.said && inn && !titled && !paused && !ending && LIGHTS.on && !JOB.e && !VET.on && !BIG.phase && !HEAVY.phase && !HAUL.phase && !eggBusy() && (!ESC.phase || ESC.phase === 'safe') && (N.calm += dt) > (TRY ? 3 : 25) && WATCH.el.hidden) { N.said = true; if (!(CARE.f.moments || []).some(q => sameDay(q[0]))) watch('The animals are getting sleepy. Tap the glowing lantern by the front doors to say goodnight.', 'moon', 9, -1); } }
   N.q += ((N.on ? 1 : 0) - N.q) * (1 - Math.exp(-dt * 1.3)); if (!N.on && N.q < 0.004) { if (!N.q) return; N.q = 0; N.dims.visible = false; N.dark.forEach(d => { d.k = 0; }); beamMat.uniforms.tone.value.copy(NITE_TONE); beamMat.uniforms.warm.value.copy(NITE_WARM); beamMat.uniforms.soft.value = 1; dimHalls(0); dark.visible = false; return; }
@@ -7361,7 +7435,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
