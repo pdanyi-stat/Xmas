@@ -197,7 +197,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
-const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet and ?try=grown: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups or the baby after many visits. Such a visit saves nothing on the device.
+const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown|night)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet, ?try=grown and ?try=night: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups, the baby after many visits or the games in the dark. Such a visit saves nothing on the device.
 const DUTY = { stale: true };                    // stale: something was saved that the clipboard should show
 const SAVES = { shut: false };                   // shut: a save file was just loaded, so nothing of the old visit may be written over it before the page starts again
 const KEEP = ['egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound'].map(k => 'herp-' + k);
@@ -3021,6 +3021,7 @@ function tap(cx, cy) {
   if (BIG.phase && bigTap(hot)) return;
   if (HEAVY.phase && heavyTap(hot)) return;
   if (HAUL.phase && haulTap()) return;
+  if (nightTap(hot)) return;
   if (JOB.tool >= BAG && JOB.tool < CARE0 && pondTap(hot && !/^feed/.test(hot.key) ? hot.proxy.position.distanceTo(camera.position) - 0.5 : 9)) return;   // a turtle comes before the tray beside it and the windows behind it
   if (JOB.tool >= 0 && JOB.tool !== CAMERA && hot?.plate && !hot.sign) return useTool(hot.key);
   if (toVestibule(hot)) return;
@@ -3156,7 +3157,7 @@ function blendSound() {
 }
 function nextCall() {
   setTimeout(() => {
-    const c = SOUND.ctx; if (SOUND.on && SOUND.mix > 0.5 && c.state === 'running') { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * all.length | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.wild); s.start(); }
+    const c = SOUND.ctx; if (SOUND.on && SOUND.mix > 0.5 && c.state === 'running') { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (all.length - (SING.phase ? 1 : 0)) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.wild); s.start(); }
     nextCall(); }, 3000 + Math.random() * 5500);
 }
 /** A quick, quiet hiss, rattle or splash when an animal is tapped, and the small noises of the switch, the flashlight and the snow. */
@@ -3478,8 +3479,8 @@ const NIGHT = { on: false, up: [], found: [], see: {}, told: {}, sure: ['north-2
 try { const s = JSON.parse(localStorage.getItem('herp-night')) || {}; NIGHT.n = Math.max(0, +s.n || 0); for (const k of [...NIGHT.sure, ...NIGHT.maybe]) if (s.k?.[k] > 0) NIGHT.k[k] = +s.k[k]; } catch { /* no nights yet */ }
 const strayed = key => ESC.home === key && ESC.phase && ESC.phase !== 'safe';
 function nightfall() {
-  const N = NIGHT, some = N.maybe.filter(k => k !== N.last?.[0] || Math.random() < 0.3).sort(() => Math.random() - 0.5).slice(0, 2); N.last = some; Object.assign(N, { on: true, up: [...N.sure, ...some].filter(k => !strayed(k)), found: [], see: {}, told: {} });
-  if (player.z < DOOR.z) whisper(`${N.up.length} kinds of animals are up after dark. Can your flashlight find them?`, 8);
+  const N = NIGHT, some = N.maybe.filter(k => k !== N.last?.[0] || Math.random() < 0.3).sort(() => Math.random() - 0.5).slice(0, 2); N.last = some; Object.assign(N, { on: true, up: [...N.sure, ...some].filter(k => !strayed(k)), found: [], see: {}, told: {} }); hideStars();
+  if (player.z < DOOR.z) whisper(`${N.up.length} kinds of animals are up after dark, and seven glow stars are hiding. Can your flashlight find them all?`, 9);
 }
 /** How sleepy each animal is, and the stirring of those that are awake. */
 function restful(a, dt, near) {
@@ -3522,6 +3523,166 @@ function nightWatch(dt) {
   for (const key of N.up) if (!N.found.includes(key)) { const see = whoIn(key).some(({ a, i }) => { if (i < 0 || a.gone) return false; const p = eyeAt.copy(a.spots[a.spots.length >> 1]).sub(camera.position), d = p.length(); return d < 3.3 && p.dot(ahead) > d * 0.93; }); N.see[key] = see ? (N.see[key] || 0) + dt : 0;
     if (N.see[key] > 1) { N.found.push(key); N.k[key] = (N.k[key] || 0) + 1; const all = N.found.length === N.up.length, who = whoIn(key), name = who.length > 1 ? 'the ' + called(key) : hers(key, who[0]); if (all) N.n++; try { remember('herp-night', JSON.stringify({ k: N.k, n: N.n })); } catch { /* not remembered */ } worked('night ' + key);
       chime(all ? [523, 659, 784, 1047, 1319] : [784, 1047]); for (const w of who) if (!w.a.baby) w.a.prowl = 0; whisper(all ? `You found ${name}, and that makes all ${N.up.length}! Great work, Night Keeper Emmie!` : `You found ${name}, wide awake! ${N.found.length} of ${N.up.length}`, all ? 9 : 5); return; } }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   15F3. AFTER DARK: GLOW STARS, THE FROG SONG, WATER MUSIC
+   Three quiet games that only the dark brings out. Seven glow stars hide in the halls; the
+   flashlight or a tap sends each up to the glass roof, where they join into a star picture.
+   The tomato frogs sing a few notes for her to copy. And the pool plays a note wherever she
+   taps it, then plays her tune back. All the light in it is one batch of small glowing cards.
+   ════════════════════════════════════════════════════════════════════ */
+/* The star pictures: points on the roof, about two units wide, then lines between them. The first seven points are the stars she finds.
+   live() says how far a point drifts once the picture is whole. */
+const PICTURES = [
+  { name: 'a snake', at: [[-1.5, -0.32], [-1.06, 0.3], [-0.5, -0.3], [0.06, 0.32], [0.6, -0.26], [1.12, 0.36], [1.62, 0.16], [-1.95, -0.1], [-1.3, 0.04], [-0.78, 0.08], [-0.22, 0], [0.34, 0.06], [0.88, 0.1], [1.42, 0.52], [1.9, 0.02], [1.98, 0.2]],
+    join: [[7, 0], [0, 8], [8, 1], [1, 9], [9, 2], [2, 10], [10, 3], [3, 11], [11, 4], [4, 12], [12, 5], [5, 13], [13, 6], [6, 5], [6, 14], [6, 15]], live: (x, y, t) => [0, 0.09 * Math.sin(x * 2.6 - t * 2.2)] },
+  { name: 'a turtle', at: [[-0.75, 0], [-0.36, 0.52], [0.36, 0.52], [0.75, 0], [0.36, -0.52], [-0.36, -0.52], [1.3, 0], [0.95, 0.86], [0.95, -0.86], [-0.92, 0.72], [-0.92, -0.72], [-1.12, 0], [1.08, 0.17], [1.08, -0.17], [0, 0]],
+    join: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [3, 12], [12, 6], [6, 13], [13, 3], [2, 7], [4, 8], [1, 9], [5, 10], [0, 11], [14, 1], [14, 3], [14, 5]], live: (x, y, t) => Math.abs(y) > 0.6 ? [(x > 0 ? 0.14 : 0.07) * Math.sin(t * 1.9), 0] : [0, 0] },
+  { name: 'a frog', at: [[-0.45, 0.74], [0.45, 0.74], [-0.88, 0.2], [0.88, 0.2], [0, 0.46], [-0.52, -0.3], [0.52, -0.3], [-0.5, 0.12], [0.5, 0.12], [0, -0.06], [-1.02, -0.62], [1.02, -0.62], [-0.3, -0.66], [0.3, -0.66]],
+    join: [[2, 0], [0, 4], [4, 1], [1, 3], [3, 6], [6, 5], [5, 2], [7, 9], [9, 8], [5, 10], [6, 11], [5, 12], [6, 13]], live: (x, y, t) => [0, (y > -0.4 ? 0.12 : 0) * Math.abs(Math.sin(t * 1.7)) ** 3] },
+  { name: 'a tortoise', at: [[-0.95, -0.12], [-0.62, 0.42], [0, 0.66], [0.6, 0.42], [0.9, -0.12], [1.42, 0.34], [-0.6, -0.62], [0.58, -0.62], [1.2, 0.02], [1.62, 0.16], [-0.3, 0.02], [0.3, 0.02], [-1.2, -0.24], [-0.3, -0.12], [0.28, -0.12]],
+    join: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 14], [14, 13], [13, 0], [4, 8], [8, 5], [5, 9], [9, 8], [0, 6], [6, 13], [14, 7], [7, 4], [0, 12], [1, 10], [10, 2], [2, 11], [11, 3]], live: (x, y, t) => x > 1 ? [0.03 * Math.sin(t * 0.9), 0.08 * Math.sin(t * 0.9)] : [0, 0] },
+  { name: 'a Gila monster', at: [[-0.7, 0.1], [0, 0.3], [0.7, 0.14], [1.3, 0.22], [0.52, -0.55], [-0.62, -0.5], [-1.3, 0.02], [1.66, 0], [1.24, -0.14], [0, -0.16], [0.7, -0.14], [-0.72, -0.14], [-1.85, 0.3], [0.8, -0.62], [-0.36, -0.58]],
+    join: [[0, 1], [1, 2], [2, 3], [3, 7], [7, 8], [8, 10], [10, 9], [9, 11], [11, 6], [6, 0], [6, 12], [10, 4], [4, 13], [11, 5], [5, 14]], live: (x, y, t) => x < -1 ? [0, 0.16 * (-x - 1) * Math.sin(t * 1.8)] : [0, 0] } ];
+/** Where glow stars hide, a zone for each of the seven: [x, height above the floor, z, and which way it faces]. */
+const NOOKS = (() => {
+  const wall = (x, y, z, f) => [x, y, z, f], c = 0.212, p = 6.845, q = 8.845;
+  return [
+    [wall(-5, 2.95, -p, 's'), wall(-6.85, 3.95, -6.985, 's'), wall(-3.3, 4.2, -6.985, 's'), wall(-3, 1.35, -3 - c, 'n'), wall(-5, 0.75, -p, 's')],
+    [wall(5, 2.95, -p, 's'), wall(6.85, 3.95, -6.985, 's'), wall(3.3, 4.2, -6.985, 's'), wall(3, 1.35, -3 - c, 'n'), wall(5, 0.75, -p, 's')],
+    [wall(q, 2.95, 3, 'w'), wall(8.985, 4.05, 0, 'w'), wall(5 + c, 1.5, -1, 'e'), wall(q, 0.7, 3, 'w'), wall(8.985, 3.95, 5, 'w')],
+    [wall(-q, 2.95, 3, 'e'), wall(-8.985, 4.05, 0, 'e'), wall(-5 - c, 1.5, -1, 'w'), wall(-q, 0.7, -3, 'e'), wall(-8.985, 3.95, 5, 'e')],
+    [wall(-5, 2.95, p, 'n'), wall(-6.85, 3.95, 6.985, 'n'), wall(-3, 1.55, 3 + c, 's'), wall(-3.4, 4.2, 6.985, 'n')],
+    [wall(5, 2.95, p, 'n'), wall(6.85, 3.95, 6.985, 'n'), wall(3, 1.55, 3 + c, 's'), wall(3.4, 4.2, 6.985, 'n')],
+    [wall(-7.4, 0.012, 3.4, 'u'), wall(7.4, 0.012, -3.4, 'u'), wall(-1, 1.4, -3 - c, 'n'), wall(1, 1.4, -3 - c, 'n'), wall(5 + c, 1.5, 1, 'e'), wall(-5 - c, 1.5, 1, 'w')] ];
+})();
+const GLOW = { m: null, n: 0, gaze: 0, at: null, tint: null }, HUNT = { list: [], got: 0, pic: null, last: -1, t: -1, call: 0 }, SING = { phase: '', seq: [], i: 0, t: 0, len: 2, near: 0, lit: [0, 0], shy: false }, PLINK = { rings: [], tune: [], t: 0, drip: 3, told: false, echo: null };
+function buildGlow() {
+  const g = new THREE.PlaneGeometry(2, 2), N = 90, m = GLOW.m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec4 tint; varying vec4 c; varying vec2 q; void main() { c = tint; q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
+    // tint.a says what the card shows: 0 a star, 1 a line, 2 a ring, 3 a soft glow
+    fragmentShader: `varying vec4 c; varying vec2 q;
+      void main() { float d = length(q), v;
+        if (c.a < .5) { float a = mod(atan(q.x, q.y) + 3.14159265, 1.2566371) - .6283185, e = d * cos(a) + d * abs(sin(a)) * 2.03; v = smoothstep(.62, .54, e) + .5 * pow(max(0., 1. - d), 2.); }
+        else if (c.a < 1.5) v = pow(max(0., 1. - abs(q.y)), 2.) * smoothstep(1., .8, abs(q.x));
+        else if (c.a < 2.5) v = smoothstep(.14, 0., abs(d - .84)) + .35 * smoothstep(.1, 0., abs(d - .56)) + .12 * smoothstep(1., .3, d);
+        else v = pow(max(0., 1. - d), 1.6);
+        gl_FragColor = vec4(c.rgb * v, 1.); }` }), N);
+  GLOW.tint = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); g.setAttribute('tint', GLOW.tint); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); GLOW.tint.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 22; m.visible = false; m.count = 1; scene.add(m);
+}
+const glowM = new THREE.Matrix4(), glowQ = new THREE.Quaternion(), glowS = V(1, 1, 1), glowP = V(0, 0, 0), glowX = V(0, 0, 0), glowY = V(0, 0, 0), glowZ = V(0, 0, 0);
+/** One glowing card for this frame. kind: 0 a star, 1 a line, 2 a ring, 3 a soft glow. */
+function glowCard(kind, p, turn, w, h, [r, g, b], k) {
+  const i = GLOW.n; if (k < 0.004 || i >= GLOW.m.instanceMatrix.count) return; GLOW.n++; GLOW.m.setMatrixAt(i, glowM.compose(p, turn, glowS.set(w, h, 1))); GLOW.tint.setXYZW(i, r * k, g * k, b * k, kind);
+}
+const FACE = Object.fromEntries([['s', 0, 0], ['n', Math.PI, 0], ['e', Math.PI / 2, 0], ['w', -Math.PI / 2, 0], ['u', 0, -Math.PI / 2]].map(([k, y, x]) => [k, new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, 0, 'YXZ'))]));
+const FACING = { s: [0, 0, 1], n: [0, 0, -1], e: [1, 0, 0], w: [-1, 0, 0], u: [0, 1, 0] };
+// The north slope of the glass roof, just under its ribs: the picture lies there, facing someone who looks up from the railing on the south side
+const ROOF = (() => { const y0 = FL + 6.55, y1 = FL + PEAK, tilt = Math.atan2(y1 - y0, 3.2), n = V(0, -Math.cos(tilt), Math.sin(tilt)), up = V(0, Math.sin(tilt), Math.cos(tilt)), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(1, 0, 0), up, V(1, 0, 0).cross(up))); return { mid: V(0, (y0 + y1) / 2, -1.6).addScaledVector(n, 0.36), up, turn, size: 1.45, view: { x: 0, z: 3.72, yaw: 0, pitch: 0.86 } }; })();
+const onRoof = (x, y, to) => to.copy(ROOF.mid).addScaledVector(ROOF.up, y * ROOF.size).setX(ROOF.mid.x + x * ROOF.size);
+/** A soft bell. */
+function bell(f, loud = 0.16, len = 1.6, wait = 0) {
+  const c = SOUND.ctx; if (!SOUND.on || c?.state !== 'running') return; const t = c.currentTime + 0.01 + wait;
+  for (const [k, a, d] of [[1, 1, 1], [2, 0.2, 0.6], [4.02, 0.08, 0.2]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud * a, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len * d); o.connect(g).connect(SOUND.out); o.start(t); o.stop(t + len * d + 0.05); }
+}
+const NOTES = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880];
+/** Called when the lights go out: seven new places, and another picture than last time. */
+function hideStars() {
+  const H = HUNT; let k; do k = Math.random() * PICTURES.length | 0; while (k === H.last); H.last = k; Object.assign(H, { pic: PICTURES[k], got: 0, t: -1, call: 0 });
+  H.list = NOOKS.map((zone, i) => { let n; do n = Math.random() * zone.length | 0; while (n === H.was?.[i]); (H.now ||= [])[i] = n; const [x, y, z, f] = zone[n]; return { p: V(x, FL + y, z), f, spin: Math.random() * 1.2 - 0.6, see: 0, fly: -1, at: -1, ph: Math.random() * 6 }; }); H.was = [...H.now];
+  Object.assign(SING, { phase: '', near: 0, shy: false }); Object.assign(PLINK, { rings: [], tune: [], echo: null, told: false, drip: 2.5 });
+}
+/** The dark games rest while there is something else to look after. */
+const nightPlay = () => NIGHT.on && !paused && !titled && !ending && !VET.on && !JOB.e && !VIEW.on && !HAUL.phase && player.z < DOOR.z;
+function catchStar(s) {
+  const H = HUNT; if (s.fly >= 0) return; s.fly = 0; s.at = H.got++; s.from = s.p.clone(); const left = 7 - H.got; bell(NOTES[H.got], 0.2, 1.8); bell(NOTES[H.got + 2], 0.1, 1.6, 0.14);
+  whisper(!left ? 'All seven glow stars! Look up at the glass roof!' : H.got === 1 ? `A glow star! It flew up to the glass roof. ${left} more are hiding.` : `${left} more glow star${left > 1 ? 's' : ''} to find.`, left ? 3.5 : 6); if (!left) { H.t = 0; H.call = 1.6; act1('glow stars'); }
+}
+const starAt = V(0, 0, 0), starTo = V(0, 0, 0), starMid = V(0, 0, 0), starEnd = V(0, 0, 0), STARRY = [0.72, 1, 0.55], LINE = [0.35, 0.62, 0.85], PALE = [0.95, 1, 0.8];
+function drawStars(dt, k, play) {
+  const H = HUNT, now = clock.value, pic = H.pic; if (!pic) return; if (play) camera.getWorldDirection(ahead);
+  for (const s of H.list) {
+    if (s.fly < 0) {
+      const d = starAt.copy(s.p).sub(camera.position).length(), F = FACING[s.f], front = -(starAt.x * F[0] + starAt.y * F[1] + starAt.z * F[2]) > 0;
+      if (play && LIGHTS.beam > 0.9 && front && d < 3.6 && starAt.dot(ahead) > d * 0.955) { if ((s.see += dt) > 0.7) catchStar(s); } else s.see = 0;
+      const beat = 0.8 + 0.2 * Math.sin(now * 1.7 + s.ph) + s.see * 0.9; if (front) { glowQ.setFromAxisAngle(glowZ.set(0, 0, 1), s.spin); glowQ.premultiply(FACE[s.f]); glowCard(0, s.p, glowQ, 0.27, 0.27, STARRY, k * beat * (1 - THREE.MathUtils.smoothstep(d, 8, 13))); }
+    } else if (s.fly < 1) {
+      s.fly = Math.min(1, s.fly + dt / 2.1); const e = s.fly * s.fly * (3 - 2 * s.fly), u = 1 - e; onRoof(...pic.at[s.at], starEnd); starMid.set(THREE.MathUtils.clamp(s.from.x, -4, 4), FL + 2.9, THREE.MathUtils.clamp(s.from.z, -1.9, 1.9));
+      starTo.set(0, 0, 0).addScaledVector(s.from, u * u).addScaledVector(starMid, 2 * u * e).addScaledVector(starEnd, e * e); glowQ.setFromAxisAngle(glowZ.set(0, 0, 1), s.fly * 9); glowQ.premultiply(camera.quaternion); glowCard(0, starTo, glowQ, 0.34, 0.34, PALE, k * 1.2); glowCard(3, starTo, camera.quaternion, 0.6, 0.6, STARRY, k * 0.35);
+    }
+  }
+  // The picture: found stars wait on the roof; once all seven are there the rest light up, line by line, and it comes to life
+  const t = H.t; if (t >= 0) { const past = v => t < v && H.t >= v; if (t < 4.1 || t > 4.2 || Math.abs(player.pitch) < 1.3 && starAt.copy(ROOF.mid).sub(camera.position).normalize().dot(camera.getWorldDirection(starTo)) > 0.8) H.t += dt; if (H.call > 0 && play && (H.call -= dt) <= 0 && !ESC.phase && !BIG.phase && !HEAVY.phase && JOB.tool < 0) stroll(ROOF.view);
+    const step = 0.24, from = 4.2; for (let i = 0; i < pic.join.length; i++) if (past(from + i * step)) bell(NOTES[(i * 2 + (i >> 2)) % 10], 0.07, 1.2); if (past(from + pic.join.length * step + 0.7)) { chime([523, 659, 784, 1047]); whisper(`It's ${pic.name} made of stars! A new picture comes every time the lights go out.`, 8); } }
+  const whole = Math.max(0, t - 4.2 - pic.join.length * 0.24), wake = Math.min(1, whole / 2), spot = (i, to) => { const [x, y] = pic.at[i], [a, b] = whole ? pic.live(x, y, whole) : [0, 0]; return onRoof(x + a * wake, y + b * wake, to); }, on = i => i < 7 ? H.list.some(s => s.at === i && s.fly >= 1) : t > 4.2 + 0.24 * Math.max(0, pic.join.findIndex(j => j.includes(i)));
+  if (!H.got) return; const far = 1 + 0.25 * wake;
+  for (let i = 0; i < pic.at.length; i++) if (on(i)) { const big = i < 7 ? 0.27 : 0.17, tw = 0.8 + 0.2 * Math.sin(now * 2.1 + i * 2.4) + 0.5 * Math.max(0, 1 - Math.abs(whole - 0.7)); glowCard(0, spot(i, starTo), ROOF.turn, big * far, big * far, PALE, k * tw); }
+  if (t > 4.2) for (let i = 0; i < pic.join.length; i++) { const e = Math.min(1, (t - 4.2 - i * 0.24) / 0.3); if (e <= 0) break; const [a, b] = pic.join[i]; spot(a, starAt); spot(b, starEnd); starEnd.lerpVectors(starAt, starEnd, e); starMid.addVectors(starAt, starEnd).multiplyScalar(0.5); glowX.subVectors(starEnd, starAt); const len = glowX.length(); if (len < 0.02) continue; glowX.divideScalar(len); 
+    glowZ.set(0, 0, 1).applyQuaternion(ROOF.turn); glowY.crossVectors(glowZ, glowX); glowQ.setFromRotationMatrix(glowM.makeBasis(glowX, glowY, glowZ)); glowCard(1, starMid, glowQ, len / 2, 0.035, LINE, k * 0.9); }
+}
+
+/* The frog song: they sing two notes, she taps the same frogs in the same order, then three, four and five. */
+const singers = () => whoIn('north-2').filter(w => w.i >= 0).map(w => w.a), VOICE = [[0.62, [1, 0.62, 0.2]], [1.12, [0.5, 1, 0.45]]];
+function croak(i) {
+  const a = singers()[i]; if (!a) return; act(a, 'croak'); SING.lit[i] = 1; const c = SOUND.ctx; if (!SOUND.on || !SOUND.clips || c?.state !== 'running') return;
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = VOICE[i][0]; g.gain.value = 1; s.connect(g).connect(SOUND.out); s.start();
+}
+const nextSong = () => { const S = SING; S.seq = Array.from({ length: S.len }, () => Math.random() * 2 | 0); if (S.seq.every(q => q === S.seq[0])) S.seq[Math.random() * S.len | 0] ^= 1; Object.assign(S, { phase: 'show', i: 0, t: -0.7 }); };
+function updateSong(dt, play) {
+  const S = SING, d = Math.hypot(player.x + 3.3, player.z + 7), here = play && d < 2.9 && Math.cos(player.yaw) > 0.55 && !strayed('north-2') && !singers().some(a => a.gone); for (const i of [0, 1]) S.lit[i] = Math.max(0, S.lit[i] - dt * 1.5);
+  if (!here) { S.near = 0; if (S.phase && (d > 3.4 || !NIGHT.on)) S.phase = ''; if (d > 3.4) S.shy = false; if (!S.phase) return; }
+  if (S.phase) for (const a of singers()) a.prowl = 2.5;                  // no other calls while they sing together
+  if (!S.phase) { if (S.shy || !NIGHT.found.includes('north-2') || glide || JOB.tool >= 0 || ESC.phase) return; if ((S.near += dt) > 4.5) { S.near = 0; S.len = 2; nextSong(); S.t = -2.2; whisper('The frogs want to sing with you! Listen, then tap the same frogs.', 6); } return; }
+  S.t += dt;
+  if (S.phase === 'show') { if (S.t >= 0) { if (S.i < S.seq.length) { croak(S.seq[S.i++]); S.t = -0.85; } else { S.phase = 'copy'; S.i = 0; S.t = 0; } } }
+  else if (S.phase === 'copy') { if (S.t > 14) { S.phase = 'show'; S.i = 0; S.t = -0.3; } }
+  else if (S.phase === 'good' && S.t > 1.3) { S.len++; nextSong(); }
+  else if (S.phase === 'again' && S.t > 2) Object.assign(S, { phase: 'show', i: 0, t: -0.2 });
+  else if (S.phase === 'win' && S.t > 5) { S.phase = ''; S.shy = true; }
+}
+/** A tap on a frog during the song. */
+function singTap() {
+  const S = SING; if (!S.phase) return false; let best = -1, near = 1.7; singers().forEach((a, i) => { for (const p of a.spots) { const d = Math.sqrt(ray.ray.distanceSqToPoint(p)) / a.size; if (d < near) { near = d; best = i; } } }); if (best < 0) return false;
+  if (S.phase !== 'copy') return true; croak(best); S.t = 0; if (best !== S.seq[S.i]) { S.phase = 'again'; whisper('Almost! Listen once more.', 3); return true; }
+  if (++S.i < S.seq.length) return true; if (S.len < 5) { S.phase = 'good'; bell(NOTES[S.len + 3], 0.12, 1.4, 0.55); bell(NOTES[S.len + 5], 0.12, 1.6, 0.7); return true; }
+  S.phase = 'win'; act1('frog song'); chime([523, 659, 784, 1047, 1319]); singers().forEach((a, i) => { act(a, i ? 'twirl' : 'bounce'); }); whisper('You sang the whole frog song! The frogs love it, Emmie!', 7); return true;
+}
+function drawSong(k) { const S = SING; if (!S.phase) return; singers().forEach((a, i) => { const q = S.lit[i]; if (!(q > 0) && S.phase !== 'win') return; const p = starAt.copy(a.spots[0]), o = S.phase === 'win' ? 0.5 + 0.4 * Math.sin(S.t * 5 + i * 3) : q * (2 - q); starTo.copy(camera.position).sub(p).setLength(a.size * 1.1); p.add(starTo); glowCard(3, p, camera.quaternion, a.size * 3, a.size * 3, VOICE[i][1], k * o * 0.75); glowCard(2, p, camera.quaternion, a.size * (1.4 + (1 - q) * 1.6), a.size * (1.4 + (1 - q) * 1.6), VOICE[i][1], k * o * 0.5); }); }
+
+/* Water music: the pool in the dark is an instrument, low notes on her left and high ones on her right. */
+function waterNote(x, z, soft = 1, n = THREE.MathUtils.clamp(Math.floor((starAt.set(x, WATER, z).project(camera).x * 0.55 + 0.5) * 10), 0, 9)) { const P = PLINK; P.rings.push({ x, z, n, t: 0, soft }); if (P.rings.length > 9) P.rings.shift(); bell(NOTES[n], 0.17 * soft, 2); return n; }
+const byRail = () => Math.max(Math.abs(player.x) - ISLE.x, Math.abs(player.z) - ISLE.z) < 1.7;
+const openWater = (x, z) => Math.abs(x) < 4.75 && Math.abs(z) < 2.75 && FL + isleHeight(x, z) < WATER - 0.02;
+/** Where the last aimed ray meets open water, or null. */
+function onWater() { const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -0.05) return null; const t = (WATER - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t; return openWater(x, z) ? [x, z] : null; }
+function waterTap() {
+  if (!byRail() || BIG.phase || JOB.tool >= 0 || glide) return false; const w = onWater(); if (!w || turtles.some(t => ray.ray.distanceSqToPoint(t.G.position) < (0.42 * t.G.scale.x) ** 2)) return false;
+  const P = PLINK; waterNote(...w); P.told = true; P.drip = 9; const { n } = P.rings.at(-1); if (P.echo || clock.value - P.t > 3) { P.echo = null; P.tune = []; } P.tune.push([clock.value, ...w, n]); if (P.tune.length > 12) P.tune.shift(); P.t = clock.value; return true;
+}
+const SHINE = [0.25, 0.85, 1];
+function updatePond(dt, k, play) {
+  const P = PLINK, now = clock.value; for (const r of P.rings) r.t += dt; P.rings = P.rings.filter(r => r.t < 2.4);
+  if (play && byRail() && !BIG.phase && JOB.tool < 0) {
+    if (P.echo) { while (P.echo.length && now >= P.echo[0][0]) { const [, x, z, n] = P.echo.shift(); waterNote(x, z, 0.7, n); } if (!P.echo.length) P.echo = null; P.drip = 6; }
+    else if (P.tune.length > 3 && now - P.t > 2.2) { const [t0] = P.tune[0]; P.echo = P.tune.map(([t, ...w]) => [now + 0.1 + t - t0, ...w]); P.tune = []; act1('water music'); }       // the pool plays her tune back
+    else if ((P.drip -= dt) < 0) { P.drip = 5 + Math.random() * 3; camera.getWorldDirection(ahead); for (let i = 0; i < 12; i++) { const a = 2.2 + Math.random() * 1.6, l = Math.hypot(ahead.x, ahead.z) || 1, x = player.x + ahead.x / l * a + Math.random() - 0.5, z = player.z + ahead.z / l * a + Math.random() - 0.5; if (openWater(x, z)) { waterNote(x, z, 0.35); if (!P.told && !glide) { P.told = true; whisper('Drip! The dark water sings. Tap it to play a tune.', 5); } break; } } }
+  } else P.echo = null;
+  for (const r of P.rings) for (const lag of [0, 0.28, 0.56]) { const t = r.t - lag; if (t < 0) continue; const s = 0.06 + 0.62 * (1 - Math.exp(-t * 1.5)), o = Math.exp(-t * 1.9) * (1 - lag * 0.8) * (0.35 + 0.65 * r.soft); starAt.set(r.x, WATER + 0.02, r.z); glowCard(2, starAt, FACE.u, s, s, SHINE, k * o); if (!lag) glowCard(3, starAt, FACE.u, 0.4, 0.4, SHINE, k * o * 0.8 * Math.exp(-t * 2)); }
+}
+/** A tap in the dark. Uses the ray that pick() just aimed. */
+function nightTap(hot) {
+  if (!nightPlay() || LIGHTS.t < 2.7 || ESC.phase === 'carry') return false; let best = null, near = 1e9;
+  for (const s of HUNT.list) if (s.fly < 0) { const d = s.p.distanceTo(camera.position), F = FACING[s.f]; if (d > 7 || d > near || Math.sqrt(ray.ray.distanceSqToPoint(s.p)) > Math.max(0.2, 0.05 * d) || (camera.position.x - s.p.x) * F[0] + (camera.position.y - s.p.y) * F[1] + (camera.position.z - s.p.z) * F[2] < 0) continue; near = d; best = s; }
+  if (best) { catchStar(best); return true; }
+  if (hot?.key === 'north-2' && singTap()) return true; return !(hot && !hot.plate) && waterTap();
+}
+function updateNight(dt) {
+  if (TRY === 'night' && LIGHTS.on && !NIGHT.tried && player.z < DOOR.z - 0.6 && !titled) { NIGHT.tried = true; setLights(false); }     // a parent's look: the lights are off already
+  const k = LIGHTS.k * THREE.MathUtils.smoothstep(DOOR.z + 0.6 - player.z, 0, 1.4) * THREE.MathUtils.smoothstep(LIGHTS.t, 0.3, 1.2) * (LIGHTS.on ? 0 : 1), G = GLOW; if (k < 0.002) { if (G.m.visible) { G.m.visible = false; SING.phase = ''; } return; }
+  const gaze = GLOW.gaze = GLOW.gaze + ((HUNT.t > 0 && player.pitch > 0.45 ? 1 : 0) - GLOW.gaze) * (1 - Math.exp(-dt * 1.6)); beamMat.uniforms.beam.value *= 1 - 0.72 * gaze;     // the flashlight dims while she looks at the stars
+  const play = nightPlay() && LIGHTS.t > 2.7; G.n = 0; drawStars(dt, k, play); updateSong(dt, play); drawSong(k); updatePond(dt, k, play); G.m.visible = G.n > 0; G.m.count = G.n; G.m.instanceMatrix.needsUpdate = G.tint.needsUpdate = true;
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -6798,7 +6959,7 @@ function termOpen() {
 /* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildWindowGlow(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildWindowGlow(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); buildGlow(); flushLeaves(); flushGrowth();
 setMood();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
@@ -6828,7 +6989,7 @@ function update(dt) {
   const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && (ax < 0.75 || Math.abs(player.x - TAGS.x) < 0.5)) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
   const pond = !glide && (JOB.e === POND || POLE.u > 0) && Math.hypot(POND.view.x - player.x, POND.view.z - player.z) < 0.4 || !glide && !!BIG.view && (BIG.want === 'home' || BIG.busy === 'place') && Math.hypot(BIG.view.x - player.x, BIG.view.z - player.z) < 0.4;   // a checkup is always done leaning over the rail
   lean += (0.62 * (pond ? 1 : free * S(-player.pitch, 0.15, 0.5)) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
-  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); bigHands(dt); canAlong(dt); floatTools(dt); updateLights(dt);
+  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); bigHands(dt); canAlong(dt); floatTools(dt); updateLights(dt); updateNight(dt);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
 /* Getting ready ahead of time. The first time something is drawn, its shapes and pictures have to be sent to the graphics chip, which on a tablet
@@ -6894,7 +7055,7 @@ document.getElementById('msg').remove(); $('title').hidden = false; $('begin').f
 requestAnimationFrame(t => { last = t; frame(t); });
 
 /* Handle for later passes and for testing */
-window.HERP = { pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
