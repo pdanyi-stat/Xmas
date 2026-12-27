@@ -35,7 +35,7 @@ export function life(k) {
   const lampOf = (g, x, y, z) => g.localToWorld(V(x, y, z));
   /** Moves a whole company in. */
   function settle(h, group, lamp, murk) {
-    const list = looks[h.name].map((o, i) => { const A = F[o.rig]({ ...o, murk, size: o.size * (LARGER[h.name] || 1) }), W = WAYS[h.name]; Object.assign(A, { h, W, name: h.name, i, group, spots: PLACES[h.name][i], next: 6 + R() * W.calm, blink: 2 + R() * 8, gaze: 3 + R() * 6, aim: V(0, 0, 0), last: -1, act: null, puff: 0, awake: 1 }); A.mat.userData.u.uLamp.value.copy(lamp); if (h.W) A.mat.userData.u.uIn.value = h.name.includes('Titicaca') ? 0.16 : 0.12; if (h === stream) A.mat.userData.u.uIn.value = 0.1; group.add(A.mesh); all.push(A); return A; });
+    const list = looks[h.name].map((o, i) => { const A = F[o.rig]({ ...o, murk, size: o.size * (LARGER[h.name] || 1) }), W = WAYS[h.name]; Object.assign(A, { h, W, name: h.name, i, group, spots: PLACES[h.name][i], next: 6 + R() * W.calm, blink: 2 + R() * 8, gaze: 3 + R() * 6, aim: V(0, 0, 0), last: -1, act: null, puff: 0, awake: 1 }); A.mat.userData.u.uLamp.value.copy(lamp); if (h.W) A.mat.userData.u.uIn.value = 0.09; if (h === stream) A.mat.userData.u.uIn.value = 0.08; group.add(A.mesh); all.push(A); return A; });
     const at = { h, group, list, n: -1, seenAt: 0 }; places.push(at); shuffle(at); return at;
   }
   /** Everyone in a home takes the places of one arrangement. Only ever done while nobody looks. */
