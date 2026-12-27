@@ -3433,6 +3433,7 @@ const WATCH = { el: $('watch'), off: 0, straight: null, faces: {
   snow: ['Cold alert', '#7cc8ff', '<path d="M32 7v50M10 19.500l44 25M54 19.500l-44 25M25 11l7 7 7-7M25 53l7-7 7 7M9 28l10-3-3-10M55 28l-10-3 3-10M9 36l10 3-3 10M55 36l-10 3 3 10" stroke-width="4"/>'],
   home: ['Take it home', '#5fe0a8', '<path d="M8 32 32 10l24 22M15 28v25h34V28M27 53V39h10v14" stroke-width="5"/>'],
   medal: ['All safe', '#ffd23e', '<path d="M21 38 14 59l9-4 6 6 5-18M43 38l7 21-9-4-6 6-5-18" fill="#d8553c" stroke="#d8553c" stroke-width="2"/><circle cx="32" cy="25" r="20" fill="#0b0f12" stroke-width="5"/><g transform="translate(17 10) scale(.47)"><use href="#turtle" fill="currentColor" stroke="none"/></g>'],
+  water: ['Water test', '#4fc3d9', '<path d="M23 8h18M26 8v36a6 6 0 0 0 12 0V8" stroke-width="5"/><path d="M26 28h12v16a6 6 0 0 1-12 0z" fill="currentColor" stroke="none"/>'],
   check: ['Well done', '#5fe0a8', '<circle cx="32" cy="32" r="24" stroke-width="5"/><path d="M20 33l9 9 16-19" stroke-width="6"/>'],
   hot: ['Temperature', '#ff6b4a', '<path d="M25 37V14a7 7 0 0 1 14 0v23a13 13 0 1 1-14 0z" stroke-width="4.500"/><path d="M32 19v25" stroke-width="6"/><circle cx="32" cy="48" r="6.500" fill="currentColor" stroke="none"/>'],
   cold: ['Temperature', '#7cc8ff', '<path d="M25 37V14a7 7 0 0 1 14 0v23a13 13 0 1 1-14 0z" stroke-width="4.500"/><path d="M32 41v7" stroke-width="6"/><circle cx="32" cy="48" r="6.500" fill="currentColor" stroke="none"/>'],
@@ -7483,7 +7484,7 @@ update(0); renderer.render(scene, camera);                               // the 
 document.getElementById('msg').remove(); $('title').hidden = false; $('begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
 
-if (DOORS && !TRIAL || TRY === 'amphibians') import('./amphibians.js?v=10').then(m => {
+if (DOORS && !TRIAL || TRY === 'amphibians') import('./amphibians.js?v=11').then(m => {
   AMPH = m.start({ THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: dt => { glide ? updateGlide(dt) : updatePlayer(dt); near = null; }, steps: updateFootprint, gliding: () => !!glide, glide: () => glide, held: () => held.size > 0,

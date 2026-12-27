@@ -5,14 +5,14 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=10';
-import { folk as makeFolk } from './amphibian-folk.js?v=10';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=10';
-import { life as makeLife } from './amphibian-life.js?v=10';
-import { care as makeCare } from './amphibian-care.js?v=10';
-import { signs as makeSigns } from './amphibian-signs.js?v=10';
-import { night as makeNight } from './amphibian-night.js?v=10';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=10';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=11';
+import { folk as makeFolk } from './amphibian-folk.js?v=11';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=11';
+import { life as makeLife } from './amphibian-life.js?v=11';
+import { care as makeCare } from './amphibian-care.js?v=11';
+import { signs as makeSigns } from './amphibian-signs.js?v=11';
+import { night as makeNight } from './amphibian-night.js?v=11';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=11';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
@@ -394,7 +394,7 @@ ${toned}
     if (EYE.h.h === BED) { const p = K0 ? e2.copy(K0.at).applyMatrix4(EYE.h.group.matrixWorld) : L.centre(EYE.h.list[0], e2), ease = EYE.fresh ? 1 : 1 - Math.exp(-dt * 1.4), k = S(EYE.k, 0, 1); EYE.fresh = false; EYE.at.lerp(p, ease); e1.copy(c.camera.position); e2.copy(EYE.at).sub(e1); const yaw = Math.atan2(-e2.x, -e2.z), pitch = Math.atan2(e2.y, Math.hypot(e2.x, e2.z)), turn = Math.atan2(Math.sin(yaw - EYE.yaw), Math.cos(yaw - EYE.yaw)); c.camera.rotation.set(player.pitch + (pitch - EYE.pitch) * k, player.yaw + turn * k, 0); EYE.zoom += (clamp(K0 ? Math.tan(c.camera.fov * Math.PI / 360) * e2.length() / (K0.half * 1.5) * Math.min(1, c.camera.aspect * 1.3) : Math.min(2.4, Math.max(1.4, e2.length() * 0.95)), 1, 3.6) - EYE.zoom) * ease; c.camera.zoom = 1 + (EYE.zoom - 1) * k; c.camera.updateProjectionMatrix(); return; }
     const M = EYE.h.group.matrixWorld, all = EYE.one && (EYE.t -= dt) > 0 ? [EYE.one] : EYE.h.list; let x0 = 9, x1 = -9, y0 = 9, y1 = -9, z = 0; for (const A of all) { const p = A.kind === 'frog' ? A.pos : A.line[14], w = A.size * (A.kind === 'frog' ? 0.75 : 0.55); x0 = Math.min(x0, p.x - w); x1 = Math.max(x1, p.x + w); y0 = Math.min(y0, p.y - w * 0.3); y1 = Math.max(y1, p.y + w * 0.7); z += p.z / all.length; } if (K0) { const { at, half: q } = K0; x0 = at.x - q * 0.8; x1 = at.x + q * 0.8; y0 = at.y - q; y1 = at.y + q; z = at.z; }
     const wide = Math.tan(c.camera.fov * Math.PI / 360), a = c.camera.aspect, half = Math.max((x1 - x0) / 2 / a, (y1 - y0) / 2, K0 ? 0.05 : 0.2), gap = clamp(half * 1.5 / wide / 1.7 + z, 0.3, 1.25), dist = gap - z, zoom = clamp(wide * dist / (half * 1.5), 1, K0 ? 5 : 2.3), ease = EYE.fresh ? 1 : 1 - Math.exp(-dt * 1.6), cx = clamp((x0 + x1) / 2, -1.45, 1.45), cy = (y0 + y1) / 2; EYE.fresh = false;
-    let steep = K0?.steep || 0.28; if (!K0) for (const A of all) { const p = A.kind === 'frog' ? A.pos : A.line[14]; steep = Math.max(steep, (0.13 - p.y) / (-0.02 - p.z)); } e1.set(cx * 0.88, clamp(Math.max(cy + 0.28 * dist, y0 + Math.min(steep, 0.8) * dist), 0.25, 1.4), gap); e2.set(cx, cy, z); EYE.from.lerp(e1, ease); EYE.at.lerp(e2, ease); EYE.zoom += (zoom - EYE.zoom) * ease; const k = S(EYE.k, 0, 1); e1.copy(EYE.from).applyMatrix4(M); e2.copy(EYE.at).applyMatrix4(M).sub(e1); const yaw = Math.atan2(-e2.x, -e2.z), pitch = Math.atan2(e2.y, Math.hypot(e2.x, e2.z)), base = spun[EYE.h.h.side], turn = Math.atan2(Math.sin(yaw - base), Math.cos(yaw - base));
+    let steep = K0?.steep || 0.28; if (!K0) for (const A of all) { const p = A.kind === 'frog' ? A.pos : A.line[14]; steep = Math.max(steep, (0.13 - p.y) / (-0.02 - p.z)); } e1.set(cx * 0.88, clamp(Math.max(cy + 0.28 * dist, y0 + Math.min(steep, 0.8) * dist), 0.25, K0?.high || 1.4), gap); e2.set(cx, cy, z); EYE.from.lerp(e1, ease); EYE.at.lerp(e2, ease); EYE.zoom += (zoom - EYE.zoom) * ease; const k = S(EYE.k, 0, 1); e1.copy(EYE.from).applyMatrix4(M); e2.copy(EYE.at).applyMatrix4(M).sub(e1); const yaw = Math.atan2(-e2.x, -e2.z), pitch = Math.atan2(e2.y, Math.hypot(e2.x, e2.z)), base = spun[EYE.h.h.side], turn = Math.atan2(Math.sin(yaw - base), Math.cos(yaw - base));
     c.camera.position.lerp(e1, k); EYE.low += ((K0 ? Math.atan((K.VET.open ? a < 1 ? 0.16 : -0.12 : 0.08) * wide / EYE.zoom) : 0.13) - EYE.low) * ease; EYE.calm += ((K0 ? 1 : 0) - EYE.calm) * ease; c.camera.rotation.set(player.pitch * (1 - k) + (clamp(player.pitch, lerp(-9, -0.1 - 0.12 / EYE.zoom, EYE.calm), lerp(9, -0.1 + 0.12 / EYE.zoom, EYE.calm)) + lerp(0, 0.1, EYE.calm) + pitch + EYE.low) * k, player.yaw + turn * k, 0); c.camera.zoom = 1 + (EYE.zoom - 1) * k; c.camera.updateProjectionMatrix();
   }
   const e4 = new THREE.Matrix4(), eb = V(0, 0, 0);
