@@ -5,14 +5,14 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=9';
-import { folk as makeFolk } from './amphibian-folk.js?v=9';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=9';
-import { life as makeLife } from './amphibian-life.js?v=9';
-import { care as makeCare } from './amphibian-care.js?v=9';
-import { signs as makeSigns } from './amphibian-signs.js?v=9';
-import { night as makeNight } from './amphibian-night.js?v=9';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=9';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=10';
+import { folk as makeFolk } from './amphibian-folk.js?v=10';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=10';
+import { life as makeLife } from './amphibian-life.js?v=10';
+import { care as makeCare } from './amphibian-care.js?v=10';
+import { signs as makeSigns } from './amphibian-signs.js?v=10';
+import { night as makeNight } from './amphibian-night.js?v=10';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=10';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
@@ -173,7 +173,7 @@ export function start(c) {
     flush('lock', lock);
     // Backs of the Rendezvous doors, and the dark glass doors to the new room
     const steel = new THREE.MeshBasicMaterial({ fog: false }); for (const s of [-1, 1]) {
-      const G = new THREE.Group(), K = `outer${s}`; parts[K] = G; box('plain', -0.55, 0.55, 0, 2.5, Z1 + 0.015, Z1 + 0.04, (x, y) => y < 1.02 ? '#7f5a3b' : '#8f6846', { into: K }); box('plain', -0.42, 0.42, 1.2, 2.3, Z1 + 0.005, Z1 + 0.02, '#7a5536', { into: K }); box('plain', -s * 0.46 - 0.02, -s * 0.46 + 0.02, 0.85, 1.25, Z1 - 0.02, Z1 + 0.01, '#d9b06a', { into: K }); flush('lock', lock); G.position.x = s * 0.55; lock.add(G); outer.push({ G, s });
+      const G = new THREE.Group(), K = `outer${s}`; parts[K] = G; for (const [x0, x1, y0, y1] of [[-0.55, -0.475, 0, 2.5], [0.475, 0.55, 0, 2.5], [-0.475, 0.475, 2.4, 2.5], [-0.475, 0.475, 0, 0.17]]) box('plain', x0, x1, y0, y1, Z1 - 0.01, Z1 + 0.04, '#3a3936', { into: K }); box('plain', -s * 0.46 - 0.02, -s * 0.46 + 0.02, 0.85, 1.25, Z1 - 0.02, Z1 + 0.01, '#d9b06a', { into: K }); flush('lock', lock); if (TOUR.glass) { const q = new THREE.PlaneGeometry(0.96, 2.24).rotateY(Math.PI), uv = q.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, 0.5 + s * 0.034 + ((1 - uv.getX(i)) - (s > 0 ? 0 : 1)) * 0.436); const o = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: TOUR.glass, color: '#d5dfd8', fog: false, toneMapped: false })); o.position.set(0, FL + 1.285, Z1 + 0.012); G.add(o); } G.position.x = s * 0.55; lock.add(G); outer.push({ G, s });
       const D = new THREE.Group(), Q = `inner${s}`, z = Z2 - 0.16; parts[Q] = D; for (const [x0, x1, y0, y1] of [[-0.55, -0.47, 0, 2.42], [0.47, 0.55, 0, 2.42], [-0.47, 0.47, 2.33, 2.42], [-0.47, 0.47, 0, 0.16]]) box('plain', x0, x1, y0, y1, z - 0.025, z + 0.025, STEEL, { into: Q }); for (const q of [-1, 1]) box('plain', -s * 0.51 - 0.012, -s * 0.51 + 0.012, 0.85, 1.35, z + q * 0.045 - 0.012, z + q * 0.045 + 0.012, '#d9b06a', { into: Q }); flush('lock', lock);
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 2.17), glass); pane.position.set(0, FL + 1.245, z); pane.renderOrder = 6; D.add(pane); D.position.x = s * 0.55; lock.add(D); inner.push({ G: D, s });
     }
