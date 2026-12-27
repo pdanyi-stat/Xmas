@@ -208,7 +208,7 @@ export function care(k) {
   function* feed(p, T) {
     const food = T.food; if (!p.eats.includes(food)) { c.say(`${Cap(plural(p))} would like ${FOODS[p.eats[0]].toLowerCase()} better.`); c.sound('click'); return; }
     for (const A of p.list) {
-      lookAt(A); yield* lure(A); yield* settled(A); bite(T, food, clamp(A.size * (food === 'fly' ? 14 : A.eel ? 3.2 : food === 'worm' ? 6.5 : 6), 0.7, 2.6)); let b = biteSpot(A); if (b.yaw !== null) { let q = 0; while (!L.face(A, b.yaw, JOB.dt) && q++ < 120) yield; calm(A); b = biteSpot(A); }
+      lookAt(A); yield* lure(A); yield* settled(A); bite(T, food, clamp(A.size * (food === 'fly' ? 14 : A.eel ? 3.2 : food === 'worm' ? 6.5 : 6), 0.7, 2.6)); let b = biteSpot(A); if (b.yaw !== null && !A.eel) { let q = 0; while (!L.face(A, b.yaw, JOB.dt) && q++ < 120) yield; calm(A); b = biteSpot(A); }
       const s = clamp(A.size * 5, 0.55, 1.5), up = b.at.clone().add(V(0, 0.05 + 0.2 * A.size, 0)), side2 = b.at.x > 1.1 ? -1 : 1, dir = V(-side2 * 0.6, -0.62, b.at.z > -0.24 ? 0.12 : -0.3); yield* go(T, p, up, dir, 0.75, { size: s }); yield* go(T, p, b.at, dir, 0.4, { size: s });
       // A look, then one clean gulp
       const f = fwd(A), base = A.eel ? A.line.map(q => q.clone()) : null; let gone = false; yield* wait(0.55, u => { if (!A.eel) A.aim.set(-0.05 * u, 0, 0); });
