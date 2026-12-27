@@ -5,14 +5,14 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=4';
-import { folk as makeFolk } from './amphibian-folk.js?v=4';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=4';
-import { life as makeLife } from './amphibian-life.js?v=4';
-import { care as makeCare } from './amphibian-care.js?v=4';
-import { signs as makeSigns } from './amphibian-signs.js?v=4';
-import { night as makeNight } from './amphibian-night.js?v=4';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=4';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=5';
+import { folk as makeFolk } from './amphibian-folk.js?v=5';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=5';
+import { life as makeLife } from './amphibian-life.js?v=5';
+import { care as makeCare } from './amphibian-care.js?v=5';
+import { signs as makeSigns } from './amphibian-signs.js?v=5';
+import { night as makeNight } from './amphibian-night.js?v=5';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=5';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
@@ -445,5 +445,5 @@ ${toned}
     if (warm.length) { ready(warm.pop()); return; } I.ready = true;
   }
   buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0); if (TOUR.room) TOUR.room.visible = false;
-  return { tools: c, step, tap, doorTap, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { tools: c, step, tap, doorTap, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }
