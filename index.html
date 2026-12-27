@@ -7149,6 +7149,7 @@ function drawQuilt(e, k, breath) {
   for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) { const a = Math.max(0, i - 1) * n + j, b = Math.min(nv, i + 1) * n + j, d = i * n + Math.max(0, j - 1), g = i * n + Math.min(nu, j + 1); quiltP.set(p.getX(b) - p.getX(a), p.getY(b) - p.getY(a), p.getZ(b) - p.getZ(a)); quiltN.set(p.getX(g) - p.getX(d), p.getY(g) - p.getY(d), p.getZ(g) - p.getZ(d)); quiltN.cross(quiltP).normalize(); const y = Math.abs(quiltN.y), l = 0.5 + 0.5 * y + 0.13 * (quiltN.z * Math.sign(quiltN.y || 1)); c.setXYZ(i * n + j, l, l, l); }
   p.needsUpdate = c.needsUpdate = true; N.quilt.matrix.copy(EGG.K.M4); N.quilt.matrixWorldNeedsUpdate = true;
 }
+MOVES.waken = (t, a) => { const k = swell(t, 0, 1.2, 2.2, 3.5); return { body: 0.035 * a.s * k, f: 0.06 * a.s * k, u: 0.08 * a.s * k, nod: 0.32 * k, turn: 0.18 * Math.sin(t * 2.2) * swell(t, 1.1, 1.5, 2.6, 3.3) }; };   // a morning stretch, no farther than a short neck goes
 MOVES.bed = (t, a) => { const k = ease(NITE.lie || 0, 0, 1), c = NITE.cuddle || 0; return { u: (-0.17 - 0.035 * c + PILLOW.up) * a.s * k, f: 0.02 * a.s * k, s: NITE.bed ? NITE.bed.side * 0.05 * a.s * c : 0, turn: NITE.bed ? NITE.bed.side * -0.35 * c : 0, nod: 0.05 * Math.sin(clock.value * 3) * c * (1 - ease(NITE.p, 0.2, 0.8)) }; };
 const bearA = V(0, 0, 0), bearB = V(0, 0, 0), bearQ = new THREE.Quaternion(), bearR = new THREE.Quaternion(), bearRay = new THREE.Raycaster();
 /** A place on the picture, x and y from -1 to 1, at the depth of the baby. */
@@ -7188,7 +7189,7 @@ function updateMorn(dt) {
   if (M.step === 'pull') { if (M.auto || N.p < 0.25) N.p = Math.max(0, N.p - dt * 0.7); if (N.p <= 0 && N.pull < 0.04) { next('tap'); bell(659, 0.1, 1.8); mornSay(`Shh! Now tap ${E.name} softly.`, 9); } }
   if (M.step === 'tap') { M.nap += ([1, 0.72, 0.42, 0][M.taps] - 0.2 * hump(M.touch, 0, 0.7) - M.nap) * (1 - Math.exp(-dt * 6)); if (M.taps > 2 && M.touch > 0.5) { next('up'); noteBed('woke'); chime([659, 784, 988, 1319]); mornSay(`Good morning, ${E.name}!`, 5); } }
   if (M.step === 'up') { M.nap = Math.max(0, M.nap - dt * 1.5); M.lie = Math.max(0, 1.2 - M.t * 1.1); if (M.t > 4.6) { next('pack'); mornSay('Teddy and the Tonies box go in the bag until tonight.', 7); } }
-  N.shade.visible = true; bedtime(dt); if (/up|pack/.test(M.step)) { const t = M.step === 'up' ? M.t - 1.1 : 0; if (t > 0 && t < 3.4) { E.a.move = 'reach'; E.a.t = t; } }
+  N.shade.visible = true; bedtime(dt); if (/up|pack/.test(M.step)) { const t = M.step === 'up' ? M.t - 1.1 : 0; if (t > 0 && t < 3.4) { E.a.move = 'waken'; E.a.t = t; } }
   if (M.step === 'pack') packUp();
 }
 /** One after the other its things hop into the bag; the bag is pulled shut, wiggles and fades away. */
