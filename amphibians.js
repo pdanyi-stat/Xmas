@@ -5,11 +5,14 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=3';
-import { folk as makeFolk } from './amphibian-folk.js?v=3';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=3';
-import { life as makeLife } from './amphibian-life.js?v=3';
-import { care as makeCare } from './amphibian-care.js?v=3';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=4';
+import { folk as makeFolk } from './amphibian-folk.js?v=4';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=4';
+import { life as makeLife } from './amphibian-life.js?v=4';
+import { care as makeCare } from './amphibian-care.js?v=4';
+import { signs as makeSigns } from './amphibian-signs.js?v=4';
+import { night as makeNight } from './amphibian-night.js?v=4';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=4';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
@@ -144,10 +147,8 @@ export function start(c) {
     g.translate(w / 2, w / 2); g.fillStyle = '#d9ccae'; g.beginPath(); g.arc(0, 0, 124, 0, 7); g.fill(); g.lineWidth = 11; g.strokeStyle = '#f7efd9'; g.beginPath(); g.arc(0, 0, 114, 0, 7); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#a8966c'; for (const r of [106, 121]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
     g.fillStyle = '#f7efd9'; for (let i = 0; i < 28; i++) { g.beginPath(); g.arc(Math.cos(i * 0.2244) * 95, Math.sin(i * 0.2244) * 95, 4, 0, 7); g.fill(); } g.fillStyle = '#7f9a6a'; g.beginPath(); g.arc(0, 0, 86, 0, 7); g.fill();
     for (const [col, d] of [['#55704a', 4], ['#f3ead2', 0]]) { g.save(); g.translate(d, d + 2); g.scale(68, 68); g.fillStyle = g.strokeStyle = col; frog(g); g.restore(); } g.fillStyle = '#55704a'; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 16.5, -41, 4.6, 0, 7); g.fill(); } }), true, false);
-  const plates = [...HOMES.map(h => h.name), 'Ozark Hellbender'], FF = '"IBM Plex Sans", system-ui, "Segoe UI", sans-serif';
-  const signs = c.toTexture(canvas(1024, 768, (g) => { plates.forEach((t, i) => { const x = i % 2 * 512, y = (i >> 1) * 128; g.fillStyle = '#f6eed9'; g.fillRect(x, y, 512, 128); g.fillStyle = '#2f6a5b'; g.fillRect(x + 8, y + 8, 496, 112); g.fillStyle = '#f6eed9'; g.textAlign = 'center'; g.font = `600 48px ${FF}`; g.fillText(t, x + 256, y + 80, 460); }); }), true, false);
-  const cell = i => [i % 2 / 2, 1 - ((i >> 1) + 1) / 6, 0.5, 1 / 6];
-  kinds.medal = [medal, 0, { transparent: true, depthWrite: false }]; kinds.sign = [signs, 0];
+  const FF = '"IBM Plex Sans", system-ui, "Segoe UI", sans-serif';
+  kinds.medal = [medal, 0, { transparent: true, depthWrite: false }];
   const decal = (kind, w, h, x, y, z, ry, rx, [u0, v0, du, dv], o) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u0 + u.getX(i) * du, v0 + u.getY(i) * dv); g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); add(kind, g, '#ffffff', { uv: true, ...o }); };
 
   /* ── The airlock ─────────────────────────────────────────────────── */
@@ -227,7 +228,6 @@ export function start(c) {
       for (const [u0, u1] of [[a - 0.16, a + 0.02], [b - 0.02, b + 0.16]]) slab('plain', side, u0, u1, SILL - 0.1, TOP + 0.16, -0.08, 0.06, CREAM); slab('plain', side, a, b, TOP - 0.02, TOP + 0.158, -0.08, 0.058, CREAM); slab('plain', side, a + 0.02, b - 0.02, SILL, SILL + 0.065, -0.075, -0.045, CREAM); slab('plain', side, a - 0.24, b + 0.24, TOP + 0.16, TOP + 0.23, 0, 0.13, WHITE); slab('wood', side, a - 0.2, b + 0.2, SILL - 0.1, SILL, -0.08, 0.2, '#e2b58a'); slab('plain', side, a - 0.1, b + 0.1, 0.17, SILL - 0.1, 0, 0.035, SAGE);
       for (const u of [a - 0.08, b + 0.08]) for (const q of [0, Math.PI]) { const pts = Array.from({ length: 21 }, (_, k) => { const v = k / 20, r = 0.017; return onWall(side, u + Math.cos(v * 25 + q) * r, SILL + 0.06 + v * (TOP - SILL - 0.1), 0.085 + Math.sin(v * 25 + q) * r); }); tube('plain', pts, 0.021, q ? '#e0bd6e' : '#fbf3de', {}, 40, 5); }
       const arch = Array.from({ length: 13 }, (_, k) => { const s = k / 12 * Math.PI; return onWall(side, at - Math.cos(s) * 1.45, 3.88 + Math.sin(s) * 0.82, 0.05); }); tube('plain', arch, 0.055, WHITE, {}, 28, 6); decal('medal', 0.66, 0.66, ...onWall(side, at, 4.25, 0.02), spun[side], 0, [0, 0, 1, 1]);
-      { const q = onWall(side, at, SILL - 0.05, 0.3); decal('sign', 1.12, 0.28, ...q, spun[side], -0.3, cell(i), { even: 1.12, dusk: [0.35, 0.4, 0.5] }); }
     }), () => {                                                                    // the two garden windows, open and bright, with a low white balustrade
       for (const x of GARDEN) { const a = x - GW / 2, b = x + GW / 2, z = ZS + 1.5, o = { even: 1.35, dusk: [0.09, 0.13, 0.24] }, sky = (px, y) => { const v = clamp((y - 0.2) / 3, 0, 1); return C('#dff0e2').lerp(C('#8cc4e6'), v); };
         sheet('plain', cuts(a - 0.9, b + 0.9, 0.8), cuts(-0.1, 3.4, 0.4), (u, v) => [u, v, z], [0, 0, -1], sky, o); for (const [u, n] of [[a, 1], [b, -1]]) sheet('wall', cuts(ZS, ZS + 0.3, 0.3), cuts(GLOW, GTOP, 0.5), (d, v) => [u, v, d], [n, 0, 0], WHITE, { even: 1.25, dusk: [0.1, 0.14, 0.24] }); sheet('wall', cuts(a, b, 1), [ZS, ZS + 0.3], (u, d) => [u, GTOP, d], [0, -1, 0], WHITE, { even: 1.1, dusk: [0.06, 0.09, 0.16] }); box('stone', a - 0.02, b + 0.02, GLOW - 0.1, GLOW, ZS - 0.1, ZS + 0.32, '#fff6e6'); for (const [u, n] of [[a - 0.9, 1], [b + 0.9, -1]]) sheet('plain', cuts(ZS + 0.28, z, 0.4), cuts(-0.1, 3.4, 0.4), (d, v) => [u, v, d], [n, 0, 0], sky, o); for (const [u0, u1] of [[a - 0.9, a], [b, b + 0.9]]) sheet('plain', [u0, u1], cuts(-0.1, 3.4, 0.4), (u, v) => [u, v, ZS + 0.3], [0, 0, 1], WHITE, o); sheet('plain', cuts(a - 0.9, b + 0.9, 0.8), [ZS + 0.3, z], (u, d) => [u, 3.4, d], [0, -1, 0], '#bfe0ee', o); sheet('litter', cuts(a - 0.9, b + 0.9, 0.8), [ZS + 0.3, z], (u, d) => [u, GLOW - 0.12, d], [0, 1, 0], '#8c8f62', o);
@@ -265,7 +265,6 @@ export function start(c) {
       tube('bark', [[1.75, 0.3, ZC - 1.62], [2.2, 0.4, ZC - 1.32], [2.75, 0.44, ZC - 1.12], [3.3, 0.6, ZC - 0.62]], t => 0.075 - 0.03 * t, '#d9c3a0', {}, 22, 9); tube('bark', [[2.55, 0.43, ZC - 1.18], [2.62, 0.62, ZC - 1.3], [2.8, 0.78, ZC - 1.34]], t => 0.035 - 0.02 * t, '#d9c3a0', {}, 10, 7);
       for (const [x, y, z, q] of [[-3.3, 0.42, -0.72, 0.8], [-3.25, 0.42, 0.86, 0.72], [-3.55, 0.42, 0.42, 0.78], [3.38, 0.36, 0.62, 0.5]]) bush('fern', x, y, ZC + z, 11, q, 0.2, 1.25, '#e6ffd6'); for (const [x, z] of [[3.18, 0.62], [3.05, -0.98], [-2.1, 1.42]]) bush('grass', x, 0.24, ZC + z, 5, 0.5, 0, 0.5, '#e2ffc8'); bush('split', -3.5, 0.45, ZC - 0.2, 6, 0.6, 0.3, 1.1, '#e2ffd8');
       for (const [x, z, n] of [[-3.02, 1.02, 5], [-2.86, -1.02, 6], [3.0, 1.06, 5], [3.42, -0.42, 4]]) for (let i = 0; i < n; i++) { const a = i * 2.4 + x, l = 0.08 + 0.1 * rnd(), px = x + Math.cos(a) * l, pz = ZC + z + Math.sin(a) * l, h = 0.55 + 0.16 * rnd(); tube('plain', [[x, 0.3, ZC + z], [(x + px) / 2, 0.3 + (h - 0.3) * 0.6, (ZC + z + pz) / 2], [px, h, pz]], 0.005, '#6f9a45', {}, 5, 4); for (let k = 0; k < 6; k++) { const g = new THREE.SphereGeometry(1, 6, 4); g.scale(0.011, 0.004, 0.024); g.translate(0, 0, 0.024); g.rotateX(-0.35); g.rotateY(k * 1.047); g.translate(px, h, pz); add('plain', g, '#f6cf33'); } const g = new THREE.SphereGeometry(0.011, 7, 5); g.translate(px, h + 0.004, pz); add('plain', g, '#c98a1c'); }   // yellow flowers at the water's edge
-      box('plain', -0.42, 0.42, 0.44, 0.5, ZC + B + 0.1, ZC + B + 0.2, CREAM); decal('sign', 0.92, 0.23, 0, 0.565, ZC + B + 0.17, 0, -0.85, cell(10), { even: 1.12, dusk: [0.35, 0.4, 0.5] });
     }, () => { flush('room', room); buildExtras(); }, () => { folks(); });
   }
 
@@ -276,6 +275,9 @@ export function start(c) {
     const F = makeFolk({ THREE, c, tex, time, day, canvas }), looks = makeKinds(F.rnd); L = makeLife({ THREE, F, looks, homes: HOMES, room, FL, night: () => !I.on, sound: c.sound, stream: BED, halo: c.halo });
     for (const h of [BED, ...HOMES]) tasks.push(() => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(h.M); g.matrix.elements[13] += FL; room.add(g); g.updateMatrixWorld(true); L.settle(h, g, h === BED ? V(0.6, H, ZC + 0.8) : V(0.25, TOP - SILL - 0.05, -0.3).applyMatrix4(g.matrixWorld), h === BED ? '#2c5a55' : h.murk || '#5c8a8c'); });
     tasks.push(() => { K = makeCare({ THREE, c, room, stage, FL, L, F, HOMES, BED, NOOK, X, ZS, ZN, ZC, A, B, WET, SILL, spun, inward, nightly, EYE, homeAt }); });
+    tasks.push(() => { N = makeSigns({ THREE, c, room, FL, SILL, ZC, A, B, X, ZN, spun, inward, night: () => !I.on }, K); });
+    tasks.push(() => { T3 = makeTadpoles({ THREE, c, room, FL, L, I, EYE, nightly }, K); });
+    tasks.push(() => { G3 = makeNight({ THREE, c, room, FL, L, I, ZS, ZN, ZC, A, B, H, WET, BED, day, nightly, homeAt, dark: () => !I.on, lights: (on, quiet) => { I.on = on; quiet || c.sound('click'); }, ripple: (x, z) => RING.value.set(x, z, 0, 0) }, K); });
   }
 
   /* What moves or glows: water, sky, lamps, switch */
@@ -318,7 +320,7 @@ ${toned}
     // A turtle above the way back
     const tc = c.toTexture(canvas(128, 128, g3 => { g3.fillStyle = '#2f6a5b'; g3.beginPath(); g3.arc(64, 64, 62, 0, 7); g3.fill(); g3.strokeStyle = '#f6eed9'; g3.lineWidth = 6; g3.beginPath(); g3.arc(64, 64, 56, 0, 7); g3.stroke(); g3.save(); g3.translate(64, 66); g3.scale(200, -200); g3.fillStyle = '#f6eed9'; g3.beginPath(); c.turtle().forEach(q => g3.lineTo(q.x, q.y)); g3.fill(); g3.restore(); }), true, false), badge = new THREE.Mesh(new THREE.CircleGeometry(0.24, 28), new THREE.MeshBasicMaterial({ map: tc, fog: false, color: '#e8e8e8' })); badge.position.set(0, FL + 3.02, ZS - 0.06); badge.rotation.y = Math.PI; room.add(badge); badge.userData.dim = true; nightly.push(badge.material);
   }
-  const nightly = []; let K = null;
+  const nightly = []; let K = null, N = null, G3 = null, T3 = null;
   function joinPlain(list, uv = false, col = false) { const out = new THREE.BufferGeometry(), keys = [['position', 3], ...(uv ? [['uv', 2]] : []), ...(col ? [['color', 3]] : [])], n = list.reduce((s, g) => s + g.index.count, 0); for (const [k, z] of keys) { const a = new Float32Array(n * z); let o = 0; for (const g of list) { const s = g.attributes[k].array; for (const i of g.index.array) { for (let q = 0; q < z; q++) a[o + q] = s[i * z + q]; o += z; } } out.setAttribute(k, new THREE.BufferAttribute(a, z)); } return out; }
 
   /* ── Walls to walk into ──────────────────────────────────────────── */
@@ -331,7 +333,7 @@ ${toned}
   for (let i = 0; i < 10; i++) { const a = (i + 0.5) / 10 * 6.28319; c.nodes.push([Math.cos(a) * (A + 1.25), ZC + Math.sin(a) * (B + 1.2)]); } c.nodes.push([0, ZS - 1.4], [0, ZN + 1.8]); for (const q of [-1, 1]) c.nodes.push([q * 7.2, ZS - 1.9], [q * 7.2, ZC], [q * 7.2, ZN + 1.8]);
 
   /* ── The way in and out ──────────────────────────────────────────── */
-  const I = { away: false, at: 'hall', free: '', seq: null, out: 0, in: 0, green: 0, tint: 1, go: [], auto: false, on: true, ready: false, lean: 0, n: 0 };
+  const I = { away: false, at: 'hall', free: '', seq: null, out: 0, in: 0, green: 0, tint: 1, go: [], auto: false, on: true, ready: false, lean: 0, n: 0, dusk: null };
   const SLIDE = 0.82, near = (z, far) => Math.abs(player.x) < 1.45 && Math.abs(player.z - z) < far;
   function setOuter(k) { const e = S(k, 0, 1); for (const { G, s } of TOUR.leaves) G.position.x = s * (1.1 + SLIDE * e); for (const { G, s } of outer) G.position.x = s * (0.55 + SLIDE * e); for (const [m, o] of c.washes) m.material.opacity = o * (1 - e); for (const m of c.pulse) m.visible = k === 0; lock.visible = I.away || k > 0; setGate(outerGate, k < 0.6); }
   function setInner(k) { const e = S(k, 0, 1); for (const { G, s } of inner) G.position.x = s * (0.55 + 1.06 * e); setGate(innerGate, k < 0.6); }
@@ -366,7 +368,7 @@ ${toned}
     lead();
     if (!I.away) return false; if (!paused || I.seq) L?.update(dt, c.camera);
     if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); lock.visible = I.in > 0 || I.tint < 1; } else { lock.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
-    lightsStep(dt); view(dt); if (K) { c.viewStep(dt); if (I.at !== 'room') { if (K.busy) K.stop(); if (K.JOB.tool && !K.JOB.load) K.put(); } if (!paused) K.update(dt); } c.steps(dt); return true;
+    lightsStep(dt); view(dt); if (K) { c.viewStep(dt); if (I.at !== 'room') { if (K.busy) K.stop(); if (K.JOB.tool && !K.JOB.load) K.put(); } if (!paused) K.update(dt); } if (!paused) { N?.update(dt, day.value); T3?.update(dt); } G3?.update(paused ? 0 : dt); c.steps(dt); return true;
   }
   const slide = (k, want, dt) => { const v = clamp(I[k] + (want ? dt / 0.55 : -dt / 0.7), 0, 1); if (v === I[k]) return; if (I[k] === 0) c.sound('swish'); I[k] = v; k === 'in' ? (setInner(v), I.at === 'lock' && setTint(0)) : setOuter(v); };
   /** A tap on a door leads her all the way through. Any touch of her own takes over. */
@@ -388,7 +390,7 @@ ${toned}
     if (EYE.h.h === BED) { const p = K0 ? e2.copy(K0.at).applyMatrix4(EYE.h.group.matrixWorld) : L.centre(EYE.h.list[0], e2), ease = EYE.fresh ? 1 : 1 - Math.exp(-dt * 1.4), k = S(EYE.k, 0, 1); EYE.fresh = false; EYE.at.lerp(p, ease); e1.copy(c.camera.position); e2.copy(EYE.at).sub(e1); const yaw = Math.atan2(-e2.x, -e2.z), pitch = Math.atan2(e2.y, Math.hypot(e2.x, e2.z)), turn = Math.atan2(Math.sin(yaw - EYE.yaw), Math.cos(yaw - EYE.yaw)); c.camera.rotation.set(player.pitch + (pitch - EYE.pitch) * k, player.yaw + turn * k, 0); EYE.zoom += (clamp(K0 ? Math.tan(c.camera.fov * Math.PI / 360) * e2.length() / (K0.half * 1.5) * Math.min(1, c.camera.aspect * 1.3) : Math.min(2.4, Math.max(1.4, e2.length() * 0.95)), 1, 3.6) - EYE.zoom) * ease; c.camera.zoom = 1 + (EYE.zoom - 1) * k; c.camera.updateProjectionMatrix(); return; }
     const M = EYE.h.group.matrixWorld, all = EYE.one && (EYE.t -= dt) > 0 ? [EYE.one] : EYE.h.list; let x0 = 9, x1 = -9, y0 = 9, y1 = -9, z = 0; for (const A of all) { const p = A.kind === 'frog' ? A.pos : A.line[14], w = A.size * (A.kind === 'frog' ? 0.75 : 0.55); x0 = Math.min(x0, p.x - w); x1 = Math.max(x1, p.x + w); y0 = Math.min(y0, p.y - w * 0.3); y1 = Math.max(y1, p.y + w * 0.7); z += p.z / all.length; } if (K0) { const { at, half: q } = K0; x0 = at.x - q * 0.8; x1 = at.x + q * 0.8; y0 = at.y - q; y1 = at.y + q; z = at.z; }
     const wide = Math.tan(c.camera.fov * Math.PI / 360), a = c.camera.aspect, half = Math.max((x1 - x0) / 2 / a, (y1 - y0) / 2, K0 ? 0.05 : 0.2), gap = clamp(half * 1.5 / wide / 1.7 + z, 0.3, 1.25), dist = gap - z, zoom = clamp(wide * dist / (half * 1.5), 1, K0 ? 5 : 2.3), ease = EYE.fresh ? 1 : 1 - Math.exp(-dt * 1.6), cx = clamp((x0 + x1) / 2, -1.45, 1.45), cy = (y0 + y1) / 2; EYE.fresh = false;
-    let steep = 0.28; if (!K0) for (const A of all) { const p = A.kind === 'frog' ? A.pos : A.line[14]; steep = Math.max(steep, (0.13 - p.y) / (-0.02 - p.z)); } e1.set(cx * 0.88, clamp(Math.max(cy + 0.28 * dist, y0 + Math.min(steep, 0.8) * dist), 0.25, 1.4), gap); e2.set(cx, cy, z); EYE.from.lerp(e1, ease); EYE.at.lerp(e2, ease); EYE.zoom += (zoom - EYE.zoom) * ease; const k = S(EYE.k, 0, 1); e1.copy(EYE.from).applyMatrix4(M); e2.copy(EYE.at).applyMatrix4(M).sub(e1); const yaw = Math.atan2(-e2.x, -e2.z), pitch = Math.atan2(e2.y, Math.hypot(e2.x, e2.z)), base = spun[EYE.h.h.side], turn = Math.atan2(Math.sin(yaw - base), Math.cos(yaw - base));
+    let steep = K0?.steep || 0.28; if (!K0) for (const A of all) { const p = A.kind === 'frog' ? A.pos : A.line[14]; steep = Math.max(steep, (0.13 - p.y) / (-0.02 - p.z)); } e1.set(cx * 0.88, clamp(Math.max(cy + 0.28 * dist, y0 + Math.min(steep, 0.8) * dist), 0.25, 1.4), gap); e2.set(cx, cy, z); EYE.from.lerp(e1, ease); EYE.at.lerp(e2, ease); EYE.zoom += (zoom - EYE.zoom) * ease; const k = S(EYE.k, 0, 1); e1.copy(EYE.from).applyMatrix4(M); e2.copy(EYE.at).applyMatrix4(M).sub(e1); const yaw = Math.atan2(-e2.x, -e2.z), pitch = Math.atan2(e2.y, Math.hypot(e2.x, e2.z)), base = spun[EYE.h.h.side], turn = Math.atan2(Math.sin(yaw - base), Math.cos(yaw - base));
     c.camera.position.lerp(e1, k); c.camera.rotation.set(player.pitch + (pitch + 0.03 + 0.1) * k, player.yaw + turn * k, 0); c.camera.zoom = 1 + (EYE.zoom - 1) * k; c.camera.updateProjectionMatrix();
   }
   const e4 = new THREE.Matrix4(), eb = V(0, 0, 0);
@@ -400,7 +402,7 @@ ${toned}
 
   /* ── The room's own light switch ─────────────────────────────────── */
   function lightsStep(dt) {
-    const v = day.value, k = v + ((I.on ? 1 : 0) - v) * (1 - Math.exp(-dt * (I.on ? 6 : 4))); day.value = Math.abs(k - (I.on ? 1 : 0)) < 0.004 ? (I.on ? 1 : 0) : k; if (day.value !== v || !I.n++) paintNight();
+    const v = day.value, to = I.dusk ?? (I.on ? 1 : 0), k = v + (to - v) * (1 - Math.exp(-dt * (I.dusk !== null ? 1.3 : I.on ? 6 : 4))); day.value = Math.abs(k - to) < 0.004 ? to : k; if (day.value !== v || !I.n++) paintNight();
     if (knob) knob.rotation.x += ((I.on ? 0 : -0.55) - knob.rotation.x) * (1 - Math.exp(-dt * 14));
   }
   function paintNight() { const d = day.value, n = 1 - d; moon.value.setRGB(0.5 * n, 0.62 * n, 0.9 * n); orb.color.setRGB(0.09 + 1.7 * d, 0.11 + 1.5 * d, 0.17 + 1.1 * d); lampHalo.opacity = 0.4 * d; sheen.opacity = 0.2 + 0.35 * d; for (const m of nightly) m.color.setScalar(0.22 + 0.72 * d); knob?.userData.gold.color.setScalar(0.62 + 0.38 * d); }
@@ -419,11 +421,11 @@ ${toned}
     c.aim(cx, cy); if (c.paused()) return; const r = c.ray(), inLock = I.at === 'lock', south = r.direction.z > 0;
     if (inLock) { if (I.seq) return; const p = plane('z', south ? Z1 : Z2), hit = p && Math.abs(p.x) < 1.2 && p.y < FL + 2.55; if (hit && south) { if (I.free === 'hall') return goThrough(toHall(), 2); pass('hall'); return goThrough(toHall(), 2); } if (hit && I.free === 'room' && p.y > FL + 1) return goThrough(toRoom(), 2); if (hit && !south && I.free === 'hall') { pass('room'); return goThrough(toRoom(), 2); } }
     else {
-      if (K && !c.view.on && c.photoTap(cx, cy)) return; if (K?.tap(r)) return;
-      if (r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin))) { if (Math.hypot(player.x - SWITCH.x, player.z - ZS) < 3) return setLights(!I.on); return c.stroll({ x: SWITCH.x, z: ZS - 1.35, yaw: T, pitch: -0.1 }); }
+      if (K && !c.view.on && c.photoTap(cx, cy)) return; const idle = !K?.busy && !c.view.on && !K?.VET.on; if (idle && G3?.tap(r)) return; if (idle && !G3?.on && (T3?.tap(r) || N?.tap(r))) return; if (!G3?.on && K?.tap(r)) return;
+      if (r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin))) { if (Math.hypot(player.x - SWITCH.x, player.z - ZS) < 3) return G3?.on ? G3.stop() : setLights(!I.on); return c.stroll({ x: SWITCH.x, z: ZS - 1.35, yaw: T, pitch: -0.1 }); }
       const who = L?.touched(r, 3.9); if (who) { L.poke(who); if (EYE.h && who.h === EYE.h.h) { EYE.one = who; EYE.t = 9; } if (who.h === BED) { const q = plane('y', FL + WET); if (q) RING.value.set(q.x, q.z, 0, 0); c.sound('splash'); } return; }
       const p = south && plane('z', ZS); if (p && Math.abs(p.x) < 1.3 && p.y > FL && p.y < FL + 2.6) return goThrough(toHall(), Math.abs(player.x) < 0.5 && player.z > ZS - 1.9 ? 1 : 0);
-      const w = plane('y', FL + WET); if (w) { const e = Math.hypot(w.x / A, (w.z - ZC) / B), i = r.direction.y ? (FL + RIM - r.origin.y) / r.direction.y : -1, over = i > 0 && Math.hypot((r.origin.x + r.direction.x * i) / (A + 0.27), (r.origin.z + r.direction.z * i - ZC) / (B + 0.27)) < 1; if ((e < 1 || over) && w.distanceTo(r.origin) < 16) { const l = Math.hypot(player.x / (A + 0.62), (player.z - ZC) / (B + 0.62)); if (l < 1.35) { RING.value.set(w.x, w.z, 0, 0); return c.sound('splash'); } const a = Math.atan2(player.z - ZC, player.x), x = Math.cos(a) * (A + 0.72), z = ZC + Math.sin(a) * (B + 0.72); return c.stroll({ x, z, yaw: Math.atan2(x - w.x, z - w.z), pitch: -0.62 }); } }
+      const w = plane('y', FL + WET); if (w) { const e = Math.hypot(w.x / A, (w.z - ZC) / B), i = r.direction.y ? (FL + RIM - r.origin.y) / r.direction.y : -1, over = i > 0 && Math.hypot((r.origin.x + r.direction.x * i) / (A + 0.27), (r.origin.z + r.direction.z * i - ZC) / (B + 0.27)) < 1; if ((e < 1 || over) && w.distanceTo(r.origin) < 16) { const l = Math.hypot(player.x / (A + 0.62), (player.z - ZC) / (B + 0.62)); if (l < 1.35) { RING.value.set(w.x, w.z, 0, 0); G3?.water(w.x, w.z); return c.sound('splash'); } const a = Math.atan2(player.z - ZC, player.x), x = Math.cos(a) * (A + 0.72), z = ZC + Math.sin(a) * (B + 0.72); return c.stroll({ x, z, yaw: Math.atan2(x - w.x, z - w.z), pitch: -0.62 }); } }
       const h = homeAt(r); if (h && h !== BED) { const f = h.side === 'n' ? plane('z', ZN) : plane('x', h.side === 'w' ? -X : X), v = clamp(h.side === 'n' ? f.x : f.z, h.at - 0.8, h.at + 0.8), q = onWall(h.side, v, 0, 1.7); return c.stroll({ x: q[0], z: q[2], yaw: spun[h.side], pitch: -0.1 }); }
     }
     const p = c.floor(); if (p) c.stroll({ x: p[0], z: p[1], pitch: -0.05 });
@@ -443,5 +445,5 @@ ${toned}
     if (warm.length) { ready(warm.pop()); return; } I.ready = true;
   }
   buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0); if (TOUR.room) TOUR.room.visible = false;
-  return { tools: c, step, tap, doorTap, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { tools: c, step, tap, doorTap, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }

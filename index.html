@@ -204,7 +204,8 @@ const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|g
 let AMPH = null; const NEWSIGN = TRY === 'amphibians';   // NEWSIGN: the poster on the Rendezvous doors has the new words
 const DUTY = { stale: true };                    // stale: something was saved that the clipboard should show
 const SAVES = { shut: false };                   // shut: a save file was just loaded, so nothing of the old visit may be written over it before the page starts again
-const KEEP = ['egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound'].map(k => 'herp-' + k);
+const DOORS = false;   // true opens the amphibian room for everyone: it then keeps its own saved key, in save files and live sync too
+const KEEP = [...(DOORS ? ['am'] : []), 'egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound'].map(k => 'herp-' + k);
 /* One game on every device (sync.js). Off until a grown-up turns it on at the records computer; only then is anything loaded or awaited here, and if it fails the game simply opens with what is on this device. */
 let SYNC = null; const linkUp = () => import('./sync.js').then(m => m.start({ KEEP, SAVES, holds, stamp: t => stamp(t), keepCopy: d => keepCopy(d), putGame: d => putGame(d), gameNow: () => gameNow(), busy: () => !veil2.hidden || !!ESC.phase && ESC.phase !== 'safe' || !!BIG.phase || !!HEAVY.phase || !!HAUL.phase }));
 try { if (!TRIAL && localStorage.getItem('herp-sync')) { SYNC = await Promise.race([linkUp(), new Promise(f => setTimeout(f, 4000, null))]); await SYNC?.opening(); } } catch { /* this visit stays on the device */ }
@@ -6895,6 +6896,7 @@ async function keepCopy(d) {
 }
 /** Put a game in place of the one that is here, all of it or nothing. */
 function putGame(d) {
+  if (DOORS && d['herp-am'] === undefined && localStorage.getItem('herp-am') !== null) d = { ...d, 'herp-am': localStorage.getItem('herp-am') };   // an older save file knows nothing of the amphibian room: what is here stays
   const old = gameNow(), write = g => { for (const k of KEEP) localStorage.removeItem(k); for (const k of KEEP) if (g[k] !== undefined) localStorage.setItem(k, g[k]); };
   SAVES.shut = true; try { write(d); if (JSON.stringify(gameNow()) !== JSON.stringify(Object.fromEntries(KEEP.filter(k => d[k] !== undefined).map(k => [k, d[k]])))) throw 0; return true; } catch { write(old); SAVES.shut = false; return false; }
 }
@@ -7003,6 +7005,8 @@ const evening = () => { const h = new Date().getHours(); return TRY === 'goodnig
 const sameDay = t => new Date(t).toDateString() === new Date().toDateString();
 /** What the watch says during the goodnight. Everything else waits until it is over. */
 function niteSay(text, sec = 6) { NITE.talk = true; watch(text, 'moon', sec, -1); NITE.talk = false; }
+WATCH.faces.dark = ['Lights out', '#9fd8ff', WATCH.faces.moon?.[2] || '<path d="M40 8a25 25 0 1 0 16 38A22 22 0 0 1 40 8z" fill="currentColor" stroke-width="3"/>'];
+WATCH.faces.frog = ['Surprise!', '#a8ef8e', '<path d="M14 34c0-9 8-14 18-14s18 5 18 14-8 16-18 16-18-7-18-16z"/><circle cx="21" cy="19" r="6"/><circle cx="43" cy="19" r="6"/><path d="M22 37c5 5 15 5 20 0"/><circle cx="21" cy="19" r="1.6" fill="currentColor"/><circle cx="43" cy="19" r="1.6" fill="currentColor"/>'];
 WATCH.faces.moon = ['Goodnight', '#ffe08a', '<path d="M40 8a25 25 0 1 0 16 38A22 22 0 0 1 40 8z" fill="currentColor" stroke-width="3"/><path d="M50 14l2 5 5 1-4 4 1 5-4-3-5 3 1-5-3-4 5-1z" fill="currentColor" stroke-width="1"/>'];
 /** Small shapes in one drawing, each [shape, color], shaded a little from above. */
 function niteModel(parts) {
@@ -7447,7 +7451,7 @@ update(0); renderer.render(scene, camera);                               // the 
 document.getElementById('msg').remove(); $('title').hidden = false; $('begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
 
-if (TRY === 'amphibians') import('./amphibians.js?v=3').then(m => {
+if (DOORS && !TRIAL || TRY === 'amphibians') import('./amphibians.js?v=4').then(m => {
   AMPH = m.start({ THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: dt => { glide ? updateGlide(dt) : updatePlayer(dt); near = null; }, steps: updateFootprint, gliding: () => !!glide, glide: () => glide, held: () => held.size > 0,
@@ -7455,6 +7459,9 @@ if (TRY === 'amphibians') import('./amphibians.js?v=3').then(m => {
     // For looking after them: the camera, the cards, the notepad, the watch and the computer are the same ones as in the halls
     view: VIEW, viewStep: dt => { clock.value += dt; if (VIEW.on && (titled || ending || paused)) lowerCamera(); VIEW.k = THREE.MathUtils.clamp(VIEW.k + (VIEW.on ? dt : -dt) / 0.28, 0, 1); const z = VIEW.k ? 1 + (VIEW.zoom - 1) * ease(VIEW.k, 0, 1) : 0; if (z && camera.zoom !== z) { camera.zoom = z; camera.updateProjectionMatrix(); } }, lift: liftTo, shutter: () => shutter(), shots: SHOTS, photoTap: (x, y) => { const b = document.querySelector('#snap .pola')?.getBoundingClientRect(); return !!(b && SHOTS.busy?.ready && x > b.left && x < b.right && y > b.top && y < b.bottom && (SHOTS.busy(), true)); },
     watch: (t, face, sec) => watch(t, face, sec, -1), chime, note: { open: openNote, jot: (t, bad) => { jot(t, bad); VET.lines.length = 0; }, close: closeNote }, card: (name, sub, cls) => { Object.assign(CARDS.amph, { name, sub }); openCard('amph'); if (cls === 'book') card2.classList.add('book'); return $('cb'); }, onShut: f => { CARDS.amph.shut = f; }, shut: closeCard, board: () => ACTS.board(), term: () => ACTS.term(), initials: () => VET.s,
+    // For the dark: the glowing cards, the bells and the goodnight strip
+    glow: { material: GLOW.m.material, frog: PICTURES[2] }, bell, evening: () => evening() || TRY === 'amphibians', audio: () => SOUND.on && SOUND.ctx?.state === 'running' ? { ctx: SOUND.ctx, out: SOUND.out } : null, trial: TRIAL,
+    nite: (text, stop) => { const u = NITE.ui, b = u.querySelector('.stop'); u.hidden = !text; document.documentElement.classList.toggle('nite', !!text); if (!text) { b.onclick = () => { endNite(); canvas.focus({ preventScroll: true }); }; return; } u.querySelector('span').textContent = text; u.querySelector('.next').hidden = true; b.onclick = () => { stop(); canvas.focus({ preventScroll: true }); }; },
     hall: () => todaysList().lines.map(q => ({ text: q.text, small: q.small, why: SIGNS[q.why] || '', id: q.items[0].id, done: q.items.every(i => i.done) })), kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
 });
