@@ -91,7 +91,7 @@ export function night(k, K) {
     if (left().length) { if (!c.gliding() && (ROUND.still += dt) > 14) { ROUND.still = 0; c.watch(`Still to go: ${names(left()[0])}. Look for the golden moon.`, 'moon', 6); } return; }
     const was = ROUND.end; ROUND.end += dt; if (was < -0.6 && ROUND.end >= -0.6) { c.stroll(SKY.view()); c.nite('Look up!', stop); I.dusk = 0; } if (ROUND.end < 0) return; const t0 = ROUND.end - 1.6, t1 = was - 1.6;
     AT.forEach((t, i) => { if (t1 < t && t0 >= t) { c.bell(TWINKLE[i], 0.085, 1.9); c.bell(TWINKLE[i] * 2, 0.03, 1.6); if (i < PIC.at.length) SKY.lit[i] = 0; if (i === PIC.at.length) SKY.join = 0; if (i % 14 === 13) voice(place(['am-green', 'am-leaf', 'am-chicken'][i / 14 | 0]), 0.35); } });
-    if (t1 < 18.5 && t0 >= 18.5) c.watch('Goodnight, Keeper Emmie.', 'moon', 9); if (t0 > AT.at(-1) + 2.5) { K.ST.x.nite = Date.now(); K.note('room', 'night'); stop(true); c.watch('The night animals will keep watch until morning.', 'moon', 6); }
+    if (t1 < 18.5 && t0 >= 18.5) c.watch(`Goodnight, Keeper ${c.kid()}.`, 'moon', 9); if (t0 > AT.at(-1) + 2.5) { K.ST.x.nite = Date.now(); K.note('room', 'night'); stop(true); c.watch('The night animals will keep watch until morning.', 'moon', 6); }
   }
 
   /* ── Taps ── */
