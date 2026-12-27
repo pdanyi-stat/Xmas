@@ -3035,14 +3035,17 @@ function tap(cx, cy) {
   if (hot) return openCard(hot.key, touched);
   const p = floorAt(); if (p) stroll({ x: p[0], z: p[1], pitch: -0.05 });
 }
-/** A tap from afar on the entrance doors, or on anything in the vestibule behind them. From the halls it leads to the computer, the food and the medicines. From outside, or while somebody is out of their window, she just walks on and keeps looking ahead. */
+/** A tap from afar on the entrance doors, or on anything in the vestibule behind them. From the halls it leads to the computer, the food and the medicines. With a full scoop or an old skin in hand it leads to the can. From outside, or while somebody is out of their window, she just walks on and keeps looking ahead. */
 const ENTRY = { x: -0.95, z: 7.98, yaw: -Math.PI / 2, pitch: -0.24 };
+const forCan = () => LITTER.load.length > 0 && JOB.tool === CARE0 + 1 || !!LITTER.held && JOB.tool === CARE0 + 3;
 function toVestibule(hot) {
+  const laden = forCan();
   const out = player.z > DOOR.z + 0.4, o = ray.ray.origin, d = ray.ray.direction, z = out ? DOOR.z + 0.05 : HALL.z, wide = out ? DOOR.w + 0.22 : VEST, t = (z - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t;
-  if (!out && player.z > HALL.z - 0.9 || !(t > 0) || Math.abs(x) > wide || y < FL - 0.02 || y > FL + DOOR.h + 0.55 || hot && !(Math.abs(hot.x) < VEST + 0.1 && hot.z > HALL.z - 0.1 && hot.z < DOOR.z + 0.4) || ESC.band.length && /out|found/.test(ESC.phase) && ESC.band.some(a => a.G.visible && ray.ray.distanceSqToPoint(a.G.position) < 0.5)) return false;
+  if (!out && player.z > HALL.z - (laden ? 0.2 : 0.9) || !(t > 0) || Math.abs(x) > wide || y < FL - 0.02 || y > FL + DOOR.h + 0.55 || hot && !(Math.abs(hot.x) < VEST + 0.1 && hot.z > HALL.z - 0.1 && hot.z < DOOR.z + 0.4) || ESC.band.length && /out|found/.test(ESC.phase) && ESC.band.some(a => a.G.visible && ray.ray.distanceSqToPoint(a.G.position) < 0.5)) return false;
   if (!out && !hot) { const p = floorAt(); if (!p || p[1] < HALL.z - 0.35) return false; }     // something nearer is in the way: a railing, a rock or the floor of the hall
+  const busy = BIG.phase || HEAVY.phase || /out|found|carry|in/.test(ESC.phase); if (laden && !busy) { stroll(hotspots.find(h => h.key === 'can').view); return true; }     // she comes with a full scoop or an old skin: straight to the can
   if (out) { stroll({ x: 0, z: ENTRY.z, yaw: 0, pitch: -0.05 }); return true; }
-  if (BIG.phase || HEAVY.phase || /out|found|carry|in/.test(ESC.phase)) { const p = floorAt(), far = BIG.hold || HEAVY.phase || /carry|in/.test(ESC.phase) ? ENTRY.z : 12; if (p) stroll(p[1] > far ? { x: 0, z: far, pitch: -0.05 } : { x: p[0], z: p[1], pitch: -0.05 }); return !!p; }
+  if (busy) { const p = floorAt(), far = BIG.hold || HEAVY.phase || /carry|in/.test(ESC.phase) ? ENTRY.z : 12; if (p) stroll(p[1] > far ? { x: 0, z: far, pitch: -0.05 } : { x: p[0], z: p[1], pitch: -0.05 }); return !!p; }
   stroll(ENTRY); return true;
 }
 function stroll(P) { if (!walkTo(P, true)) return; looked = true; hideHint(); footprint.t = 0; footprint.m.position.set(P.x, groundAt(P.x, P.z) + 0.03, P.z); }
@@ -3402,6 +3405,7 @@ const WATCH = { el: $('watch'), off: 0, straight: null, faces: {
   egg: ['The egg', '#ffe9b8', '<path d="M32 7c11 0 19 17 19 29a19 19 0 0 1-38 0C13 24 21 7 32 7z" stroke-width="5"/><path d="M15 33l8 6 7-8 7 8 7-7 6 4" stroke-width="4.500"/>'],
   baby: ['Baby tortoise', '#ffd23e', '<g transform="translate(6 6) scale(.81)"><use href="#turtle" fill="currentColor" stroke="none"/></g>'],
   shed: ['Shedding day', '#e9dcb8', '<path d="M8 50c10 6 20 2 19-8s-12-9-9-19S38 9 45 17" stroke-width="8"/><path d="M45 17c5 5 4 12-2 17s-3 14 5 15" stroke-width="8" stroke-dasharray="3 6" stroke-linecap="butt"/>'],
+  skin: ['Old skin', '#e9dcb8', '<path d="M8 50c10 6 20 2 19-8s-12-9-9-19S38 9 45 17" stroke-width="8"/><path d="M45 17c5 5 4 12-2 17s-3 14 5 15" stroke-width="8" stroke-dasharray="3 6" stroke-linecap="butt"/>'],
   rail: ['Bent rail', '#ffd23e', '<path d="M6 10h52M6 54h52M14 10v44M50 10v44M32 10c0 8 14 12 14 22s-14 14-14 22" stroke-width="5"/>'] } };
 function watch(text, face = 'alert', sec = 7, n = BIG.phase ? homeCount() : -1) {
   const W = WATCH, [tag, tint, art] = W.faces[face], d = new Date(); hintGone = true; clearTimeout(said); hintEl.style.opacity = 0; hintEl.hidden = true; $('wtag').textContent = tag; $('wtime').textContent = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; $('wart').innerHTML = art; $('wtext').textContent = text; W.el.style.setProperty('--tint', tint);
@@ -4722,14 +4726,16 @@ function amble(D, dt) {
   if (a.move === 'sip') a.u.uFlick.value = Math.max(0, Math.sin(a.t * 7)) * ease(a.t, 0.9, 1.1) * (1 - ease(a.t, 2.8, 3)); if (t > home + T * 1.25) { D.walk = null; standAt(D, 0, false); for (const q of 'ABCD') a.u['uStep' + q].value.set(0, 0, 0); a.t = 9; }
 }
 const SAYS = ['The mister! Tap a window to give somebody a gentle, misty shower.', 'The watering can! Tap a window to fill a water dish.', 'Yummy greens! Tap a tortoise window to feed them.', 'Fresh eggs! Tap the bullsnake or the Gila monster to give them one.', 'Say cheese! Tap an animal to look through the camera. Then tap again to take the picture.', 'The vet bag! Tap an animal to give it a checkup.', 'Eye drops, for sore eyes. Tap the animal that needs them.', 'Skin cream, for little scrapes. Tap the animal that needs it.', 'Vitamins, for tired animals. Tap the one that needs them.', 'Shed spray, for stuck old skin. Tap the animal that needs it.', 'The window wiper! Look for the smudgy window and tap it.', 'The scoop! Look on the checklist to see whose home needs a clean.', 'The shell brush! Tap a tortoise window. They love a good scrub.', 'The pinchers! Tap a window where an old snake skin lies.'];
+/** What is said about the scoop, the pinchers and the can comes on the watch: the face it shows, or nothing for the other tools. */
+const canWord = i => i === CARE0 + 1 ? 'can' : i === CARE0 + 3 ? 'skin' : '';
 function takeTool(i) {
   const J = JOB; if (J.e) return; J.want = null; J.idle = 0;
-  if (HAUL.phase) { whisper(HAUL.left ? 'First carry the can out to the grass!' : 'First bring the can back inside!'); return; } if (LITTER.can?.full) return; if ((J.tool === CARE0 + 1 && LITTER.load.length || J.tool === CARE0 + 3 && LITTER.held) && Math.hypot(player.x - LITTER.mouth.x, player.z - LITTER.mouth.z) < 3) { openCan(); LITTER.can.then = i; return; }       // the scoop is emptied first
+  if (HAUL.phase) { watch(HAUL.left ? 'First carry the can out to the grass!' : 'First bring the can back inside!', 'can', 5); return; } if (LITTER.can?.full) return; if ((J.tool === CARE0 + 1 && LITTER.load.length || J.tool === CARE0 + 3 && LITTER.held) && Math.hypot(player.x - LITTER.mouth.x, player.z - LITTER.mouth.z) < 3) { openCan(); LITTER.can.then = i; return; }       // the scoop is emptied first
   if (J.tool === i) { J.tool = -1; animalSound('click'); return; }        // a second tap puts it back
   if (BIG.hold) { watch('First take this turtle home!', 'home', 5); return; }
   if (HEAVY.on && i !== CAMERA) { watch(`First bring ${heavyName(HEAVY.on)} home!`, 'home', 5); return; }
   if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
-  J.tool = i; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; whisper(SAYS[i], 7); }
+  J.tool = i; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; canWord(i) ? watch(SAYS[i], canWord(i), 7) : whisper(SAYS[i], 7); }
 }
 /** Tapping a window with a tool in view. When the tool is not for that animal, a tap on the animal still gets its usual reaction. */
 function useTool(key) {
@@ -6451,7 +6457,7 @@ function liftCan() {
 function canHome() { const L = LITTER, H = HAUL; if (!H.phase) return; H.phase = ''; H.lift = 0; STAGE.tanks.add(L.canG); L.canG.position.copy(L.canHome[0]); L.canG.quaternion.copy(L.canHome[1]); L.canG.scale.setScalar(1); lidRest(); if (BIG.mark && !BIG.phase && !HEAVY.phase) { BIG.mark.visible = false; BIG.arrow.scale.setScalar(1); } }
 /** Taps while she carries it: out on the plaza, one on the grass or the light brings her there. */
 function haulTap() {
-  const H = HAUL, L = LITTER, o = ray.ray.origin, d = ray.ray.direction; if (H.phase !== 'carry') return true; if (H.left && Math.hypot(player.x - L.canHome[0].x, player.z - L.canHome[0].z) < 4.5 && ray.intersectObject(L.canG, true).length) { if (inCan() >= FULL) whisper('The can is full. It must be emptied on the grass!'); else { H.back = true; H.left = 0; } return true; } if (player.z < DOOR.z) return false;
+  const H = HAUL, L = LITTER, o = ray.ray.origin, d = ray.ray.direction; if (H.phase !== 'carry') return true; if (H.left && Math.hypot(player.x - L.canHome[0].x, player.z - L.canHome[0].z) < 4.5 && ray.intersectObject(L.canG, true).length) { if (inCan() >= FULL) watch('The can is full. It must be emptied on the grass!', 'can', 6); else { H.back = true; H.left = 0; } return true; } if (player.z < DOOR.z) return false;
   const t = -o.y / d.y, z = t > 0 ? o.z + d.z * t : d.z > 0.2 ? 99 : 0, x = o.x + d.x * (t > 0 ? t : 0); if (z > 28.3 || Math.hypot(x - LAWN.x, z - LAWN.z) < 1.6) { stroll(LAWN); return true; } return false;
 }
 const canP = V(0, 0, 0), canQ = new THREE.Quaternion(), canE = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -6475,7 +6481,7 @@ function canAlong(dt) {
 }
 /** Tapping a window with one of the four. When there is nothing to do there, a line says where to look. */
 function useChore(key, e) {
-  const J = JOB, L = LITTER, i = J.tool - CARE0, who = theirName, no = t => { poke(key); whisper(t); }, skins = Object.keys(L.skins);
+  const J = JOB, L = LITTER, i = J.tool - CARE0, who = theirName, no = t => { poke(key); canWord(J.tool) ? watch(t, canWord(J.tool), 5.5) : whisper(t); }, skins = Object.keys(L.skins);
   if (i === 0 && L.key !== key) return no(L.key ? `This window shines already. Look for the smudges at ${who(L.key)}!` : 'All the windows are sparkling today!');
   const mess = Object.keys(L.heaps); if (i === 1 && L.load.length > 2) return no('The scoop is full! Empty it into the can under the light switch.');
   if (i === 1 && L.heaps[key] && inCan() + inHand() >= FULL) return no(L.load.length ? 'That will fill the can! Empty the scoop, then carry the can out to the grass.' : 'The can is full! It must be emptied on the grass first.');
@@ -6569,13 +6575,13 @@ const loadP = V(0, 0, 0), loadQ = new THREE.Quaternion();
 const SEATS = [[0, -0.0195, -0.13], [-0.025, -0.0195, -0.088], [0.026, -0.0195, -0.09]], scoopFit = H => ({ tortoise: 0.5, snake: 0.62, lizard: 0.7, frog: 0.95 })[H.kind];
 /** A tap on the can. With something on the scoop it is tipped in, otherwise the lid just opens and shuts. */
 function openCan() {
-  const J = JOB, L = LITTER, full = L.load.length && J.tool === CARE0 + 1 || L.held && J.tool === CARE0 + 3; if (L.can || J.e || HAUL.phase) return; if (!full && !L.load.length && inCan()) return liftCan(); const V0 = hotspots.find(h => h.key === 'can').view; if (full && Math.hypot(player.x - V0.x, player.z - V0.z) > 0.2) stroll(V0); L.can = { t: full ? -0.5 : 0, full }; showPile(true); if (!full) whisper(J.tool === CARE0 + 1 ? 'The scoop is empty. Look for something to scoop up!' : 'This can is for everything you scoop up, and for old snake skins.');
+  const J = JOB, L = LITTER, full = forCan(); if (L.can || J.e || HAUL.phase) return; if (!full && !L.load.length && inCan()) return liftCan(); const V0 = hotspots.find(h => h.key === 'can').view; if (full && Math.hypot(player.x - V0.x, player.z - V0.z) > 0.2) stroll(V0); L.can = { t: full ? -0.5 : 0, full }; showPile(true); if (!full) watch(J.tool === CARE0 + 1 ? 'The scoop is empty. Look for something to scoop up!' : 'This can is for everything you scoop up, and for old snake skins.', 'can', 6);
 }
 /** The lid, the pour, and what tumbles in. */
 function canMoves(dt) {
   const L = LITTER, C = L.can; if (L.rest) { L.rest = false; lidRest(); } if (!C) return; const was = C.t, at = q => was < q && C.t >= q, end = C.full ? 2.5 : 1.4; const by = L.held ? CARE0 + 3 : CARE0 + 1; if (C.full && (glide || JOB.tool !== by)) { if (JOB.tool !== by) C.full = false; else return; } C.t += dt; const t = C.t; if (at(0.02)) animalSound('click'); L.lid.rotation.x = Math.min(inCan() >= FULL ? -0.2 : 0, -1.35 * swell(t, 0, 0.35, end - 0.45, end - 0.1)); if (at(end - 0.15)) animalSound('clack');
   if (C.full) L.load.forEach((m, i) => { const go = 1.05 + i * 0.16; if (at(go)) { scene.attach(m); m.fell = { t: 0, p: m.position.clone() }; } if (!m.fell) return; const f = m.fell; f.t += dt; const u = Math.min(1, f.t / 0.32); m.position.lerpVectors(f.p, L.mouth, Math.min(1, u * 1.6)).setY(f.p.y + (L.mouth.y - 0.38 + L.level - f.p.y) * u * u); m.rotation.x += dt * 5; if (u === 1 && m.visible) { m.visible = false; showPile(true); animalSound('rustle'); } });
-  if (t < end) return; L.can = null; if (!C.full) return lidRest(); L.load.forEach(clearHeap); L.load.length = 0; dropHeld(); lidRest(); chime([523, 659, 784]); worked('can'); whisper(inCan() >= FULL ? 'The can is full! It must be emptied now. Tap it to carry it out to the grass.' : 'All cleaned up! Great work, Keeper Emmie!', inCan() >= FULL ? 9 : 5.5); if (C.then !== undefined) { const i = C.then; JOB.tool = -1; if (i !== by) takeTool(i); }
+  if (t < end) return; L.can = null; if (!C.full) return lidRest(); L.load.forEach(clearHeap); L.load.length = 0; dropHeld(); lidRest(); chime([523, 659, 784]); worked('can'); inCan() >= FULL ? watch('The can is full! It must be emptied now. Tap it to carry it out to the grass.', 'can', 9) : watch('All cleaned up! Great work, Keeper Emmie!', 'check', 5.5); if (C.then !== undefined) { const i = C.then; JOB.tool = -1; if (i !== by) takeTool(i); }
 }
 /** Where the scoop is while it is being emptied: over the open can, nose down. */
 const tipP = V(0, 0, 0), tipR = new THREE.Quaternion(), tipX = new THREE.Euler(0, Math.PI / 2, 0, 'YXZ');
@@ -6590,7 +6596,7 @@ function carryLoad(T, dt) {
 }
 function choreDone() {
   const J = JOB, i = J.tool - CARE0, key = J.e.id, who = theirName(key), kind = ['wipe', 'scoop', 'brush', 'skin'][i]; if (!J.glass) { swingHatch(J.e, 0); animalSound('click'); } J.e = null; J.load = null; J.glass = false; J.used++; J.idle = 0; if (i === 3) { delete LIST.skin[key]; saveList(); } if ((i === 1 || i === 3) && !emptied()) emptyCan(Date.now() - 1); served(key, kind); drawTerm(); worked(kind + ' ' + key); chime([523, 659, 784]);
-  whisper([`Squeaky clean! ${who} can see you better now.`, LITTER.told++ < 1 ? 'All tidy! Now empty the scoop into the can under the light switch.' : ({ snake: 'Dark brown with a white part. That is healthy snake poo!', lizard: 'Brown with a white part. That is healthy lizard poo!', tortoise: 'Firm, with bits of plants in it. That is healthy tortoise poo!', frog: 'Small and dark. That is healthy frog poo!' })[LITTER.last], `Ahh! ${who} loved that shell scrub.`, LITTER.tossed ? 'Got it! It came off whole, even the clear eye caps. A perfect shed!' : (LITTER.tossed = 1, 'A perfect shed! Now toss the old skin into the can under the light switch.')][i]);
+  const word = [`Squeaky clean! ${who} can see you better now.`, LITTER.told++ < 1 ? 'All tidy! Now empty the scoop into the can under the light switch.' : ({ snake: 'Dark brown with a white part. That is healthy snake poo!', lizard: 'Brown with a white part. That is healthy lizard poo!', tortoise: 'Firm, with bits of plants in it. That is healthy tortoise poo!', frog: 'Small and dark. That is healthy frog poo!' })[LITTER.last], `Ahh! ${who} loved that shell scrub.`, LITTER.tossed ? 'Got it! It came off whole, even the clear eye caps. A perfect shed!' : (LITTER.tossed = 1, 'A perfect shed! Now toss the old skin into the can under the light switch.')][i]; canWord(J.tool) ? watch(word, canWord(J.tool), 6) : whisper(word);
 }
 CARDS.clip = { name: 'Keeper\u2019s checklist', sub: '', html: '<canvas id="clip" width="960" height="1488" role="img"></canvas>' };
 /** The card: the page as she left it, and then the red pen catches up with everything that is done. */
