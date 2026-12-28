@@ -343,6 +343,8 @@ const T_FLAG = surface((c, h, s) => {         // random-coursed flagstones on an
   veil(c, CLOUD, '#8a6d4b', 0.24, 2); veil(c, GRAIN, '#fff6e0', 0.2, 3); veil(c, GRAIN, '#5b4730', 0.12, 2);
   veil(h, CLOUD, '#000000', 0.25, 4); veil(h, GRAIN, '#000000', 0.2, 3);
 });
+/** Ribbed brown carpet, as on the Zoo's walls round the windows. */
+const T_CARPET = surface((c, h, w) => { fill(c, '#54473f'); for (let y = 0; y < w; y += 8) { c.fillStyle = y % 16 ? 'rgba(30,20,16,.34)' : 'rgba(150,126,112,.2)'; c.fillRect(0, y, w, 4); h.fillStyle = y % 16 ? '#5a5a5a' : '#a8a8a8'; h.fillRect(0, y, w, 4); } veil(c, GRAIN, '#85756a', 0.3, 3); veil(h, GRAIN, '#ffffff', 0.5, 3); }, 256);
 const T_TERRAZZO = surface((c, h, s) => {     // 2.4 m per repeat, thin brass divider strips
   fill(c, '#4a4541'); veil(c, CLOUD, '#2b2725', 0.5, 2);
   const chips = ['#8d8378', '#6d645c', '#a79a89', '#2a2624', '#7a5a49', '#c3b8a5', '#59605c'];
@@ -432,6 +434,7 @@ const M = {
   bed: inn('#8f7c60', 0.95, 0.75, { ...T_SAND, bumpScale: 1.2, userData: { tile: 1.1 } }), isle: inn('#a48d79', 0.88, 0.8, { ...T_ROCK, bumpScale: 1.8, userData: { tile: 1.7 } }), bark: inn('#8d7a66', 0.95, 0.8, { ...T_BARK, bumpScale: 3, userData: { tile: 0.5 } }),
   barkOut: out('#b3a28c', 0.95, { ...T_BARK, bumpScale: 3, userData: { tile: 0.8 } }), boulder: out('#e8dcc2', 0.9, { ...T_ROCK, bumpScale: 3, userData: { tile: 1.2 } }), slat: out('#e8c8a6', 0.7, { ...T_WOOD, userData: { tile: 1.2 } }), pot: out('#f6dcc8', 0.85, { ...T_TERRA, bumpScale: 1, userData: { tile: 0.9 } }),
   sign: out('#2b3640', 0.5),
+  carpet: inn('#ffffff', 0.97, 0.55, { ...T_CARPET, bumpScale: 1.5, userData: { tile: 0.5 } }), pale: inn('#c9c795', 0.82, 0.62), upper: inn('#8d8d8b', 0.88, 0.55), corbel: inn('#b3a692', 0.45, 0.85, { metalness: 0.15 }),
   brass: inn('#c9a35a', 0.25, 1.2, { metalness: 0.9 }), basin: inn('#6f6250', 0.9, 0.7), rock: inn('#6b5546', 0.9, 0.8),
 };
 M.stoneLeaf = out('#dccfb4', 0.85, { side: THREE.DoubleSide });
@@ -1578,7 +1581,7 @@ function buildColonnade() {
   const tm = instances(barrel, M.terracotta, tiles), tc = new THREE.Color(); tiles.forEach((_, i) => tm.setColorAt(i, tc.setHSL(0.03 + rnd() * 0.02, 0.35, 0.62 + rnd() * 0.3)));
   // Roundels over each column, on both faces
   for (const [x, z] of COLUMNS) for (const s of [-1, 1]) {
-    const cx = Math.abs(x) === 5, cz = Math.abs(z) === 3;
+    const cx = Math.abs(x) === 5, cz = Math.abs(z) === 3; if (cx !== cz && s === Math.sign(cx ? x : z)) continue;   // on the hall side sits a scrolled bracket (buildHall)
     const disc = (nx, nz) => { const q = 0.17 * s, t = new THREE.TorusGeometry(0.15, 0.022, 8, 28), d = new THREE.CylinderGeometry(0.14, 0.14, 0.02, 28); d.rotateX(Math.PI / 2); for (const [g, m] of [[t, M.capital], [d, M.plum]]) { if (nx) g.rotateY(Math.PI / 2); put(m, g, x + nx * q, F + 4.36, z + nz * q); } };
     if (cz && !cx) disc(0, 1); if (cx && !cz) disc(1, 0);
   }
@@ -1903,7 +1906,7 @@ function buildIsland() {
   };
   for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) bay(colX[i], s * 3, colX[i + 1], s * 3); for (let i = 0; i < 3; i++) bay(s * 5, colZ[i], s * 5, colZ[i + 1]); }
   const wave = (amp, turns) => new THREE.CatmullRomCurve3(Array.from({ length: turns * 6 + 1 }, (_, i) => V(Math.sin(i / 6 * 6.283) * amp, i / (turns * 6) * 0.66, 0)));
-  Object.assign(RAILS, { list: bal, mesh: instances(new THREE.TubeGeometry(wave(0.014, 3), 26, 0.0105, 5), M.rail, bal) });
+  Object.assign(RAILS, { list: bal, mesh: instances(new THREE.TubeGeometry(wave(0.014, 3), 21, 0.011, 4), M.rail, bal) });
   instances(new THREE.TubeGeometry(wave(0.042, 3), 40, 0.02, 7), M.sea, snakes);
   solids.isle = solid(-ISLE.x - 0.33, ISLE.x + 0.33, -ISLE.z - 0.33, ISLE.z + 0.33);
 }
@@ -1928,7 +1931,87 @@ function buildPendants() {
   instances(prof([[0.1, 0.12], [0.1, 0.16], [0.05, 0.2], [0.03, 0.28], [0.01, 0.3]]), M.iron, spots.map(p => at(p[0], p[1], p[2])));
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(spots.flatMap(p => [p[0], p[1], p[2]]), 3));
   scene.add(new THREE.Points(pg, glows(1, { map: haloTex, size: 1.5, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));  // soft halo round each globe
-  for (const [x, y, z, top] of spots) box(M.iron, x - 0.008, x + 0.008, y + 0.28, top, z - 0.008, z + 0.008);
+  const links = []; for (const [x, y, z, top] of spots) for (let h = y + 0.31, i = 0; h < top; h += 0.066, i++) links.push(at(x, h, z, i % 2 ? Math.PI / 2 : 0));
+  const link = new THREE.TorusGeometry(0.019, 0.0055, 3, 6); link.scale(0.85, 2.1, 1); instances(link, M.brass, links);
+  instances(prof([[0.001, 0.27], [0.05, 0.27], [0.062, 0.25], [0.105, 0.17], [0.112, 0.13], [0.096, 0.12]]), M.brass, spots.map(p => at(p[0], p[1] + 0.003, p[2])));
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   11A. THE HALL'S FINISH, after the Zoo: pale lower walls, carpeted bands
+   with a screen over each window, brackets, fans, benches, carved frogs
+   ════════════════════════════════════════════════════════════════════ */
+const joined = gs => { const g = new THREE.BufferGeometry(), L = gs.map(q => q.index ? q.toNonIndexed() : q); for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, new THREE.Float32BufferAttribute(L.flatMap(q => Array.from(q.attributes[k].array)), k === 'uv' ? 2 : 3)); return g; };
+/** Wall space of one side of the hall: x along the wall, y above the floor, z out into the hall. way: how x runs in the world. */
+const hallSide = s => { const [x, z, ry, way] = { north: [0, -HALL.z, 0, 1], south: [0, HALL.z, Math.PI, -1], east: [HALL.x, 0, -Math.PI / 2, 1], west: [-HALL.x, 0, Math.PI / 2, -1] }[s]; return { M: at(x, FL, z, ry), way, len: /[ns]o/.test(s) ? HALL.x : HALL.z }; };
+const FROGS = { m: null, at: [], t: [], n: 0 }, FANS = { m: null, at: [], a: 0 }, SCREENS = { m: null };
+function buildHall() {
+  const F = FL, band = [2.79, 3.33];
+  for (const side of ['north', 'south', 'east', 'west']) {
+    const { M: S, way, len } = hallSide(side), b = (mat, u0, u1, y0, y1, z0, z1) => put(mat, new THREE.BoxGeometry(u1 - u0, y1 - y0, z1 - z0).translate((u0 + u1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).applyMatrix4(S)), E = EXHIBITS.filter(e => e.side === side).map(e => ({ u: e.c * way, w: e.w, id: e.id })).sort((p, q) => p.u - q.u), gate = side === 'north' ? 1.4 : side === 'south' ? VEST + 0.18 : 0, big = E.find(e => e.w > 4);
+    for (const [u0, u1] of gate ? [[-len, -gate], [gate, len]] : [[-len, len]]) {
+      b(M.upper, u0, u1, 3.48, CEIL, 0, 0.013);
+      for (const [p, q] of big ? [[u0, -2.56], [2.56, u1]] : [[u0, u1]]) b(M.carpet, p, q, ...band, 0, 0.045);
+      let from = u0; for (const e of [...E.filter(e => e.u > u0 && e.u < u1), { u: u1 + 1, w: 2 - 0.28 }]) { const to = e.u - e.w / 2 - 0.14; if (to - from > 0.05) b(M.pale, from, to, 0.22, band[0], 0, 0.014); from = e.u + e.w / 2 + 0.14; }   // pale wall between the windows
+    }
+    if (gate) b(M.upper, -gate, gate, side === 'north' ? 3.42 : 3.64, CEIL, 0, 0.013);
+    for (const e of E) b(M.carpet, e.u - e.w / 2 - 0.14, e.u + e.w / 2 + 0.14, 0.22, 0.7, 0, 0.012);                                                         // carpet under each window
+    for (const e of E) if (/^(north-1|north-4|south-1|south-4)$/.test(e.id)) { soft(M.carpet, ...(() => { const p = V(e.u - 0.5, 0, 0).applyMatrix4(S), q = V(e.u + 0.5, 0.2, 0.36).applyMatrix4(S); return [Math.min(p.x, q.x), Math.max(p.x, q.x), F, F + 0.2, Math.min(p.z, q.z), Math.max(p.z, q.z)]; })(), 0.02); }   // a step for small visitors
+    if (big) grandWindow(S, b, side);
+  }
+  // A scrolled bracket over each column carries the beam on the hall side
+  const br = new THREE.Shape(); br.moveTo(0, 0.37); br.lineTo(0.3, 0.37); br.lineTo(0.3, 0.31); br.bezierCurveTo(0.33, 0.2, 0.24, 0.13, 0.17, 0.1); br.bezierCurveTo(0.07, 0.05, 0.14, -0.08, 0.17, -0.16); br.bezierCurveTo(0.2, -0.27, 0.1, -0.36, 0, -0.35); br.closePath();
+  const body = new THREE.ExtrudeGeometry(br, { depth: 0.17, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1, curveSegments: 9 }); body.translate(0, 0, -0.085); const curl = [[0.215, 0.24, 0.075], [0.105, -0.25, 0.085]].map(([x, y, r]) => { const g = new THREE.TorusGeometry(r * 0.72, r * 0.26, 4, 11); return [-1, 1].map(q => g.clone().translate(x, y, q * 0.095)); }).flat(), leaf0 = new THREE.SphereGeometry(1, 10, 7); leaf0.scale(0.03, 0.17, 0.05); leaf0.rotateZ(-0.1); leaf0.translate(0.15, -0.05, 0);
+  const spots = COLUMNS.filter(([x, z]) => (Math.abs(x) === 5) !== (Math.abs(z) === 3)).map(([x, z]) => Math.abs(x) === 5 ? [x + 0.165 * Math.sign(x), z, x > 0 ? 0 : Math.PI] : [x, z + 0.165 * Math.sign(z), z > 0 ? -Math.PI / 2 : Math.PI / 2]);
+  instances(joined([body, ...curl, leaf0]), M.corbel, spots.map(([x, z, r]) => at(x, F + 4.2, z, r)));
+  // Four slow ceiling fans
+  const parts = [new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6).translate(0, 0.28, 0), new THREE.CylinderGeometry(0.09, 0.07, 0.1, 16).translate(0, 0.03, 0)]; for (let i = 0; i < 5; i++) parts.push(new THREE.BoxGeometry(0.5, 0.012, 0.12).rotateX(0.16).translate(0.36, 0, 0).rotateY(i * Math.PI * 0.4));
+  FANS.at = [[-2, -5.1], [2, -5.1], [-2, 5.1], [2, 5.1]].map(([x, z]) => V(x, F + CEIL - 0.48, z)); FANS.m = instances(joined(parts), M.trim, FANS.at.map(p => at(p.x, p.y, p.z)));
+  // Slatted benches along the railing, facing the big windows
+  for (const [x, z] of [[-5.72, 0.75], [5.72, -0.95]]) { for (let i = 0; i < 6; i++) soft(M.wood, x - 0.2 + i * 0.068, x - 0.2 + i * 0.068 + 0.052, F + 0.4, F + 0.435, z - 0.7, z + 0.7, 0.008); for (const q of [-0.52, 0.52]) { soft(M.trim, x - 0.19, x + 0.19, F + 0.355, F + 0.4, z + q - 0.03, z + q + 0.03, 0.006); for (const p of [-0.15, 0.15]) soft(M.trim, x + p - 0.022, x + p + 0.022, F, F + 0.36, z + q - 0.022, z + q + 0.022, 0.005); } solid(x - 0.21, x + 0.21, z - 0.71, z + 0.71); }
+  buildRailFrogs(); buildScreens();
+}
+/** The big window at each end of the hall: twisted columns, a carved ledge, and an arch with a round medallion. */
+function grandWindow(S, b, side) {
+  const P = (mat, g) => put(mat, g.applyMatrix4(S)), lat = (p, u, y) => P(M.cream, new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), 20).translate(u, y, 0.13));
+  for (const q of [-1, 1]) { const u = q * 2.405, g = new THREE.CylinderGeometry(1, 1, 1.98, 18, 40, true), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const t = Math.atan2(a.getZ(i), a.getX(i)), y = a.getY(i), r = 0.066 * (1 + 0.17 * Math.cos(3 * t - q * y * 15)); a.setX(i, Math.cos(t) * r); a.setZ(i, Math.sin(t) * r); } g.computeVertexNormals(); P(M.cream, g.translate(u, 1.62, 0.13));
+    b(M.base, u - 0.1, u + 0.1, 0.22, 0.42, 0, 0.23); lat([[0.095, 0], [0.095, 0.05], [0.08, 0.08], [0.09, 0.12], [0.072, 0.2], [0.066, 0.24]], u, 0.42); lat([[0.066, 0], [0.078, 0.03], [0.07, 0.05], [0.082, 0.1], [0.115, 0.19], [0.115, 0.22]], u, 2.57); }
+  b(M.cream, -2.53, 2.53, 2.79, 2.93, 0, 0.2); b(M.cream, -2.57, 2.57, 2.93, 2.98, 0, 0.25); for (const q of [-1, 1]) { b(M.cream, q > 0 ? 1.12 : -2.5, q > 0 ? 2.5 : -1.12, 2.98, 3.2, 0, 0.16); b(M.cream, q > 0 ? 1.07 : -2.55, q > 0 ? 2.55 : -1.07, 3.2, 3.27, 0, 0.22); for (let i = 0; i < 11; i++) b(M.corbel, q * (1.2 + i * 0.122) - 0.03, q * (1.2 + i * 0.122) + 0.03, 3.13, 3.2, 0.15, 0.19); }
+  const half = (R, r) => { const s = new THREE.Shape(); s.absarc(0, 0, R, 0, Math.PI, false); if (r) s.absarc(0, 0, r, Math.PI, 0, true); s.closePath(); return s; }, ex = (s, d) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 36 });
+  P(M.plum, ex(half(0.86), 0.075).translate(0, 2.98, 0)); P(M.cream, ex(half(0.98, 0.8), 0.15).translate(0, 2.98, 0)); P(M.cream, ex(half(1.04, 0.95), 0.2).translate(0, 2.98, 0));
+  for (let i = 0; i < 17; i++) { const t = Math.PI * (i + 0.5) / 17; P(M.corbel, new THREE.BoxGeometry(0.05, 0.09, 0.05).rotateZ(t - Math.PI / 2).translate(Math.cos(t) * 0.88, 2.98 + Math.sin(t) * 0.88, 0.16)); }
+  P(M.cream, new THREE.TorusGeometry(0.3, 0.04, 8, 36).translate(0, 3.38, 0.09)); P(M.corbel, new THREE.CylinderGeometry(0.29, 0.29, 0.03, 32).rotateX(Math.PI / 2).translate(0, 3.38, 0.08));
+  if (side === 'west') { const o = new THREE.SphereGeometry(1, 20, 12); o.scale(0.125, 0.155, 0.055); P(M.cream, o.translate(0, 3.37, 0.1)); P(M.cream, new THREE.ExtrudeGeometry(turtleShape(), { depth: 0.02, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 8 }).scale(1.2, 1.2, 1).translate(0, 3.375, 0.1)); }
+  else P(M.cream, limbGeo(Array.from({ length: 34 }, (_, i) => { const t = i / 33, a = 0.6 + t * 12.2, r = 0.22 - 0.15 * t; return [Math.cos(a) * r, 3.38 + Math.sin(a) * r, 0.11 + 0.03 * t]; }), t => 0.007 + 0.024 * Math.min(1, t * 2.4) * (t > 0.93 ? 1.15 : 1), 60, 6));       // a coiled snake
+}
+/** Carved sea-green frogs sit on the railing beside the columns. Each has its own note. */
+function buildRailFrogs() {
+  const ball = (x, y, z, a, b, c, rx = 0, rz = 0) => new THREE.SphereGeometry(1, b > 0.03 && c > 0.045 ? 12 : 7, b > 0.03 && c > 0.045 ? 8 : 5).scale(a, b, c).rotateX(rx).rotateZ(rz).translate(x, y, z), P = [ball(0, 0.075, -0.01, 0.062, 0.05, 0.088, -0.5), ball(0, 0.122, 0.062, 0.054, 0.034, 0.05, -0.12)];
+  for (const q of [-1, 1]) { P.push(ball(q * 0.034, 0.152, 0.062, 0.017, 0.017, 0.017), ball(q * 0.068, 0.045, -0.03, 0.026, 0.036, 0.06, 0.25), ball(q * 0.085, 0.012, 0.012, 0.018, 0.011, 0.045), limbGeo([[q * 0.045, 0.085, 0.05], [q * 0.07, 0.045, 0.062], [q * 0.062, 0.006, 0.088]], t => 0.014 - 0.003 * t, 5, 5), ball(q * 0.064, 0.007, 0.1, 0.022, 0.007, 0.022)); }
+  for (let i = 0; i < 6; i++) { const a = i * 2.4, r = 0.012 + 0.03 * ((i * 5) % 9) / 9; P.push(ball(Math.cos(a) * r, 0.118 - 0.012 * i / 9 - Math.abs(Math.cos(a) * r) * 0.3 - i * 0.003, -0.02 - i * 0.005, 0.007, 0.005, 0.007)); }
+  const spots = [[-3.36, 3], [-1.36, 3], [1.36, 3], [3.36, 3], [5, -1.36], [3.36, -3], [-3.36, -3], [-5, -1.36]]; FROGS.at = spots.map(([x, z]) => ({ p: V(x, FL + 1.062, z), r: Math.abs(x) === 5 ? Math.sign(x) * Math.PI / 2 : z > 0 ? 0 : Math.PI })); FROGS.t = spots.map(() => 9);
+  FROGS.m = instances(joined(P), M.sea, FROGS.at.map(f => at(f.p.x, f.p.y, f.p.z, f.r, 1.15)));
+}
+/** Did the tap land on a carved frog, with nothing nearer? Then it croaks. */
+function croakRail(hot) {
+  let best = -1, near = hot && touched ? touched.distanceTo(camera.position) + 0.1 : 9; FROGS.at.forEach((f, i) => { const c = f.p.clone().setY(f.p.y + 0.08), d = c.distanceTo(camera.position); if (d < near && ray.ray.distanceSqToPoint(c) < Math.max(0.12, d * 0.028) ** 2) { near = d; best = i; } });
+  if (best < 0) return false; FROGS.t[best] = 0; animalSound('croak', 0.62 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][best] / 12)); act1('rail frog'); return true;
+}
+function updateHall(dt) {
+  if (player.z > DOOR.z + 4) return; const M4 = updateHall.m ||= new THREE.Matrix4(), Q = updateHall.q ||= new THREE.Quaternion(), up = updateHall.up ||= V(0, 1, 0), size = updateHall.s ||= V(1, 1, 1);
+  FROGS.t.forEach((t, i) => { if (t > 0.9) return; const f = FROGS.at[i], n = FROGS.t[i] = t + dt, k = n > 0.9 ? 0 : Math.sin(n * 21) * Math.exp(-n * 4); size.set(1.15 * (1 + 0.13 * k), 1.15 * (1 - 0.16 * k), 1.15 * (1 + 0.08 * k)); FROGS.m.setMatrixAt(i, M4.compose(f.p, Q.setFromAxisAngle(up, f.r), size)); FROGS.m.instanceMatrix.needsUpdate = true; });
+  FANS.a += dt * 1.5; size.set(1, 1, 1); FANS.at.forEach((p, i) => FANS.m.setMatrixAt(i, M4.compose(p, Q.setFromAxisAngle(up, FANS.a + i), size))); FANS.m.instanceMatrix.needsUpdate = true;
+  SCREENS.m.material.color.setScalar(0.95 * (1 - 0.86 * LIGHTS.k));
+}
+/** A small screen over each window, tilted down, with the animal's name and where it lives, as at the Zoo. */
+function buildScreens() {
+  const c = document.createElement('canvas'), W = 256, H = 160; c.width = W * 4; c.height = H * 4; const g = c.getContext('2d'), FF = '"IBM Plex Sans", system-ui, "Segoe UI", sans-serif', pos = [], uv = [];
+  const wrap = (s, x, y, w, lh) => { let line = ''; for (const q of s.split(' ')) { if (line && g.measureText(line + ' ' + q).width > w) { g.fillText(line, x, y); y += lh; line = q; } else line = line ? line + ' ' + q : q; } g.fillText(line, x, y); return y + lh; };
+  EXHIBITS.filter(e => e.w < 4).forEach((e, i) => { const d = SPECIES[e.id], x0 = i % 4 * W, y0 = (i / 4 | 0) * H; g.save(); g.beginPath(); g.rect(x0, y0, W, H); g.clip(); g.translate(x0, y0); g.fillStyle = '#f7f6ee'; g.fillRect(0, 0, W, H); g.fillStyle = '#8c8a34'; g.fillRect(0, 0, W, 34); g.fillStyle = '#ffffff'; g.font = `700 21px ${FF}`; while (g.measureText(d.name).width > W - 16) g.font = g.font.replace(/(\d+)px/, (_, n) => n - 1 + 'px'); g.fillText(d.name, 8, 24);
+    const cx = 64, cy = 97, r = 52; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.fillStyle = '#4fa3cf'; g.fillRect(0, 34, 128, H); const X = a => cx + (a - d.at[0]) * 1.05, Y = a => cy - (a - d.at[1]) * 1.05; g.fillStyle = '#e8dcae'; for (const p of COAST) { g.beginPath(); for (let k = 0; k < p.length; k += 2) g.lineTo(X(p[k]), Y(p[k + 1])); g.fill(); } g.fillStyle = '#e4572e'; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill(); g.restore();
+    g.fillStyle = '#6d6b22'; g.font = `700 14px ${FF}`; g.fillText('Range', 128, 56); g.fillStyle = '#23303a'; g.font = `500 14px ${FF}`; let y = wrap(d.range, 128, 73, 122, 16) + 6; g.fillStyle = '#6d6b22'; g.font = `700 14px ${FF}`; g.fillText('Habitat', 128, y); g.fillStyle = '#23303a'; g.font = `500 14px ${FF}`; wrap(d.habitat, 128, y + 17, 122, 16); g.restore();
+    const { M: S, way } = hallSide(e.side), T = S.clone().multiply(new THREE.Matrix4().makeRotationX(0.38).setPosition(e.c * way, 3.06, 0.17)); put(M.trim, new THREE.BoxGeometry(0.6, 0.39, 0.03).translate(0, 0, -0.017).applyMatrix4(T)); put(M.trim, new THREE.BoxGeometry(0.07, 0.07, 0.14).applyMatrix4(S.clone().multiply(new THREE.Matrix4().makeTranslation(e.c * way, 3.06, 0.08))));
+    const q = new THREE.PlaneGeometry(0.565, 0.353).toNonIndexed().applyMatrix4(T), u = q.attributes.uv; for (let k = 0; k < u.count; k++) uv.push((i % 4 + u.getX(k)) / 4, 1 - ((i / 4 | 0) + 1 - u.getY(k)) / 4); pos.push(...q.attributes.position.array); });
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); SCREENS.m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: toTexture(c, true, false) })); STAGE.site.add(SCREENS.m);
 }
 
 /* ════════════════════════════════════════════════════════════════════
@@ -3255,6 +3338,7 @@ function tap(cx, cy) {
   if (nightTap(hot)) return;
   if (JOB.tool >= BAG && JOB.tool < CARE0 && pondTap(hot && !/^feed/.test(hot.key) ? hot.proxy.position.distanceTo(camera.position) - 0.5 : 9)) return;   // a turtle comes before the tray beside it and the windows behind it
   if (JOB.tool >= 0 && JOB.tool !== CAMERA && hot?.plate && !hot.sign) return useTool(hot.key);
+  if (player.z < DOOR.z && croakRail(hot)) return;
   if (hot?.key === 'lantern' && evening()) return startNite();
   if (toVestibule(hot)) return;
   if (hot && (hot.sign ? Math.hypot(hot.plate.position.x - player.x, hot.plate.position.z - player.z) > 2.2 : gap(hot) > hot.reach)) { const P = viewOf(hot); if (P) { stroll(P, onArrival(hot)); return; } }
@@ -3400,9 +3484,9 @@ function nextCall() {
 }
 /** A quick, quiet hiss, rattle or splash when an animal is tapped, and the small noises of the switch, the flashlight and the snow. */
 const noises = {};
-function animalSound(kind) {
+function animalSound(kind, rate = 0) {
   const c = SOUND.ctx; if (!kind || !SOUND.on || !SOUND.clips || c?.state !== 'running') return;
-  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = 0.7 + Math.random() * 0.1; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
+  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = rate || 0.7 + Math.random() * 0.1; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
   if (!noises[kind]) { const R = 24000, [len, f] = { hiss: [0.7, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 0.7], rattle: [1.2, t => 0.075 * Math.min(1, t * 12) * Math.min(1, (1.2 - t) * 3) * Math.max(0, Math.sin(t * 300)) ** 2], splash: [0.45, t => 0.16 * Math.exp(-t * 9) * Math.min(1, t * 60)],
     breath: [1, t => 0.11 * Math.sin(Math.PI * t) ** 2], click: [0.05, t => 0.3 * Math.exp(-t * 130)], tap: [0.08, t => 0.16 * Math.exp(-t * 70) * Math.sin(t * 900)], chirp: [0.16, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.16)) * Math.sin(t * 6.283 * (3300 + 1500 * t))], whoop: [0.42, t => 0.16 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.8 * Math.sin(6.283 * (300 * t + 480 * t * t))], rustle: [0.9, t => 0.045 * Math.max(0, Math.sin(t * 16)) ** 3], clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))], scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)], beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))], buzz: [0.55, t => 0.05 * Math.sign(Math.sin(t * 980)) * (t < 0.2 || t > 0.3 && t < 0.5 ? 1 : 0) * Math.min(1, (t % 0.3) * 40)], swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))], whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))], crunch: [0.8, t => 0.13 * Math.max(0, Math.sin(t * 23)) * (1 - t / 0.8)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (['splash', 'crunch', 'breath', 'beat'].includes(kind) ? low : x - low) * f(i / R); } }
   const s = c.createBufferSource(); s.buffer = noises[kind]; s.playbackRate.value = 0.93 + Math.random() * 0.14; s.connect(SOUND.out); s.start();
@@ -7705,7 +7789,7 @@ const glowTone = new THREE.Color();
 /* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); await document.fonts?.load('40px Banner', 'Welcome').catch(() => {}); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildWindowGlow(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); buildGlow(); buildNite(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); await document.fonts?.load('40px Banner', 'Welcome').catch(() => {}); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildHall(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildWindowGlow(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); buildGlow(); buildNite(); flushLeaves(); flushGrowth();
 setMood();
 flushBatches(new Set([M.grass, M.paving, M.floor]));
 
@@ -7729,7 +7813,7 @@ function update(dt) {
   // Eyes adapt between the sunlit plaza and the dim halls
   const t = THREE.MathUtils.smoothstep(11 - player.z, 0, 4); inside += (t - inside) * (1 - Math.exp(-dt * 3));
   hemi.intensity = 0.55 - 0.4 * inside; renderer.toneMappingExposure = 0.8 + 0.2 * inside;
-  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateEgg(dt); updateEscape(dt); updateSpill(dt); updateBig(dt); updateHeavy(dt); updateSteps(dt); updateAir(dt); updateTools(dt); updateList(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
+  dustMat.uniforms.t.value += dt; updateHabitat(dt); updateAnimals(dt); updateHall(dt); updateEgg(dt); updateEscape(dt); updateSpill(dt); updateBig(dt); updateHeavy(dt); updateSteps(dt); updateAir(dt); updateTools(dt); updateList(dt); updatePace(dt); blendSound(); STAGE.snow.visible = titled || player.z > 5; for (const t of cascades) t.offset.y += dt * 0.55;
   for (const t of turtles) fitNeck(t);
   STAGE.tanks.visible = player.z < 17; updateSnowTurtle(dt); updateFinds(dt); updateFootprint(dt);
   // At the island rail, looking down leans the view out over it (but not across the plaque or into a column)
@@ -7818,7 +7902,7 @@ if (NEWSIGN) import('./amphibians.js?v=16').then(m => {
 }).catch(() => { /* no connection just now: the doors show their welcome card instead */ });
 
 /* Handle for later passes and for testing */
-window.HERP = { fitNeck, startJob, MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { FROGS, FANS, hallSide, fitNeck, startJob, MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
