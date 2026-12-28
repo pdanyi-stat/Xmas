@@ -174,5 +174,5 @@ export function folk(k) {
   }
   /** Where the mouth of a frog is just now, in the measures of its home. */
   const lipsOf = (A, out) => out.copy(A.lips).applyMatrix4(A.mesh.skeleton.bones[1].matrix).applyMatrix4(A.mesh.matrix);
-  return { frog, eel, poseFrog, poseEel, lipsOf, rnd };
+  return { frog, eel, poseFrog, poseEel, lipsOf, rnd, skinOf };
 }
