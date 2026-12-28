@@ -249,6 +249,15 @@ export function care(k) {
       else { const out = S(u, 0.26, 0.4) * (1 - S(u, 0.46, 0.66)); if (u > 0.4) m.position.lerpVectors(p0, q, S(u, 0.46, 0.66)); if (u > 0.4 && !popped) { popped = true; c.sound('tap', 0.5); } TONGUE.visible = out > 0.02; if (TONGUE.visible) { a.copy(u > 0.4 ? m.position : p0); b.lerpVectors(q, a, u > 0.4 ? 1 : out); TONGUE.position.copy(q); TONGUE.scale.set(0.085 * A.size, 0.085 * A.size, Math.max(0.001, b.distanceTo(q))); TONGUE.lookAt(b.applyMatrix4(room.matrixWorld)); } }
       if (u > (swims ? 0.58 : 0.66) && !closed) { closed = true; m.visible = false; TONGUE.visible = false; } }); A.gape = 0; TONGUE.visible = false;
   }
+  /** Getting it down. A frog has no way to chew: it presses its eyes into its head, once, twice, three times, and they push the food down its throat; a land frog stuffs a big bite in with its front feet.
+      A hellbender or siren gives its head a shake and gulps, its gills wide. */
+  function* swallow(A, p, big) {
+    if (A.eel) { const q = R() < 0.5 ? -1 : 1; yield* wait(1.6, (u, t) => { A.turn = 0.34 * q * Math.sin(t * 9) * S(u, 0, 0.1) * (1 - S(u, 0.35, 0.55)); A.gape = 0.28 * Math.max(0, Math.sin((t - 0.95) * 9)) * S(u, 0.55, 0.62); A.flare = 0.45 * Math.max(0, Math.sin(t * 9)); }); A.gape = A.turn = 0; return; }
+    const hands = big && !p.wet && A.spot.leaf == null ? [0, 1].map(i => { const F = A.feet[A.legs[i].i]; return { F, p: F.p.clone(), side: Math.sign(A.legs[i].q) || 1 }; }) : [], m = V(), f = fwd(A), s = V(f.z, 0, -f.x);
+    yield* wait(hands.length ? 2.1 : 1.5, (u, t) => { const k = Math.max(0, Math.sin(t * 6.6 - 0.4)); A.sink = k; A.shut = k > 0.02 ? 0.12 : 0; A.puff = 0.1 * k; A.aim.x = -0.04 * k;
+      m.copy(lips(A)); hands.forEach((h, i) => { const w = Math.max(0, Math.sin((t - 0.15 - i * 0.38) * 4.1)) * (t < 0.15 + i * 0.38 || t > 1.7 + i * 0.05 ? 0 : 1); h.F.p.copy(h.p).lerp(m.clone().addScaledVector(s, h.side * 0.13 * A.size).addScaledVector(f, 0.02 * A.size), 0.86 * w); h.F.p.y += 0.05 * A.size * w; }); });
+    for (const h of hands) h.F.p.copy(h.p); A.sink = 0; A.puff = 0; A.aim.x = 0;
+  }
   /** Fruit flies fall out of the shaker, right in front of the frog. */
   function* shake(A, p, T, at) {
     const G = T.G, over = at.clone().add(V(0.03, 0.16 + 0.3 * A.size, 0.01)), dir = V(-0.25, -0.95, -0.12), s = clamp(A.size * 5, 0.6, 1); look(p, at.clone().lerp(over, 0.45), 0.13 + 0.3 * A.size); yield* go(T, p, over, dir, 0.75, { size: s }); const m = T.bite = BITES.fly ||= made(shapeOf.fly); room.attach(m); m.visible = false; m.scale.setScalar(clamp(A.size * 9.5, 0.6, 1.6)); m.rotation.set(0, 0.4, 0); const a = world(p, over), b = world(p, at), M = room.matrixWorld.clone().invert(); a.applyMatrix4(M); b.applyMatrix4(M);
@@ -261,7 +270,7 @@ export function care(k) {
       const s = clamp(A.size * 5, 0.55, 1.5), up = b.at.clone().add(V(0, 0.05 + 0.2 * A.size, 0)), side2 = b.at.x > 1.1 ? -1 : 1, dir = open(p) ? V(-side2 * 0.38, -0.9, -0.06) : V(-side2 * 0.6, -0.62, b.at.z > -0.24 ? 0.12 : -0.3), notice = u => { if (!A.eel) A.aim.set(-0.05 * u, 0, 0); }; let m;
       if (food === 'fly') { const y = A.h.top(b.at.x, b.at.z); if (A.spot.leaf == null && b.at.y - y < 0.7 * A.size) b.at.y = Math.max(y + 0.006, b.at.y - 0.3 * A.size); m = yield* shake(A, p, T, b.at); yield* wait(0.4, notice); } else { yield* go(T, p, up, dir, 0.75, { size: s }); yield* go(T, p, b.at, dir, 0.4, { size: s }); m = T.bite; yield* wait(0.55, notice); }
       yield* gulp(A, p, m); if (!A.eel) { A.body.set(0, 0, 0); A.tilt.set(0, 0, 0); } note(A.id, food); if (food !== 'fly') yield* go(T, p, up, dir, 0.3, { size: s });
-      yield* wait(1.1, (u, t) => { if (A.eel) A.flare = 0.4 * Math.max(0, Math.sin(t * 9)); else { A.shut = t % 0.5 < 0.24 ? 0.24 - t % 0.5 : 0; A.puff = 0.12 * Math.max(0, Math.sin(t * 12)); } }); if (!A.eel) A.puff = 0; free(A); A.lure = false;
+      yield* swallow(A, p, food !== 'fly'); free(A); A.lure = false;
     }
     sparkle(p, back(p.list.at(-1)), 6); c.chime([659, 784]); yield* home(T, p);
   }

@@ -5,14 +5,14 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=14';
-import { folk as makeFolk } from './amphibian-folk.js?v=14';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=14';
-import { life as makeLife } from './amphibian-life.js?v=14';
-import { care as makeCare } from './amphibian-care.js?v=14';
-import { signs as makeSigns } from './amphibian-signs.js?v=14';
-import { night as makeNight } from './amphibian-night.js?v=14';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=14';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=15';
+import { folk as makeFolk } from './amphibian-folk.js?v=15';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=15';
+import { life as makeLife } from './amphibian-life.js?v=15';
+import { care as makeCare } from './amphibian-care.js?v=15';
+import { signs as makeSigns } from './amphibian-signs.js?v=15';
+import { night as makeNight } from './amphibian-night.js?v=15';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=15';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
