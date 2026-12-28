@@ -357,13 +357,15 @@ const T_TERRA = surface((c, h) => { fill(c, '#b4603a'); veil(c, CLOUD, '#7e3a20'
 const T_PLASTER = surface((c, h) => { fill(c, '#5f5a53'); veil(c, CLOUD, '#474340', 0.5, 2); veil(c, GRAIN, '#7d766b', 0.18, 2); veil(h, GRAIN, '#ffffff', 0.4, 2); }, 512);
 const T_WOOD = surface((c, h) => { fill(c, '#6b472c'); veil(c, STREAK, '#3c2413', 0.65, 8, 1); veil(c, STREAK, '#9a6b44', 0.35, 14, 1); veil(h, STREAK, '#000000', 0.5, 14, 1); }, 512);
 const T_FRIEZE = surface((c, h, w, H) => {    // carved running scroll with rosettes, 2:1 strip
-  fill(c, '#cbbd9f'); fill(h, '#505050');
-  const m = H / 2, draw = (g, col, wd) => { g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = wd; const P = w / 2;
-    for (let i = -1; i < 3; i++) for (const s of [1, -1]) { const x = i * P + (s > 0 ? 0 : P / 2);
-      g.beginPath(); for (let t = 0; t < 40; t++) { const a = t / 40 * 9.5, r = H * 0.3 * (1 - t / 46); g.lineTo(x + P / 4 + Math.cos(a) * r, m + s * Math.sin(a) * r * 1.05); } g.stroke();
-      g.beginPath(); g.moveTo(x - P * 0.02, m - s * H * 0.3); g.quadraticCurveTo(x + P * 0.05, m + s * H * 0.35, x + P * 0.4, m); g.stroke();
-      g.fillStyle = col; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; g.beginPath(); g.ellipse(x + P / 4 + Math.cos(a) * H * 0.08, m + Math.sin(a) * H * 0.08, wd * 0.8, wd * 0.45, a, 0, 7); g.fill(); } } };
-  draw(c, 'rgba(112,92,60,.55)', H * 0.085); draw(c, '#e6dabf', H * 0.055); draw(h, '#a0a0a0', H * 0.09); draw(h, '#f0f0f0', H * 0.045);
+  fill(c, '#c3b494'); fill(h, '#484848');     // a crocodile, a turtle in a ring and a winding snake
+  const line = (g, wd, pts) => { g.lineWidth = wd; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }, oval = (g, x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
+  const beasts = (g, col, f) => { g.fillStyle = g.strokeStyle = col;
+    const spine = Array.from({ length: 40 }, (_, i) => { const t = i / 39; return [70 + t * 520, 140 - 34 * Math.sin(t * 3.6) * (t > 0.45 ? 1.25 : 0.2), t < 0.16 ? 9 + 60 * t : t < 0.24 ? 19 : t < 0.55 ? 27 + 8 * Math.sin((t - 0.24) * 10) : 30 * (1 - (t - 0.55) / 0.47)]; }); for (const [x, y, r] of spine) oval(g, x, y, r * f + 1, r * f + 1); oval(g, 190, 116, 11 * f, 11 * f);
+    for (const [x, q] of [[250, 1], [262, -1], [352, 1], [364, -1]]) { line(g, 17 * f, [[x, 138], [x - 22, 138 + 40 * q], [x - 48, 138 + 52 * q]]); for (const k of [-10, 2, 14]) line(g, 6 * f, [[x - 46, 138 + 52 * q], [x - 64, 138 + 52 * q + k]]); }
+    g.lineWidth = 12 * f; g.beginPath(); g.arc(740, 128, 88, 0, 7); g.stroke(); oval(g, 740, 136, 42 * f, 50 * f); oval(g, 740, 72, 14 * f, 19 * f); for (const [x, y, r] of [[694, 100, -0.8], [786, 100, 0.8], [700, 174, 0.7], [780, 174, -0.7]]) oval(g, x, y, 12 * f, 25 * f, r);
+    for (let i = 0; i < 46; i++) { const t = i / 45, x = 862 + t * 146; oval(g, x, 128 + 56 * Math.sin(t * 15), (6 + 6 * Math.min(1, 4 * (1 - t))) * f, (6 + 6 * Math.min(1, 4 * (1 - t))) * f); } };
+  c.save(); c.translate(3, 5); beasts(c, 'rgba(96,78,50,.75)', 1.12); c.restore(); beasts(c, '#e4d8bd', 0.96); beasts(h, '#8c8c8c', 1.12); beasts(h, '#c8c8c8', 0.94); beasts(h, '#f4f4f4', 0.7);
+  for (const g of [c, h]) { g.strokeStyle = g === c ? 'rgba(110,90,58,.6)' : '#9a9a9a'; for (let i = 0; i < 8; i++) line(g, 3, [[240 + i * 26, 124 + (i % 2) * 8], [252 + i * 26, 146]]); for (const [x0, y0, x1, y1] of [[740, 92, 740, 182], [704, 122, 776, 122], [702, 150, 778, 150]]) line(g, 3, [[x0, y0], [x1, y1]]); }
   for (const g of [c, h]) { g.fillStyle = g === c ? '#e2d6ba' : '#e0e0e0'; g.fillRect(0, 0, w, H * 0.06); g.fillRect(0, H * 0.94, w, H * 0.06); }
   veil(c, GRAIN, '#7e6c4f', 0.2, 2, 1);
 }, 1024, 256);
@@ -501,12 +503,12 @@ function wall(mat, axis, u0, u1, y0, y1, d0, d1, openings = []) {
   if (axis === 'x') put(mat, g, 0, 0, d0); else { g.rotateY(-Math.PI / 2); put(mat, g, d1, 0, 0); }
 }
 /** Lathe profile [[radius, y], ...] placed at x, y, z. flutes > 0 cuts vertical grooves. */
-function lathe(mat, profile, x, y, z, seg = 28, flutes = 0, depth = 0) {
+function lathe(mat, profile, x, y, z, seg = 28, flutes = 0, depth = 0, twist = 0) {
   const g = new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(p[0], p[1])), flutes ? flutes * 6 : seg);
   if (flutes) {
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - depth * Math.pow(Math.abs(Math.sin(a * flutes / 2)), 0.7);
+      const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - depth * Math.pow(Math.abs(Math.sin(a * flutes / 2 + twist * p.getY(i))), 0.7);
       p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k);
     }
     g.computeVertexNormals();
@@ -1287,6 +1289,8 @@ function buildLandscape() {
    7. FACADE: gabled portico, recessed arch, wing walls
    ════════════════════════════════════════════════════════════════════ */
 const ARCH = { r: 1.9, y: FL + 5.1 };         // springing sits on top of the entablature
+/** Pieces that only show from outside: their own batch, switched off in the halls like the banner. */
+const FRONTS = new Map(); function onFront(f) { const site = batch; batch = FRONTS; f(); batch = site; }
 function buildFacade() {
   const L = FL, EAVE = L + 7.2, RIDGE = L + 9.4, HEAD = L + 4.1, BAY = 4.2;
   // Front wall as one extruded outline, so the arch and bays are clean cuts
@@ -1318,13 +1322,13 @@ function buildFacade() {
   // Fluted columns and pilasters flanking the bays
   for (const sx of [-1, 1]) {
     const x = sx * 2.2, z = FRONT - 0.22, h = atticBase(M.stone, x, L, z, 0.25);
-    lathe(M.stone, [[0.25, 0], [0.248, 1.1], [0.236, 2.2], [0.212, 3.26]], x, L + h, z, 0, 18, 0.13);
+    onFront(() => lathe(M.stone, Array.from({ length: 45 }, (_, i) => { const t = i / 44; return [0.25 - 0.038 * t ** 2.2, 3.26 * t]; }), x, L + h, z, 0, 14, 0.17, sx * 11));   // the twisted columns
     capital(M.stone, M.stoneLeaf, x, L + 3.56, z, 0.212, 0.43, 0.31);
     solid(x - 0.3, x + 0.3, z - 0.3, z + 0.3);
     const p0 = sx > 0 ? BAY - 0.03 : -BAY - 0.47, p1 = p0 + 0.5, pc = (p0 + p1) / 2;
     soft(M.stone, p0 - 0.04, p1 + 0.04, L, L + 0.14, FRONT - 0.05, FRONT + 0.2); soft(M.stone, p0 - 0.02, p1 + 0.02, L + 0.14, L + 0.3, FRONT - 0.05, FRONT + 0.16, 0.03);
     box(M.stone, p0 + 0.03, p1 - 0.03, L + 0.3, L + 3.6, FRONT, FRONT + 0.08);
-    for (let i = 0; i < 5; i++) soft(M.stone, p0 + 0.045 + i * 0.086, p0 + 0.105 + i * 0.086, L + 0.36, L + 3.5, FRONT + 0.06, FRONT + 0.125, 0.02);
+    onFront(() => carvedPost(pc, L + 0.36, 3.14, FRONT + 0.08));
     soft(M.stone, p0, p1, L + 3.56, L + 3.62, FRONT, FRONT + 0.15, 0.02); soft(M.stone, p0 - 0.03, p1 + 0.03, L + 3.99, HEAD, FRONT, FRONT + 0.2, 0.02);
     for (const [t, s] of [[0, 0.24], [1, 0.36]]) for (let i = 0; i < 4 - t; i++) leaves.get(M.stoneLeaf).push(new THREE.Matrix4().compose(V(pc - 0.17 + 0.057 * t + i * 0.113, L + 3.62, FRONT + 0.08), new THREE.Quaternion(), V(0.62, s, 0.34)));
   }
@@ -1347,17 +1351,25 @@ function buildFacade() {
   }
   for (const x of [-3.05, 3.05]) glazing(x - 0.75, x + 0.75, L, L + 3.3, 9.2, 1, true);
   glazing(-DOOR.w, DOOR.w, L + DOOR.h, L + 3.3, DOOR.z, 0, true);        // transom
-  // Medallion in the tympanum
-  const ringG = new THREE.TorusGeometry(0.62, 0.07, 10, 40); put(M.stone, ringG, 0, ARCH.y + 0.75, 9.42);
-  const disc = new THREE.CylinderGeometry(0.55, 0.55, 0.06, 40); disc.rotateX(Math.PI / 2); put(M.stone, disc, 0, ARCH.y + 0.75, 9.42);
+  // Over the doors: the name cut in stone, and above it a carved band
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 168; const g = c.getContext('2d'), FF = 'Georgia, "Times New Roman", serif'; g.drawImage(T_STONE.map.image, 0, 0, 1024, 168); g.fillStyle = 'rgba(236,226,204,.45)'; g.fillRect(0, 0, 1024, 168); g.textAlign = 'center';
+    for (const [d, col] of [[2.5, 'rgba(255,250,236,.9)'], [0, '#7b684a']]) { g.fillStyle = col; g.font = `600 44px ${FF}`; g.letterSpacing = '7px'; g.fillText('CHARLES H. HOESSLE', 512 + d, 50 + d); g.font = `600 98px ${FF}`; g.letterSpacing = '12px'; g.fillText('HERPETARIUM', 512 + d, 145 + d); }
+    box(M.stone, -1.32, 1.32, L + 3.62, L + 4.09, 9.4, 9.43); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 0.42), out('#ffffff', 0.85, { map: toTexture(c, true, false) })); m.position.set(0, L + 3.855, 9.434); m.receiveShadow = true; scene.add(m); }
+  sweep(M.stone, [[-ARCH.r, 9.4], [ARCH.r, 9.4]], false, ENT, -1); for (const x of [-0.93, 0.93]) carved(1.84, 0.33, x, L + 4.57, 9.453);
+  // Medallion in the tympanum: a cobra with its hood spread
+  onFront(() => { const y = ARCH.y + 0.98, P = g => put(M.stone, g.translate(0, y, 9.46)), ball = (x, Y, z, a, b, c) => P(new THREE.SphereGeometry(1, 16, 10).scale(a, b, c).translate(x, Y, z)); for (const [r, Y] of [[0.24, -0.31], [0.17, -0.22]]) P(new THREE.TorusGeometry(r, 0.055, 7, 30).scale(1, 0.42, 1).translate(0, Y, 0.02));
+    P(limbGeo([[0.12, -0.2, 0.03], [-0.1, -0.1, 0.05], [-0.02, 0.08, 0.05], [0.02, 0.24, 0.06]], t => 0.055 - 0.008 * t, 20, 8)); ball(0.01, 0.13, 0.03, 0.15, 0.2, 0.035); ball(0.02, 0.3, 0.075, 0.06, 0.055, 0.07); for (const q of [-1, 1]) ball(0.01 + q * 0.06, 0.16, 0.062, 0.022, 0.035, 0.012); P(limbGeo([[0.2, -0.3, 0.04], [0.33, -0.26, 0.03], [0.4, -0.12, 0.02]], t => 0.035 * (1 - 0.8 * t), 10, 6)); });
+  const ringG = new THREE.TorusGeometry(0.62, 0.07, 10, 40); put(M.stone, ringG, 0, ARCH.y + 0.98, 9.42);
+  const disc = new THREE.CylinderGeometry(0.55, 0.55, 0.06, 40); disc.rotateX(Math.PI / 2); put(M.stone, disc, 0, ARCH.y + 0.98, 9.42);
   // Portico lanterns
-  for (const [x, y, z, k] of [[0, ARCH.y - 0.1, FRONT - 0.7, 1.3], [-3.1, L + 3.05, FRONT - 0.8, 0.9], [3.1, L + 3.05, FRONT - 0.8, 0.9]]) {
+  onFront(() => { for (const [x, y, z, k] of [[0, ARCH.y - 0.1, FRONT - 0.7, 1.3], [-3.1, L + 3.05, FRONT - 0.8, 0.9], [3.1, L + 3.05, FRONT - 0.8, 0.9]]) {
     const top = x ? HEAD : ARCH.y + ARCH.r;
     box(M.iron, x - 0.012, x + 0.012, y + 0.3 * k, top, z - 0.012, z + 0.012);
-    lathe(M.iron, [[0.02, 0.42 * k], [0.05 * k, 0.32 * k], [0.17 * k, 0.24 * k], [0.18 * k, 0.2 * k]], x, y, z, 6);
-    lathe(M.lamp, [[0.13 * k, 0.2 * k], [0.09 * k, -0.18 * k]], x, y, z, 6);
-    lathe(M.iron, [[0.1 * k, -0.18 * k], [0.05 * k, -0.24 * k], [0.005, -0.32 * k]], x, y, z, 6);
-  }
+    // lacy ironwork round a warm light
+    lathe(M.iron, [[0.012, 0.44 * k], [0.05 * k, 0.38 * k], [0.06 * k, 0.33 * k], [0.15 * k, 0.24 * k], [0.165 * k, 0.21 * k]], x, y, z, 12); lathe(M.lamp, [[0.001, 0.19 * k], [0.115 * k, 0.19 * k], [0.125 * k, 0], [0.105 * k, -0.2 * k], [0.001, -0.2 * k]], x, y, z, 12); lathe(M.iron, [[0.12 * k, -0.2 * k], [0.08 * k, -0.25 * k], [0.03 * k, -0.3 * k], [0.001, -0.38 * k]], x, y, z, 12);
+    for (const [Y, r] of [[0.205, 0.158], [0.02, 0.152], [-0.2, 0.13]]) put(M.iron, new THREE.TorusGeometry(r * k, 0.011 * k, 5, 24).rotateX(Math.PI / 2), x, y + Y * k, z);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, g = q => put(M.iron, q.rotateY(a), x, y, z); g(limbGeo([[0, 0.2 * k, 0.155 * k], [0, 0, 0.152 * k], [0, -0.2 * k, 0.128 * k]], () => 0.007 * k, 4, 4)); g(new THREE.ConeGeometry(0.02 * k, 0.09 * k, 5).translate(0, 0.25 * k, 0.16 * k)); for (const Y of [0.11, -0.09]) g(new THREE.TorusGeometry(0.036 * k, 0.006 * k, 4, 10).rotateY(Math.PI / 8 * 0).translate(0, Y * k, 0.152 * k).rotateY(Math.PI / 8)); }
+  } });
   // Wing walls with frieze, parapet and iron-grilled windows
   for (const sx of [-1, 1]) {
     const cs = [sx * 9.6, sx * 14.6], u0 = sx > 0 ? BLOCK : -WING, u1 = sx > 0 ? WING : -BLOCK;
@@ -1369,10 +1381,20 @@ function buildFacade() {
       glazing(c - 0.65, c + 0.65, L + 1.3, L + 3.1, 10, 1, true);
       soft(M.stone, c - 0.85, c + 0.85, L + 1.12, L + 1.3, 10.15, 10.38, 0.03); soft(M.stone, c - 0.88, c + 0.88, L + 3.1, L + 3.3, 10.15, 10.38, 0.03);
       box(M.stone, c - 0.82, c - 0.65, L + 1.3, L + 3.1, 10.2, 10.28); box(M.stone, c + 0.65, c + 0.82, L + 1.3, L + 3.1, 10.2, 10.28);
-      for (let i = 0; i < 9; i++) box(M.iron, c - 0.6 + i * 0.15 - 0.009, c - 0.6 + i * 0.15 + 0.009, L + 1.3, L + 3.1, 10.3, 10.318);
-      for (const y of [1.5, 2.2, 2.9]) box(M.iron, c - 0.62, c + 0.62, L + y - 0.012, L + y + 0.012, 10.295, 10.32);
+      onFront(() => { for (let i = 0; i < 9; i++) box(M.iron, c - 0.6 + i * 0.15 - 0.009, c - 0.6 + i * 0.15 + 0.009, L + 1.3, L + 3.1, 10.3, 10.318);
+      for (const q of [-1, 1]) for (const [r, u, v] of [[0.13, 0.17, 3.24], [0.08, 0.4, 3.2], [0.09, 0.12, 1.16]]) put(M.iron, new THREE.TorusGeometry(r, 0.012, 5, 16), c + q * u, L + v, 10.4); put(M.iron, new THREE.ConeGeometry(0.03, 0.2, 6), c, L + 3.46, 10.4); box(M.iron, c - 0.6, c + 0.6, L + 3.09, L + 3.12, 10.3, 10.41);
+      for (const y of [1.5, 2.2, 2.9]) box(M.iron, c - 0.62, c + 0.62, L + y - 0.012, L + y + 0.012, 10.295, 10.32); });
     }
   }
+}
+/** A carved post: two winding vines, and in their loops a frog, a turtle and a lizard, over and over. */
+function carvedPost(x, y0, tall, z) {
+  const N = 5, H = tall / N, ball = (u, v, w, a, b, c, r = 0) => put(M.stone, new THREE.SphereGeometry(1, 8, 6).scale(a, b, c).rotateZ(r), x + u, y0 + v, z + w);
+  for (const q of [-1, 1]) { put(M.stone, limbGeo(Array.from({ length: N * 6 + 1 }, (_, i) => [x + q * 0.165 * Math.cos(i / 6 * Math.PI), y0 + i / 6 * H, z + 0.02 + 0.012 * q * Math.sin(i / 6 * Math.PI * 2)]), () => 0.019, N * 12, 5)); box(M.stone, Math.min(x + q * 0.21, x + q * 0.235), Math.max(x + q * 0.21, x + q * 0.235), y0, y0 + tall, z, z + 0.03); }
+  for (let i = 0; i < N; i++) { const v = (i + 0.5 + 0.5) * H - (i === N - 1 ? H * 0.0 : 0); if (i === N - 1) break; const k = i % 3;
+    if (k === 0) { ball(0, v, 0.02, 0.05, 0.065, 0.035); ball(0, v + 0.07, 0.03, 0.043, 0.035, 0.03); for (const s of [-1, 1]) { ball(s * 0.026, v + 0.1, 0.045, 0.014, 0.014, 0.014); ball(s * 0.07, v - 0.05, 0.015, 0.022, 0.058, 0.02, s * 0.5); ball(s * 0.07, v + 0.03, 0.015, 0.014, 0.045, 0.014, -s * 0.8); } }
+    else if (k === 1) { ball(0, v, 0.02, 0.07, 0.085, 0.045); ball(0, v + 0.11, 0.02, 0.022, 0.034, 0.022); for (const s of [-1, 1]) for (const t of [-1, 1]) ball(s * 0.075, v + t * 0.06, 0.012, 0.02, 0.042, 0.015, -s * t * 0.8); }
+    else { put(M.stone, limbGeo([[x - 0.07, y0 + v - 0.2, z + 0.02], [x + 0.03, y0 + v - 0.11, z + 0.025], [x - 0.01, y0 + v, z + 0.03], [x + 0.01, y0 + v + 0.12, z + 0.035]], t => 0.008 + 0.024 * Math.sin(Math.min(1, t * 1.1) * 2.6), 14, 6)); ball(0.01, v + 0.14, 0.035, 0.024, 0.036, 0.022); for (const s of [-1, 1]) for (const t of [-0.05, 0.07]) ball(s * 0.055, v + t, 0.02, 0.011, 0.042, 0.011, s * 1.1); } }
 }
 /** Painted sash with opaque reflective glass; mull = number of centre bars. */
 function glazing(x0, x1, y0, y1, z, mull, dark) {
@@ -3792,7 +3814,7 @@ function updateLights(dt) {
 }
 /** The building's own lights and the daylight go down together. */
 function dimHalls(k) {
-  const L = LIGHTS; hemi.intensity *= 1 - 0.6 * k; sun.intensity = 4.2 * (1 - 0.96 * k); well.intensity = 52 * (1 - 0.75 * k); bounce.intensity = 5 * (1 - 0.5 * k); for (const l of hallLights) l.intensity = 7.5 * (1 - 0.35 * k);
+  const L = LIGHTS; hemi.intensity *= 1 - 0.6 * k; sun.intensity = EVE.sun * (1 - 0.96 * k); well.intensity = EVE.well * (1 - 0.75 * k); bounce.intensity = 5 * (1 - 0.5 * k); for (const l of hallLights) l.intensity = 7.5 * (1 - 0.35 * k);
   TK.lamp.color.copy(lampOn).multiplyScalar(1 - 0.93 * k); LIGHTS.globes.material.emissiveIntensity = 1.15 * (1 - 0.97 * k); for (const [m, o] of L.glow) m.opacity = o * (1 - k);
   sky.material.color.lerpColors(daySky, nightSky, k); scene.fog.color.lerpColors(dayFog, nightFog, k); scene.fog.near = 38 + (3 - 38) * k; scene.fog.far = 150 + (17 - 150) * k;
 }
@@ -7770,7 +7792,7 @@ function updateNite(dt) {
     if (lit && !N.said && inn && !titled && !paused && !ending && LIGHTS.on && !JOB.e && !VET.on && !BIG.phase && !HEAVY.phase && !HAUL.phase && !eggBusy() && (!ESC.phase || ESC.phase === 'safe') && (N.calm += dt) > (TRY ? 3 : 25) && WATCH.el.hidden) { N.said = true; if (!(CARE.f.moments || []).some(q => sameDay(q[0]))) watch('The animals are getting sleepy. Tap the glowing lantern by the front doors to say goodnight.', 'moon', 9, -1); } }
   N.q += ((N.on ? 1 : 0) - N.q) * (1 - Math.exp(-dt * 1.3)); if (!N.on && N.q < 0.004) { if (!N.q) return; N.q = 0; N.dims.visible = false; N.dark.forEach(d => { d.k = 0; }); beamMat.uniforms.tone.value.copy(NITE_TONE); beamMat.uniforms.warm.value.copy(NITE_WARM); beamMat.uniforms.soft.value = 1; dimHalls(0); dark.visible = false; return; }
   // The light: golden in the halls, moonshine outside
-  const out = ease(player.z, DOOR.z - 0.5, DOOR.z + 2.5), close = N.phase === 'baby' || N.phase === 'egg', u = beamMat.uniforms; (close ? u.tone.value.setRGB(0.5, 0.42, 0.33) : u.tone.value.setRGB(0.4, 0.29, 0.18)).lerp(glowTone.setRGB(0.3, 0.38, 0.62), out); u.warm.value.setRGB(1, 0.76, 0.46); u.soft.value = close ? 0.3 : 0.45; u.at.value.set(0, close ? 0 : -0.1); u.beam.value = (0.75 + 0.02 * Math.sin(clock.value * 6)) * (1 - out); u.k.value = Math.max(u.k.value * (LIGHTS.on ? 0 : 1), N.q); u.wide.value = camera.aspect; dark.visible = true; dimHalls(N.q * (0.72 + 0.16 * out));
+  const out = ease(player.z, DOOR.z - 0.5, DOOR.z + 2.5), close = N.phase === 'baby' || N.phase === 'egg', u = beamMat.uniforms; (close ? u.tone.value.setRGB(0.5, 0.42, 0.33) : u.tone.value.setRGB(0.4, 0.29, 0.18)).lerp(glowTone.setRGB(0.74, 0.8, 0.98), out); u.warm.value.setRGB(1, 0.76, 0.46); u.soft.value = close ? 0.3 : 0.45; u.at.value.set(0, close ? 0 : -0.1); u.beam.value = (0.75 + 0.02 * Math.sin(clock.value * 6)) * (1 - out); u.k.value = Math.max(u.k.value * (LIGHTS.on ? 0 : 1), N.q); u.wide.value = camera.aspect; dark.visible = true; dimHalls(N.q * (0.72 + 0.16 * out));
   N.dims.visible = true; N.dark.forEach((d, i) => { const want = N.on && N.done[d.id] && !(d.id === NEST.key && close) ? 1 : 0; d.k += (want - d.k) * (1 - Math.exp(-dt * 1.6)); const moon = NIGHT.sure.includes(d.id); N.dims.setColorAt(i, glowTone.setRGB(1 - d.k * (moon ? 0.42 : 0.72), 1 - d.k * (moon ? 0.3 : 0.62), 1 - d.k * (moon ? 0.02 : 0.32))); }); const eve = N.q * (1 - out); N.dims.setColorAt(EXHIBITS.length, glowTone.setRGB(1 - 0.8 * eve, 1 - 0.68 * eve, 1 - 0.3 * eve)); N.dims.instanceColor.needsUpdate = true;
   if (N.bed || N.lean) leanBed(dt); if (!N.on) return; if (!paused) N.t += dt; lullaby(dt);
   // The lantern comes along, low at the side, and waits by the door while she tucks in or writes
@@ -7787,12 +7809,63 @@ function updateNite(dt) {
 const glowTone = new THREE.Color();
 
 /* ════════════════════════════════════════════════════════════════════
+   15H. THE FRONT AFTER DARK, as at the Zoo's winter lights
+   After six the sky is dark, and the front stands in red and teal light, with a glowing
+   picket fence, trees wound with little lights and street lamps. Outdoor surfaces work out
+   that light by a small sum of their own (eveSum), so no lamp is added to the scene.
+   ════════════════════════════════════════════════════════════════════ */
+const EVE = { u: { value: 0 }, on: false, t: 0, sun: 4.2, well: 52, G: new THREE.Group(), bulbs: null };
+const POSTS = [[8.9, 21.2], [16.2, 15.2]];                                   // street lamps, the same on both sides
+const eveSum = `uniform float uEve; varying vec3 vEve;
+  vec3 eveLamp(vec3 p, vec3 n, vec3 at, vec3 c, float reach) { vec3 l = at - p; float d = length(l); return c * max(dot(n, l / d), 0.) / (1. + d * d * reach); }
+  vec3 eveSum(vec3 p, vec3 n) { vec3 q = vec3(abs(p.x), p.yz), m = vec3(n.x * (p.x < 0. ? -1. : 1.), n.yz);
+    vec3 c = vec3(.022, .032, .07) * (.8 + .35 * n.y);
+    c += eveLamp(p, n, vec3(0., 5.6, 11.9), vec3(.95, .74, .46), .16) + eveLamp(q, m, vec3(3.1, 3.6, 11.7), vec3(.8, .62, .38), .35);
+    c += eveLamp(q, m, vec3(7.7, .7, 14.6), vec3(1.15, .035, .012), .06) + eveLamp(q, m, vec3(5.3, 3.3, 13.5), vec3(1.5, .55, .05), 1.3);
+    c += eveLamp(q, m, vec3(15., .8, 13.4), vec3(.0, .75, .6), .09);
+    c += eveLamp(q, m, vec3(${POSTS[0][0].toFixed(1)}, 3.5, ${POSTS[0][1].toFixed(1)}), vec3(.8, .76, .64), .2);
+    float f = length(vec2(max(abs(q.x - 12.4) - 5.6, 0.), length(vec2(q.y - .3, q.z - 12.72)))); c += vec3(.0, .5, .42) * (.35 + .65 * max(m.y, 0.)) / (1. + f * f * 3.);
+    c += vec3(1., .9, .62) * .5 * exp(-pow(p.x / 6.2, 2.) - pow((p.y - 7.9) / 1.6, 2.)) * smoothstep(12.2, 12.5, p.z) * step(p.z, 14.);
+    return c; }`;
+/** Give an outdoor surface its evening light. It is added once, before the simpler surfaces for slow tablets are made from these. */
+function eveSurface(m) {
+  if (m.userData.eve || !m.isMeshStandardMaterial || m.envMap !== ENV_OUT || m.transparent || m === M.lamp) return; m.userData.eve = true; const own = Object.hasOwn(m, 'onBeforeCompile') && m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { if (own) own(s, r); s.uniforms.uEve = EVE.u;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEve;').replace('#include <project_vertex>', '#include <project_vertex>\nvEve = cameraPosition + (vec4(mvPosition.xyz, 0.) * viewMatrix).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + eveSum).replace('#include <opaque_fragment>', 'if (uEve > .5) outgoingLight = diffuseColor.rgb * eveSum(vEve, normalize((vec4(normal, 0.) * viewMatrix).xyz)) * 1.15;\n#include <opaque_fragment>'); };
+  const key = own ? m.uuid : 'eve'; m.userData.key = key; m.customProgramCacheKey = () => key;
+}
+function buildEvening() { const site = batch; batch = FRONTS;
+  const bulbTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, '#fff'); k.addColorStop(0.16, 'rgba(255,255,255,.9)'); k.addColorStop(0.3, 'rgba(255,255,255,.3)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); return toTexture(c, true, false); })(), post = [], bulbs = [], tint = [], add = (x, y, z, c, k = 1) => { bulbs.push(x, y, z); tint.push(c[0] * k, c[1] * k, c[2] * k); }, TEAL = [0.01, 0.75, 0.5], WARM = [1, 0.5, 0.12], RED = [1, 0.05, 0.02], WHITE = [1, 0.93, 0.8];
+  for (const s of [-1, 1]) for (const [x, z] of POSTS) {                  // street lamps
+    lathe(M.iron, [[0.13, 0], [0.13, 0.12], [0.09, 0.2], [0.07, 0.5], [0.045, 0.62], [0.036, 3.1], [0.06, 3.16], [0.11, 3.24], [0.11, 3.3]], s * x, 0, z, 10); lathe(M.lamp, [[0.1, 3.3], [0.17, 3.42], [0.18, 3.56], [0.13, 3.72], [0.001, 3.76]], s * x, 0, z, 14); lathe(M.iron, [[0.14, 3.71], [0.09, 3.8], [0.02, 3.86], [0.012, 3.95], [0.001, 3.97]], s * x, 0, z, 10); solid(s * x - 0.13, s * x + 0.13, z - 0.13, z + 0.13); add(s * x, 3.55, z, WHITE, 1);
+  }
+  const g = new THREE.BoxGeometry(0.085, 0.5, 0.02).toNonIndexed(), a = g.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) > 0) a.setY(i, a.getY(i) + a.getX(i) * 0.5); g.computeVertexNormals();
+  for (const s of [-1, 1]) for (let i = 0; i < 84; i++) { const x = 6.9 + i * 0.132, w = Math.sin(i * 12.9) * 43758.5, j = w - Math.floor(w); post.push(at(s * x, 0.24 + 0.05 * j, 12.62 + 0.03 * Math.sin(i * 2.2), (j - 0.5) * 0.35)); if (i % 2) add(s * x, 0.2 + 0.32 * j, 12.66, i % 11 === 5 ? RED : TEAL, 0.75); }   // a crooked picket fence hung with lights
+  for (const s of [-1, 1]) for (const y of [0.14, 0.36]) box(M.slat, Math.min(s * 6.85, s * 18), Math.max(s * 6.85, s * 18), y, y + 0.035, 12.585, 12.605);
+  solidPair(6.8, 18.05, 12.2, 12.7); instances(g, out('#a88d6c', 0.9), post, false, STAGE.front); batch = site;
+  for (const [x, z, H, c] of [[-15.6, 19, 9, TEAL], [15.8, 20.5, 9.6, WARM], [-14.2, 26.8, 8.6, WARM], [14.6, 27, 8.8, TEAL]]) for (let i = 0; i < 96; i++) { const t = i / 95, r = 0.36 * (1 + 0.7 * (1 - t) ** 8) * (1 - 0.3 * t); add(x + Math.cos(i * 0.62) * r, 0.1 + t * H * 0.55, z + Math.sin(i * 0.62) * r, c, 0.9); }   // lights wound round the trees
+  for (const s of [-1, 1]) for (let i = 0; i < 40; i++) { const t = i / 39, q = Math.sin(i * 7.3) * 0.5; add(s * (13.2 + (1 - t) * 0.55 * Math.cos(i * 2.4)), 0.5 + t * 1.7, 11.5 + (1 - t) * 0.5 * Math.sin(i * 2.4), i % 6 ? WARM : RED, 0.8 + q * 0.4); }   // a little tree made of light in each bed
+  const lights = (P, C, size, o) => { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = new THREE.Points(G, new THREE.PointsMaterial({ map: bulbTex, size, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, ...o })); EVE.G.add(m); return m; };
+  EVE.bulbs = lights(bulbs, tint, 0.26, {}); const big = [], bc = []; for (const s of [-1, 1]) for (const [x, z] of POSTS) { big.push(s * x, 3.55, z); bc.push(...WHITE); } for (const [x, y] of [[0, 5.75], [-3.1, 3.8], [3.1, 3.8]]) { big.push(x, y, FRONT - 0.7); bc.push(1, 0.8, 0.5); } lights(big, bc.map(v => v * 0.55), 3, {});
+  const sp = [], sc = []; for (let i = 0; i < 420; i++) { const r = k => { const v = Math.sin(i * k) * 43758.5; return v - Math.floor(v); }, az = r(12.9) * 6.283, e = 0.08 + r(78.2) * 1.35, R = 112, k = 0.25 + 0.75 * r(37.7) ** 3; sp.push(Math.cos(az) * Math.cos(e) * R, Math.sin(e) * R, Math.sin(az) * Math.cos(e) * R); sc.push(k, k, k * 1.12); } const st = lights(sp, sc, 3.4, { sizeAttenuation: false, map: null }); st.material.size = 1.6 * Math.min(2, devicePixelRatio || 1); st.renderOrder = -1;
+  EVE.G.visible = false; EVE.G.traverse(o => { o.frustumCulled = false; }); scene.add(EVE.G);
+}
+/** The device's clock decides, looked at every few seconds. */
+function updateEvening(dt) {
+  const E = EVE; if ((E.t -= dt) < 0) { E.t = 4; const on = evening(); if (on !== E.on) { E.on = on; E.u.value = on ? 1 : 0; E.sun = on ? 0.0 : 4.2; E.well = on ? 30 : 52; daySky.set(on ? '#0b1226' : '#ffffff'); dayFog.set(on ? '#060a16' : '#d5e2e6'); const as = [[skyGlass, m => { m.emissive.set(on ? '#101830' : '#ffffff'); m.color.set(on ? '#3a4562' : '#fff8ea'); }], [M.lamp, m => { m.emissiveIntensity = on ? 1.5 : 0.35; }], [M.dark, m => m.color.set(on ? '#10141c' : '#4d5a62')]]; for (const [m, f] of as) f(m); scene.traverse(o => { const m = o.isMesh && o.material?.userData?.from; if (m) for (const [q, f] of as) if (q === m) f(o.material); });
+      if (!LIGHTS.k && !NITE.q) { const h = hemi.intensity; dimHalls(0); hemi.intensity = h; } } }
+  E.G.visible = E.on && (titled || player.z > 5);
+}
+
+/* ════════════════════════════════════════════════════════════════════
    16. BUILD, RESIZE, LOOP
    ════════════════════════════════════════════════════════════════════ */
-buildPlaza(); buildLandscape(); buildFacade(); await document.fonts?.load('40px Banner', 'Welcome').catch(() => {}); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildHall(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildWindowGlow(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); buildGlow(); buildNite(); flushLeaves(); flushGrowth();
+buildPlaza(); buildLandscape(); buildFacade(); await document.fonts?.load('40px Banner', 'Welcome').catch(() => {}); buildBanner(); buildDoors(); buildAtrium(); buildColonnade(); buildSkylight(); buildIsland(); buildHabitat(); buildFeeding(); buildPendants(); buildHall(); buildTanks(); buildHatches(); buildHotspots(); buildWelcome(); buildFloorShading(); buildAtmosphere(); buildWindowGlow(); buildSnow(); buildSnowOnGround(); buildSwitch(); buildLampSwitch(); buildAir(); buildTools(); buildNames(); buildLog(); buildCamera(); buildVet(); buildSteps(); buildBackstage(); buildDark(); buildGlow(); buildNite(); buildEvening(); flushLeaves(); flushGrowth();
 setMood();
-flushBatches(new Set([M.grass, M.paving, M.floor]));
+flushBatches(new Set([M.grass, M.paving, M.floor])); batch = FRONTS; flushBatches(new Set(), STAGE.front); batch = new Map();
 
+scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) eveSurface(m); });
 let wiped = false;                             // a new size empties the picture until the next drawing
 function resize() {
   wiped = true;
@@ -7821,7 +7894,7 @@ function update(dt) {
   const free = Math.abs(along) < (side ? ISLE.z : ISLE.x) && !(player.z > 0 && !side && (ax < 0.75 || Math.abs(player.x - TAGS.x) < 0.5)) ? S(Math.abs(((along % 2) + 2) % 2 - 1), 0.32, 0.55) : 0;
   const pond = !glide && (JOB.e === POND || POLE.u > 0) && Math.hypot(POND.view.x - player.x, POND.view.z - player.z) < 0.4 || !glide && !!BIG.view && (BIG.want === 'home' || BIG.busy === 'place') && Math.hypot(BIG.view.x - player.x, BIG.view.z - player.z) < 0.4;   // a checkup is always done leaning over the rail
   lean += (0.62 * (pond ? 1 : free * S(-player.pitch, 0.15, 0.5)) * S(toward, 0.3, 0.7) * (inside > 0.5 ? S(1.25 - off, 0, 0.45) : 0) - lean) * (1 - Math.exp(-dt * 5));
-  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); bigHands(dt); canAlong(dt); floatTools(dt); updateLights(dt); updateNite(dt); updateNight(dt);
+  camera.position.set(player.x - (side ? Math.sign(player.x) * lean : 0), player.y + player.eye, player.z - (side ? 0 : Math.sign(player.z) * lean)); camera.rotation.set(player.pitch, player.yaw, 0); carryAlong(dt); bigHands(dt); canAlong(dt); floatTools(dt); updateLights(dt); updateNite(dt); updateNight(dt); updateEvening(dt);
   if (titled) { titleT += dt; const a = Math.sin(titleT * 0.09), wide = camera.aspect > 1; camera.position.set(-5.2 + a * 2.2, 2.1, wide ? 24.2 : 27.6); camera.rotation.set(wide ? 0.02 : 0.0, -0.33 + a * 0.13, 0); if (!wide) { camera.position.x = a * 2; camera.rotation.y = a * 0.09; } }
 }
 /* Getting ready ahead of time. The first time something is drawn, its shapes and pictures have to be sent to the graphics chip, which on a tablet
@@ -7850,7 +7923,7 @@ function lighten(mesh, made) {
     n.onBeforeCompile = (h, r) => { if (own) m.onBeforeCompile(h, r); h.uniforms.uEnv = k;
       h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEnv;').replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       float upness = inverseTransformDirection(geometryNormal, viewMatrix).y; irradiance += uEnv * mix(vec3(${side}), upness > 0. ? vec3(${up}) : vec3(${down}), upness * upness);`); };
-    n.customProgramCacheKey = () => `lite ${indoors} ${own ? m.uuid : ''}`; made.set(m, n);
+    n.userData.from = m; n.customProgramCacheKey = () => `lite ${indoors} ${own ? m.userData.key || m.uuid : ''}`; made.set(m, n);
   }
   mesh.material = made.get(m);
 }
@@ -7902,7 +7975,7 @@ if (NEWSIGN) import('./amphibians.js?v=16').then(m => {
 }).catch(() => { /* no connection just now: the doors show their welcome card instead */ });
 
 /* Handle for later passes and for testing */
-window.HERP = { FROGS, FANS, hallSide, fitNeck, startJob, MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { EVE, FROGS, FANS, hallSide, fitNeck, startJob, MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
