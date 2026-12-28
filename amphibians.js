@@ -449,5 +449,9 @@ ${toned}
     if (warm.length) { ready(warm.pop()); return; } I.ready = true;
   }
   buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0); if (TOUR.room) TOUR.room.visible = false;
-  return { tools: c, step, tap, doorTap, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  /** The other way in and out, by the basement stairs: no airlock, just the switch-over. */
+  const shutAll = () => { I.seq = null; I.go = []; I.free = ''; I.out = I.in = 0; setOuter(0); setInner(0); setLamp(0); };
+  function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; room.visible = true; return true; }
+  function leave() { cross(false); shutAll(); I.at = 'hall'; EYE.k = 0; EYE.h = null; if (c.camera.zoom !== 1) { c.camera.zoom = 1; c.camera.updateProjectionMatrix(); } }
+  return { tools: c, step, tap, doorTap, enter, leave, prepare: build, get ready() { return I.ready; }, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }

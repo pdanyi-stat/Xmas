@@ -8,31 +8,34 @@
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=1';
+import { cellar } from './keepers-cellar.js?v=1';
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
-  const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault); c.scene.add(gate, lock); lock.visible = false;
+  const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
 
   /* Sizes in metres. x runs away from the hall, heights count from the floor. */
   const F = FL, ZD = -2.98, W = 0.39, X0 = 9, X1 = 12, H1 = 2.3, HD = 2.1;                     // the doors: middle, half width; the passage: from, to, height; door height
   const R = { x0: X1 + 0.1, x1: 17.2, z0: -6.4, z1: 0.6, h: 3 }, TABLE = { x: 14.72, z: -3, w: 0.76, l: 2.2, y: 0.9 }, CART = { x: 13.75, z: -1.36 }, WIN = { z: -1.15, w: 1.5, y0: 1.35, y1: 2.45 };
+  const D4 = { x: 12.98, w: 0.4 };                                                              // the door from the kitchen down to the basement, in the wall at R.z0
   const D3 = { x: 14.1, w: 0.42, z: 0.66 };                                                     // the door from the kitchen to the viper room
   const POST = { x: 13.5, z: -3, yaw: -Math.PI / 2, pitch: -0.3 };                              // where she stands to work
 
   /* ── Surfaces ────────────────────────────────────────────────────── */
   const own = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d'), w, h); return k; };
-  const LIGHT = `uniform float uSun; varying vec3 vK, vKn;
+  const LIGHT = `uniform float uSun, uDown; varying vec3 vK, vKn;
     float kLamp(vec3 n, vec3 l, float reach) { float d = length(l); return max(dot(n, l / d), 0.) / (1. + d * d * reach); }
     vec3 kLight(vec3 p, vec3 n) { p.y -= ${F.toFixed(2)}; vec3 a = mix(vec3(.2, .17, .145), vec3(.4, .39, .375), .5 + .5 * n.y);
-      if (p.x > ${(R.x0 - 0.06).toFixed(2)} && p.z < .67) { for (int i = 0; i < 2; i++) { vec3 q = vec3(clamp(p.x, 13.1, 16.1), 2.86, i == 0 ? -4.7 : -1.5); a += vec3(1., .97, .9) * .66 * kLamp(n, q - p, .13); }
+      if (p.x > 28.) { a = mix(vec3(.13, .125, .13), vec3(.27, .27, .285), .5 + .5 * n.y); for (int i = 0; i < 3; i++) a += vec3(1.02, .95, .82) * 1.25 * uDown * kLamp(n, vec3(31.55, 2.4, float(i) * 3.6 - 3.6) - p, .32); float s = abs(p.z) - 5.6; if (s > 0.) a = mix(a, vec3(.5, .49, .45) * (.35 + .65 * max(n.y, .3)), smoothstep(0., 3., s)); a *= mix(1., mix(.6, 1., smoothstep(0., .6, p.y)), step(abs(n.y), .5)); }
+      else if (p.x > ${(R.x0 - 0.06).toFixed(2)} && p.z < .67) { for (int i = 0; i < 2; i++) { vec3 q = vec3(clamp(p.x, 13.1, 16.1), 2.86, i == 0 ? -4.7 : -1.5); a += vec3(1., .97, .9) * .66 * kLamp(n, q - p, .13); }
         a += vec3(.86, .95, 1.06) * uSun * kLamp(n, vec3(17.1, 1.9, ${WIN.z.toFixed(2)}) - p, .24) * 1.1;
-        float e = min(min(p.x - ${R.x0.toFixed(2)}, ${R.x1.toFixed(2)} - p.x), min(p.z - ${R.z0.toFixed(2)}, ${R.z1.toFixed(2)} - p.z)); a *= mix(1., mix(.74, 1., smoothstep(0., .55, e)), step(.7, abs(n.y))) * mix(1., mix(.72, 1., smoothstep(0., .5, p.y)), step(abs(n.y), .5)); }
+        float e = min(min(p.x - ${R.x0.toFixed(2)}, ${R.x1.toFixed(2)} - p.x), min(p.z - ${R.z0.toFixed(2)}, ${R.z1.toFixed(2)} - p.z)); a *= mix(1., mix(.74, 1., smoothstep(0., .55, e)), step(.7, abs(n.y))) * mix(1., mix(.72, 1., smoothstep(0., .5, p.y)), step(abs(n.y), .5)); a *= mix(.25, 1., smoothstep(-7.6, -6.42, p.z)); }
       else if (p.z > .67) { a += vec3(1., .97, .9) * .8 * kLamp(n, vec3(clamp(p.x, 13.1, 16.1), 2.86, 2.2) - p, .1); a *= mix(.72, 1., smoothstep(0., .5, p.y + step(.5, abs(n.y)))); if (p.z > 4.34 && p.y > .98 && p.y < 1.43 && abs(p.x - 14.65) < 1.36) { vec3 q = vec3(clamp(p.x, 13.3, 16.), 1.42, 4.5); a = vec3(.62, .5, .36) + vec3(1., .82, .55) * 1.05 * max(dot(n, normalize(q - p)), 0.); a *= mix(.6, 1., smoothstep(4.9, 4.6, p.z)); } }
       else a = a * 1.05 + vec3(1., .93, .8) * .8 * kLamp(n, vec3(10.5, 2.2, ${ZD}) - p, .5) + vec3(.1) * smoothstep(2., 0., p.y);
-      return a; }`, sun = { value: 1 };
+      return a; }`, sun = { value: 1 }, glow = { value: 0.62 };
   /** A surface that carries the kitchen's light. shine: brushed steel. */
   function mat(color, o = {}) {
     const { tile, shine, ...rest } = o, m = new THREE.MeshBasicMaterial({ color, ...rest }); m.userData.tile = tile || 1;
-    m.onBeforeCompile = s => { s.uniforms.uSun = sun;
+    m.onBeforeCompile = s => { s.uniforms.uSun = sun; s.uniforms.uDown = glow;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vK, vKn;').replace('#include <project_vertex>', `#include <project_vertex>
         vec4 kp = vec4(transformed, 1.); vec3 kn = normal;
         #ifdef USE_INSTANCING
@@ -40,7 +43,7 @@ export function start(c) {
         #endif
         vK = (modelMatrix * kp).xyz; vKn = mat3(modelMatrix) * kn;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + LIGHT).replace('#include <opaque_fragment>', `vec3 kn = normalize(vKn); if (!gl_FrontFacing) kn = -kn; outgoingLight *= kLight(vK, kn);
-        ${shine ? 'vec3 kr = reflect(normalize(vK - cameraPosition), kn); float kb = .26 + .3 * smoothstep(-.3, .5, kr.y) + .1 * sin(kr.x * 7. + kr.z * 5.) + .05 * sin(kr.z * 23. + kr.y * 11.); outgoingLight *= kb; vec2 kq = vK.xz + kr.xz / max(kr.y, .06) * (2.86 - (vK.y - ' + F.toFixed(2) + ')); outgoingLight += vec3(.95, .97, 1.) * (step(.05, kr.y) * .75 * (smoothstep(.55, .0, abs(kq.y + 4.7)) + smoothstep(.55, .0, abs(kq.y + 1.5))));' : ''}
+        ${shine ? 'vec3 kr = reflect(normalize(vK - cameraPosition), kn); float kb = .26 + .3 * smoothstep(-.3, .5, kr.y) + .1 * sin(kr.x * 7. + kr.z * 5.) + .05 * sin(kr.z * 23. + kr.y * 11.); outgoingLight *= kb; vec2 kq = vK.xz + kr.xz / max(kr.y, .06) * (2.86 - (vK.y - ' + F.toFixed(2) + ')); outgoingLight += step(vK.x, 28.) * vec3(.95, .97, 1.) * (step(.05, kr.y) * .75 * (smoothstep(.55, .0, abs(kq.y + 4.7)) + smoothstep(.55, .0, abs(kq.y + 1.5))));' : ''}
         #include <opaque_fragment>`); };
     m.customProgramCacheKey = () => 'keepers' + (shine ? 1 : 0); return m;
   }
@@ -48,6 +51,7 @@ export function start(c) {
   const paper = (w, h, f, o) => { const k = own(w, h, f), t = c.toTexture(k, true, false); t.anisotropy = 4; return { k, t, g: k.getContext('2d'), m: plain(t, o) }; };
   const block = () => c.toTexture(own(512, 512, (g, w) => { g.fillStyle = '#f0ebe0'; g.fillRect(0, 0, w, w); c.veil(g, 'cloud', '#d9cfbd', 0.35, 1); c.veil(g, 'grain', '#a79c88', 0.16, 2); for (let y = 0; y < 4; y++) { g.fillStyle = 'rgba(120,108,88,.22)'; g.fillRect(0, y * 128, w, 3); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, y * 128 + 3, w, 2); for (const x of [0, 256]) { g.fillStyle = 'rgba(120,108,88,.2)'; g.fillRect((x + (y % 2) * 128) % 512, y * 128, 3, 128); } } }), true);
   const ground = () => c.toTexture(own(512, 512, (g, w) => { g.fillStyle = '#b08a62'; g.fillRect(0, 0, w, w); c.veil(g, 'cloud', '#8d6943', 0.55, 1); c.veil(g, 'cloud', '#c9a780', 0.35, 2); c.veil(g, 'grain', '#6f5233', 0.3, 2); }), true);
+  const concrete = () => c.toTexture(own(512, 512, (g, w) => { g.fillStyle = '#b7aa96'; g.fillRect(0, 0, w, w); c.veil(g, 'cloud', '#8a7758', 0.6, 1); c.veil(g, 'cloud', '#d3cabb', 0.5, 2); c.veil(g, 'grain', '#6f6450', 0.3, 2); g.strokeStyle = 'rgba(80,68,50,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 170); for (let i = 1; i < 9; i++) g.lineTo(i * 64, 170 + 26 * Math.sin(i * 2.3)); g.stroke(); }), true);
   const K = {}; let made = false;
   function surfaces() {
     const wall = block(), floor = ground();
@@ -58,7 +62,7 @@ export function start(c) {
 
   /* ── The gray door, the passage and its second door ──────────────── */
   const hinge = (x, f) => { const G = new THREE.Group(); G.position.set(x, 0, ZD - W); const I = apart(f); I.position.set(-x, 0, W - ZD); G.add(I); return G; };
-  let first, second, third;
+  let first, second, third, fourth;
   {
     surfaces();
     const label = paper(512, 160, (g, w, h) => { g.fillStyle = '#5d6469'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9ecee'; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#f4f6f7'; g.font = '700 74px "IBM Plex Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('KEEPERS ONLY', w / 2, 107, w - 60); });
@@ -79,6 +83,8 @@ export function start(c) {
     for (const [z, ry, t] of [[z0 + 0.026, 0, 'Jamaican Boa'], [z1 - 0.026, Math.PI, 'Caucasus Viper']]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.164), tag(t, 'BACK DOOR').m); m.position.set(10.62, F + 1.38, z); m.rotation.y = ry; lock.add(m); }
   }
 
+  const stairSign = t => paper(512, 205, (g, w, h) => { g.fillStyle = '#5d6469'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9ecee'; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#f4f6f7'; g.textAlign = 'center'; g.font = '700 80px "IBM Plex Sans", system-ui, sans-serif'; g.fillText('BASEMENT', w / 2, 100, w - 60); g.font = '500 40px "IBM Plex Sans", system-ui, sans-serif'; g.fillText(t, w / 2, 160, w - 60); });
+
   /* ── The kitchen ─────────────────────────────────────────────────── */
   const hot = [], spot = (name, x, y, z, r, act, when = () => true) => hot.push({ name, p: V(x, F + y, z), r, act, when });
   const halo = (size, color, o = 1) => new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: c.halo, color, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -86,12 +92,15 @@ export function start(c) {
   function build() {
     const { x0, x1, z0, z1, h } = R, t = TABLE, ty = F + t.y;
     group(() => {
-      box(K.floor, x0 - 0.1, x1, F - 0.05, F, z0, z1); box(K.white, x0 - 0.1, x1, F + h, F + h + 0.05, z0, z1); box(K.wall, x0, x1, F, F + h, z0 - 0.06, z0); box(K.wall, x0, D3.x - D3.w - 0.07, F, F + h, z1, z1 + 0.06); box(K.wall, D3.x + D3.w + 0.07, x1, F, F + h, z1, z1 + 0.06); box(K.wall, D3.x - D3.w - 0.07, D3.x + D3.w + 0.07, F + HD + 0.07, F + h, z1, z1 + 0.06); for (const s of [-1, 1]) box(K.sage ||= mat('#a9bba0'), Math.min(D3.x + s * D3.w, D3.x + s * (D3.w + 0.08)), Math.max(D3.x + s * D3.w, D3.x + s * (D3.w + 0.08)), F, F + HD + 0.07, z1 - 0.02, z1 + 0.1); box(K.sage, D3.x - D3.w, D3.x + D3.w, F + HD, F + HD + 0.08, z1 - 0.02, z1 + 0.1); box(K.floor, D3.x - D3.w, D3.x + D3.w, F - 0.05, F, z1, z1 + 0.1);
+      box(K.floor, x0 - 0.1, x1, F - 0.05, F, z0, z1); box(K.white, x0 - 0.1, x1, F + h, F + h + 0.05, z0, z1); box(K.wall, x0, D4.x - D4.w - 0.06, F, F + h, z0 - 0.06, z0); box(K.wall, D4.x + D4.w + 0.06, x1, F, F + h, z0 - 0.06, z0); box(K.wall, D4.x - D4.w - 0.06, D4.x + D4.w + 0.06, F + HD + 0.06, F + h, z0 - 0.06, z0);
+      // The frame of the basement door, and the first steps down into the dark
+      const side = (m, s, a, b, ...o) => box(m, Math.min(D4.x + s * a, D4.x + s * b), Math.max(D4.x + s * a, D4.x + s * b), ...o); for (const s of [-1, 1]) { side(K.gray, s, D4.w, D4.w + 0.07, F, F + HD + 0.06, z0 - 0.08, z0 + 0.02); side(K.gray, s, D4.w, D4.w + 0.05, F - 2, F + HD + 0.1, z0 - 2.2, z0 - 0.08); } box(K.gray, D4.x - D4.w, D4.x + D4.w, F + HD, F + HD + 0.07, z0 - 0.08, z0 + 0.02); box(K.dark, D4.x - 0.5, D4.x + 0.5, F - 2, F + HD + 0.1, z0 - 2.25, z0 - 2.2); box(K.dark, D4.x - 0.5, D4.x + 0.5, F + HD, F + HD + 0.05, z0 - 2.2, z0 - 0.08);
+      for (let i = 0; i < 7; i++) { const q = z0 - 0.08 - i * 0.28; box(K.gray, D4.x - D4.w, D4.x + D4.w, F - 0.2 - i * 0.18, F - 0.02 - i * 0.18, q - 0.28, q); box(K.yellow, D4.x - D4.w, D4.x + D4.w, F - 0.02 - i * 0.18, F - 0.017 - i * 0.18, q - 0.28, q - 0.245); } put(K.black, limb([[D4.x + 0.33, F + 0.92, z0 - 0.2], [D4.x + 0.33, F - 0.2, z0 - 2]], () => 0.02, 8, 8)); box(K.wall, x0, D3.x - D3.w - 0.07, F, F + h, z1, z1 + 0.06); box(K.wall, D3.x + D3.w + 0.07, x1, F, F + h, z1, z1 + 0.06); box(K.wall, D3.x - D3.w - 0.07, D3.x + D3.w + 0.07, F + HD + 0.07, F + h, z1, z1 + 0.06); for (const s of [-1, 1]) box(K.sage ||= mat('#a9bba0'), Math.min(D3.x + s * D3.w, D3.x + s * (D3.w + 0.08)), Math.max(D3.x + s * D3.w, D3.x + s * (D3.w + 0.08)), F, F + HD + 0.07, z1 - 0.02, z1 + 0.1); box(K.sage, D3.x - D3.w, D3.x + D3.w, F + HD, F + HD + 0.08, z1 - 0.02, z1 + 0.1); box(K.floor, D3.x - D3.w, D3.x + D3.w, F - 0.05, F, z1, z1 + 0.1);
       box(K.wall, x0 - 0.1, x0, F, F + h, z0, ZD - W - 0.07); box(K.wall, x0 - 0.1, x0, F, F + h, ZD + W + 0.07, z1); box(K.wall, x0 - 0.1, x0, F + HD + 0.07, F + h, ZD - W - 0.07, ZD + W + 0.07);
       for (const s of [-1, 1]) box(K.cream, x0 - 0.1, x0 + 0.02, F, F + HD + 0.07, Math.min(ZD + s * W, ZD + s * (W + 0.08)), Math.max(ZD + s * W, ZD + s * (W + 0.08))); box(K.cream, x0 - 0.1, x0 + 0.02, F + HD, F + HD + 0.08, ZD - W, ZD + W);
       const a = WIN.z - WIN.w / 2, b = WIN.z + WIN.w / 2; box(K.wall, x1, x1 + 0.08, F, F + h, z0, a); box(K.wall, x1, x1 + 0.08, F, F + h, b, z1); box(K.wall, x1, x1 + 0.08, F, F + WIN.y0, a, b); box(K.wall, x1, x1 + 0.08, F + WIN.y1, F + h, a, b);
       for (const z of [a, WIN.z - 0.02, b - 0.04]) box(K.white, x1 - 0.02, x1 + 0.05, F + WIN.y0, F + WIN.y1, z, z + 0.04); for (const y of [WIN.y0, (WIN.y0 + WIN.y1) / 2 - 0.02, WIN.y1 - 0.04]) box(K.white, x1 - 0.02, x1 + 0.05, F + y, F + y + 0.04, a, b); box(K.white, x1 - 0.09, x1, F + WIN.y0 - 0.04, F + WIN.y0, a - 0.05, b + 0.05);
-      for (const [p, q, r, s] of [[x0, x1, z0, z0 + 0.02], [x0, D3.x - D3.w - 0.08, z1 - 0.02, z1], [D3.x + D3.w + 0.08, x1, z1 - 0.02, z1], [x1 - 0.02, x1, z0, z1]]) box(K.dark, p, q, F, F + 0.1, r, s);
+      for (const [p, q, r, s] of [[x0, D4.x - D4.w - 0.07, z0, z0 + 0.02], [D4.x + D4.w + 0.07, x1, z0, z0 + 0.02], [x0, D3.x - D3.w - 0.08, z1 - 0.02, z1], [D3.x + D3.w + 0.08, x1, z1 - 0.02, z1], [x1 - 0.02, x1, z0, z1]]) box(K.dark, p, q, F, F + 0.1, r, s);
       // Pipes, ducts and wiring under the ceiling and on the walls, as in the real one
       const run = (m, r, pts) => put(m, limb(pts.map(p => [p[0], F + p[1], p[2]]), () => r, 8 * pts.length, 10));
       put(K.steel, new THREE.CylinderGeometry(0.17, 0.17, x1 - x0, 18).rotateZ(Math.PI / 2), (x0 + x1) / 2, F + 2.76, z0 + 0.3); for (let i = 0; i < 6; i++) put(K.gray, new THREE.CylinderGeometry(0.176, 0.176, 0.03, 18).rotateZ(Math.PI / 2), x0 + 0.5 + i * 0.85, F + 2.76, z0 + 0.3);
@@ -161,6 +170,9 @@ export function start(c) {
     third = new THREE.Group(); { const a = D3.x - D3.w + 0.008, b = D3.x + D3.w - 0.008, z = D3.z - 0.025, y = D3.z + 0.025, I = apart(() => { box(K.sage, a, b, F + 0.012, F + 1.16, z, y); box(K.sage, a, b, F + 1.86, F + HD - 0.012, z, y); box(K.sage, a, a + 0.12, F + 1.16, F + 1.86, z, y); box(K.sage, b - 0.12, b, F + 1.16, F + 1.86, z, y); for (const q of [-1, 1]) { const w = q < 0 ? z - 0.008 : y; box(K.sage, a + 0.1, b - 0.1, F + 0.2, F + 0.24, w, w + 0.008); box(K.sage, a + 0.1, b - 0.1, F + 1, F + 1.04, w, w + 0.008); put(K.dark, new THREE.BoxGeometry(0.13, 0.022, 0.03), a + 0.09, F + 1.02 + 0.06, q < 0 ? z - 0.03 : y + 0.03); } });
       third.position.set(D3.x + D3.w, 0, D3.z); I.position.set(-D3.x - D3.w, 0, -D3.z); third.add(I); const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), new THREE.MeshBasicMaterial({ color: '#e6eee6', side: THREE.DoubleSide })); pane.position.set(-D3.w, F + 1.51, 0); third.add(pane);
       const tag = paper(512, 190, (g, w, k) => { g.fillStyle = '#a3202c'; g.fillRect(0, 0, w, k); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(12, 12, w - 24, k - 24); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 74px "IBM Plex Sans", system-ui, sans-serif'; g.fillText('VIPER ROOM', w / 2, 92, w - 60); g.font = '500 44px "IBM Plex Sans", system-ui, sans-serif'; g.fillText('Count the snakes!', w / 2, 154, w - 60); }); for (const q of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.156), tag.m); m.rotation.y = q < 0 ? Math.PI : 0; m.position.set(-D3.w, F + 1.52, q * 0.012); third.add(m); } stage.add(third); }
+
+    // The gray door to the basement
+    fourth = new THREE.Group(); { const a = D4.x - D4.w + 0.008, b = D4.x + D4.w - 0.008, leaf = apart(() => { box(K.door4 ||= mat('#7f868c'), a, b, F + 0.012, F + HD - 0.012, z0 - 0.05, z0); box(K.steel, a + 0.02, b - 0.02, F + 0.02, F + 0.22, z0 - 0.056, z0 + 0.006); for (const q of [z0 - 0.08, z0 + 0.03]) put(K.steel, new THREE.BoxGeometry(0.12, 0.018, 0.016), b - 0.12, F + 1.02, q); put(K.steel, new THREE.CylinderGeometry(0.009, 0.009, 0.12, 8).rotateX(Math.PI / 2), b - 0.075, F + 1.02, z0 - 0.025); }); fourth.position.set(a, 0, z0); leaf.position.set(-a, 0, -z0); fourth.add(leaf); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), stairSign('To the amphibian room').m); m.position.set(D4.w - 0.008, F + 1.55, 0.004); fourth.add(m); room.add(fourth); }
 
     foods(ty); marks();
     { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: c.halo, color: '#000', transparent: true, opacity: 0.62, depthWrite: false }), shade.length), M = new THREE.Matrix4(); shade.forEach(([x, z, w, l], i) => m.setMatrixAt(i, M.makeScale(w * 1.25, 1, l * 1.2).setPosition(x, F + 0.006, z))); m.frustumCulled = false; room.add(m); }
@@ -269,55 +281,103 @@ export function start(c) {
   const ty0 = F + TABLE.y, AIM = { fetch: [R.x1 - 0.78, F + 1.1, -4.57, 0.95], chop: [14.5, ty0 + 0.66, -3.78, 0.26], weigh: [14.52, ty0 + 0.05, -3.5, 0.42], bowl: [14.67, ty0 + 0.12, -3, 0.42], warm: [14.72, ty0 + 0.13, -2.22, 0.55], dust: [14.6, ty0 + 0.42, -2.93, 0.26], pack: [14.5, ty0, -2.62, 0], board: [R.x1 - 0.1, F + 2.08, -3.06, 1.5] };
   const atWork = () => Math.hypot(player.x - POST.x, player.z - POST.z) < 0.5;
 
+  const down = cellar({ THREE, c, F, K, V, mat, paper, own, room: deep, player, glow, concrete: () => concrete() });
+
   /* ── Walls to walk into ──────────────────────────────────────────── */
   const VS = {}; const solids = c.solids, solid = (x0, x1, z0, z1) => { const s = { x0, x1, z0, z1, on: true }; solids.push(s); return s; };
-  { const east = solids.find(s => s.x0 === 9 && s.x1 >= 12 && s.z0 <= -9 && s.z1 >= 9), z1 = east.z1; Object.assign(east, { x1: R.x0, z1: ZD - W - 0.03 }); solid(9, R.x0, ZD + W + 0.03, z1); solid(R.x0, 20, -9, R.z0); solid(R.x0, D3.x - D3.w, R.z1, 0.72); solid(D3.x + D3.w, 20, R.z1, 0.72); solid(R.x0, 20, 5.05, 9); solid(R.x0 - 0.05, R.x0 + 0.02, 0.7, 5.1); solid(R.x1, 20, 0.7, 5.1); solid(13.2, 16.1, 4.28, 5); const cart2 = solid(14, 14.6, 3.68, 4.12); VS.cart = cart2; solid(R.x1, 20, -9, 9);
+  { const east = solids.find(s => s.x0 === 9 && s.x1 >= 12 && s.z0 <= -9 && s.z1 >= 9), z1 = east.z1; Object.assign(east, { x1: R.x0, z1: ZD - W - 0.03 }); solid(9, R.x0, ZD + W + 0.03, z1); solid(R.x0, 20, -9, R.z0); for (const q of down.SOLID) solid(...q); c.nodes.push(...down.NODES, [D4.x, -5.7]); solid(R.x0, D3.x - D3.w, R.z1, 0.72); solid(D3.x + D3.w, 20, R.z1, 0.72); solid(R.x0, 20, 5.05, 9); solid(R.x0 - 0.05, R.x0 + 0.02, 0.7, 5.1); solid(R.x1, 20, 0.7, 5.1); solid(13.2, 16.1, 4.28, 5); const cart2 = solid(14, 14.6, 3.68, 4.12); VS.cart = cart2; solid(R.x1, 20, -9, 9);
     solid(TABLE.x - TABLE.w / 2, TABLE.x + TABLE.w / 2, TABLE.z - TABLE.l / 2, TABLE.z + TABLE.l / 2); solid(R.x1 - 0.72, R.x1, -6, -4.1); solid(R.x1 - 0.62, R.x1, -2, 0.3); solid(12.1, 12.76, -0.2, 0.44); solid(13.9, 15.3, R.z0, R.z0 + 0.5); solid(CART.x - 0.44, CART.x + 0.5, CART.z - 0.26, CART.z + 0.26); }
   const bar = x => solid(x - 0.05, x + 0.05, ZD - W - 0.03, ZD + W + 0.03), bar1 = bar(X0 + 0.06), bar2 = bar(X1 - 0.02), bar3 = solid(D3.x - D3.w, D3.x + D3.w, D3.z - 0.04, D3.z + 0.04), setBar = (b, x, shut) => { b.on = shut; b.x0 = shut ? x - 0.05 : 999; b.x1 = shut ? x + 0.05 : 999.1; };
   c.nodes.push([8.3, ZD], [10.5, ZD], [12.75, ZD], [13.2, -4.9], [15.8, -4.6], [15.85, -2.4], [13.1, -2], [12.86, -1.9], [12.86, -0.65], [13.45, -0.65], [D3.x, -0.25], [D3.x, 1.5], [14.65, 2.86], [13.63, 2.86], [15.67, 2.86]);
 
-  const nest = vipers({ THREE, c, F, K, V, mat, paper, own, room: vault, concrete: () => c.toTexture(own(512, 512, (g, w) => { g.fillStyle = '#b7aa96'; g.fillRect(0, 0, w, w); c.veil(g, 'cloud', '#8a7758', 0.6, 1); c.veil(g, 'cloud', '#d3cabb', 0.5, 2); c.veil(g, 'grain', '#6f6450', 0.3, 2); g.strokeStyle = 'rgba(80,68,50,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 170); for (let i = 1; i < 9; i++) g.lineTo(i * 64, 170 + 26 * Math.sin(i * 2.3)); g.stroke(); }), true), doorX: D3.x, player });
-  const inVault = () => player.z > D3.z, setBar3 = shut => { bar3.on = shut; bar3.x0 = shut ? D3.x - D3.w : 999; bar3.x1 = shut ? D3.x + D3.w : 999.1; };
+  const nest = vipers({ THREE, c, F, K, V, mat, paper, own, room: vault, concrete, doorX: D3.x, player });
+  const inVault = () => player.z > D3.z && player.x < 28, setBar3 = shut => { bar3.on = shut; bar3.x0 = shut ? D3.x - D3.w : 999; bar3.x1 = shut ? D3.x + D3.w : 999.1; };
   /** The door between kitchen and viper room. It lets nobody out who has not counted the snakes. */
   function viperDoor(dt) { const go = I.go[0], close = Math.abs(player.x - D3.x) < 0.7 && Math.abs(player.z - D3.z) < (I.three > 0 ? 1.45 : 0.85), face = -Math.cos(player.yaw) * (inVault() ? -1 : 1), was = inVault(); let want = go ? !!go.third : close && (I.three > 0 || face > 0.6);
     if (want && was && !go && I.three === 0 && !nest.safe) { want = false; if (!I.asked && Math.hypot(player.vx, player.vz) > 0.3) { I.asked = true; nest.leaving(); } } if (!close) I.asked = false; if (want && !nest.made) nest.build();
     const v = clamp(I.three + (want ? dt : -dt) / 0.6, 0, 1); if (v !== I.three) { if (I.three === 0) c.sound('click'); if (v === 0) c.sound('tap'); I.three = v; third.rotation.y = -1.6 * v * v * (3 - 2 * v); setBar3(v < 0.6); } const now = inVault(); if (now !== I.was) { I.was = now; if (now) nest.arrive(); } vault.visible = nest.made && (I.three > 0 || now); room.visible = !now || I.three > 0; if (nest.made) { const x = nest.T.cart.position.x; VS.cart.x0 = x - 0.32; VS.cart.x1 = x + 0.32; } }
   const toVipers = () => [{ x: D3.x, z: -0.28, yaw: Math.PI, third: true, when: () => true }, { x: D3.x, z: 1.5, yaw: Math.PI, third: true, when: () => I.three > 0.9 }, { third: false, get x() { return nest.view().x; }, z: 2.86, yaw: Math.PI, pitch: -0.31, when: () => true }], fromVipers = () => [{ x: D3.x, z: 1.6, yaw: 0, third: true, when: () => true }, { x: D3.x, z: -0.28, yaw: 0, third: true, when: () => I.three > 0.9 }, { ...POST, when: () => true }];
 
+  /* ── Down to the basement, and up again ──────────────────────────── */
+  const DARK = { t: 9, f: null }, veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;background:#050607;opacity:0;pointer-events:none;z-index:1'; document.body.append(veil);
+  /** A moment of darkness on the stairs, with footsteps. f runs while nothing can be seen. */
+  function dark(f) { if (DARK.t < 1.3) return; DARK.t = 0; DARK.f = f; I.go = []; I.walk = null; c.hush(); }
+  function darkStep(dt) { if (DARK.t > 1.3) return; const was = DARK.t; DARK.t += dt; const past = v => was < v && DARK.t >= v; if (past(0.12) || past(0.42) || past(0.72)) c.sound('tap'); if (DARK.f && DARK.t > 0.5) { const f = DARK.f; DARK.f = null; f(); } veil.style.opacity = DARK.t > 1.3 ? 0 : S(DARK.t, 0.05, 0.42) * (1 - S(DARK.t, 0.75, 1.25)); }
+  const place = P => { Object.assign(player, { x: P.x, z: P.z, yaw: P.yaw, pitch: P.pitch ?? -0.05, vx: 0, vz: 0 }); c.halt(); };
+  /** Into the basement: from the kitchen (-1) or from the amphibian room (1). */
+  function dive(from) { if (from > 0) { c.amph().leave(); cross(true); } if (!down.made) down.build(); else down.fresh(); I.at = 'cellar'; I.one = I.two = I.three = I.four = 0; room.visible = vault.visible = gate.visible = lock.visible = false; deep.visible = true; place(down.start(from)); }
+  function rise(to) {
+    const A = c.amph(); if (to > 0 && (!A?.ready || c.busy())) { if (clock - (I.told ?? -9) > 5) { I.told = clock; c.say(c.busy() ? 'This door is locked just now. The other stairs lead back to the kitchen.' : 'The amphibian room is still waking up. Try again in a moment!'); } return; }
+    dark(() => {
+      deep.visible = false; gate.visible = true; setBar(bar1, X0 + 0.06, true); setBar(bar2, X1 - 0.02, true); first.rotation.y = 0; if (second) second.rotation.y = 0;
+      if (to < 0) { I.at = 'room'; room.visible = lock.visible = true; if (fourth) fourth.rotation.y = 0; place({ x: D4.x, z: R.z0 + 0.95, yaw: Math.PI }); return; }
+      const gift = J.gift; J.gift = ''; cross(false); J.gift = gift; I.at = 'hall'; lock.visible = false; A.enter(); place({ x: AD.x, z: A.ZS - 1.15, yaw: 0 });
+    });
+  }
+  const upstairs = s => { I.go = [{ x: 31.6, z: s * 4.95, yaw: s < 0 ? 0 : Math.PI, when: () => true, then: () => rise(s) }]; I.walk = null; c.hush(); };
+  /** The kitchen's door to the stairs opens by itself close by, or for a tap. */
+  function stairDoor(dt) {
+    const near = z => player.z < R.z0 + z && Math.abs(player.x - D4.x) < 0.6 && !inVault(), face = Math.cos(player.yaw) > 0.5, led = I.go[0]?.stairs, v = clamp(I.four + (DARK.f || led || near(1) && face && !I.go.length ? dt : -dt) / 0.5, 0, 1);
+    if (v !== I.four) { if (I.four === 0) c.sound('click'); if (v === 0) c.sound('tap'); I.four = v; fourth.rotation.y = 1.5 * v * v * (3 - 2 * v); }
+    if (near(0.42) && face && !c.gliding() && v > 0.7 && c.held() || led && v > 0.95 && !c.gliding() && near(1)) dark(() => dive(-1));
+  }
+  /** The same kind of door in the amphibian room, on the wall it shares with the way in. */
+  const AD = { x: 7.22, w: 0.4, G: null, m: [], k: 0, open: false };
+  function amphDoor() {
+    const A = c.amph(); if (AD.G || !A?.room) return; const z = A.ZS, G = AD.G = new THREE.Group(), { x, w } = AD, flat = color => { const m = new THREE.MeshBasicMaterial({ color }); m.userData.c = m.color.clone(); AD.m.push(m); return m; }, frame = flat('#8d949a'), leaf = flat('#7f868c'), edge = flat('#6b7278'), plate = flat('#b9c0c5'), hole = flat('#0b0c0d'), sign = stairSign('To the kitchen').m; sign.userData.c = sign.color.clone(); AD.m.push(sign);
+    G.add(apart(() => { box(frame, x - w - 0.07, x - w, F, F + HD + 0.07, z - 0.07, z); box(frame, x + w, x + w + 0.07, F, F + HD + 0.07, z - 0.07, z); box(frame, x - w, x + w, F + HD, F + HD + 0.07, z - 0.07, z); box(hole, x - w, x + w, F, F + HD, z - 0.012, z - 0.008); }));
+    const L = AD.leaf = new THREE.Group(), a = x + w - 0.006, b = x - w + 0.006, body = apart(() => { box(leaf, b, a, F + 0.01, F + HD - 0.01, z - 0.06, z - 0.02); box(edge, b, a, F + 0.01, F + HD - 0.01, z - 0.0205, z - 0.019); box(plate, b + 0.02, a - 0.02, F + 0.02, F + 0.22, z - 0.066, z - 0.058); box(plate, b + 0.05, b + 0.17, F + 1.01, F + 1.03, z - 0.1, z - 0.085); box(plate, b + 0.05, b + 0.07, F + 1.01, F + 1.03, z - 0.1, z - 0.05); });
+    L.position.set(a, 0, z - 0.06); body.position.set(-a, 0, 0.06 - z); L.add(body); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.2), sign); m.rotation.y = Math.PI; m.position.set(-w, F + 1.55, -0.004); L.add(m); G.add(L); A.room.add(G);
+  }
+  function amphStep(dt) {
+    const A = c.amph(); if (!A) return; amphDoor(); if (!AD.G) return; if (!A.away) { if (AD.k) { AD.k = 0; AD.leaf.rotation.y = 0; } AD.open = false; return; }
+    const v = clamp(AD.k + (AD.open ? dt : -dt) / 0.5, 0, 1); if (v !== AD.k) { AD.k = v; AD.leaf.rotation.y = -1.45 * v * v * (3 - 2 * v); } const d = A.day.value; if (d !== AD.day) { AD.day = d; for (const m of AD.m) m.color.copy(m.userData.c).multiplyScalar(0.22 + 0.72 * d); } if (c.held() && !AD.open && DARK.t > 1.3 && A.I.at === 'room' && Math.abs(player.x - AD.x) < 0.45 && player.z > A.ZS - 0.7 && Math.cos(player.yaw) < -0.8 && !A.busy && !c.busy() && !c.paused()) { AD.open = true; c.sound('click'); } if (AD.open && v === 1) { AD.open = false; dark(() => dive(1)); }
+  }
+  /** A tap in the amphibian room. True when it was for this door. */
+  function amphTap(cx, cy) {
+    const A = c.amph(); if (!A?.away || A.I.at !== 'room' || c.paused() || !AD.G || A.EYE.k > 0.5) return false; c.aim(cx, cy); const r = c.ray(), t = (A.ZS - 0.05 - r.origin.z) / r.direction.z, x = r.origin.x + r.direction.x * t, y = r.origin.y + r.direction.y * t - F; if (r.direction.z < 0 || t < 0 || Math.abs(x - AD.x) > AD.w + 0.1 || y < 0 || y > HD + 0.1) return false;
+    if (A.care?.JOB.tool && !A.care.busy) A.care.put(); if (A.busy || c.busy()) return false; c.stroll({ x: AD.x, z: A.ZS - 1.05, yaw: Math.PI, pitch: -0.05 }, () => { AD.open = true; c.sound('click'); }); return true;
+  }
+
   /* ── In and out ──────────────────────────────────────────────────── */
-  const I = { away: false, at: 'hall', one: 0, two: 0, three: 0, was: false, asked: false, go: [], walk: null, turn: 0, tip: 0 }; let clock = 0;
+  const I = { away: false, at: 'hall', one: 0, two: 0, three: 0, four: 0, was: false, asked: false, go: [], walk: null, turn: 0, tip: 0 }; let clock = 0;
   function swing(which, want, dt) { const v = clamp(I[which] + (want ? dt / 0.6 : -dt / 0.6), 0, 1); if (v === I[which]) return; if (I[which] === 0) c.sound('click'); if (v === 0) c.sound('tap'); I[which] = v; const k = v * v * (3 - 2 * v); if (which === 'one') { first.rotation.y = 1.5 * k; setBar(bar1, X0 + 0.06, v < 0.6); lock.visible = I.away || v > 0; } else { second.rotation.y = 1.62 * k; setBar(bar2, X1 - 0.02, v < 0.6); } }
   function cross(away) { if (I.away === away) return; I.away = away; (away ? stage : c.scene).add(gate, lock, c.footprint); lock.visible = true; if (away) { c.lower(); c.drop(); sun.value = c.evening() ? 0.12 : 1; if (!made) build(); else if (!J.now && J.i === 0) next(!c.meals().some(m => !m.done)); T.sky.material.color.set(c.evening() ? '#1a2440' : '#ffffff'); } else if (J.gift) { c.hand(J.gift); J.gift = ''; } c.calm(); }
   const near = (x, far) => Math.abs(player.z - ZD) < 0.75 && Math.abs(player.x - x) < far;
   function stepIn(dt) {
-    const go = I.go[0], out = Math.sin(player.yaw) > 0.3;
+    const go = I.go[0], out = Math.sin(player.yaw) > 0.3; if (I.at === 'cellar') { if (!go && !c.gliding() && DARK.t > 1.3) for (const s of [-1, 1]) if (player.z * s > 4.95 && c.held() && Math.abs(player.x - 31.6) < 0.8 && -Math.cos(player.yaw) * s > 0.5) return rise(s); return lead(); }
     if (I.at === 'hall') { const want = !c.busy() && (go && go.x > 9 || I.one > 0 && near(X0, 1.5) && !go || !go && near(X0 - 0.3, 0.75) && Math.sin(player.yaw) < -0.6); swing('one', want, dt); if (player.x > X0 + 1.15) I.at = 'in'; }
     else if (I.at === 'in') { swing('one', false, dt); if (I.one === 0) { cross(true); I.at = 'pass'; I.free = 'room'; } if (player.x < X0 + 0.5) I.at = 'hall'; }
     else if (I.at === 'pass') { const room1 = I.free === 'room'; swing(room1 ? 'two' : 'one', true, dt); if (room1 && player.x > R.x0 + 0.35) I.at = 'room'; if (!room1 && player.x < X0 - 0.35) I.at = 'hall'; if (room1 && out && player.x < X1 - 0.9) I.at = 'out'; else if (!room1 && !out && player.x > X0 + 1.15 && !go) I.at = 'in'; }
     else if (I.at === 'room') { const want = go && go.x < X1 || !go && near(R.x0, I.two > 0 ? 1.5 : 0.95) && (out || I.two > 0); swing('two', !!want, dt); if (player.x < X1 - 0.75) I.at = 'out'; }
     else { swing('two', false, dt); if (player.x > X1 - 0.3) { I.at = 'room'; } else if (I.two === 0) { cross(false); I.at = 'pass'; I.free = 'hall'; } }
     if (I.at === 'in' || I.at === 'out' || I.at === 'pass') if (!c.gliding()) player.z += clamp(ZD - player.z, -1, 1) * Math.min(1, dt * 3);
-    // A tap on a door leads her all the way through. Any touch of her own takes over.
+    lead();
+  }
+  /** A tap on a door leads her all the way through. Any touch of her own takes over. */
+  function lead() {
     if (!I.go.length) return; const g = I.go[0]; if (c.gliding()) { if (I.walk && c.glide() !== I.walk) I.go = []; return; }
-    if (I.walk) { const at = Math.hypot(player.x - I.walk.P.x, player.z - I.walk.P.z) < 0.25; I.walk = null; if (!at) { I.go = []; return; } I.go.shift(); return; }
+    if (I.walk) { const at = Math.hypot(player.x - I.walk.P.x, player.z - I.walk.P.z) < 0.25; I.walk = null; if (!at) { I.go = []; return; } I.go.shift().then?.(); return; }
     if (c.held()) { I.go = []; return; } if (g.when()) { c.walk({ x: g.x, z: g.z, yaw: g.yaw, pitch: g.pitch ?? -0.05 }); I.walk = c.glide(); if (!I.walk) I.go = []; }
   }
   const E1 = -Math.PI / 2, through = () => [{ x: 8.05, z: ZD, yaw: E1, when: () => true }, { x: 10.6, z: ZD, yaw: E1, when: () => I.one > 0.9 }, { ...POST, when: () => I.away && I.two > 0.9 }], back = () => [{ x: 12.85, z: ZD, yaw: -E1, when: () => true }, { x: 10.3, z: ZD, yaw: -E1, when: () => I.two > 0.9 }, { x: 7.6, z: ZD, yaw: -E1, when: () => !I.away && I.one > 0.9 }];
   function doorTap() { if (c.busy()) return false; I.go = through(); I.walk = null; player.vx = player.vz = 0; c.hush(); return true; }
   function tick(dt) {
-    clock += dt; const paused = c.paused(); if (!I.away) { if (!paused) stepIn(dt); return I.away; }
+    clock += dt; const paused = c.paused(); darkStep(dt); amphStep(dt); if (!I.away) { if (!paused) stepIn(dt); return I.away; }
     if (!paused) { c.move(dt); stepIn(dt); } if (!I.away) return false;
-    if (made && !paused) { if (inVault() && nest.made) nest.step(dt); else work(dt); }
+    if (I.at === 'cellar') { if (!c.amph()?.ready) c.amph()?.prepare(); if (!paused) down.step(dt); } else if (made && !paused) { if (inVault() && nest.made) nest.step(dt); else work(dt); }
     // At the table her eyes follow the work a little, more on a narrow phone
     const s = step0(), a = AIM[s], on = I.at === 'room' && !inVault() && atWork() && !c.gliding() && a; let ty = 0, tp = 0; if (on) { const slim = camera.aspect < 1 ? 0.8 : 0.32, want = Math.atan2(-(a[0] - player.x), -(a[2] - player.z)), d = Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw)); if (Math.abs(d) < 0.9) ty = clamp(d, -0.75, 0.75) * slim; if (camera.aspect < 1) tp = 0.02; } if (inVault() && nest.made && !c.gliding() && Math.cos(player.yaw) < -0.9 && Math.abs(player.x - nest.view().x) < 0.4) tp = nest.tip();
-    const q = 1 - Math.exp(-dt * 3); I.turn += (ty - I.turn) * q; I.tip += (tp - I.tip) * q; if (made && I.at === 'room') viperDoor(dt); else { room.visible = I.two > 0; vault.visible = false; } c.viewStep(dt); camera.position.set(player.x, player.y + player.eye, player.z); camera.rotation.set(player.pitch + I.tip, player.yaw + I.turn, 0); c.steps(dt); return true;
+    const q = 1 - Math.exp(-dt * 3); I.turn += (ty - I.turn) * q; I.tip += (tp - I.tip) * q; if (I.at === 'cellar') room.visible = vault.visible = false; else if (made && I.at === 'room') { viperDoor(dt); stairDoor(dt); } else { room.visible = I.two > 0; vault.visible = false; } c.viewStep(dt); camera.position.set(player.x, player.y + player.eye, player.z); camera.rotation.set(player.pitch + I.tip, player.yaw + I.turn, 0); c.steps(dt); return true;
   }
   const step0 = () => J.now ? 'pack' : J.r ? step1() : 'board', step1 = () => { const s = MIX[J.r.kind][1][J.i]; return s === 'weigh' && J.sum > J.r.hi ? 'bowl' : s; };
 
   /* ── Taps ────────────────────────────────────────────────────────── */
   const hit = V(0, 0, 0);
   function tap(cx, cy) {
-    c.aim(cx, cy); const ray = c.ray(), touch = (p, r) => { const d = ray.distanceSqToPoint(hit.set(...p)); return d < r * r ? hit.distanceTo(ray.origin) : 99; }; if (!made || I.at !== 'room') return;
+    c.aim(cx, cy); const ray = c.ray(), touch = (p, r) => { const d = ray.distanceSqToPoint(hit.set(...p)); return d < r * r ? hit.distanceTo(ray.origin) : 99; }; if (I.at === 'cellar') { if (DARK.t > 1.3) down.tap(ray, upstairs); return; } if (!made || I.at !== 'room') return;
+    if (DARK.t < 1.3) return;
+    { const t = (R.z0 - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t - F; if (!inVault() && ray.direction.z < 0 && t > 0 && Math.abs(x - D4.x) < D4.w + 0.1 && y > 0 && y < HD + 0.1) { I.go = [{ x: D4.x, z: R.z0 + 0.72, yaw: 0, stairs: true, when: () => true, then: () => { I.go = [{ stairs: true, when: () => false }]; } }]; I.walk = null; player.vx = player.vz = 0; c.hush(); return; } }
     { const inside = inVault(), t = (D3.z - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t - F, door = t > 0 && Math.abs(x - D3.x) < D3.w + 0.12 && y > 0 && y < HD + 0.1; if (inside) { if (door) { c.hush(); if (nest.leaving()) { I.go = fromVipers(); I.walk = null; player.vx = player.vz = 0; } return; } if (nest.tap(ray)) return; const u = (F - ray.origin.y) / ray.direction.y; if (u > 0) { const X = ray.origin.x + ray.direction.x * u, Z = ray.origin.z + ray.direction.z * u; if (X > R.x0 + 0.3 && X < R.x1 - 0.3 && Z > 1 && Z < 4.2) c.stroll({ x: X, z: Math.min(Z, 3.3), pitch: -0.08 }); } return; } if (door) { if (!nest.made) nest.build(); I.go = toVipers(); I.walk = null; player.vx = player.vz = 0; c.hush(); return; } }
     const ty = F + TABLE.y, list = [['fridge', [R.x1 - 0.7, F + 1.45, -4.57], 0.5], ['fridge', [R.x1 - 0.7, F + 0.75, -4.57], 0.5], ['chop', [14.5, ty + 0.64, -3.78], 0.2], ['chop', [14.8, ty + 0.2, -3.78], 0.24], ['bowl', [14.67, ty + 0.1, -3], 0.2], ['warm', [14.72, ty + 0.12, -2.22], 0.27], ['dust', [14.6, ty + 0.4, -2.93], 0.17], ['dust', [14.95, ty + 0.06, -2.62], 0.1], ['board', [R.x1, F + 2.08, -3.4], 0.5], ['board', [R.x1, F + 2.08, -2.7], 0.5]];
     const k = J.r?.kind, s = J.r ? step() : ''; if (s === 'weigh') { if (k === 'snake') T.pack.forEach((G, i) => list.push(['pile', [G.position.x, G.position.y + 0.03, G.position.z], 0.085, i])); else if (k === 'egg') T.eggs.forEach((G, i) => G.visible && list.push(['pile', [G.position.x, G.position.y + 0.03, G.position.z], 0.065, i])); else list.push(['pile', [14.52, ty + 0.04, -3.42], 0.2], ['pile', [14.52, ty + 0.04, -3.6], 0.2]); }
@@ -329,5 +389,5 @@ export function start(c) {
     const o = ray.origin, v = ray.direction, t = (R.x0 - o.x) / v.x; if (t > 0) { const y = o.y + v.y * t - F, z = o.z + v.z * t; if (y > 0 && y < HD + 0.1 && Math.abs(z - ZD) < W + 0.15) { I.go = back(); I.walk = null; player.vx = player.vz = 0; c.hush(); return; } }
     const u = (F - o.y) / v.y; if (u > 0) { const x = o.x + v.x * u, z = o.z + v.z * u; if (x > R.x0 + 0.3 && x < R.x1 - 0.3 && z > R.z0 + 0.3 && z < R.z1 - 0.3) c.stroll({ x, z, pitch: -0.08 }); }
   }
-  return { c, nest, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
+  return { c, nest, down, DARK, AD, amphTap, dive, rise, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
 }
