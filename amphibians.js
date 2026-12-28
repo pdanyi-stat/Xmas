@@ -5,18 +5,18 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=19';
-import { folk as makeFolk } from './amphibian-folk.js?v=19';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=19';
-import { life as makeLife } from './amphibian-life.js?v=19';
-import { care as makeCare } from './amphibian-care.js?v=19';
-import { signs as makeSigns } from './amphibian-signs.js?v=19';
-import { night as makeNight } from './amphibian-night.js?v=19';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=19';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=19';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=20';
+import { folk as makeFolk } from './amphibian-folk.js?v=20';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=20';
+import { life as makeLife } from './amphibian-life.js?v=20';
+import { care as makeCare } from './amphibian-care.js?v=20';
+import { signs as makeSigns } from './amphibian-signs.js?v=20';
+import { night as makeNight } from './amphibian-night.js?v=20';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=20';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=20';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
-  const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
+  const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
 
   /* Sizes in metres. y counts from the floor. The room is as large as the first one. */
   const Z1 = -7.3, Z2 = -10.9, W1 = 1.78, H1 = 2.8;                               // airlock: outer and inner end, half width, height
@@ -176,7 +176,7 @@ export function start(c) {
     const steel = new THREE.MeshBasicMaterial({ fog: false }); for (const s of [-1, 1]) {
       const G = new THREE.Group(), K = `outer${s}`; parts[K] = G; for (const [x0, x1, y0, y1] of [[-0.55, -0.475, 0, 2.5], [0.475, 0.55, 0, 2.5], [-0.475, 0.475, 2.4, 2.5], [-0.475, 0.475, 0, 0.17]]) box('plain', x0, x1, y0, y1, Z1 - 0.01, Z1 + 0.04, '#3a3936', { into: K }); box('plain', -s * 0.46 - 0.02, -s * 0.46 + 0.02, 0.85, 1.25, Z1 - 0.02, Z1 + 0.01, '#d9b06a', { into: K }); flush('lock', lock); if (TOUR.glass) { const q = new THREE.PlaneGeometry(0.96, 2.24).rotateY(Math.PI), uv = q.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, 0.5 + s * 0.034 + ((1 - uv.getX(i)) - (s > 0 ? 0 : 1)) * 0.436); const o = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: TOUR.glass, color: '#d5dfd8', fog: false, toneMapped: false })); o.position.set(0, FL + 1.285, Z1 + 0.012); G.add(o); } G.position.x = s * 0.55; lock.add(G); outer.push({ G, s });
       const D = new THREE.Group(), Q = `inner${s}`, z = Z2 - 0.16; parts[Q] = D; for (const [x0, x1, y0, y1] of [[-0.55, -0.47, 0, 2.42], [0.47, 0.55, 0, 2.42], [-0.47, 0.47, 2.33, 2.42], [-0.47, 0.47, 0, 0.16]]) box('plain', x0, x1, y0, y1, z - 0.025, z + 0.025, STEEL, { into: Q }); for (const q of [-1, 1]) box('plain', -s * 0.51 - 0.012, -s * 0.51 + 0.012, 0.85, 1.35, z + q * 0.045 - 0.012, z + q * 0.045 + 0.012, '#d9b06a', { into: Q }); flush('lock', lock);
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 2.17), glass); pane.position.set(0, FL + 1.245, z); pane.renderOrder = 6; D.add(pane); D.position.x = s * 0.55; lock.add(D); inner.push({ G: D, s });
+      const sheet2 = new THREE.PlaneGeometry(0.94, 2.17); if (TOUR.glass) { const uv = sheet2.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, 0.5 + s * 0.034 + (uv.getX(i) - (s > 0 ? 0 : 1)) * 0.436); glass.map = TOUR.glass; glass.color.set('#d5dfd8'); glass.toneMapped = false; } const pane = new THREE.Mesh(sheet2, glass); pane.position.set(0, FL + 1.245, z); pane.renderOrder = 6; D.add(pane); D.position.x = s * 0.55; far.add(D); inner.push({ G: D, s });
     }
     for (const q of BEACONS) { const n = q === BEACONS[0] ? 1 : -1, g = new THREE.CapsuleGeometry(0.055, 0.5, 6, 14).rotateZ(Math.PI / 2), m = new THREE.Mesh(g, beacon); m.position.set(0, FL + q.y, q.z - n * 0.19); lock.add(m); const h = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.1), halo); h.position.set(0, FL + q.y, q.z - n * 0.1); h.rotation.y = n > 0 ? 0 : Math.PI; h.renderOrder = 7; lock.add(h); }
     const strips = []; for (const s of [-1, 1]) strips.push(new THREE.BoxGeometry(0.12, 0.03, 2.7).translate(s * 1.1, FL + H1 - 0.02, (Z1 + Z2) / 2)); for (const g of strips) lock.add(new THREE.Mesh(g, strip)); steel.dispose();
@@ -215,7 +215,7 @@ export function start(c) {
       const e = [0.32, 0.33, 0.46, 0.47], edges = (a, b) => e.flatMap(v => [a + v, b - v]), n = v => Math.max(0, v), carpet = (x, y, z) => { const d = Math.min(X - Math.abs(x), ZS - z, z - ZN); return d > 0.325 && d < 0.465 ? '#fff3d8' : d < 0.325 ? '#a08a8e' : '#ffffff'; };
       sheet('terrazzo', cuts(-X, X, 0.25, edges(-X, X)), cuts(ZN, ZS, 0.25, edges(ZN, ZS)), (u, v) => [u, 0, v], [0, 1, 0], carpet, { cast: true });
     }, () => {                                                                     // walls, with their windows left open
-      const homes = side => HOMES.filter(h => h.side === side).map(h => [h.at - h.w / 2, h.at + h.w / 2, SILL, TOP]), walls = [['n', -X, X, homes('n')], ['w', ZN, ZS, homes('w')], ['e', ZN, ZS, homes('e')], ['s', -X, X, [...GP.x.map(x => [x - GP.w / 2, x + GP.w / 2, GP.low, GP.top]), [-1.1, 1.1, 0, 2.42], [NOOK.a, NOOK.b, 0, NOOK.top]]]], tint = (x, y) => y < 0.2 ? '#cfc4a8' : y < 3.4 ? PALE : '#eeeadb';
+      const homes = side => HOMES.filter(h => h.side === side).map(h => [h.at - h.w / 2, h.at + h.w / 2, SILL, TOP]), walls = [['n', -X, X, homes('n')], ['w', ZN, ZS, homes('w')], ['e', ZN, ZS, homes('e')], ['s', -X, X, [...GP.x.map(x => [x - GP.w / 2, x + GP.w / 2, GP.low, GP.top]), [-1.1, 1.1, 0, 2.42], [NOOK.a, NOOK.b, 0, NOOK.top], [6.82, 7.62, 0, 2.1]]]], tint = (x, y) => y < 0.2 ? '#cfc4a8' : y < 3.4 ? PALE : '#eeeadb';
       for (const [side, a, b, holes] of walls) { const us = cuts(a, b, 0.5, holes.flatMap(h => [h[0], h[1]])), ys = cuts(0, H, 0.45, [0.195, 0.205, 3.395, 3.405, ...holes.flatMap(h => [h[2], h[3]])]); sheet('wall', us, ys, (u, v) => onWall(side, u, v, 0), inward[side], tint, { hole: (u, v) => holes.some(h => u > h[0] && u < h[1] && v > h[2] && v < h[3]) }); }
       // Ceiling round the skylight, and the sides of its well
       const L = LIGHTWELL; sheet('wall', cuts(-X, X, 0.6, [-L.x, L.x]), cuts(ZN, ZS, 0.6, [ZC - L.z, ZC + L.z]), (u, v) => [u, H, v], [0, -1, 0], '#efe9e6', { hole: (u, v) => Math.abs(u) < L.x && Math.abs(v - ZC) < L.z });
@@ -226,7 +226,7 @@ export function start(c) {
       const F = { uv: true }; for (const [side, a, b] of [['n', -X, X], ['s', -X, X], ['w', ZN, ZS], ['e', ZN, ZS]]) {
         const us = cuts(a, b, 1.2), n = us.length - 1, l = b - a, g = []; for (let i = 0; i < n; i++) sheet('frieze', [us[i], (us[i] + us[i + 1]) / 2, us[i + 1]], [3.42, 3.7], (u, v) => onWall(side, u, v, 0.05), inward[side], '#fff6df', F);
         slab('plain', side, a, b, 3.36, 3.43, 0, 0.11, CREAM); slab('plain', side, a, b, 3.69, 3.78, 0, 0.13, CREAM); slab('plain', side, a, b, 3.78, 3.86, 0, 0.2, WHITE); slab('plain', side, a, b, 4.8, 4.9, 0, 0.09, WHITE);
-        for (const [p, q] of side === 's' ? [[a, -1.32], [1.32, NOOK.a - 0.12], [NOOK.b + 0.12, b]] : [[a, b]]) slab('plain', side, p, q, 0, 0.17, 0, 0.045, '#d9cdb0'); }
+        for (const [p, q] of side === 's' ? [[a, -1.32], [1.32, NOOK.a - 0.12], [NOOK.b + 0.12, 6.75], [7.69, b]] : [[a, b]]) slab('plain', side, p, q, 0, 0.17, 0, 0.045, '#d9cdb0'); }
     }, () => {                                                                     // columns
       const shaft = [[0.23, 0], [0.23, 0.09], [0.2, 0.09], [0.215, 0.13], [0.21, 0.17], [0.175, 0.2], [0.19, 0.24], [0.16, 0.28], [0.15, 0.36], [0.15, 0.9], [0.147, 1.5], [0.142, 2.1], [0.136, 2.7], [0.132, 2.98], [0.155, 3], [0.155, 3.03], [0.13, 3.05], [0.14, 3.15], [0.19, 3.27], [0.21, 3.3]], g0 = new THREE.PlaneGeometry(0.11, 1, 2, 4), p = g0.attributes.position;
       for (let i = 0; i < p.count; i++) { const v = p.getY(i) + 0.5, x = p.getX(i) * (1 - 0.6 * v * v * v); p.setXYZ(i, x, v - 0.5 * Math.max(0, v - 0.75), 0.02 + 0.45 * v ** 4 - Math.abs(x) * 0.5); } g0.computeVertexNormals();
@@ -285,27 +285,28 @@ export function start(c) {
   /* What moves or glows: water, sky, lamps, switch */
   const toned = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
   let knob = null; const orb = new THREE.MeshBasicMaterial({ color: '#fff', fog: false }), lampHalo = new THREE.PointsMaterial({ map: c.halo, size: 1.5, color: '#ffe2b0', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const mud = { value: 0, to: 0 };                                                 // how brown the big stream is, 0 to 1: the filter in the basement keeps it clear
   const RING = { value: new THREE.Vector4(0, 0, 9, 0) };                           // where a tap touched the water: x, z, seconds since
   function buildExtras() {
-    const water = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: time, day, map: { value: tex.ripple }, ring: RING },
+    const water = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: time, day, map: { value: tex.ripple }, ring: RING, mud },
       vertexShader: 'varying vec3 w; varying float e; attribute float edge; void main() { w = position; e = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D map; uniform float t, day; uniform vec4 ring; varying vec3 w; varying float e;
+      fragmentShader: `uniform sampler2D map; uniform float t, day, mud; uniform vec4 ring; varying vec3 w; varying float e;
         void main() { vec2 p = w.xz * .42; vec2 n = texture2D(map, p * vec2(1., 1.3) - vec2(t * .07, .012 * t)).xy + texture2D(map, p * 1.9 - vec2(t * .11, -.02 * t)).xy - 1.;
           vec2 r = w.xz - ring.xy; float d = length(r), q = exp(-pow((d - ring.z * .55) * 9., 2.)) * exp(-ring.z * 1.6); n += normalize(r + 1e-4) * q * .9;
           vec3 v = normalize(cameraPosition - w), N = normalize(vec3(n.x * .55, 1., n.y * .55)); float f = pow(1. - max(dot(v, N), 0.), 4.); vec3 R = reflect(-v, N);
           float s = smoothstep(.55, .95, R.y), g = pow(max(0., 1. - abs(n.x + n.y) * 6.), 4.) * .8;
           vec3 c = mix(vec3(.02, .035, .07), vec3(.04, .26, .28), day) + mix(vec3(.05, .09, .17), vec3(.75, .9, .95), day) * (f * .75 + s * .10) + g * mix(vec3(.02, .05, .08), vec3(.42, .52, .44), day);
-          gl_FragColor = vec4(c, clamp(.17 + f * .5 + g * .35 + q * .35 + smoothstep(.93, 1., e) * .12, 0., .9)); 
+          float cloud = .5 + .5 * texture2D(map, p * .35 - vec2(t * .02, 0.)).x; c = mix(c, mix(vec3(.05, .04, .03), vec3(.34, .25, .11), day) * (.7 + .6 * cloud) + f * .2 * day, mud * .85); gl_FragColor = vec4(c, clamp(.17 + f * .5 + g * .35 + q * .35 + smoothstep(.93, 1., e) * .12 + mud * (.3 + .22 * cloud), 0., .9)); 
 ${toned}
 }` });
     const P = [0, FL + WET, ZC], E = [0], I = []; const seg = 64; for (const k of [0.6, 1]) for (let i = 0; i < seg; i++) { const a = i / seg * 6.28319; P.push(Math.cos(a) * (A - 0.03) * k, FL + WET, ZC + Math.sin(a) * (B - 0.03) * k); E.push(k); } for (let i = 0; i < seg; i++) { const j = (i + 1) % seg; I.push(0, 1 + j, 1 + i, 1 + i, 1 + j, 1 + seg + i, 1 + j, 1 + seg + j, 1 + seg + i); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('edge', new THREE.Float32BufferAttribute(E, 1)); g.setIndex(I); const pool = new THREE.Mesh(g, water); pool.renderOrder = 2; room.add(pool);
     // Still water, running water and the surface of the ponds in the homes, all in one
     { const P2 = [], E2 = [], I2 = [], q = V(0, 0, 0), put = (h, x, y, z, e) => { q.set(x, y, z).applyMatrix4(h.M); P2.push(q.x, q.y + FL, q.z); E2.push(e); return E2.length - 1; }, disc = (h, x, z, rx, rz, y) => { const o = put(h, x, y, z, 0), n = 28; for (let i = 0; i < n; i++) { const t = i / n * 6.28319; put(h, x + Math.cos(t) * rx, y, z + Math.sin(t) * rz, 0.9); I2.push(o, o + 1 + (i + 1) % n, o + 1 + i); } };
       for (const h of HOMES) { for (const [x, z, a, b2, y] of h.pools) disc(h, x, z, a, b2, y); for (const [x, y, z, r0] of h.cups) disc(h, x, z, r0, r0, y); if (h.W && h.W < HIGH) { const o = put(h, -1.75, h.W, -1.45, 0); put(h, 1.75, h.W, -1.45, 0); put(h, -1.75, h.W, -0.03, 0); put(h, 1.75, h.W, -0.03, 0); I2.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } if (h.run) for (let i = 0; i <= 24; i++) { const x = -1.75 + 3.5 * i / 24, z = h.run.z(x), o = put(h, x, h.run.y, z - h.run.w, 0.9); put(h, x, h.run.y, Math.min(-0.04, z + h.run.w), 0.9); if (i < 24) I2.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } }
-      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g2.setAttribute('edge', new THREE.Float32BufferAttribute(E2, 1)); g2.setIndex(I2); const m2 = water.clone(); Object.assign(m2.uniforms, { t: time, day, map: { value: tex.ripple }, ring: { value: new THREE.Vector4(0, 0, 9, 0) } }); m2.side = THREE.DoubleSide; const ponds = new THREE.Mesh(g2, m2); ponds.renderOrder = 2; room.add(ponds); }
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g2.setAttribute('edge', new THREE.Float32BufferAttribute(E2, 1)); g2.setIndex(I2); const m2 = water.clone(); Object.assign(m2.uniforms, { t: time, day, map: { value: tex.ripple }, ring: { value: new THREE.Vector4(0, 0, 9, 0) }, mud: { value: 0 } }); m2.side = THREE.DoubleSide; const ponds = new THREE.Mesh(g2, m2); ponds.renderOrder = 2; room.add(ponds); }
     // The little cascade runs down between the rocks at the far end
     const fall = new THREE.PlaneGeometry(0.44, 1, 6, 14), p = fall.attributes.position; for (let i = 0; i < p.count; i++) { const v = 0.5 - p.getY(i), u = p.getX(i) * (1 + v * 0.5); p.setXYZ(i, -3.3 + 0.12 * v + 0.5 * Math.pow(v, 0.7) - Math.abs(u) * 0.1, FL + 0.92 - 0.56 * Math.pow(v, 1.7), ZC + 0.05 + u); } fall.computeVertexNormals();
-    const stream = new THREE.Mesh(fall, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, day, map: { value: tex.ripple } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; uniform float t, day; varying vec2 u; void main() { float n = texture2D(map, vec2(u.x * .55, u.y * .5 + t * .55)).x + texture2D(map, vec2(u.x * .9 + .3, u.y * .35 + t * .8)).y - 1.; float a = smoothstep(0., .18, u.x) * smoothstep(1., .82, u.x) * smoothstep(1., .9, u.y); gl_FragColor = vec4(mix(vec3(.06, .1, .17), vec3(.72, .86, .86), day) * (.8 + n * 1.4), a * clamp(.5 + n * 1.5, .15, .92)); 
+    const stream = new THREE.Mesh(fall, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, day, map: { value: tex.ripple }, mud }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; uniform float t, day, mud; varying vec2 u; void main() { float n = texture2D(map, vec2(u.x * .55, u.y * .5 + t * .55)).x + texture2D(map, vec2(u.x * .9 + .3, u.y * .35 + t * .8)).y - 1.; float a = smoothstep(0., .18, u.x) * smoothstep(1., .82, u.x) * smoothstep(1., .9, u.y); gl_FragColor = vec4(mix(vec3(.06, .1, .17), vec3(.72, .86, .86), day) * mix(vec3(1.), vec3(.72, .55, .32), mud) * (.8 + n * 1.4), a * clamp(.5 + n * 1.5, .15, .92)); 
 ${toned}
 }` })); stream.renderOrder = 3; room.add(stream);
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(LIGHTWELL.x * 2, LIGHTWELL.z * 2).rotateX(Math.PI / 2).translate(0, FL + H + LIGHTWELL.up, ZC), new THREE.ShaderMaterial({ uniforms: { t: time, day, map: { value: tex.ripple } }, vertexShader: 'varying vec3 w; void main() { w = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; uniform float t, day; varying vec3 w; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -337,14 +338,14 @@ ${toned}
   /* ── The way in and out ──────────────────────────────────────────── */
   const I = { away: false, at: 'hall', free: '', seq: null, out: 0, in: 0, green: 0, tint: 1, go: [], auto: false, on: true, ready: false, lean: 0, n: 0, dusk: null };
   const SLIDE = 0.82, near = (z, far) => Math.abs(player.x) < 1.45 && Math.abs(player.z - z) < far;
-  function setOuter(k) { const e = S(k, 0, 1); for (const { G, s } of TOUR.leaves) G.position.x = s * (1.1 + SLIDE * e); for (const { G, s } of outer) G.position.x = s * (0.55 + SLIDE * e); for (const [m, o] of c.washes) m.material.opacity = o * (1 - e); for (const m of c.pulse) m.visible = k === 0; lock.visible = I.away || k > 0; setGate(outerGate, k < 0.6); }
+  function setOuter(k) { const e = S(k, 0, 1); for (const { G, s } of TOUR.leaves) G.position.x = s * (1.1 + SLIDE * e); for (const { G, s } of outer) G.position.x = s * (0.55 + SLIDE * e); for (const [m, o] of c.washes) m.material.opacity = o * (1 - e); for (const m of c.pulse) m.visible = k === 0; lock.visible = far.visible = I.away || k > 0; setGate(outerGate, k < 0.6); }
   function setInner(k) { const e = S(k, 0, 1); for (const { G, s } of inner) G.position.x = s * (0.55 + 1.06 * e); setGate(innerGate, k < 0.6); }
   function setTint(k) { I.tint = k; glass.opacity = 0.16 + 0.84 * k; room.visible = I.away && (k < 1 || I.in > 0 || I.at === 'room'); }
   function setLamp(k) { I.green = k; beacon.color.copy(RED).lerp(GREEN, k).multiplyScalar(1.15); halo.color.copy(RED).lerp(GREEN, k); beaconTone.value.copy(RED).lerp(GREEN, k); shine(); }
   /** While the doors are shut the lamps go down and the red or green light fills the place. */
   function shine() { const q = I.seq, k = I.glow = q && q.shut ? S(q.t, 0, 0.3) * (1 - S(q.t, 1.5, 2.2)) : 0; lamp.value.setScalar(1 - 0.62 * k); wash.value.copy(beaconTone.value).multiplyScalar(0.55 + 0.9 * k); halo.opacity = 0.6 + 0.4 * k; strip.color.setScalar(1.6 - 1.1 * k); }
   /** The switch-over, while every door is shut: from here on only one of the two scenes is drawn. */
-  function cross(away) { if (I.away === away) return; I.away = away; (away ? stage : c.scene).add(lock, c.footprint); if (away) c.lower(); c.calm(); }
+  function cross(away) { if (I.away === away) return; I.away = away; (away ? stage : c.scene).add(lock, far, c.footprint); if (away) c.lower(); c.calm(); }
   /** One pass through the airlock. In: about two and a half seconds, with mist. Back: just the light. */
   function pass(to) { I.seq = { to, t: 0, shut: false }; I.free = ''; c.sound('swish'); }
   function updatePass(dt) {
@@ -369,8 +370,8 @@ ${toned}
     } else { slide('in', near(ZS, I.in > 0 ? 2.6 : 2.1) || I.go.length > 0 && I.go[0].z > ZS, dt); if (player.z > Z2 + 0.55 && I.in > 0) { I.at = 'lock'; pass('hall'); } }
     lead();
     if (!I.away) return false; if (!paused || I.seq) L?.update(dt, c.camera);
-    if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); lock.visible = I.in > 0 || I.tint < 1; } else { lock.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
-    lightsStep(dt); view(dt); if (K) { c.viewStep(dt); if (I.at !== 'room') { if (K.busy) K.stop(); if (K.JOB.tool && !K.JOB.load) K.put(); } if (!paused) K.update(dt); } if (!paused) { N?.update(dt, day.value); T3?.update(dt); G2?.T && I.ready && G2.update(dt); } G3?.update(paused ? 0 : dt); c.steps(dt); return true;
+    if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); lock.visible = I.in > 0 || I.tint < 1; far.visible = true; { const d = TOUR.glass ? 0.3 + 0.62 * day.value : 1; far.shade = (far.shade ?? 1) + (d - (far.shade ?? 1)) * Math.min(1, dt * 3); glass.color.set(TOUR.glass ? '#d5dfd8' : '#07100e').multiplyScalar(far.shade); } } else { if (far.shade !== 1) { far.shade = 1; glass.color.set(TOUR.glass ? '#d5dfd8' : '#07100e'); } lock.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
+    if (!paused && mud.value !== mud.to && !calmBusy()) { const v = mud.to - mud.value; mud.value = Math.abs(v) < 0.004 ? mud.to : mud.value + Math.sign(v) * Math.min(Math.abs(v), dt / 5); } lightsStep(dt); view(dt); if (K) { c.viewStep(dt); if (I.at !== 'room') { if (K.busy) K.stop(); if (K.JOB.tool && !K.JOB.load) K.put(); } if (!paused) K.update(dt); } if (!paused) { N?.update(dt, day.value); T3?.update(dt); G2?.T && I.ready && G2.update(dt); } G3?.update(paused ? 0 : dt); c.steps(dt); return true;
   }
   const slide = (k, want, dt) => { const v = clamp(I[k] + (want ? dt / 0.55 : -dt / 0.7), 0, 1); if (v === I[k]) return; if (I[k] === 0) c.sound('swish'); I[k] = v; k === 'in' ? (setInner(v), I.at === 'lock' && setTint(0)) : setOuter(v); };
   /** A tap on a door leads her all the way through. Any touch of her own takes over. */
@@ -449,7 +450,7 @@ ${toned}
   buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0); if (TOUR.room) TOUR.room.visible = false;
   /** The other way in and out, by the basement stairs: no airlock, just the switch-over. */
   const shutAll = () => { I.seq = null; I.go = []; I.free = ''; I.out = I.in = 0; setOuter(0); setInner(0); setLamp(0); };
-  function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; room.visible = true; return true; }
+  function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; far.visible = true; room.visible = true; return true; }
   function leave() { cross(false); shutAll(); I.at = 'hall'; EYE.k = 0; EYE.h = null; if (c.camera.zoom !== 1) { c.camera.zoom = 1; c.camera.updateProjectionMatrix(); } }
-  return { tools: c, step, tap, doorTap, enter, leave, prepare: build, get ready() { return I.ready; }, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { mud, tools: c, step, tap, doorTap, enter, leave, prepare: build, get ready() { return I.ready; }, setLights, I, day, stage, room, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }
