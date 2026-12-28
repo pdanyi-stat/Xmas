@@ -7,13 +7,15 @@
    Light is worked out in the surfaces themselves, so no lamps are needed.
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
+import { vipers } from './keepers-vipers.js?v=1';
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
-  const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room); c.scene.add(gate, lock); lock.visible = false;
+  const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault); c.scene.add(gate, lock); lock.visible = false;
 
   /* Sizes in metres. x runs away from the hall, heights count from the floor. */
   const F = FL, ZD = -2.98, W = 0.39, X0 = 9, X1 = 12, H1 = 2.3, HD = 2.1;                     // the doors: middle, half width; the passage: from, to, height; door height
-  const R = { x0: X1 + 0.1, x1: 17.2, z0: -6.4, z1: 0.6, h: 3 }, TABLE = { x: 14.72, z: -3, w: 0.76, l: 2.2, y: 0.9 }, CART = { x: 13.75, z: -1.12 }, WIN = { z: -1.15, w: 1.5, y0: 1.35, y1: 2.45 };
+  const R = { x0: X1 + 0.1, x1: 17.2, z0: -6.4, z1: 0.6, h: 3 }, TABLE = { x: 14.72, z: -3, w: 0.76, l: 2.2, y: 0.9 }, CART = { x: 13.75, z: -1.36 }, WIN = { z: -1.15, w: 1.5, y0: 1.35, y1: 2.45 };
+  const D3 = { x: 14.1, w: 0.42, z: 0.66 };                                                     // the door from the kitchen to the viper room
   const POST = { x: 13.5, z: -3, yaw: -Math.PI / 2, pitch: -0.3 };                              // where she stands to work
 
   /* ── Surfaces ────────────────────────────────────────────────────── */
@@ -21,9 +23,10 @@ export function start(c) {
   const LIGHT = `uniform float uSun; varying vec3 vK, vKn;
     float kLamp(vec3 n, vec3 l, float reach) { float d = length(l); return max(dot(n, l / d), 0.) / (1. + d * d * reach); }
     vec3 kLight(vec3 p, vec3 n) { p.y -= ${F.toFixed(2)}; vec3 a = mix(vec3(.2, .17, .145), vec3(.4, .39, .375), .5 + .5 * n.y);
-      if (p.x > ${(R.x0 - 0.06).toFixed(2)}) { for (int i = 0; i < 2; i++) { vec3 q = vec3(clamp(p.x, 13.1, 16.1), 2.86, i == 0 ? -4.7 : -1.5); a += vec3(1., .97, .9) * .66 * kLamp(n, q - p, .13); }
+      if (p.x > ${(R.x0 - 0.06).toFixed(2)} && p.z < .67) { for (int i = 0; i < 2; i++) { vec3 q = vec3(clamp(p.x, 13.1, 16.1), 2.86, i == 0 ? -4.7 : -1.5); a += vec3(1., .97, .9) * .66 * kLamp(n, q - p, .13); }
         a += vec3(.86, .95, 1.06) * uSun * kLamp(n, vec3(17.1, 1.9, ${WIN.z.toFixed(2)}) - p, .24) * 1.1;
         float e = min(min(p.x - ${R.x0.toFixed(2)}, ${R.x1.toFixed(2)} - p.x), min(p.z - ${R.z0.toFixed(2)}, ${R.z1.toFixed(2)} - p.z)); a *= mix(1., mix(.74, 1., smoothstep(0., .55, e)), step(.7, abs(n.y))) * mix(1., mix(.72, 1., smoothstep(0., .5, p.y)), step(abs(n.y), .5)); }
+      else if (p.z > .67) { a += vec3(1., .97, .9) * .8 * kLamp(n, vec3(clamp(p.x, 13.1, 16.1), 2.86, 2.2) - p, .1); a *= mix(.72, 1., smoothstep(0., .5, p.y + step(.5, abs(n.y)))); if (p.z > 4.34 && p.y > .98 && p.y < 1.43 && abs(p.x - 14.65) < 1.36) { vec3 q = vec3(clamp(p.x, 13.3, 16.), 1.42, 4.5); a = vec3(.62, .5, .36) + vec3(1., .82, .55) * 1.05 * max(dot(n, normalize(q - p)), 0.); a *= mix(.6, 1., smoothstep(4.9, 4.6, p.z)); } }
       else a = a * 1.05 + vec3(1., .93, .8) * .8 * kLamp(n, vec3(10.5, 2.2, ${ZD}) - p, .5) + vec3(.1) * smoothstep(2., 0., p.y);
       return a; }`, sun = { value: 1 };
   /** A surface that carries the kitchen's light. shine: brushed steel. */
@@ -55,7 +58,7 @@ export function start(c) {
 
   /* ── The gray door, the passage and its second door ──────────────── */
   const hinge = (x, f) => { const G = new THREE.Group(); G.position.set(x, 0, ZD - W); const I = apart(f); I.position.set(-x, 0, W - ZD); G.add(I); return G; };
-  let first, second;
+  let first, second, third;
   {
     surfaces();
     const label = paper(512, 160, (g, w, h) => { g.fillStyle = '#5d6469'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e9ecee'; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = '#f4f6f7'; g.font = '700 74px "IBM Plex Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('KEEPERS ONLY', w / 2, 107, w - 60); });
@@ -83,12 +86,12 @@ export function start(c) {
   function build() {
     const { x0, x1, z0, z1, h } = R, t = TABLE, ty = F + t.y;
     group(() => {
-      box(K.floor, x0 - 0.1, x1, F - 0.05, F, z0, z1); box(K.white, x0 - 0.1, x1, F + h, F + h + 0.05, z0, z1); box(K.wall, x0, x1, F, F + h, z0 - 0.06, z0); box(K.wall, x0, x1, F, F + h, z1, z1 + 0.06);
+      box(K.floor, x0 - 0.1, x1, F - 0.05, F, z0, z1); box(K.white, x0 - 0.1, x1, F + h, F + h + 0.05, z0, z1); box(K.wall, x0, x1, F, F + h, z0 - 0.06, z0); box(K.wall, x0, D3.x - D3.w - 0.07, F, F + h, z1, z1 + 0.06); box(K.wall, D3.x + D3.w + 0.07, x1, F, F + h, z1, z1 + 0.06); box(K.wall, D3.x - D3.w - 0.07, D3.x + D3.w + 0.07, F + HD + 0.07, F + h, z1, z1 + 0.06); for (const s of [-1, 1]) box(K.sage ||= mat('#a9bba0'), Math.min(D3.x + s * D3.w, D3.x + s * (D3.w + 0.08)), Math.max(D3.x + s * D3.w, D3.x + s * (D3.w + 0.08)), F, F + HD + 0.07, z1 - 0.02, z1 + 0.1); box(K.sage, D3.x - D3.w, D3.x + D3.w, F + HD, F + HD + 0.08, z1 - 0.02, z1 + 0.1); box(K.floor, D3.x - D3.w, D3.x + D3.w, F - 0.05, F, z1, z1 + 0.1);
       box(K.wall, x0 - 0.1, x0, F, F + h, z0, ZD - W - 0.07); box(K.wall, x0 - 0.1, x0, F, F + h, ZD + W + 0.07, z1); box(K.wall, x0 - 0.1, x0, F + HD + 0.07, F + h, ZD - W - 0.07, ZD + W + 0.07);
       for (const s of [-1, 1]) box(K.cream, x0 - 0.1, x0 + 0.02, F, F + HD + 0.07, Math.min(ZD + s * W, ZD + s * (W + 0.08)), Math.max(ZD + s * W, ZD + s * (W + 0.08))); box(K.cream, x0 - 0.1, x0 + 0.02, F + HD, F + HD + 0.08, ZD - W, ZD + W);
       const a = WIN.z - WIN.w / 2, b = WIN.z + WIN.w / 2; box(K.wall, x1, x1 + 0.08, F, F + h, z0, a); box(K.wall, x1, x1 + 0.08, F, F + h, b, z1); box(K.wall, x1, x1 + 0.08, F, F + WIN.y0, a, b); box(K.wall, x1, x1 + 0.08, F + WIN.y1, F + h, a, b);
       for (const z of [a, WIN.z - 0.02, b - 0.04]) box(K.white, x1 - 0.02, x1 + 0.05, F + WIN.y0, F + WIN.y1, z, z + 0.04); for (const y of [WIN.y0, (WIN.y0 + WIN.y1) / 2 - 0.02, WIN.y1 - 0.04]) box(K.white, x1 - 0.02, x1 + 0.05, F + y, F + y + 0.04, a, b); box(K.white, x1 - 0.09, x1, F + WIN.y0 - 0.04, F + WIN.y0, a - 0.05, b + 0.05);
-      for (const [p, q, r, s] of [[x0, x1, z0, z0 + 0.02], [x0, x1, z1 - 0.02, z1], [x1 - 0.02, x1, z0, z1]]) box(K.dark, p, q, F, F + 0.1, r, s);
+      for (const [p, q, r, s] of [[x0, x1, z0, z0 + 0.02], [x0, D3.x - D3.w - 0.08, z1 - 0.02, z1], [D3.x + D3.w + 0.08, x1, z1 - 0.02, z1], [x1 - 0.02, x1, z0, z1]]) box(K.dark, p, q, F, F + 0.1, r, s);
       // Pipes, ducts and wiring under the ceiling and on the walls, as in the real one
       const run = (m, r, pts) => put(m, limb(pts.map(p => [p[0], F + p[1], p[2]]), () => r, 8 * pts.length, 10));
       put(K.steel, new THREE.CylinderGeometry(0.17, 0.17, x1 - x0, 18).rotateZ(Math.PI / 2), (x0 + x1) / 2, F + 2.76, z0 + 0.3); for (let i = 0; i < 6; i++) put(K.gray, new THREE.CylinderGeometry(0.176, 0.176, 0.03, 18).rotateZ(Math.PI / 2), x0 + 0.5 + i * 0.85, F + 2.76, z0 + 0.3);
@@ -110,13 +113,13 @@ export function start(c) {
       const sx = x1 - 0.62; box(K.steel, sx, x1, F + 0.86, F + 0.9, -2, -1.62); box(K.steel, sx, x1, F + 0.86, F + 0.9, -0.72, 0.3); box(K.steel, sx, sx + 0.07, F + 0.86, F + 0.9, -1.62, -0.72); box(K.steel, x1 - 0.12, x1, F + 0.86, F + 0.9, -1.62, -0.72); box(K.steel, x1 - 0.015, x1, F + 0.9, F + 1.12, -2, 0.3); box(K.gray, sx + 0.07, x1 - 0.12, F + 0.6, F + 0.61, -1.62, -0.72); for (const [p, q, r, s] of [[sx + 0.05, sx + 0.07, -1.62, -0.72], [x1 - 0.12, x1 - 0.1, -1.62, -0.72], [sx + 0.05, x1 - 0.1, -1.64, -1.62], [sx + 0.05, x1 - 0.1, -0.72, -0.7]]) box(K.steel, p, q, F + 0.6, F + 0.87, r, s);
       for (const z of [-1.96, 0.26]) for (const x of [sx + 0.05, x1 - 0.05]) put(K.steel, new THREE.CylinderGeometry(0.018, 0.018, 0.86, 8), x, F + 0.43, z); run(K.steel, 0.014, [[x1 - 0.06, 0.9, -1.17], [x1 - 0.06, 1.2, -1.17], [x1 - 0.12, 1.27, -1.17], [x1 - 0.24, 1.24, -1.17], [x1 - 0.27, 1.12, -1.17]]);
       soft(K.tub, sx + 0.12, x1 - 0.14, F + 0.9, F + 1.04, -0.5, 0.1, 0.03); lathe(K.teal, [[0.001, 0], [0.035, 0], [0.035, 0.13], [0.012, 0.16], [0.012, 0.19], [0.001, 0.19]], x1 - 0.12, F + 0.9, -1.8, 12);
-      lathe(K.dark, [[0.001, 0], [0.24, 0], [0.29, 0.66], [0.31, 0.67], [0.31, 0.72], [0.28, 0.75], [0.001, 0.78]], 12.62, F, 0.12, 24); for (const s of [-1, 1]) box(K.dark, 12.62 - 0.04, 12.62 + 0.04, F + 0.55, F + 0.64, 0.12 + s * 0.3 - 0.03, 0.12 + s * 0.3 + 0.03);
+      lathe(K.dark, [[0.001, 0], [0.24, 0], [0.29, 0.66], [0.31, 0.67], [0.31, 0.72], [0.28, 0.75], [0.001, 0.78]], 12.44, F, 0.12, 24); for (const s of [-1, 1]) box(K.dark, 12.44 - 0.04, 12.44 + 0.04, F + 0.55, F + 0.64, 0.12 + s * 0.3 - 0.03, 0.12 + s * 0.3 + 0.03);
       const w = { x: 14.6, z: z0 + 0.28 }; for (const y of [0.35, 0.85, 1.35, 1.85]) { box(K.steel, w.x - 0.7, w.x + 0.7, F + y, F + y + 0.02, w.z - 0.2, w.z + 0.2); } for (const p of [-0.68, 0.68]) for (const q of [-0.18, 0.18]) put(K.steel, new THREE.CylinderGeometry(0.013, 0.013, 2, 8), w.x + p, F + 1, w.z + q);
       for (const [x, y, b, m] of [[-0.5, 0.37, 0.36, K.tub], [0, 0.37, 0.36, K.tub], [0.46, 0.37, 0.3, K.blue], [-0.45, 0.87, 0.3, K.wood], [0.35, 0.87, 0.5, K.tub], [-0.42, 1.37, 0.42, K.cream], [0.12, 1.37, 0.28, K.tub]]) soft(m, w.x + x - b / 2, w.x + x + b / 2, F + y, F + y + 0.24, w.z - 0.16, w.z + 0.16, 0.015); for (let i = 0; i < 5; i++) lathe(i % 2 ? K.teal : K.red, [[0.001, 0], [0.045, 0], [0.045, 0.15], [0.03, 0.17], [0.03, 0.2], [0.001, 0.2]], w.x + 0.02 + i * 0.12, F + 1.87, w.z, 12); for (let i = 0; i < 3; i++) soft(K.hay, w.x - 0.62 + i * 0.2, w.x - 0.45 + i * 0.2, F + 1.87, F + 2.05, w.z - 0.14, w.z + 0.14, 0.03);
       for (const z of [-4.7, -1.5]) { box(K.white, 13, 16.2, F + h - 0.07, F + h - 0.02, z - 0.09, z + 0.09); }
       for (const [x, z, sx1, sz1] of [[x0 + 0.62, ZD, 0.03, 1.5]]) box(K.yellow, x, x + sx1, F + 0.001, F + 0.003, z - sz1, z + sz1);
     });
-    blob(t.x, t.z, 1.1, 2.6, 0.55); blob(R.x1 - 0.36, -4.57, 1, 1.2, 0.6); blob(R.x1 - 0.36, -5.65, 0.95, 1, 0.55); blob(R.x1 - 0.3, -0.85, 0.9, 2.7, 0.5); blob(12.62, 0.12, 0.85, 0.85, 0.6); blob(14.6, z0 + 0.28, 1.7, 0.7, 0.45);
+    blob(t.x, t.z, 1.1, 2.6, 0.55); blob(R.x1 - 0.36, -4.57, 1, 1.2, 0.6); blob(R.x1 - 0.36, -5.65, 0.95, 1, 0.55); blob(R.x1 - 0.3, -0.85, 0.9, 2.7, 0.5); blob(12.44, 0.12, 0.85, 0.85, 0.6); blob(14.6, z0 + 0.28, 1.7, 0.7, 0.45);
     for (const z of [-4.7, -1.5]) { const m = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.035, 0.05), new THREE.MeshBasicMaterial({ color: '#fffdf4' })); m.position.set(14.6, F + h - 0.08, z); room.add(m); }
     // Morning sky and tree tops behind the window
     const sky = paper(256, 200, (g, w, k) => { const q = g.createLinearGradient(0, 0, 0, k); q.addColorStop(0, '#bcd9ec'); q.addColorStop(1, '#f2f4ea'); g.fillStyle = q; g.fillRect(0, 0, w, k); for (let i = 0; i < 70; i++) { g.fillStyle = `hsla(${95 + i % 5 * 8},28%,${34 + i % 7 * 5}%,.8)`; g.beginPath(); g.arc((i * 53) % w, k - 6 - (i * 29) % 62, 12 + i % 5 * 4, 0, 7); g.fill(); } }); T.sky = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w + 0.5, 1.5).rotateY(-Math.PI / 2), sky.m); T.sky.position.set(x1 + 0.12, F + 1.9, WIN.z); room.add(T.sky);
@@ -153,6 +156,11 @@ export function start(c) {
 
     // The cart for finished meals
     group(() => { const { x, z } = CART; for (const y of [0.3, 0.78]) { soft(K.steel, x - 0.42, x + 0.42, F + y, F + y + 0.022, z - 0.25, z + 0.25, 0.008); } for (const p of [-0.4, 0.4]) for (const q of [-0.23, 0.23]) { put(K.steel, new THREE.CylinderGeometry(0.013, 0.013, 0.86, 8), x + p, F + 0.5, z + q); put(K.black, new THREE.CylinderGeometry(0.045, 0.045, 0.026, 14).rotateX(Math.PI / 2), x + p, F + 0.047, z + q); } put(K.steel, limb([[x + 0.4, F + 0.9, z - 0.23], [x + 0.47, F + 0.98, z - 0.2], [x + 0.47, F + 0.98, z + 0.2], [x + 0.4, F + 0.9, z + 0.23]], () => 0.012, 14, 8)); }); blob(CART.x, CART.z, 1.1, 0.8, 0.5);
+
+    // The sage green door to the viper room, half of it glass
+    third = new THREE.Group(); { const a = D3.x - D3.w + 0.008, b = D3.x + D3.w - 0.008, z = D3.z - 0.025, y = D3.z + 0.025, I = apart(() => { box(K.sage, a, b, F + 0.012, F + 1.16, z, y); box(K.sage, a, b, F + 1.86, F + HD - 0.012, z, y); box(K.sage, a, a + 0.12, F + 1.16, F + 1.86, z, y); box(K.sage, b - 0.12, b, F + 1.16, F + 1.86, z, y); for (const q of [-1, 1]) { const w = q < 0 ? z - 0.008 : y; box(K.sage, a + 0.1, b - 0.1, F + 0.2, F + 0.24, w, w + 0.008); box(K.sage, a + 0.1, b - 0.1, F + 1, F + 1.04, w, w + 0.008); put(K.dark, new THREE.BoxGeometry(0.13, 0.022, 0.03), a + 0.09, F + 1.02 + 0.06, q < 0 ? z - 0.03 : y + 0.03); } });
+      third.position.set(D3.x + D3.w, 0, D3.z); I.position.set(-D3.x - D3.w, 0, -D3.z); third.add(I); const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), new THREE.MeshBasicMaterial({ color: '#e6eee6', side: THREE.DoubleSide })); pane.position.set(-D3.w, F + 1.51, 0); third.add(pane);
+      const tag = paper(512, 190, (g, w, k) => { g.fillStyle = '#a3202c'; g.fillRect(0, 0, w, k); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(12, 12, w - 24, k - 24); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '700 74px "IBM Plex Sans", system-ui, sans-serif'; g.fillText('VIPER ROOM', w / 2, 92, w - 60); g.font = '500 44px "IBM Plex Sans", system-ui, sans-serif'; g.fillText('Count the snakes!', w / 2, 154, w - 60); }); for (const q of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.156), tag.m); m.rotation.y = q < 0 ? Math.PI : 0; m.position.set(-D3.w, F + 1.52, q * 0.012); third.add(m); } stage.add(third); }
 
     foods(ty); marks();
     { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: c.halo, color: '#000', transparent: true, opacity: 0.62, depthWrite: false }), shade.length), M = new THREE.Matrix4(); shade.forEach(([x, z, w, l], i) => m.setMatrixAt(i, M.makeScale(w * 1.25, 1, l * 1.2).setPosition(x, F + 0.006, z))); m.frustumCulled = false; room.add(m); }
@@ -262,14 +270,22 @@ export function start(c) {
   const atWork = () => Math.hypot(player.x - POST.x, player.z - POST.z) < 0.5;
 
   /* ── Walls to walk into ──────────────────────────────────────────── */
-  const solids = c.solids, solid = (x0, x1, z0, z1) => { const s = { x0, x1, z0, z1, on: true }; solids.push(s); return s; };
-  { const east = solids.find(s => s.x0 === 9 && s.x1 >= 12 && s.z0 <= -9 && s.z1 >= 9), z1 = east.z1; Object.assign(east, { x1: R.x0, z1: ZD - W - 0.03 }); solid(9, R.x0, ZD + W + 0.03, z1); solid(R.x0, 20, -9, R.z0); solid(R.x0, 20, R.z1, 9); solid(R.x1, 20, -9, 9);
-    solid(TABLE.x - TABLE.w / 2, TABLE.x + TABLE.w / 2, TABLE.z - TABLE.l / 2, TABLE.z + TABLE.l / 2); solid(R.x1 - 0.72, R.x1, -6, -4.1); solid(R.x1 - 0.62, R.x1, -2, 0.3); solid(12.3, 12.94, -0.2, 0.44); solid(13.9, 15.3, R.z0, R.z0 + 0.5); solid(CART.x - 0.44, CART.x + 0.5, CART.z - 0.26, CART.z + 0.26); }
-  const bar = x => solid(x - 0.05, x + 0.05, ZD - W - 0.03, ZD + W + 0.03), bar1 = bar(X0 + 0.06), bar2 = bar(X1 - 0.02), setBar = (b, x, shut) => { b.on = shut; b.x0 = shut ? x - 0.05 : 999; b.x1 = shut ? x + 0.05 : 999.1; };
-  c.nodes.push([8.3, ZD], [10.5, ZD], [12.75, ZD], [13.2, -4.9], [15.8, -4.6], [15.85, -2.4], [13.1, -2]);
+  const VS = {}; const solids = c.solids, solid = (x0, x1, z0, z1) => { const s = { x0, x1, z0, z1, on: true }; solids.push(s); return s; };
+  { const east = solids.find(s => s.x0 === 9 && s.x1 >= 12 && s.z0 <= -9 && s.z1 >= 9), z1 = east.z1; Object.assign(east, { x1: R.x0, z1: ZD - W - 0.03 }); solid(9, R.x0, ZD + W + 0.03, z1); solid(R.x0, 20, -9, R.z0); solid(R.x0, D3.x - D3.w, R.z1, 0.72); solid(D3.x + D3.w, 20, R.z1, 0.72); solid(R.x0, 20, 5.05, 9); solid(R.x0 - 0.05, R.x0 + 0.02, 0.7, 5.1); solid(R.x1, 20, 0.7, 5.1); solid(13.2, 16.1, 4.28, 5); const cart2 = solid(14, 14.6, 3.68, 4.12); VS.cart = cart2; solid(R.x1, 20, -9, 9);
+    solid(TABLE.x - TABLE.w / 2, TABLE.x + TABLE.w / 2, TABLE.z - TABLE.l / 2, TABLE.z + TABLE.l / 2); solid(R.x1 - 0.72, R.x1, -6, -4.1); solid(R.x1 - 0.62, R.x1, -2, 0.3); solid(12.1, 12.76, -0.2, 0.44); solid(13.9, 15.3, R.z0, R.z0 + 0.5); solid(CART.x - 0.44, CART.x + 0.5, CART.z - 0.26, CART.z + 0.26); }
+  const bar = x => solid(x - 0.05, x + 0.05, ZD - W - 0.03, ZD + W + 0.03), bar1 = bar(X0 + 0.06), bar2 = bar(X1 - 0.02), bar3 = solid(D3.x - D3.w, D3.x + D3.w, D3.z - 0.04, D3.z + 0.04), setBar = (b, x, shut) => { b.on = shut; b.x0 = shut ? x - 0.05 : 999; b.x1 = shut ? x + 0.05 : 999.1; };
+  c.nodes.push([8.3, ZD], [10.5, ZD], [12.75, ZD], [13.2, -4.9], [15.8, -4.6], [15.85, -2.4], [13.1, -2], [12.86, -1.9], [12.86, -0.65], [13.45, -0.65], [D3.x, -0.25], [D3.x, 1.5], [14.65, 2.86], [13.63, 2.86], [15.67, 2.86]);
+
+  const nest = vipers({ THREE, c, F, K, V, mat, paper, own, room: vault, concrete: () => c.toTexture(own(512, 512, (g, w) => { g.fillStyle = '#b7aa96'; g.fillRect(0, 0, w, w); c.veil(g, 'cloud', '#8a7758', 0.6, 1); c.veil(g, 'cloud', '#d3cabb', 0.5, 2); c.veil(g, 'grain', '#6f6450', 0.3, 2); g.strokeStyle = 'rgba(80,68,50,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 170); for (let i = 1; i < 9; i++) g.lineTo(i * 64, 170 + 26 * Math.sin(i * 2.3)); g.stroke(); }), true), doorX: D3.x, player });
+  const inVault = () => player.z > D3.z, setBar3 = shut => { bar3.on = shut; bar3.x0 = shut ? D3.x - D3.w : 999; bar3.x1 = shut ? D3.x + D3.w : 999.1; };
+  /** The door between kitchen and viper room. It lets nobody out who has not counted the snakes. */
+  function viperDoor(dt) { const go = I.go[0], close = Math.abs(player.x - D3.x) < 0.7 && Math.abs(player.z - D3.z) < (I.three > 0 ? 1.45 : 0.85), face = -Math.cos(player.yaw) * (inVault() ? -1 : 1), was = inVault(); let want = go ? !!go.third : close && (I.three > 0 || face > 0.6);
+    if (want && was && !go && I.three === 0 && !nest.safe) { want = false; if (!I.asked && Math.hypot(player.vx, player.vz) > 0.3) { I.asked = true; nest.leaving(); } } if (!close) I.asked = false; if (want && !nest.made) nest.build();
+    const v = clamp(I.three + (want ? dt : -dt) / 0.6, 0, 1); if (v !== I.three) { if (I.three === 0) c.sound('click'); if (v === 0) c.sound('tap'); I.three = v; third.rotation.y = -1.6 * v * v * (3 - 2 * v); setBar3(v < 0.6); } const now = inVault(); if (now !== I.was) { I.was = now; if (now) nest.arrive(); } vault.visible = nest.made && (I.three > 0 || now); room.visible = !now || I.three > 0; if (nest.made) { const x = nest.T.cart.position.x; VS.cart.x0 = x - 0.32; VS.cart.x1 = x + 0.32; } }
+  const toVipers = () => [{ x: D3.x, z: -0.28, yaw: Math.PI, third: true, when: () => true }, { x: D3.x, z: 1.5, yaw: Math.PI, third: true, when: () => I.three > 0.9 }, { third: false, get x() { return nest.view().x; }, z: 2.86, yaw: Math.PI, pitch: -0.31, when: () => true }], fromVipers = () => [{ x: D3.x, z: 1.6, yaw: 0, third: true, when: () => true }, { x: D3.x, z: -0.28, yaw: 0, third: true, when: () => I.three > 0.9 }, { ...POST, when: () => true }];
 
   /* ── In and out ──────────────────────────────────────────────────── */
-  const I = { away: false, at: 'hall', one: 0, two: 0, go: [], walk: null, turn: 0, tip: 0 }; let clock = 0;
+  const I = { away: false, at: 'hall', one: 0, two: 0, three: 0, was: false, asked: false, go: [], walk: null, turn: 0, tip: 0 }; let clock = 0;
   function swing(which, want, dt) { const v = clamp(I[which] + (want ? dt / 0.6 : -dt / 0.6), 0, 1); if (v === I[which]) return; if (I[which] === 0) c.sound('click'); if (v === 0) c.sound('tap'); I[which] = v; const k = v * v * (3 - 2 * v); if (which === 'one') { first.rotation.y = 1.5 * k; setBar(bar1, X0 + 0.06, v < 0.6); lock.visible = I.away || v > 0; } else { second.rotation.y = 1.62 * k; setBar(bar2, X1 - 0.02, v < 0.6); } }
   function cross(away) { if (I.away === away) return; I.away = away; (away ? stage : c.scene).add(gate, lock, c.footprint); lock.visible = true; if (away) { c.lower(); c.drop(); sun.value = c.evening() ? 0.12 : 1; if (!made) build(); else if (!J.now && J.i === 0) next(!c.meals().some(m => !m.done)); T.sky.material.color.set(c.evening() ? '#1a2440' : '#ffffff'); } else if (J.gift) { c.hand(J.gift); J.gift = ''; } c.calm(); }
   const near = (x, far) => Math.abs(player.z - ZD) < 0.75 && Math.abs(player.x - x) < far;
@@ -291,10 +307,10 @@ export function start(c) {
   function tick(dt) {
     clock += dt; const paused = c.paused(); if (!I.away) { if (!paused) stepIn(dt); return I.away; }
     if (!paused) { c.move(dt); stepIn(dt); } if (!I.away) return false;
-    if (made && !paused) work(dt);
+    if (made && !paused) { if (inVault() && nest.made) nest.step(dt); else work(dt); }
     // At the table her eyes follow the work a little, more on a narrow phone
-    const s = step0(), a = AIM[s], on = I.at === 'room' && atWork() && !c.gliding() && a; let ty = 0, tp = 0; if (on) { const slim = camera.aspect < 1 ? 0.8 : 0.32, want = Math.atan2(-(a[0] - player.x), -(a[2] - player.z)), d = Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw)); if (Math.abs(d) < 0.9) ty = clamp(d, -0.75, 0.75) * slim; if (camera.aspect < 1) tp = 0.02; }
-    const q = 1 - Math.exp(-dt * 3); I.turn += (ty - I.turn) * q; I.tip += (tp - I.tip) * q; room.visible = I.two > 0 || I.at === 'room'; c.viewStep(dt); camera.position.set(player.x, player.y + player.eye, player.z); camera.rotation.set(player.pitch + I.tip, player.yaw + I.turn, 0); c.steps(dt); return true;
+    const s = step0(), a = AIM[s], on = I.at === 'room' && !inVault() && atWork() && !c.gliding() && a; let ty = 0, tp = 0; if (on) { const slim = camera.aspect < 1 ? 0.8 : 0.32, want = Math.atan2(-(a[0] - player.x), -(a[2] - player.z)), d = Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw)); if (Math.abs(d) < 0.9) ty = clamp(d, -0.75, 0.75) * slim; if (camera.aspect < 1) tp = 0.02; } if (inVault() && nest.made && !c.gliding() && Math.cos(player.yaw) < -0.9 && Math.abs(player.x - nest.view().x) < 0.4) tp = nest.tip();
+    const q = 1 - Math.exp(-dt * 3); I.turn += (ty - I.turn) * q; I.tip += (tp - I.tip) * q; if (made && I.at === 'room') viperDoor(dt); else { room.visible = I.two > 0; vault.visible = false; } c.viewStep(dt); camera.position.set(player.x, player.y + player.eye, player.z); camera.rotation.set(player.pitch + I.tip, player.yaw + I.turn, 0); c.steps(dt); return true;
   }
   const step0 = () => J.now ? 'pack' : J.r ? step1() : 'board', step1 = () => { const s = MIX[J.r.kind][1][J.i]; return s === 'weigh' && J.sum > J.r.hi ? 'bowl' : s; };
 
@@ -302,6 +318,7 @@ export function start(c) {
   const hit = V(0, 0, 0);
   function tap(cx, cy) {
     c.aim(cx, cy); const ray = c.ray(), touch = (p, r) => { const d = ray.distanceSqToPoint(hit.set(...p)); return d < r * r ? hit.distanceTo(ray.origin) : 99; }; if (!made || I.at !== 'room') return;
+    { const inside = inVault(), t = (D3.z - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t - F, door = t > 0 && Math.abs(x - D3.x) < D3.w + 0.12 && y > 0 && y < HD + 0.1; if (inside) { if (door) { c.hush(); if (nest.leaving()) { I.go = fromVipers(); I.walk = null; player.vx = player.vz = 0; } return; } if (nest.tap(ray)) return; const u = (F - ray.origin.y) / ray.direction.y; if (u > 0) { const X = ray.origin.x + ray.direction.x * u, Z = ray.origin.z + ray.direction.z * u; if (X > R.x0 + 0.3 && X < R.x1 - 0.3 && Z > 1 && Z < 4.2) c.stroll({ x: X, z: Math.min(Z, 3.3), pitch: -0.08 }); } return; } if (door) { if (!nest.made) nest.build(); I.go = toVipers(); I.walk = null; player.vx = player.vz = 0; c.hush(); return; } }
     const ty = F + TABLE.y, list = [['fridge', [R.x1 - 0.7, F + 1.45, -4.57], 0.5], ['fridge', [R.x1 - 0.7, F + 0.75, -4.57], 0.5], ['chop', [14.5, ty + 0.64, -3.78], 0.2], ['chop', [14.8, ty + 0.2, -3.78], 0.24], ['bowl', [14.67, ty + 0.1, -3], 0.2], ['warm', [14.72, ty + 0.12, -2.22], 0.27], ['dust', [14.6, ty + 0.4, -2.93], 0.17], ['dust', [14.95, ty + 0.06, -2.62], 0.1], ['board', [R.x1, F + 2.08, -3.4], 0.5], ['board', [R.x1, F + 2.08, -2.7], 0.5]];
     const k = J.r?.kind, s = J.r ? step() : ''; if (s === 'weigh') { if (k === 'snake') T.pack.forEach((G, i) => list.push(['pile', [G.position.x, G.position.y + 0.03, G.position.z], 0.085, i])); else if (k === 'egg') T.eggs.forEach((G, i) => G.visible && list.push(['pile', [G.position.x, G.position.y + 0.03, G.position.z], 0.065, i])); else list.push(['pile', [14.52, ty + 0.04, -3.42], 0.2], ['pile', [14.52, ty + 0.04, -3.6], 0.2]); }
     const wanted = { fetch: 'fridge', chop: 'chop', weigh: J.r && J.sum > J.r.hi ? 'bowl' : 'pile', warm: 'warm', dust: 'dust' }[s] || (J.r ? '' : 'board');
@@ -312,5 +329,5 @@ export function start(c) {
     const o = ray.origin, v = ray.direction, t = (R.x0 - o.x) / v.x; if (t > 0) { const y = o.y + v.y * t - F, z = o.z + v.z * t; if (y > 0 && y < HD + 0.1 && Math.abs(z - ZD) < W + 0.15) { I.go = back(); I.walk = null; player.vx = player.vz = 0; c.hush(); return; } }
     const u = (F - o.y) / v.y; if (u > 0) { const x = o.x + v.x * u, z = o.z + v.z * u; if (x > R.x0 + 0.3 && x < R.x1 - 0.3 && z > R.z0 + 0.3 && z < R.z1 - 0.3) c.stroll({ x, z, pitch: -0.08 }); }
   }
-  return { c, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
+  return { c, nest, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
 }
