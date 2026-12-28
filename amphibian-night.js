@@ -89,7 +89,9 @@ export function night(k, K) {
     for (const p of left()) { const y = p.sea ? 1.25 : 2.02, bob = 0.04 * Math.sin(now.t * 1.5 + p.n), d = world(p, p1.set(p.sea ? 0 : 0, y + bob, p.sea ? 0.6 : 0.22), p2).distanceTo(camera.position), s = clamp(0.05 * d, 0.14, 0.42); card(3, p2, camera.quaternion, s * 2, s * 2, GOLD, 0.28); card(5, p2, camera.quaternion, s, s, GOLD, 1); }
     if (ROUND.want && !c.gliding()) { const p = ROUND.want; ROUND.want = null; const q = K.standAt(p, p.list[0]); if (Math.hypot(player.x - q.x, player.z - q.z) < 0.9) goodnight(p); }
     if (left().length) { if (!c.gliding() && (ROUND.still += dt) > 14) { ROUND.still = 0; c.watch(`Still to go: ${names(left()[0])}. Look for the golden moon.`, 'moon', 6); } return; }
-    const was = ROUND.end; ROUND.end += dt; if (was < -0.6 && ROUND.end >= -0.6) { c.stroll(SKY.view()); c.nite('Look up!', stop); I.dusk = 0; } if (ROUND.end < 0) return; const t0 = ROUND.end - 1.6, t1 = was - 1.6;
+    const was = ROUND.end; ROUND.end += dt; if (was < -0.6 && ROUND.end >= -0.6) { c.stroll(SKY.view()); c.nite('Look up!', stop); I.dusk = 0; } if (ROUND.end < 0) return;
+    { const q = SKY.view(), off = !c.gliding() && !c.held() && (Math.hypot(player.x - q.x, player.z - q.z) > 0.5 || Math.abs(player.pitch - q.pitch) > 0.5 || Math.cos(player.yaw - q.yaw) < 0.85); ROUND.off = off ? (ROUND.off || 0) + dt : 0; if (ROUND.off > 1.5) { ROUND.off = 0; c.stroll(q); } }   // a touch turned her away from the stars: back she goes
+    const t0 = ROUND.end - 1.6, t1 = was - 1.6;
     AT.forEach((t, i) => { if (t1 < t && t0 >= t) { c.bell(TWINKLE[i], 0.085, 1.9); c.bell(TWINKLE[i] * 2, 0.03, 1.6); if (i < PIC.at.length) SKY.lit[i] = 0; if (i === PIC.at.length) SKY.join = 0; if (i % 14 === 13) voice(place(['am-green', 'am-leaf', 'am-chicken'][i / 14 | 0]), 0.35); } });
     if (t1 < 18.5 && t0 >= 18.5) c.watch(`Goodnight, Keeper ${c.kid()}.`, 'moon', 9); if (t0 > AT.at(-1) + 2.5) { K.ST.x.nite = Date.now(); K.note('room', 'night'); stop(true); c.watch('The night animals will keep watch until morning.', 'moon', 6); }
   }

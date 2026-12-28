@@ -2706,19 +2706,19 @@ canvas.addEventListener('pointerdown', e => {
   if (paused) return;
   if (VIEW.on && e.pointerType !== 'mouse') { PINCH.at.set(e.pointerId, [e.clientX, e.clientY]); if (PINCH.at.size === 2) { startPinch(); canvas.setPointerCapture(e.pointerId); return; } }
   if (drag || PINCH.on) return;
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag');
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, t: e.timeStamp }; canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag');
 });
 canvas.addEventListener('pointermove', e => {
   if (PINCH.at.has(e.pointerId)) { PINCH.at.set(e.pointerId, [e.clientX, e.clientY]); if (PINCH.on) return movePinch(); }
   if (!drag || drag.id !== e.pointerId) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > 12) glide = null;   // a real drag takes over from a walk
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved > (e.pointerType === 'mouse' ? 12 : 20) && !niteLed()) glide = null;   // a real drag takes over from a walk, but not from one that the goodnight leads
   if (NITE.on && niteDrag(e, dx, dy) || MORN.on && mornDrag(e, dx, dy)) return;
   look(-dx, -dy, (e.pointerType === 'mouse' ? 0.0032 : 0.0048) / (VIEW.on ? camera.zoom : 1));
 });
 const endDrag = e => {
   PINCH.at.delete(e.pointerId); if (PINCH.on) { if (!PINCH.at.size) PINCH.on = false; return; }
   if (!drag || drag.id !== e.pointerId) return;
-  NITE.hold = null; const click = e.type === 'pointerup' && drag.moved < (e.pointerType === 'mouse' ? 5 : 12); drag = null; canvas.classList.remove('drag');
+  NITE.hold = null; const click = e.type === 'pointerup' && drag.moved < (e.pointerType === 'mouse' ? 5 : e.timeStamp - drag.t < 400 ? 20 : 12); drag = null; canvas.classList.remove('drag');
   if (click) tap(e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
@@ -3055,7 +3055,7 @@ function flickable(el, ready, gone, held = () => {}) {
 const flickReset = flickable(card2, e => !$('tube') && !ending && performance.now() - openedAt > 350 && !e.target.closest('input'), () => closeCard());   // every card but the computer
 /** A card with more to read than fits scrolls up and down, and is swiped away to the side. */
 { const look = new ResizeObserver(() => card2.classList.toggle('tall', !card2.classList.contains('clip') && card2.scrollHeight > card2.clientHeight + 3)); look.observe(card2); look.observe($('cb')); }
- veil2.addEventListener('click', e => { if (e.target === veil2) closeCard(); });
+ veil2.addEventListener('click', e => { if (e.target === veil2 && !(NITE.on && NITE.phase === 'note')) closeCard(); });
 addEventListener('keydown', e => {
   document.documentElement.dataset.input = 'key';
   if (ending) { if (e.key === 'Tab') e.preventDefault(); return; }   // only the ending's own button can be used
@@ -3599,6 +3599,7 @@ try { const s = JSON.parse(localStorage.getItem('herp-night')) || {}; NIGHT.n = 
 const strayed = key => ESC.home === key && ESC.phase && ESC.phase !== 'safe';
 function nightfall() {
   const N = NIGHT, some = N.maybe.filter(k => k !== N.last?.[0] || Math.random() < 0.3).sort(() => Math.random() - 0.5).slice(0, 2); N.last = some; Object.assign(N, { on: true, up: [...N.sure, ...some].filter(k => !strayed(k)), found: [], see: {}, told: {} }); hideStars();
+  if (JOB.tool >= 0 && !VIEW.on && !VET.on && !JOB.e && !forCan() && !LITTER.held) { JOB.tool = -1; JOB.want = null; }   // free hands for the games in the dark
   if (player.z < DOOR.z) whisper(`${N.up.length} kinds of animals are up after dark, and seven glow stars are hiding. Can your flashlight find them all?`, 9);
 }
 /** How sleepy each animal is, and the stirring of those that are awake. */
@@ -3730,7 +3731,7 @@ function drawStars(dt, k, play) {
   for (const s of H.list) {
     if (s.fly < 0) {
       const d = starAt.copy(s.p).sub(camera.position).length(), F = FACING[s.f], front = -(starAt.x * F[0] + starAt.y * F[1] + starAt.z * F[2]) > 0;
-      if (play && LIGHTS.beam > 0.9 && front && d < 3.6 && starAt.dot(ahead) > d * 0.955) { if ((s.see += dt) > 0.7) catchStar(s); } else s.see = 0;
+      if (play && LIGHTS.beam > 0.9 && front && d < 5 && starAt.dot(ahead) > d * 0.945) { if ((s.see += dt) > 0.45) catchStar(s); } else s.see = 0;
       const beat = 0.8 + 0.2 * Math.sin(now * 1.7 + s.ph) + s.see * 0.9; if (front) { glowQ.setFromAxisAngle(glowZ.set(0, 0, 1), s.spin); glowQ.premultiply(FACE[s.f]); glowCard(0, s.p, glowQ, 0.27, 0.27, STARRY, k * beat * (1 - THREE.MathUtils.smoothstep(d, 8, 13))); }
     } else if (s.fly < 1) {
       s.fly = Math.min(1, s.fly + dt / 2.1); const e = s.fly * s.fly * (3 - 2 * s.fly), u = 1 - e; onRoof(...pic.at[s.at], starEnd); starMid.set(THREE.MathUtils.clamp(s.from.x, -4, 4), FL + 2.9, THREE.MathUtils.clamp(s.from.z, -1.9, 1.9));
@@ -3754,11 +3755,13 @@ function croak(i) {
   const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = VOICE[i][0]; g.gain.value = 1; s.connect(g).connect(SOUND.out); s.start();
 }
 const nextSong = () => { const S = SING; S.seq = Array.from({ length: S.len }, () => Math.random() * 2 | 0); if (S.seq.every(q => q === S.seq[0])) S.seq[Math.random() * S.len | 0] ^= 1; Object.assign(S, { phase: 'show', i: 0, t: -0.7 }); };
+const frogsIn = () => !strayed('north-2') && !singers().some(a => a.gone);
+function startSong() { const S = SING; S.near = 0; S.len = 2; nextSong(); S.t = -2.2; whisper('The frogs want to sing with you! Listen, then tap the same frogs.', 6); }
 function updateSong(dt, play) {
-  const S = SING, d = Math.hypot(player.x + 3.3, player.z + 7), here = play && d < 2.9 && Math.cos(player.yaw) > 0.55 && !strayed('north-2') && !singers().some(a => a.gone); for (const i of [0, 1]) S.lit[i] = Math.max(0, S.lit[i] - dt * 1.5);
-  if (!here) { S.near = 0; if (S.phase && (d > 3.4 || !NIGHT.on)) S.phase = ''; if (d > 3.4) S.shy = false; if (!S.phase) return; }
+  const S = SING, d = Math.hypot(player.x + 3.3, player.z + 7), here = play && d < 3.6 && Math.cos(player.yaw) > 0.4 && frogsIn(); for (const i of [0, 1]) S.lit[i] = Math.max(0, S.lit[i] - dt * 1.5);
+  if (!here) { S.near = 0; if (S.phase && (d > 4.2 || !NIGHT.on)) S.phase = ''; if (d > 4.2) S.shy = false; if (!S.phase) return; }
   if (S.phase) for (const a of singers()) a.prowl = 2.5;                  // no other calls while they sing together
-  if (!S.phase) { if (S.shy || !NIGHT.found.includes('north-2') || glide || JOB.tool >= 0 || ESC.phase) return; if ((S.near += dt) > 4.5) { S.near = 0; S.len = 2; nextSong(); S.t = -2.2; whisper('The frogs want to sing with you! Listen, then tap the same frogs.', 6); } return; }
+  if (!S.phase) { if (S.shy || glide || JOB.tool >= 0 || ESC.phase === 'carry') return; if ((S.near += dt) > 2) startSong(); return; }
   S.t += dt;
   if (S.phase === 'show') { if (S.t >= 0) { if (S.i < S.seq.length) { croak(S.seq[S.i++]); S.t = -0.85; } else { S.phase = 'copy'; S.i = 0; S.t = 0; } } }
   else if (S.phase === 'copy') { if (S.t > 14) { S.phase = 'show'; S.i = 0; S.t = -0.3; } }
@@ -3768,7 +3771,7 @@ function updateSong(dt, play) {
 }
 /** A tap on a frog during the song. */
 function singTap() {
-  const S = SING; if (!S.phase) return false; let best = -1, near = 1.7; singers().forEach((a, i) => { for (const p of a.spots) { const d = Math.sqrt(ray.ray.distanceSqToPoint(p)) / a.size; if (d < near) { near = d; best = i; } } }); if (best < 0) return false;
+  const S = SING; if (!S.phase && (JOB.tool >= 0 || !frogsIn() || Math.hypot(player.x + 3.3, player.z + 7) > 3.6)) return false; let best = -1, near = 1.7; singers().forEach((a, i) => { for (const p of a.spots) { const d = Math.sqrt(ray.ray.distanceSqToPoint(p)) / a.size; if (d < near) { near = d; best = i; } } }); if (best < 0) return false; if (!S.phase) { startSong(); return true; }      // a tap on a frog asks for a song at once
   if (S.phase !== 'copy') return true; croak(best); S.t = 0; if (best !== S.seq[S.i]) { S.phase = 'again'; whisper('Almost! Listen once more.', 3); return true; }
   if (++S.i < S.seq.length) return true; if (S.len < 5) { S.phase = 'good'; bell(NOTES[S.len + 3], 0.12, 1.4, 0.55); bell(NOTES[S.len + 5], 0.12, 1.6, 0.7); return true; }
   S.phase = 'win'; act1('frog song'); chime([523, 659, 784, 1047, 1319]); singers().forEach((a, i) => { act(a, i ? 'twirl' : 'bounce'); }); whisper(`You sang the whole frog song! The frogs love it, ${KID.name}!`, 7); return true;
@@ -3777,28 +3780,29 @@ function drawSong(k) { const S = SING; if (!S.phase) return; singers().forEach((
 
 /* Water music: the pool in the dark is an instrument, low notes on her left and high ones on her right. */
 function waterNote(x, z, soft = 1, n = THREE.MathUtils.clamp(Math.floor((starAt.set(x, WATER, z).project(camera).x * 0.55 + 0.5) * 10), 0, 9)) { const P = PLINK; P.rings.push({ x, z, n, t: 0, soft }); if (P.rings.length > 9) P.rings.shift(); bell(NOTES[n], 0.17 * soft, 2); return n; }
+const bySide = far => Math.max(Math.abs(player.x) - ISLE.x, Math.abs(player.z) - ISLE.z) < far, playsWater = () => JOB.tool !== CAMERA && !(JOB.tool >= BAG && JOB.tool < CARE0);
 const byRail = () => Math.max(Math.abs(player.x) - ISLE.x, Math.abs(player.z) - ISLE.z) < 1.7;
 const openWater = (x, z) => Math.abs(x) < 4.75 && Math.abs(z) < 2.75 && FL + isleHeight(x, z) < WATER - 0.02;
 /** Where the last aimed ray meets open water, or null. */
-function onWater() { const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -0.05) return null; const t = (WATER - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t; return openWater(x, z) ? [x, z] : null; }
+function onWater() { const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -0.05) return null; const t = (WATER - o.y) / d.y, x = o.x + d.x * t, z = o.z + d.z * t; if (openWater(x, z)) return [x, z]; if (Math.abs(x) > 5.1 || Math.abs(z) > 3.1) return null; for (let r = 0.15; r < 0.95; r += 0.2) for (let i = 0; i < 12; i++) { const X = x + r * Math.cos(i * 0.5236), Z = z + r * Math.sin(i * 0.5236); if (openWater(X, Z)) return [X, Z]; } return null; }     // a tap on the bank counts for the water beside it
 function waterTap() {
-  if (!byRail() || BIG.phase || JOB.tool >= 0 || glide) return false; const w = onWater(); if (!w || turtles.some(t => ray.ray.distanceSqToPoint(t.G.position) < (0.42 * t.G.scale.x) ** 2)) return false;
+  if (!bySide(4.5) || BIG.phase || !playsWater()) return false; const w = onWater(); if (!w || touched && touched.distanceTo(ray.ray.origin) < Math.hypot(w[0] - ray.ray.origin.x, WATER - ray.ray.origin.y, w[1] - ray.ray.origin.z) || turtles.some(t => ray.ray.distanceSqToPoint(t.G.position) < (0.42 * t.G.scale.x) ** 2)) return false;
   const P = PLINK; waterNote(...w); P.told = true; P.drip = 9; const { n } = P.rings.at(-1); if (P.echo || clock.value - P.t > 3) { P.echo = null; P.tune = []; } P.tune.push([clock.value, ...w, n]); if (P.tune.length > 12) P.tune.shift(); P.t = clock.value; return true;
 }
 const SHINE = [0.25, 0.85, 1];
 function updatePond(dt, k, play) {
   const P = PLINK, now = clock.value; for (const r of P.rings) r.t += dt; P.rings = P.rings.filter(r => r.t < 2.4);
-  if (play && byRail() && !BIG.phase && JOB.tool < 0) {
+  if (play && bySide(4.5) && !BIG.phase && playsWater()) {
     if (P.echo) { while (P.echo.length && now >= P.echo[0][0]) { const [, x, z, n] = P.echo.shift(); waterNote(x, z, 0.7, n); } if (!P.echo.length) P.echo = null; P.drip = 6; }
     else if (P.tune.length > 3 && now - P.t > 2.2) { const [t0] = P.tune[0]; P.echo = P.tune.map(([t, ...w]) => [now + 0.1 + t - t0, ...w]); P.tune = []; act1('water music'); }       // the pool plays her tune back
-    else if ((P.drip -= dt) < 0) { P.drip = 5 + Math.random() * 3; camera.getWorldDirection(ahead); for (let i = 0; i < 12; i++) { const a = 2.2 + Math.random() * 1.6, l = Math.hypot(ahead.x, ahead.z) || 1, x = player.x + ahead.x / l * a + Math.random() - 0.5, z = player.z + ahead.z / l * a + Math.random() - 0.5; if (openWater(x, z)) { waterNote(x, z, 0.35); if (!P.told && !glide) { P.told = true; whisper('Drip! The dark water sings. Tap it to play a tune.', 5); } break; } } }
+    else if (bySide(2.6) && (P.drip -= dt) < 0) { P.drip = 5 + Math.random() * 3; camera.getWorldDirection(ahead); for (let i = 0; i < 12; i++) { const a = 2.2 + Math.random() * 1.6, l = Math.hypot(ahead.x, ahead.z) || 1, x = player.x + ahead.x / l * a + Math.random() - 0.5, z = player.z + ahead.z / l * a + Math.random() - 0.5; if (openWater(x, z)) { waterNote(x, z, 0.35); if (!P.told && !glide) { P.told = true; whisper('Drip! The dark water sings. Tap it to play a tune.', 5); } break; } } }
   } else P.echo = null;
   for (const r of P.rings) for (const lag of [0, 0.28, 0.56]) { const t = r.t - lag; if (t < 0) continue; const s = 0.06 + 0.62 * (1 - Math.exp(-t * 1.5)), o = Math.exp(-t * 1.9) * (1 - lag * 0.8) * (0.35 + 0.65 * r.soft); starAt.set(r.x, WATER + 0.02, r.z); glowCard(2, starAt, FACE.u, s, s, SHINE, k * o); if (!lag) glowCard(3, starAt, FACE.u, 0.4, 0.4, SHINE, k * o * 0.8 * Math.exp(-t * 2)); }
 }
 /** A tap in the dark. Uses the ray that pick() just aimed. */
 function nightTap(hot) {
   if (!nightPlay() || LIGHTS.t < 2.7 || ESC.phase === 'carry') return false; let best = null, near = 1e9;
-  for (const s of HUNT.list) if (s.fly < 0) { const d = s.p.distanceTo(camera.position), F = FACING[s.f]; if (d > 7 || d > near || Math.sqrt(ray.ray.distanceSqToPoint(s.p)) > Math.max(0.2, 0.05 * d) || (camera.position.x - s.p.x) * F[0] + (camera.position.y - s.p.y) * F[1] + (camera.position.z - s.p.z) * F[2] < 0) continue; near = d; best = s; }
+  for (const s of HUNT.list) if (s.fly < 0) { const d = s.p.distanceTo(camera.position), F = FACING[s.f]; if (d > 9 || d > near || Math.sqrt(ray.ray.distanceSqToPoint(s.p)) > Math.max(0.3, 0.075 * d) || (camera.position.x - s.p.x) * F[0] + (camera.position.y - s.p.y) * F[1] + (camera.position.z - s.p.z) * F[2] < 0) continue; near = d; best = s; }
   if (best) { catchStar(best); return true; }
   if (hot?.key === 'north-2' && singTap()) return true; return !(hot && !hot.plate) && waterTap();
 }
@@ -5424,11 +5428,11 @@ function shutter(force) {
 }
 /** Draw once more just what the window shows, in a corner of the view, and copy it before anyone can see it. */
 function shoot(bomb) {
-  const cv = renderer.domElement, box = new THREE.Vector2(), L = LIGHTS, dim = [L.on, L.k, hemi.intensity], far = AMPH?.away ? AMPH : null, G = far ? far.care.TOOL.camera.G : TOOLS[CAMERA].G, lit = far?.day.value; renderer.getSize(box); const k = cv.width / box.x, S = Math.min(Math.ceil(320 / k), box.x, box.y), eye = new THREE.PerspectiveCamera(30, 1, camera.near, camera.far);
+  const cv = renderer.domElement, box = new THREE.Vector2(), L = LIGHTS, dim = [L.on, L.k, hemi.intensity], night = NIGHT.on, far = AMPH?.away ? AMPH : null, G = far ? far.care.TOOL.camera.G : TOOLS[CAMERA].G, lit = far?.day.value; renderer.getSize(box); const k = cv.width / box.x, S = Math.min(Math.ceil(320 / k), box.x, box.y), eye = new THREE.PerspectiveCamera(30, 1, camera.near, camera.far);
   camera.matrixWorld.decompose(eye.position, eye.quaternion, eye.scale); eye.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / camera.zoom * finderBox() / innerHeight) * 180 / Math.PI; eye.updateProjectionMatrix();
   if (L.k) { L.on = true; L.k = 0; updateLights(0); hemi.intensity = 0.15; } const was = [G.visible, footprint.m.visible]; G.visible = footprint.m.visible = false; if (far) far.setDay(1); (far?.stage || scene).updateMatrixWorld();                    // in the dark, the flash lights everything up
   renderer.setViewport(0, 0, S, S); renderer.setScissor(0, 0, S, S); renderer.setScissorTest(true); renderer.render(far?.stage || scene, eye); const out = document.createElement('canvas'), g = out.getContext('2d'); out.width = out.height = 320; g.drawImage(cv, 0, cv.height - S * k, S * k, S * k, 0, 0, 320, 320);
-  renderer.setScissorTest(false); renderer.setViewport(0, 0, box.x, box.y); [G.visible, footprint.m.visible] = was; if (dim[1]) { [L.on, L.k] = dim; updateLights(0); hemi.intensity = dim[2]; } if (far) far.setDay(lit); renderer.render(far?.stage || scene, camera); skip = Math.max(skip, 6);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, box.x, box.y); [G.visible, footprint.m.visible] = was; if (dim[1]) { [L.on, L.k] = dim; updateLights(0); hemi.intensity = dim[2]; NIGHT.on = night; } if (far) far.setDay(lit); renderer.render(far?.stage || scene, camera); skip = Math.max(skip, 6);
   if (bomb) { const { at: [x, y, w, turn, way], b: { im } } = bomb, W = w * 320, H = W * im.naturalHeight / im.naturalWidth; bomb.clean = out.toDataURL('image/jpeg', 0.8); g.translate(x * 320, y * 320); g.rotate(turn); g.scale(way, 1); g.drawImage(im, -W / 2, -H / 2, W, H); }
   return out.toDataURL('image/jpeg', 0.8);
 }
@@ -7161,6 +7165,8 @@ function toyModel() {
   for (const q of [-1, 1]) parts.push([ball(0.058, q * 0.115, 0.235, 0.44, 0.75, 1.1, 0.75).rotateY(q * 0.05), ink], [ball(0.017, q * 0.112 - 0.012, 0.262, 0.482), white], ...[[0.05, 0.352, 0.36, 0.024], [0.02, 0.362, 0.3, 0.018], [0.1, 0.335, 0.31, 0.02], [0.14, 0.29, 0.29, 0.02], [0.035, 0.335, 0.42, 0.016], [0.36, 0.09, 0.05, 0.026], [0.44, 0.088, 0.02, 0.022], [0.3, 0.09, 0.1, 0.02], [0.22, 0.088, -0.44, 0.022]].map(([x, y, z, r]) => [ball(r, q * x, y, z, 1, 0.45, 1), ink]));
   return niteModel(parts);
 }
+/** A stray touch on the strip must not end the goodnight: it takes a second tap. */
+function surely(k, words) { const N = NITE, now = performance.now(); if (N.sure?.[0] === k && now - N.sure[1] < 6000) { N.sure = null; return true; } N.sure = [k, now]; niteSay(words, 5); return false; }
 function buildNite() {
   const N = NITE, iron = '#4a3820', trim = '#a87a35', G = N.lamp = new THREE.Group(), posts = [0, 1, 2, 3, 4, 5].map(i => [new THREE.CylinderGeometry(0.006, 0.006, 0.17, 6).translate(0.066 * Math.cos(i * 1.0472), 0, 0.066 * Math.sin(i * 1.0472)), iron]);
   const lathed = p => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), 24); N.core = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.15, 16), new THREE.MeshBasicMaterial({ color: '#8a8172', fog: false, transparent: true }));
@@ -7189,7 +7195,7 @@ function buildNite() {
   // The quilt: its real top and its real underside on the two faces of one cloth
   const q = new THREE.PlaneGeometry(1, 1, QUILT.nu, QUILT.nv), pic = src => { const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = src; return t; }; q.setAttribute('color', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count * 3), 3));
   N.quilt = new THREE.Group(); for (const [src, side] of [[QUILT.top, THREE.FrontSide], [QUILT.under, THREE.BackSide]]) { const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: pic(src), side, color: '#f0dcc0', vertexColors: true, fog: false, transparent: true })); m.renderOrder = 21; m.frustumCulled = false; N.quilt.add(m); } N.quilt.matrixAutoUpdate = false; N.quilt.visible = false; STAGE.tanks.add(N.quilt);
-  const ui = N.ui = $('nite'); ui.querySelector('.next').onclick = () => { niteNext(); canvas.focus({ preventScroll: true }); }; ui.querySelector('.stop').onclick = () => { endNite(); canvas.focus({ preventScroll: true }); }; $('stay').onclick = () => { endNite(); canvas.focus({ preventScroll: true }); };
+  const ui = N.ui = $('nite'); ui.querySelector('.next').onclick = () => { if (N.phase !== 'round' || surely('next', 'Tap Next once more to skip ahead.')) niteNext(); canvas.focus({ preventScroll: true }); }; ui.querySelector('.stop').onclick = () => { if (surely('stop', 'Tap the X once more to stop the goodnight.')) endNite(); canvas.focus({ preventScroll: true }); }; $('stay').onclick = () => { endNite(); canvas.focus({ preventScroll: true }); };
 }
 ACTS.lantern = () => { if (!evening()) { whisper('This lantern lights up at six o\u2019clock, for Goodnight Herpetarium.', 5); return; } startNite(); };
 /** Nobody may be out of bed, and no job half done, when it begins. */
@@ -7221,12 +7227,12 @@ function goodnight(key) {
 }
 /** A tap during the goodnight. It uses the ray of the tap, and never a tool. */
 function niteTap(cx, cy) {
-  const N = NITE, hot = pick(cx, cy), key = hot?.key || ''; if (N.phase === 'baby' && N.bed) { if (/^(bear|box|toy|quilt)$/.test(N.step)) { if (atBed()) N.go = true; else if (!glide) stroll(N.bed.view); return; } }
+  const N = NITE, hot = pick(cx, cy), key = hot?.key || ''; if (N.phase === 'baby' && N.bed) { if (/^(bear|box|toy|quilt)$/.test(N.step)) { if (atBed()) N.go = true; else if (!glide) stroll(N.bed.view); } return; }
   if (N.phase === 'egg') { if (atEgg()) sleepEgg(); else if (!glide) stroll(nestView()); return; }
-  if (N.phase === 'out') return; const o = ray.ray.origin, d = ray.ray.direction, w = d.y < -0.03 ? (FL + 0.6 - o.y) / d.y : 0, isle = w > 0 && Math.abs(o.x + d.x * w) < ISLE.x && Math.abs(o.z + d.z * w) < ISLE.z && (!hot || w < touched?.distanceTo(o));
+  if (N.phase === 'out' || N.phase === 'baby') return; if (N.phase === 'note') { if (!N.opened && !glide) stroll(hotspots.find(h => h.key === 'term').view); return; } const o = ray.ray.origin, d = ray.ray.direction, w = d.y < -0.03 ? (FL + 0.6 - o.y) / d.y : 0, isle = w > 0 && Math.abs(o.x + d.x * w) < ISLE.x && Math.abs(o.z + d.z * w) < ISLE.z && (!hot || w < touched?.distanceTo(o));
   const near_ = turtles.some(t => { const p = t.G.getWorldPosition(starAt); return (ray.ray.distanceToPoint(p) < 0.42 || t === turtles[4] && ray.ray.distanceToPoint(quiltP.copy(p).setY(p.y + 0.84)) < 0.36) && !(touched && touched.distanceTo(o) < p.distanceTo(o) - 0.9 && hot?.plate); });
   if (N.phase === 'round') { const k = near_ && !N.done.island || /^(island|feed)/.test(key) || isle ? 'island' : hot?.plate ? key : ''; if (k && !N.done[k]) { const P = k === 'island' ? viewOf({ key: 'feed' }) : viewOf(hot), far = Math.hypot(P.x - player.x, P.z - player.z); if (k !== 'island' && far < 1.3 || far < 0.5) goodnight(k); else { N.want = k; stroll(P); } return; } if (k && hot?.plate) { const a = ANIMALS.find(a => a.key === k); if (a && a.t > 3 && N.slept[k]) { a.peek = 2; act(a, 'doze'); } return; } }
-  if (key === 'term' && N.phase === 'note') return stroll(hot.view); const p = floorAt(); if (p) stroll({ x: p[0], z: Math.min(p[1], 8), pitch: -0.05 });
+  const p = floorAt(); if (p) stroll({ x: p[0], z: Math.min(p[1], 8), pitch: -0.05 });
 }
 
 /* The baby's bedtime. It toddles to a free, flat place, lies down, gets a teddy bear and then the quilt, both moved by her finger alone. */
@@ -7349,8 +7355,10 @@ function drawMorn() {
   if (M.step === 'tap') { const u = M.touch < 0.8 ? M.touch / 0.8 : M.idle > 1 ? (clock.value * 0.6) % 1 : 1, w = (0.35 + 0.9 * u) * S; starAt.set(N.bed.x, N.bed.y + 0.62 * S, N.bed.z).applyMatrix4(EGG.K.M4).lerp(camera.position, 0.15); if (u < 1) glowCard(2, starAt, camera.quaternion, w, w, GOLD, 0.8 * (1 - u) * Math.min(1, u * 6)); }
   if (M.step === 'pack' && M.fade > 0) for (let i = 0; i < 7; i++) { const a = i * 0.9 + M.t * 0.8, r = (0.25 + 0.3 * ((i * 0.37) % 1)) * S; starAt.copy(sackAt); starAt.y += (0.15 + 0.55 * ((i * 0.61 + M.t * 0.35) % 1)) * S; starAt.z += Math.cos(a) * r; starAt.x += Math.sin(a) * r; glowCard(0, starAt, camera.quaternion, 0.11 * S, 0.11 * S, GOLD, M.fade); }
 }
+/** After the round the goodnight leads the way: a touch never turns her away or stops the walk. */
+const niteLed = () => NITE.on && NITE.phase !== 'round';
 function niteDrag(e, dx, dy) {
-  const N = NITE; if (!N.on || N.phase === 'out') return N.on; if (N.phase !== 'baby' || !atBed() || N.step === 'walk') return false; if (/^(bear|box|toy)$/.test(N.step)) { N.last = N.hold = [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2]; N.idle = 0; }
+  const N = NITE; if (!N.on || N.phase === 'round') return false; if (N.phase !== 'baby' || !atBed() || N.step === 'walk') return true; if (/^(bear|box|toy)$/.test(N.step)) { N.last = N.hold = [e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2]; N.idle = 0; }
   if (N.step === 'quilt' && N.p0 > 0.6) { const f = N.bed.right ? 1 : -1; N.p = Math.min(1, N.p + Math.max(0, dx * f * 1.0 + Math.abs(dy) * 0.5) / Math.min(460, innerWidth * 0.55)); N.idle = 0; if (Math.random() < 0.1) animalSound('rustle'); } return true;
 }
 /** While the figure goes on its box the view leans in on the box, a little from above, so that its glowing square is seen. */
@@ -7463,6 +7471,9 @@ function updateNite(dt) {
   const Z = camera.zoom, high = Math.tan(camera.fov * Math.PI / 360) * 0.75 / Z, low = close || paused || N.phase === 'out' ? 2.6 : 1, walk = Math.min(1, Math.hypot(player.vx, player.vz) + (glide ? 1 : 0)); starAt.set(high * camera.aspect * (camera.aspect < 1 ? 0.56 : 0.72), -high * 0.6 * low + 0.008 * Math.sin(clock.value * 7) * walk, -0.75).applyQuaternion(camera.quaternion).add(camera.position); N.lamp.position.lerp(starAt, N.t < 1.2 ? 1 - Math.exp(-dt * 4) : 1); N.lamp.rotation.set(player.pitch * 0.55, player.yaw, 0.06 * Math.sin(clock.value * 3.4) * (0.3 + walk)); N.lamp.scale.setScalar(1 / Z * (1 - 0.32 * Math.min(1, N.t)));
   if (N.phase === 'round') { niteHint(dt); if (EGG.stage === 'baby' && !EGG.a.gone && N.t > 1) mapBed(1); for (const t of [turtles[1], turtles[2]]) if (N.done.island && t.nap?.on) t.nap.left = Math.max(t.nap.left, 9); if (N.want && !glide) { const k = N.want; N.want = ''; const e = EXHIBITS.find(e => e.id === k), d = !e ? 0 : e.side === 'north' || e.side === 'south' ? Math.max(Math.abs(player.z - e.face), Math.abs(player.x - e.c)) : Math.max(Math.abs(player.x - e.face), Math.abs(player.z - e.c)); if (d < 3) goodnight(k); } if (!niteLeft().length && (N.wait -= dt) < 0) toBed(); }
   if (N.look > 0 && !paused && (N.look -= dt) <= 0) { const P = N.phase === 'baby' ? N.bed.view : N.phase === 'egg' ? nestView() : N.phase === 'note' ? hotspots.find(h => h.key === 'term').view : N.phase === 'out' ? outView() : null; if (P && !walkTo(P, true)) Object.assign(player, { ...P, vx: 0, vz: 0, y: groundAt(P.x, P.z) }); }
+  // Wherever the arrows or a stopped walk have left her, she is brought back to the place where it goes on
+  const goal = !niteLed() || paused || N.look > 0 || glide || held.size ? null : N.phase === 'baby' ? !atBed() && N.bed.view : N.phase === 'egg' ? !atEgg() && nestView() : N.phase === 'note' ? !N.opened && hotspots.find(h => h.key === 'term').view : N.out < 0 && player.z <= 14 && outView();
+  if (!goal) N.lost = 0; else if ((N.lost = (N.lost || 0) + dt) > 1.2) { N.lost = 0; if (!walkTo(goal, true)) Object.assign(player, { ...goal, vx: 0, vz: 0, y: groundAt(goal.x, goal.z) }); }
   if (N.bed) bedtime(dt); if (N.phase === 'egg' && N.step && (N.wait += dt) > 5) toNote();
   if (N.phase === 'note') { const P = hotspots.find(h => h.key === 'term').view; if (!N.opened) { if (!glide && N.look <= 0 && Math.hypot(P.x - player.x, P.z - player.z) < 0.6) { N.opened = true; ACTS.term(); } } else if (veil2.hidden) toDoor(); }
   if (N.phase === 'out') { const was = N.out; if (N.out < 0) { if (N.look <= 0 && !glide && player.z > 14) { N.out = 0; upAgain(); } } else { N.out += dt; const past = v => was < v && N.out >= v; for (let i = 0; i < 9; i++) if (past(1 + i * 1.05)) { animalSound('click'); bell(NOTES[8 - i], 0.09, 2.4); } if (past(11)) { const s = $('sleepy'); s.hidden = false; void s.offsetWidth; s.classList.add('on'); bell(261.6, 0.12, 3.5); bell(392, 0.09, 3.5, 0.25); bell(523.3, 0.09, 4, 0.5); } } }
@@ -7568,7 +7579,7 @@ update(0); renderer.render(scene, camera);                               // the 
 document.getElementById('msg').remove(); $('title').hidden = false; $(KID.ask && matchMedia('(hover: hover)').matches ? 'kid' : 'begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
 
-if (NEWSIGN) import('./amphibians.js?v=12').then(m => {
+if (NEWSIGN) import('./amphibians.js?v=13').then(m => {
   AMPH = m.start({ THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: dt => { glide ? updateGlide(dt) : updatePlayer(dt); near = null; }, steps: updateFootprint, gliding: () => !!glide, glide: () => glide, held: () => held.size > 0,
@@ -7578,7 +7589,7 @@ if (NEWSIGN) import('./amphibians.js?v=12').then(m => {
     watch: (t, face, sec) => watch(t, face, sec, -1), chime, note: { open: openNote, jot: (t, bad) => { jot(t, bad); VET.lines.length = 0; }, close: closeNote }, card: (name, sub, cls) => { Object.assign(CARDS.amph, { name, sub }); openCard('amph'); if (cls === 'book') card2.classList.add('book'); return $('cb'); }, onShut: f => { CARDS.amph.shut = f; }, shut: closeCard, board: () => ACTS.board(), term: () => ACTS.term(), initials: () => VET.s, vet: { bag: TOOLS[BAG].G, lid: VET.lid, tools: VET.bag.map(q => q.G), dial: VET.dial, lead: VET.lead, tray: VET.tray, beam: VET.beam, jaw: VET.jaw, slots: SLOTS, screen: VET.lcd, lcd, rack: VET.rack }, shelf: i => TOOLS[i].G, bin: { tin: LITTER.tin, lid: LITTER.lid }, computer: TERM.G, tube: drawTube, book: BOOK.map, punch, list: from => { openCard('clip'); listOpen(from); }, drawList,
     // For the dark: the glowing cards, the bells and the goodnight strip
     glow: { material: GLOW.m.material, frog: PICTURES[2] }, bell, evening: () => evening() || TRY === 'amphibians', audio: () => SOUND.on && SOUND.ctx?.state === 'running' ? { ctx: SOUND.ctx, out: SOUND.out } : null, trial: TRIAL && TRY !== 'friend', kid: () => KID.name,
-    nite: (text, stop) => { const u = NITE.ui, b = u.querySelector('.stop'); u.hidden = !text; document.documentElement.classList.toggle('nite', !!text); if (!text) { b.onclick = () => { endNite(); canvas.focus({ preventScroll: true }); }; return; } u.querySelector('span').textContent = text; u.querySelector('.next').hidden = true; b.onclick = () => { stop(); canvas.focus({ preventScroll: true }); }; },
+    nite: (text, stop) => { const u = NITE.ui, b = u.querySelector('.stop'); u.hidden = !text; document.documentElement.classList.toggle('nite', !!text); if (!text) { b.onclick = () => { if (surely('stop', 'Tap the X once more to stop the goodnight.')) endNite(); canvas.focus({ preventScroll: true }); }; return; } u.querySelector('span').textContent = text; u.querySelector('.next').hidden = true; b.onclick = () => { if (surely('stop', 'Tap the X once more to stop the goodnight.')) stop(); canvas.focus({ preventScroll: true }); }; },
     kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
 }).catch(() => { /* no connection just now: the doors show their welcome card instead */ });
