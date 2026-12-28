@@ -121,7 +121,7 @@ export function guests(k) {
     }
     B.put(c.limb([[0, 0, -0.235], [0, -0.008, -0.28], [0, -0.012, -0.32]], t => 0.021 * (1 - 0.85 * t), 8, 9), shell, { uv: (u, v) => limbUV(u, v), gloss: 0.4 });
     const t = c.toTexture(turtleSkin(), true, false), mesh = B.mesh(t, { rig: 'eel', wet: 0.8, bump: 0.5, pebble: 0.12, murk: '#1f5a52' }), U = mesh.material.userData.u; U.uLamp.value = V(0.2, 2.9, -0.8).applyMatrix4(groups[1].matrixWorld); U.uIn.value = 0.16; mesh.material.side = THREE.DoubleSide; groups[1].add(mesh);
-    return { mesh, nk, fins, lids, hold, shell, bones: mesh.skeleton.bones, at: V(0.3, 0.98, -1), f: V(1, 0, 0), yaw: Math.PI / 2, tilt: 0, roll: 0, flap: 0, pace: 1, air: 12, up: 0, blink: 0, next: 3, u: 0, look: 0, gulp: 9 };
+    return { HU, mesh, nk, fins, lids, hold, shell, bones: mesh.skeleton.bones, at: V(0.3, 0.98, -1), f: V(1, 0, 0), yaw: Math.PI / 2, tilt: 0, roll: 0, flap: 0, pace: 1, air: 12, up: 0, blink: 0, next: 3, u: 0, look: 0, gulp: 9 };
   }
 
   /* ── Their homes ────────────────────────────────────────────────── */
@@ -161,6 +161,28 @@ export function guests(k) {
   /* ── In front of the glass: water, sheen, bowls, name boards ───── */
   const A = [{ kind: 'guest' }, { kind: 'guest' }]; let I = null, T = null;
   const PL = GUESTS.map((g, n) => { const p = { ...g, n, k: g.id, sea: false, M: groups[n].matrixWorld, h: { side: 's', at: P.x[n] } }; Object.assign(A[n], { P: p, id: g.id + ' 0', says: g.says, eel: false, size: n ? 0.62 : 0.5, pos: V(), hello: () => greet(n) }); p.list = [A[n]]; p.redraw = () => drawName(p); return p; });
+  /* ── What a checkup needs to know about them ── */
+  const plateY = { v: 0 }, atBone = (n, b, x, y, z) => V(x, y, z).applyMatrix4((n ? T : I).bones[b].matrix);
+  Object.assign(PL[0], { guest: true, like: [27, 35, 55, 75], v: [32.5, 65], heart: 26, body: [[2300, 108]], poo: 1, hx: 0.86, hy: 2.3 }); Object.assign(PL[1], { guest: true, like: [26, 30], v: [28, 80], heart: 17, body: [[8600, 43]], poo: 1, hx: 0.86, hy: 2.05 });
+  PL.forEach((p, n) => { Object.assign(p.h, { w: P.w, M: groups[n].matrixWorld }); p.place = { h: p.h, group: groups[n], list: p.list }; const a = A[n]; a.i = 0; a.grams = p.body[0][0]; a.cm = p.body[0][1]; a.says = p.says.replace(/^./, v => v.toUpperCase()); });
+  const TAPE_N = 40, along = (L, n) => { const l = new THREE.CatmullRomCurve3(L, false, 'centripetal'); return l.getSpacedPoints(n - 1); };
+  A[0].guest = { eats: 'greens', looks: ['Eyes: bright and clear', 'Skin: dry and clean', 'Claws: long and strong', 'Crest: every spine in place', 'Tail: strong and whole', 'Toes: all healthy'], long: 'Nose to tail',
+    fwd: () => I.dir[1].clone(), mid: () => I.P[4].clone(), back: () => boneAt(0.27).elements && V(0, iu(0.27), 0).applyMatrix4(boneAt(0.27)), eye: () => V((I.dir[1].x < 0 ? 1 : -1) * 0.022, 0.0125, 0.004).applyMatrix4(Mx[0]), chest: () => V(0, 0, 0).applyMatrix4(boneAt(0.2)),
+    tape: () => along(Array.from({ length: 24 }, (_, i) => { const s = 0.004 + (LONG - 0.02) * i / 23; return V(0, iu(s) + (s > 0.1 && s < 0.8 ? 0.01 : 0.003), 0).applyMatrix4(boneAt(s)); }), TAPE_N),
+    *come(J, look) { let t = 0; while (I.food && t < 9) { t += J.dt; yield; } I.still = true; t = 0; while (t < 0.9) { t += J.dt; look(); yield; } },
+    plate: () => V(mid0().x, lerp(I.low0, I.high0, I.up || 0), mid0().z), out: a => I.spot === 1 ? V(a.x - 0.62, I.high0 - 0.09, a.z) : V(a.x, I.high0 - 0.09, Math.min(-0.32, a.z + 0.68)), lift: u => raise(u), free: () => { I.still = false; raise(0); } };
+  A[1].guest = { eats: 'fruit and plants', looks: ['Eyes: bright and clear', 'Snout: clean and open', 'Shell: smooth, no scratches', 'Paddles: strong swimmers', 'Skin: soft and healthy', 'Belly: pale and clean'], long: 'Shell',
+    fwd: () => V(Math.sin(T.yaw), 0, Math.cos(T.yaw)), mid: () => T.at.clone(), back: () => atBone(1, T.shell, 0, 0.122, 0), eye: () => atBone(1, T.nk[2], 0.03, 0.03, 0.06), chest: () => atBone(1, T.shell, 0, 0.1, 0.12),
+    tape: () => along(Array.from({ length: 12 }, (_, i) => { const u = 0.02 + 0.96 * i / 11, s = Math.sin(Math.PI * u); return atBone(1, T.shell, 0, T.HU(u) + 0.008 + 0 * s, 0.25 - 0.5 * u); }), TAPE_N),
+    *come(J, look) { let t = 0; while (T.food && t < 17) { t += J.dt; look(); yield; } const y = Math.sin(T.yaw) >= 0 ? Math.PI / 2 : -Math.PI / 2; T.wait = { at: V(clamp(T.at.x, -0.25, 0.25), WET - 0.045, -0.92), yaw: y }; T.dry = 0; t = 0; while (t < 5 && (t < 1.2 || T.at.distanceTo(T.wait.at) > 0.025 || Math.abs(Math.sin((T.yaw - y) / 2)) > 0.03)) { t += J.dt; look(); yield; } },
+    plate: () => V(T.at.x, T.at.y - 0.088, T.at.z), out: a => V(a.x, a.y - 0.05, -0.31), lift: u => { if (!T.wait) return; T.dry = u; T.wait.at.y = WET - 0.045 + 0.27 * S(u, 0.35, 1); }, free: () => { T.wait = null; T.dry = 0; } };
+  const mid0 = () => boneMid.setFromMatrixPosition(boneAt(0.29)), boneMid = V();
+  /** Up onto the plate of the scale and down again: her body lies level on it, the tail still hangs down behind her. */
+  function raise(u) {
+    I.up = u; const s = I.scale; if (!I.P0) return; if (!u) { I.P = I.P0.map(q => q.clone()); I.dir = I.dir0.map(q => q.clone()); I.legs.forEach((L, i) => L.foot.copy(I.feet0[i])); return; }
+    const Y = lerp(I.low0, I.high0, u); I.P = I.P0.map((q, i) => { const l = JOINTS[i], up = Math.max(q.y, Y + id(Math.min(l, 0.45)) * s * 0.96 + (l < 0.1 ? 0.02 : 0)), k = 1 - S(l, 0.46, 0.92); return V(q.x, lerp(q.y, up, k * Math.min(1, u * 3)), q.z); });
+    I.dir = I.P.map((q, i) => { const a = I.P[Math.max(0, i - 1)], b = I.P[Math.min(I.P.length - 1, i + 1)]; return a.clone().sub(b).normalize(); }); I.legs.forEach((L, i) => { const f = I.feet0[i]; L.foot.set(f.x, lerp(f.y, Math.max(f.y, Y + L.L.r[2] * s * 0.75), Math.min(1, u * 3)), f.z); });
+  }
   const ripple = new THREE.MeshBasicMaterial({ color: '#cfeee6', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, map: null, fog: false }), veilW = new THREE.MeshBasicMaterial({ color: '#2f7a6c', transparent: true, opacity: 0.2, depthWrite: false, fog: false }), lineW = new THREE.MeshBasicMaterial({ color: '#d8f2ea', transparent: true, opacity: 0.55, depthWrite: false, fog: false });
   ripple.onBeforeCompile = s => { s.uniforms.uT = k.time; s.uniforms.uRip = { value: k.tex.ripple }; s.uniforms.uD = day; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ;').replace('#include <project_vertex>', '#include <project_vertex>\nvQ = (modelMatrix * vec4(transformed, 1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vQ; uniform float uT, uD; uniform sampler2D uRip;').replace('#include <opaque_fragment>', 'vec2 q = vQ.xz * .32; float n = texture2D(uRip, q + uT * vec2(.02, .013)).x + texture2D(uRip, q * 1.8 - uT * vec2(.018, .022)).y - 1.; vec3 v = normalize(cameraPosition - vQ); float f = pow(1. - abs(v.y), 3.); diffuseColor.a = clamp(.05 + .3 * f + pow(max(0., 1. - abs(n) * 6.), 3.) * .22, 0., .55); outgoingLight *= (.55 + n * .6) * mix(.3, 1., uD);\n#include <opaque_fragment>'); };
   const flat = (geo, m, n, order) => { const q = new THREE.Mesh(geo, m); q.renderOrder = order; groups[n].add(q); return q; };
@@ -176,10 +198,11 @@ export function guests(k) {
       // the name board, in the same wooden frame and at the same slant as the others in this room
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; names[n] = { g: cv.getContext('2d'), t: c.toTexture(cv, true, false), m: null, was: '' }; const mt = names[n].m = new THREE.MeshBasicMaterial({ map: names[n].t, fog: false }), b = flat(new THREE.PlaneGeometry(0.62, 0.31), mt, n, 0); b.position.set(0.72, P.low - 0.09, 0.32); b.rotation.x = -0.42; names[n].b = b; const w = flat(new THREE.BoxGeometry(0.67, 0.36, 0.022), k.wood, n, 0); w.position.copy(b.position).add(V(0, -0.0055, -0.0128)); w.rotation.x = -0.42; drawName(PL[n]);
       // a bowl of food on the ledge
+      k.K.made(add2 => { const b = (a, h, d, x, y, z) => new THREE.BoxGeometry(a, h, d).translate(x, y, z), { hx, hy } = PL[n]; for (const q of [-1, 1]) { add2(b(0.02, 0.38, 0.03, hx + q * 0.18, hy, 0.012), '#e9e6da'); add2(b(0.38, 0.02, 0.03, hx, hy + q * 0.18, 0.012), '#e9e6da'); } add2(b(0.02, 0.05, 0.03, hx - 0.18, hy, 0.035), '#e6b23c'); }, undefined, groups[n]);
       const G = new THREE.Group(); G.position.set(0.3, P.low, 0.13); groups[n].add(G); G.add(k.K.made(add2 => { add2(new THREE.LatheGeometry([[0.001, 0], [0.05, 0], [0.055, 0.008], [0.088, 0.05], [0.092, 0.052], [0.086, 0.05], [0.05, 0.014], [0.001, 0.012]].map(q => new THREE.Vector2(...q)), 26), n ? '#2f8f86' : '#e8775a'); for (let i = 0; i < (n ? 13 : 20); i++) { const a = i * 2.4, r = 0.012 * Math.sqrt(i) + 0.004; if (n) add2(new THREE.SphereGeometry(0.017 + 0.004 * (i % 3), 10, 8).scale(1, 0.92, 1).translate(Math.cos(a) * r * 1.35, 0.045 + 0.016 * (1 - r * 12), Math.sin(a) * r * 1.35), ['#8c4a78', '#6a9a3e', '#c8553d', '#7a3a68'][i % 4]); else add2(new THREE.SphereGeometry(1, 8, 5).scale(0.026, 0.004, 0.015).rotateZ(0.5 * Math.sin(i * 3)).rotateY(a).translate(Math.cos(a) * r, 0.045 + 0.022 * (1 - r * 9), Math.sin(a) * r), ['#5f9a3c', '#86b84e', '#3f7a30', '#d9553d', '#9cc85c'][i % 5]); } })); bowls.push(G);
     }
     ripple.toneMapped = true; flat(new THREE.PlaneGeometry(P.w, P.deep, 1, 1).rotateX(-Math.PI / 2).translate(0, WET, -P.deep / 2), ripple, 1, 2); flat(new THREE.PlaneGeometry(P.w, WET - P.low).translate(0, (WET + P.low) / 2, 0.002), veilW, 1, 3); flat(new THREE.PlaneGeometry(P.w, 0.012).translate(0, WET, 0.004), lineW, 1, 3);
-    document.fonts?.load('600 60px Fredoka').finally(() => PL.forEach(drawName));
+    document.fonts?.load('600 60px Fredoka').finally(() => PL.forEach(drawName)); k.K.adopt(PL, hit);
     PL.forEach((p, n) => k.N.more(p, p.F, V(P.x[n] + 0.36, FL + P.low - 0.09, ZS - 0.32), -0.42, Math.PI));
   }
 
@@ -197,7 +220,8 @@ export function guests(k) {
     I.P = JOINTS.map(j => at(j * s)); I.dir = JOINTS.map(j => at(Math.max(0, (j - 0.03) * s)).sub(at((j + 0.03) * s)).normalize()); I.spot = spot;
     for (const L of I.legs) { const M = boneAt(L.L.s), f = V().setFromMatrixColumn(M, 2).normalize(), r = V().setFromMatrixColumn(M, 0).normalize().multiplyScalar(L.o), hip = V(L.o * L.x0 * s, L.y0 * s, 0).applyMatrix4(M.clone().scale(V(1 / s, 1 / s, 1 / s))), reach = (L.L.up + L.L.low) * s; let best = null, low = -9; for (const [a, b] of [[0.52, 0.42], [0.62, 0.2], [0.42, 0.62], [0.5, 0], [0.35, 0.3], [0.45, -0.3]]) { const q = hip.clone().addScaledVector(r, reach * a).addScaledVector(f, reach * (L.L.f ? b : b * 0.7 + 0.1)), y = top(0, q.x, q.z, hip.y + 0.14), gone = hip.y - y; if (gone < reach * 0.86 && gone > -0.02 && (y > low + 0.012)) { low = y; best = q; best.y = y; } }
       L.hang = best ? 0 : 1; if (!best) { best = hip.clone().addScaledVector(r, reach * 0.32).addScaledVector(f, reach * 0.12); best.y = hip.y - reach * 0.8; } L.foot.copy(best); L.foot.y += L.L.r[2] * s * 0.75; L.way = f.clone().addScaledVector(r, L.L.f ? 0.55 : 0.8).setY(L.hang ? -0.8 : 0).normalize(); }
-    A[0].pos.copy(I.P[2]);
+    A[0].pos.copy(I.P[2]); I.up = 0; I.P0 = I.P.map(q => q.clone()); I.dir0 = I.dir.map(q => q.clone()); I.feet0 = I.legs.map(L => L.foot.clone());
+    { const m = mid0(); let h = -9; for (let x = -0.3; x < 0.31; x += 0.1) for (let z = -0.3; z < 0.31; z += 0.1) h = Math.max(h, top(0, m.x + x, m.z + z, cap)); I.low0 = h; I.high0 = h + 0.13; }
   }
   const Mx = JOINTS.map(() => new THREE.Matrix4()), BX = new THREE.Matrix4();
   /** The body's frame at a place along the spine, as it lies now. */
@@ -205,7 +229,7 @@ export function guests(k) {
   const turnM = new THREE.Matrix4(), aim = V(), pole = V(), hipV = V(), kneeV = V(), hq = V(), sc = V();
   function poseIguana(dt) {
     const s = I.scale, sleep = night(), breath = 1 + 0.022 * Math.sin(I.t * (sleep ? 1 : 1.5)); I.t += dt;
-    if ((I.look -= dt) < 0 && !I.food) { I.look = 3 + Math.random() * 7; const near = Math.hypot(player.x - P.x[0], player.z - ZS) < 2.6; if (sleep) { I.ty = 0; I.tp = -0.08; } else if (near && Math.random() < 0.5) { va.set(player.x, player.y + 1.4, player.z); groups[0].worldToLocal(va).sub(I.P[1]); const f = I.dir[1], y = Math.atan2(va.x, va.z) - Math.atan2(f.x, f.z); I.ty = clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.85, 0.85); I.tp = 0.22; } else { I.ty = (Math.random() - 0.5) * 1.1; I.tp = (Math.random() - 0.25) * 0.4; } if (!sleep && Math.random() < 0.16) I.bob = 0; }
+    if (I.still) { I.ty = 0; I.tp = 0.03; I.bob = 9; } else if ((I.look -= dt) < 0 && !I.food) { I.look = 3 + Math.random() * 7; const near = Math.hypot(player.x - P.x[0], player.z - ZS) < 2.6; if (sleep) { I.ty = 0; I.tp = -0.08; } else if (near && Math.random() < 0.5) { va.set(player.x, player.y + 1.4, player.z); groups[0].worldToLocal(va).sub(I.P[1]); const f = I.dir[1], y = Math.atan2(va.x, va.z) - Math.atan2(f.x, f.z); I.ty = clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.85, 0.85); I.tp = 0.22; } else { I.ty = (Math.random() - 0.5) * 1.1; I.tp = (Math.random() - 0.25) * 0.4; } if (!sleep && Math.random() < 0.16) I.bob = 0; }
     if (I.bob < 2.4) I.bob += dt; const nod = I.bob < 2.4 ? 0.17 * Math.sin(I.bob * 9) * (1 - I.bob / 2.4) : 0, ease = 1 - Math.exp(-dt * 3); I.yaw += (I.ty - I.yaw) * ease; I.pitch += (I.tp - I.pitch) * ease;
     JOINTS.forEach((j, i) => { const wide = j > 0.16 && j < 0.4 ? breath : 1; frame(Mx[i], I.P[i], I.dir[i], UP, s * wide, s * wide); Mx[i].scale(sc.set(1, 1, s)); });
     // the head turns on the neck: each of the front joints takes its share
@@ -219,21 +243,21 @@ export function guests(k) {
   }
 
   /* ── How he swims ── wide rounds through the tank, both wings together, and up for a breath now and then */
-  const goal = V(), rollM = new THREE.Matrix4(), base1 = new THREE.Matrix4();
+  const hold0 = V(), goal = V(), rollM = new THREE.Matrix4(), base1 = new THREE.Matrix4();
   function poseTurtle(dt) {
-    const sleep = night(), s = 1; T.t = (T.t || 0) + dt; T.air -= dt; if (T.air < 0 && !T.up) T.up = 0.001; if (T.up) { T.up += dt; if (T.up > 9) { T.up = 0; T.air = sleep ? 70 : 32 + Math.random() * 20; } }
+    const sleep = night(), s = 1; T.t = (T.t || 0) + dt; T.air -= dt; if (T.wait) { T.up = 0; T.air = 30; } if (T.air < 0 && !T.up) T.up = 0.001; if (T.up) { T.up += dt; if (T.up > 9) { T.up = 0; T.air = sleep ? 70 : 32 + Math.random() * 20; } }
     const rise = T.up ? S(T.up, 0, 3) * (1 - S(T.up, 5.4, 8.5)) : 0, low = sleep ? P.low + 0.2 : 0.84; if (rise > 0.97 && !T.sip) { T.sip = 1; c.at === 0; } if (!T.up) T.sip = 0;
     if (T.food) goal.copy(T.food.at); else { const u = T.u += dt * (sleep && !T.up ? 0.02 : 0.27 * (0.85 + 0.3 * Math.sin(T.t * 0.23))); goal.set(Math.cos(u) * 0.5 + 0.06 * Math.sin(u * 2.3), low + 0.09 * Math.sin(u * 1.7), -0.76 + Math.sin(u) * 0.25); }
     if (rise && !T.food) goal.y = lerp(goal.y, WET - 0.135, rise);
     // it steers like a boat: it always goes the way it looks
     va.copy(goal).sub(T.at); const flatD = Math.hypot(va.x, va.z), want = Math.atan2(va.x, va.z); let off = Math.atan2(Math.sin(want - T.yaw), Math.cos(want - T.yaw)); const still = sleep && !T.up && !T.food && T.at.y < low + 0.05 ? 1 : 0, turn = clamp(off * 1.6, -0.95, 0.95) * (still ? 0 : 1); T.turn = (T.turn || 0) + (turn - (T.turn || 0)) * (1 - Math.exp(-dt * 2.5)); T.yaw += T.turn * dt; const speed = still ? 0 : T.food ? clamp(flatD * 0.7, 0.02, 0.24) * (Math.abs(off) < 1.2 ? 1 : 0.35) : 0.17; T.v = (T.v || 0) + (speed - (T.v || 0)) * (1 - Math.exp(-dt * 1.6));
-    const stroke = 2.1 + 3.2 * T.v * (T.food ? 1.6 : 1) + (rise > 0.1 ? 0.8 : 0); if (!still) T.flap += dt * stroke; T.at.x += Math.sin(T.yaw) * T.v * (0.82 + 0.36 * Math.max(0, Math.sin(T.flap))) * dt; T.at.z += Math.cos(T.yaw) * T.v * dt; const vy = clamp((goal.y - T.at.y) * 0.9, -0.14, 0.16); T.vy = (T.vy || 0) + (vy - (T.vy || 0)) * (1 - Math.exp(-dt * 2)); T.at.y = clamp(T.at.y + T.vy * dt, P.low + 0.19, WET - 0.115); T.at.x = clamp(T.at.x, -0.55, 0.55); T.at.z = clamp(T.at.z, -1.2, -0.45);
+    const stroke = 2.1 + 3.2 * T.v * (T.food ? 1.6 : 1) + (rise > 0.1 ? 0.8 : 0); if (!still) T.flap += dt * stroke; T.at.x += Math.sin(T.yaw) * T.v * (0.82 + 0.36 * Math.max(0, Math.sin(T.flap))) * dt; T.at.z += Math.cos(T.yaw) * T.v * dt; const vy = clamp((goal.y - T.at.y) * 0.9, -0.14, 0.16); T.vy = (T.vy || 0) + (vy - (T.vy || 0)) * (1 - Math.exp(-dt * 2)); T.at.y = clamp(T.at.y + T.vy * dt, P.low + 0.19, WET - 0.115); if (T.wait) { const e = 1 - Math.exp(-dt * 2.6), h = T.wait; T.at.copy(hold0.lerp(h.at, h.on ? e : 0)); if (!h.on) { h.on = 1; } T.yaw += Math.atan2(Math.sin(h.yaw - T.yaw), Math.cos(h.yaw - T.yaw)) * e; T.v = T.turn = T.vy = 0; hold0.copy(T.at); } else { hold0.copy(T.at); T.at.x = clamp(T.at.x, -0.55, 0.55); T.at.z = clamp(T.at.z, -1.2, -0.45); }
     T.tilt += (clamp(-T.vy * 2.6, -0.42, 0.4) - (rise > 0.6 ? 0.16 : 0) - T.tilt) * (1 - Math.exp(-dt * 2)); T.roll += (-T.turn * 0.34 - T.roll) * (1 - Math.exp(-dt * 2)); const heave = 0.007 * Math.sin(T.flap - 0.9) * (still ? 0 : 1);
     base1.makeRotationFromEuler(e1.set(T.tilt, T.yaw, T.roll, 'YXZ')).scale(sc.set(1.5, 1.5, 1.5)).setPosition(T.at.x, T.at.y + heave, T.at.z); T.bones[T.shell].matrix.copy(base1);
     // the head: looks into the turn, up for air, forward for a bite
     const hy = clamp(T.turn * 0.55 + (still ? 0 : 0.1 * Math.sin(T.t * 0.7)), -0.5, 0.5), hp = -0.34 * rise - 0.1 + (T.food ? clamp(-(goal.y - T.at.y) * 1.5, -0.3, 0.4) : 0), out = still ? -0.035 : 0.012 * Math.sin(T.t * 0.9) + (T.gulp < 0.5 ? 0.03 * Math.sin(T.gulp * TAU) : 0); T.gulp += dt; T.hy = (T.hy || 0) + (hy - (T.hy || 0)) * (1 - Math.exp(-dt * 3)); T.hp = (T.hp || 0) + (hp - (T.hp || 0)) * (1 - Math.exp(-dt * 3)); T.out = (T.out || 0) + (out - (T.out || 0)) * (1 - Math.exp(-dt * 8)); m1.copy(base1); T.nk.forEach((b, i) => { m1.multiply(m2.makeTranslation(0, i ? 0 : 0.012, (i ? [0, 0.065, 0.06][i] : 0.16) + T.out * [0.2, 0.4, 0.4][i])).multiply(m2.makeRotationFromEuler(e1.set(T.hp * [0.2, 0.4, 0.4][i], T.hy * [0.25, 0.4, 0.35][i], 0, 'YXZ'))); T.bones[b].matrix.copy(m1); });
     if ((T.next -= dt) < 0) { T.next = 3 + Math.random() * 6; T.blink = 0.26; } T.blink = Math.max(0, T.blink - dt); const shut = still ? 1 : Math.sin(T.blink / 0.26 * Math.PI) * 1; T.lids.forEach((b, i) => { const e = T.hold[i].elements; T.bones[b].matrix.copy(m1).multiply(m2.makeTranslation(e[12], e[13] - 0.012, e[14] - 0.285)).multiply(m2.makeRotationZ((i ? 1 : -1) * -1.25 * (0.05 + 0.95 * shut))); });
-    const amp = still ? 0 : 1; for (const f of T.fins) { const ph = T.flap + (f.front ? 0 : f.o * 1.57), a = f.front ? 0.1 + 0.62 * Math.sin(ph) * amp - (1 - amp) * 0.25 : 0.24 * Math.sin(ph * 0.5 + f.o) * amp - 0.12, lag = f.front ? 0.42 * Math.sin(ph - 0.85) * amp : 0.16 * Math.sin(ph * 0.5 - 0.8 + f.o) * amp, tw = f.front ? 0.42 * Math.cos(ph) * amp : 0.1, sweep = f.front ? (0.12 * Math.cos(ph) + 0.1) * amp - (1 - amp) * 0.55 : -0.5 + 0.18 * Math.sin(ph * 0.5) * amp;
+    const amp = still ? 0 : T.wait ? 0.35 * (1 - S(T.dry, 0.2, 0.7)) : 1; for (const f of T.fins) { const ph = T.flap + (f.front ? 0 : f.o * 1.57), a = f.front ? 0.1 + 0.62 * Math.sin(ph) * amp - (1 - amp) * 0.25 : 0.24 * Math.sin(ph * 0.5 + f.o) * amp - 0.12, lag = f.front ? 0.42 * Math.sin(ph - 0.85) * amp : 0.16 * Math.sin(ph * 0.5 - 0.8 + f.o) * amp, tw = f.front ? 0.42 * Math.cos(ph) * amp : 0.1, sweep = f.front ? (0.12 * Math.cos(ph) + 0.1) * amp - (1 - amp) * 0.55 : -0.5 + 0.18 * Math.sin(ph * 0.5) * amp;
       m1.copy(base1).multiply(m2.makeTranslation(f.at.x, f.at.y, f.at.z)).multiply(m2.makeRotationFromEuler(e1.set(tw * 0.5, -f.o * -sweep * -1, f.o * a, 'YZX'))); T.bones[f.b[0]].matrix.copy(m1); const L = [0, 0.36, 0.7]; for (const i of [1, 2]) { m1.multiply(m2.makeTranslation(f.o * f.len * (L[i] - L[i - 1]), 0, f.sweep * (L[i] ** 2 - L[i - 1] ** 2))).multiply(m2.makeRotationFromEuler(e1.set(tw * 0.35, 0, f.o * lag * 0.55, 'YZX'))); T.bones[f.b[i]].matrix.copy(m1); } }
     A[1].pos.setFromMatrixPosition(T.bones[T.nk[1]].matrix).lerp(T.at, 0.3); feedTurtle(dt);
   }
@@ -245,7 +269,7 @@ export function guests(k) {
   const who = n => k.K.called(A[n]) || PL[n].says, Who = n => who(n).replace(/^./, v => v.toUpperCase());
   const noseI = () => V(0, 0.0, 0.05).applyMatrix4(Mx[0]);
   function feed(n) {
-    if (night()) return c.say(`${Who(n)} is asleep. Breakfast is when the lights are on.`); const X = n ? T : I; if (X.food) return; if (clock - fed[n] > 240) eaten[n] = 0; if (eaten[n] >= 4) return c.say(`${Who(n)} is full for now.`); c.sound('rustle');
+    if (k.K.JOB.run) return; if (night()) return c.say(`${Who(n)} is asleep. Breakfast is when the lights are on.`); const X = n ? T : I; if (X.food) return; if (clock - fed[n] > 240) eaten[n] = 0; if (eaten[n] >= 4) return c.say(`${Who(n)} is full for now.`); c.sound('rustle');
     if (n) { const ahead = V(clamp(T.at.x + Math.sin(T.yaw) * 0.45, -0.6, 0.6), 0, clamp(T.at.z + Math.cos(T.yaw) * 0.3, -1.1, -0.5)); T.food = { at: V(ahead.x, WET + 0.4, ahead.z), t: 0, v: 0 }; }
     else { const h = I.P[1], f = I.dir[1], a = Math.atan2(f.x, f.z), x = h.x + Math.sin(a) * 0.135, z = h.z + Math.cos(a) * 0.135, y = Math.max(top(0, x, z, h.y + 0.08), h.y - 0.1) + 0.012; I.food = { t: 0, from: V(x, y + 0.75, z), at: V(x, y, z), n: 0 }; }
   }
@@ -262,10 +286,12 @@ export function guests(k) {
   /* ── Every moment, and taps ── */
   let far = 0;
   function update(dt) {
-    clock += dt; const facing = Math.cos(player.yaw) < 0.62; for (const g of groups) g.visible = facing; parts.gs.visible = facing; if (!facing) { far += dt; if (far > 25 && !I.food) { far = 0; settle((I.spot + 1 + (Math.random() * 2 | 0)) % 3); } return; }
+    clock += dt; const facing = Math.cos(player.yaw) < 0.62; for (const g of groups) g.visible = facing; parts.gs.visible = facing; if (!facing) { far += dt; if (far > 25 && !I.food && !I.still) { far = 0; settle((I.spot + 1 + (Math.random() * 2 | 0)) % 3); } return; }
     const d = 0.3 + 0.7 * day.value; for (const s of names) s.m.color.setScalar(0.62 * d + 0.32); veilW.opacity = 0.16 + 0.1 * (1 - day.value); veilW.color.setRGB(0.12 * d, 0.36 * d, 0.32 * d); lineW.color.setRGB(0.8 * d, 0.95 * d, 0.92 * d); poseIguana(dt); poseTurtle(dt);
   }
   const lo = V(), ld = V();
+  /** Which of the two a tap is meant for: anywhere in its window. */
+  function hit(r) { if (r.direction.z < 0) return null; for (const n of [0, 1]) { lo.copy(r.origin).applyMatrix4(m1.copy(groups[n].matrixWorld).invert()); ld.copy(r.direction).transformDirection(m1); const t = -lo.z / ld.z, x = lo.x + ld.x * t, y = lo.y + ld.y * t; if (t > 0 && Math.abs(x) < P.w / 2 && y > P.low - 0.1 && y < P.top) return A[n]; } return null; }
   function tap(r) {
     if (r.direction.z < 0) return false; for (const n of [0, 1]) {
       lo.copy(r.origin).applyMatrix4(m1.copy(groups[n].matrixWorld).invert()); ld.copy(r.direction).transformDirection(m1); const near = Math.abs(lo.x) < 1.6 && lo.z < 2.7, go = (then, x = 0) => near ? then() : c.stroll({ x: P.x[n] - x, z: ZS - 1.35, yaw: Math.PI, pitch: -0.2 }, then), dist = (x, y, z) => { va.set(x, y, z).sub(lo); const t = va.dot(ld); return t < 0 ? 9 : va.addScaledVector(ld, -t).length(); };
