@@ -5581,7 +5581,7 @@ for (const p of SHOTS.list) if (p.k === 'island') { const k = Object.keys(HATS).
 const saveHats = () => { try { remember('herp-hats', JSON.stringify(FOUND)); } catch { /* not remembered */ } }, freshHats = () => Object.keys(FOUND.got).filter(k => !FOUND.in.includes(k)).sort((a, b) => FOUND.got[a] - FOUND.got[b]), hatName = k => HATS[k][0].replace(/,.*/, '');
 function spotHat(k) { const F = FOUND; if (F.got[k]) return; F.got[k] = Date.now(); if (!F.told) { F.told = true; setTimeout(() => { if (!paused) whisper('A hat for your collection! Look on the computer.', 6); }, 7600); } saveHats(); drawTerm(); }
 /** Who is in a photo: the name as it is today, or what kind of animal it is. */
-const inPhoto = p => (/^am-/.test(p.k) ? AMPH?.care?.nameOf(p) : p.i === -1 ? EGG.name : p.i >= 0 ? TAGS.names[p.k]?.[p.i] : '') || p.c;
+const inPhoto = p => (/^(am|gu)-/.test(p.k) ? AMPH?.care?.nameOf(p) : p.i === -1 ? EGG.name : p.i >= 0 ? TAGS.names[p.k]?.[p.i] : '') || p.c;
 function polaroid(p, tag = 'div', cls = '') { const f = document.createElement(tag), b = document.createElement('span'); f.className = 'pola ' + cls; b.textContent = inPhoto(p); if (b.textContent.length > 11) b.style.fontSize = 100 * 11 / b.textContent.length + '%'; f.append(Object.assign(new Image(), { src: p.s, alt: '' }), b); return f; }
 function savePhotos() {
   const S = SHOTS; while (S.list.length > S.most) letGo();
@@ -7963,7 +7963,7 @@ update(0); renderer.render(scene, camera);                               // the 
 document.getElementById('msg').remove(); $('title').hidden = false; $(KID.ask && matchMedia('(hover: hover)').matches ? 'kid' : 'begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
 
-if (NEWSIGN) import('./amphibians.js?v=18').then(m => {
+if (NEWSIGN) import('./amphibians.js?v=19').then(m => {
   AMPH = m.start({ THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: dt => { glide ? updateGlide(dt) : updatePlayer(dt); near = null; }, steps: updateFootprint, gliding: () => !!glide, glide: () => glide, held: () => held.size > 0,
