@@ -95,8 +95,8 @@ export function tadpoles(k, K) {
   /** Her taps: the mother while her back wiggles, the shaker on the sill, a finger on the water. */
   function tap(r) {
     if (M.step === 'birth' || FEED.t >= 0) return true; const near = away() < 3.4; if (K.JOB.tool) return false;
-    if (M.step === 'ready') { const w = L.touched(r, 9); if (w?.P === p) { if (near) birth(); else c.stroll(K.standAt(p, mum)); return true; } return false; }
-    if (jar.visible) { K.world(p, at.copy(HOME).setY(0.06), at); if (Math.sqrt(r.distanceSqToPoint(at)) < Math.max(0.09, 0.045 * at.distanceTo(r.origin))) { if (!near) { c.stroll(K.standAt(p, mum)); return true; } FEED.t = 0; return true; }
+    if (M.step === 'ready') { const w = L.touched(r, 9); if (w?.P === p) { if (near) birth(); else c.stroll(K.standAt(p, mum), () => { if (M.step === 'ready') birth(); }); return true; } return false; }
+    if (jar.visible) { K.world(p, at.copy(HOME).setY(0.06), at); if (Math.sqrt(r.distanceSqToPoint(at)) < Math.max(0.09, 0.045 * at.distanceTo(r.origin))) { if (!near) { c.stroll(K.standAt(p, mum), () => { FEED.t = 0; }); return true; } FEED.t = 0; return true; }
       if (near && !L.touched(r, 3.9)) { const o = r.origin.clone().applyMatrix4(inv), d = r.direction.clone().transformDirection(inv), t = (WY - o.y) / d.y; if (t > 0 && Math.hypot((o.x + d.x * t - CX) / RX, (o.z + d.z * t - CZ) / RZ) < 1) { FEED.t = 0; return true; } } }
     return false;
   }

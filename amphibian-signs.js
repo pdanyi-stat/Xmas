@@ -78,7 +78,7 @@ export function signs(k, K) {
   const o = V(), d = V();
   function tap(r) {
     for (const s of list) { o.copy(r.origin).applyMatrix4(s.I); d.copy(r.direction).transformDirection(s.I); if (d.z > -0.02) continue; const t = -o.z / d.z; if (Math.abs(o.x + d.x * t) > W / 2 || Math.abs(o.y + d.y * t) > H / 2) continue;
-      if (camera.position.distanceTo(s.at) > 2.7) c.stroll({ x: s.at.x + Math.sin(s.yaw) * 1.15, z: s.at.z + Math.cos(s.yaw) * 1.15, yaw: s.yaw, pitch: -0.62 }); else open(s); return true; } return false;
+      const near5 = camera.position.distanceTo(s.at) < 5.5; if (!near5 || camera.position.distanceTo(s.at) > 2.7) c.stroll({ x: s.at.x + Math.sin(s.yaw) * 1.15, z: s.at.z + Math.cos(s.yaw) * 1.15, yaw: s.yaw, pitch: -0.62 }, () => { if (near5) open(s); }); else open(s); return true; } return false;
   }
   return { update, tap, open, list };
 }

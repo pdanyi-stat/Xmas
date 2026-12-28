@@ -5,14 +5,14 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=13';
-import { folk as makeFolk } from './amphibian-folk.js?v=13';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=13';
-import { life as makeLife } from './amphibian-life.js?v=13';
-import { care as makeCare } from './amphibian-care.js?v=13';
-import { signs as makeSigns } from './amphibian-signs.js?v=13';
-import { night as makeNight } from './amphibian-night.js?v=13';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=13';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=14';
+import { folk as makeFolk } from './amphibian-folk.js?v=14';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=14';
+import { life as makeLife } from './amphibian-life.js?v=14';
+import { care as makeCare } from './amphibian-care.js?v=14';
+import { signs as makeSigns } from './amphibian-signs.js?v=14';
+import { night as makeNight } from './amphibian-night.js?v=14';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=14';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); c.scene.add(lock); room.visible = false;
@@ -426,7 +426,7 @@ ${toned}
     if (inLock) { if (I.seq) return; const p = plane('z', south ? Z1 : Z2), hit = p && Math.abs(p.x) < 1.2 && p.y < FL + 2.55; if (hit && south) { if (I.free === 'hall') return goThrough(toHall(), 2); pass('hall'); return goThrough(toHall(), 2); } if (hit && I.free === 'room' && p.y > FL + 1) return goThrough(toRoom(), 2); if (hit && !south && I.free === 'hall') { pass('room'); return goThrough(toRoom(), 2); } }
     else {
       if (K && !c.view.on && c.photoTap(cx, cy)) return; const idle = !K?.busy && !c.view.on && !K?.VET.on; if (idle && G3?.tap(r)) return; if (idle && !G3?.on && (T3?.tap(r) || N?.tap(r))) return; if (!G3?.on && K?.tap(r)) return; if (G3?.on && (south && ((p) => p && Math.abs(p.x) < 1.3 && p.y > FL && p.y < FL + 2.6)(plane('z', ZS)) || r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin)))) return;   // neither the doors nor the switch end a goodnight
-      if (r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin))) { if (Math.hypot(player.x - SWITCH.x, player.z - ZS) < 3) return setLights(!I.on); return c.stroll({ x: SWITCH.x, z: ZS - 1.35, yaw: T, pitch: -0.1 }); }
+      if (r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin))) { if (Math.hypot(player.x - SWITCH.x, player.z - ZS) < 3) return setLights(!I.on); return c.stroll({ x: SWITCH.x, z: ZS - 1.35, yaw: T, pitch: -0.1 }, () => setLights(!I.on)); }
       const who = L?.touched(r, 3.9); if (who) { L.poke(who); if (EYE.h && who.h === EYE.h.h) { EYE.one = who; EYE.t = 9; } if (who.h === BED) { const q = plane('y', FL + WET); if (q) RING.value.set(q.x, q.z, 0, 0); c.sound('splash'); } return; }
       const p = south && plane('z', ZS); if (p && Math.abs(p.x) < 1.3 && p.y > FL && p.y < FL + 2.6) return goThrough(toHall(), Math.abs(player.x) < 0.5 && player.z > ZS - 1.9 ? 1 : 0);
       const w = plane('y', FL + WET); if (w) { const e = Math.hypot(w.x / A, (w.z - ZC) / B), i = r.direction.y ? (FL + RIM - r.origin.y) / r.direction.y : -1, over = i > 0 && Math.hypot((r.origin.x + r.direction.x * i) / (A + 0.27), (r.origin.z + r.direction.z * i - ZC) / (B + 0.27)) < 1; if ((e < 1 || over) && w.distanceTo(r.origin) < 16) { const l = Math.hypot(player.x / (A + 0.62), (player.z - ZC) / (B + 0.62)); if (l < 1.35) { RING.value.set(w.x, w.z, 0, 0); G3?.water(w.x, w.z); return c.sound('splash'); } const a = Math.atan2(player.z - ZC, player.x), x = Math.cos(a) * (A + 0.72), z = ZC + Math.sin(a) * (B + 0.72); return c.stroll({ x, z, yaw: Math.atan2(x - w.x, z - w.z), pitch: -0.62 }); } }
