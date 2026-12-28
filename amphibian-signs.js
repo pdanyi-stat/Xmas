@@ -80,5 +80,10 @@ export function signs(k, K) {
     for (const s of list) { o.copy(r.origin).applyMatrix4(s.I); d.copy(r.direction).transformDirection(s.I); if (d.z > -0.02) continue; const t = -o.z / d.z; if (Math.abs(o.x + d.x * t) > W / 2 || Math.abs(o.y + d.y * t) > H / 2) continue;
       const near5 = camera.position.distanceTo(s.at) < 5.5; if (!near5 || camera.position.distanceTo(s.at) > 2.7) c.stroll({ x: s.at.x + Math.sin(s.yaw) * 1.15, z: s.at.z + Math.cos(s.yaw) * 1.15, yaw: s.yaw, pitch: -0.62 }, () => { if (near5) open(s); }); else open(s); return true; } return false;
   }
-  return { update, tap, open, list };
+  /** One more sign, for a home that is not among the amphibians. */
+  function more(p, F, at, tilt, yaw) {
+    const M = new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ')), V(1, 1, 1)), cv = document.createElement('canvas'); cv.width = PX; cv.height = PY; const map = c.toTexture(cv, true, false), mat = new THREE.MeshBasicMaterial({ map, fog: false }), m = new THREE.Mesh(geo, mat), b = new THREE.Mesh(new THREE.BoxGeometry(W + 0.02, H + 0.02, 0.022).translate(0, 0, -0.013), foot); for (const q of [m, b]) { q.matrixAutoUpdate = false; q.matrix.copy(M); room.add(q); }
+    const s = { p, F, cv, map, mat, at, I: M.clone().invert(), yaw, m }; list.push(s); pair(s); draw(s); document.fonts?.load(`600 42px Fredoka`).finally(() => draw(s));
+  }
+  return { update, tap, open, list, more };
 }
