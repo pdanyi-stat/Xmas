@@ -8,7 +8,7 @@
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=4';
-import { cellar } from './keepers-cellar.js?v=6';
+import { cellar } from './keepers-cellar.js?v=7';
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
@@ -353,7 +353,7 @@ export function start(c) {
   const ty0 = F + TABLE.y, AIM = { fetch: [R.x1 - 0.78, F + 0.92, -5.63, 0.95], chop: [14.5, ty0 + 0.66, -3.78, 0.26], weigh: [14.52, ty0 + 0.05, -3.5, 0.42], bowl: [14.67, ty0 + 0.12, -3, 0.42], warm: [14.72, ty0 + 0.13, -2.22, 0.55], dust: [14.6, ty0 + 0.42, -2.93, 0.26], pack: [14.5, ty0, -2.62, 0], board: [R.x1 - 0.1, F + 2.08, -3.06, 1.5], cart: [CART.x, F + 0.86, CART.z, 1.05] };
   const atWork = () => Math.hypot(player.x - POST.x, player.z - POST.z) < 0.5;
 
-  const down = cellar({ crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: deep, player, glow, concrete: () => concrete() });
+  const down = cellar({ slim: () => camera.aspect < 1, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: deep, player, glow, concrete: () => concrete() });
 
   const nest = vipers({ crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: vault, concrete, doorX: D3.x, player });
 
@@ -486,7 +486,7 @@ export function start(c) {
   const E1 = -Math.PI / 2, through = () => [{ x: 8.05, z: ZD, yaw: E1, when: () => true }, { x: 10.6, z: ZD, yaw: E1, when: () => I.one > 0.9 }, { ...POST, when: () => I.away && I.two > 0.9 }], back = () => [{ x: 12.85, z: ZD, yaw: -E1, when: () => true }, { x: 10.3, z: ZD, yaw: -E1, when: () => I.two > 0.9 }, { x: 7.6, z: ZD, yaw: -E1, when: () => !I.away && I.one > 0.9 }];
   function doorTap() { if (c.busy()) return false; if (RIDE.on) { c.ferry(); cartHome(); } I.go = through(); I.walk = null; player.vx = player.vz = 0; c.hush(); return true; }
   function tick(dt) {
-    clock += dt; const paused = c.paused(); darkStep(dt); amphStep(dt); if (!paused) { down.age(dt, I.at === 'cellar', !c.busy() && !I.go.length && !c.amph()?.busy && !RIDE.on && I.at === 'hall'); c.spring(!down.bad('pump')); for (const id in c.pipes) c.pipes[id] = down.level(id); const m = c.amph()?.mud; if (m) m.to = c.pipes.filter; } if (!I.away) { if (!paused) { stepIn(dt); if (made) rideStep(dt); } return I.away; }
+    clock += dt; const paused = c.paused(); darkStep(dt); amphStep(dt); if (!paused) { down.age(dt, I.at === 'cellar', !c.busy() && !I.go.length && !c.amph()?.busy && !RIDE.on && I.at === 'hall'); const off = down.offs(), P = c.pipes; for (const id of ['filter', 'leak', 'power']) P[id] = down.level(id); P.valves = down.level('pump'); P.off = off[0]?.name || ''; P.pump = off.some(q => q.id === 'isle' && q.to < 0.5) ? P.valves : 0; for (const id in c.flow) c.flow[id] = down.flow(id); const m = c.amph()?.mud; if (m) m.to = P.filter; } c.dim(I.at === 'cellar' ? 0 : 1 - down.power); if (!I.away) { if (!paused) { stepIn(dt); if (made) rideStep(dt); } return I.away; }
     if (!paused) { c.move(dt); stepIn(dt); } if (!I.away) return false;
     if (I.at === 'cellar') { if (!c.amph()?.ready) c.amph()?.prepare(); if (!paused) down.step(dt); } else if (made && !paused) { if (inVault() && nest.made) nest.step(dt); else work(dt); }
     // At the table her eyes follow the work a little, more on a narrow phone
@@ -520,5 +520,8 @@ export function start(c) {
     { const q = (ty - o.y) / v.y, x = o.x + v.x * q, z = o.z + v.z * q; if (q > 0 && Math.abs(x - TABLE.x) < TABLE.w / 2 && Math.abs(z - TABLE.z) < TABLE.l / 2) { if (atWork()) c.sound('tap'); else c.stroll(POST); return; } }
     let u = 99; for (const [a, b, l] of [[o.x, v.x, R.x0], [o.x, v.x, R.x1], [o.z, v.z, R.z0], [o.z, v.z, R.z1], [o.y, v.y, F]]) { const q = (l - a) / b; if (q > 0.01 && q < u) u = q; } const w = spare(o.x + v.x * u, o.z + v.z * u); if (w) c.stroll({ x: w[0], z: w[1], pitch: -0.08 });
   }
-  return { RIDE, rollOut, loaded, c, nest, down, DARK, AD, amphTap, dive, descend, rise, spare, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
+  /** A drag that begins on a valve in the basement turns it instead of her head. */
+  const screenOf = p => { const v = p.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+  function grab(cx, cy) { if (I.at !== 'cellar' || DARK.t < QUIET || c.gliding()) return false; c.aim(cx, cy); return down.grab(c.ray(), cx, cy, screenOf); }
+  return { grab, turn: down.turn, release: down.drop, RIDE, rollOut, loaded, c, nest, down, DARK, AD, amphTap, dive, descend, rise, spare, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
 }

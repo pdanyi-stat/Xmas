@@ -328,8 +328,15 @@ export function guests(k) {
 
   /* ── Every moment, and taps ── */
   let far = 0;
+  /* The bubble stone at the back of the big tank: its valve in the basement sets how lively it is */
+  const FIZZ = { n: 60, k: 1, m: null, at: [] };
+  function fizz(dt) {
+    const Z = FIZZ; if (!Z.m) { Z.m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 7), new THREE.MeshBasicMaterial({ color: '#dff3f4', transparent: true, opacity: 0.5, depthWrite: false }), Z.n); Z.m.frustumCulled = false; Z.m.renderOrder = 2; groups[1].add(Z.m); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.04, 18), new THREE.MeshBasicMaterial({ color: '#4a5a5c' })); s.position.set(FX, P.low + 0.07, FZ); groups[1].add(s); for (let i = 0; i < Z.n; i++) Z.at.push({ u: i / Z.n, a: Math.random() * 6.28, r: Math.random(), v: 0.8 + 0.4 * Math.random() }); }
+    Z.k += (Math.min(1.8, c.flow?.turtle ?? 1) - Z.k) * (1 - Math.exp(-dt * 1.2)); const n = Z.k < 0.05 ? 0 : Math.round(Z.n * Math.min(1, 0.12 + 0.36 * Z.k)); Z.at.forEach((q, i) => { q.u += dt * 0.42 * q.v * (0.75 + 0.25 * Z.k) / (WET - P.low); if (q.u > 1) { q.u %= 1; q.a = Math.random() * 6.28; q.on = i < n; } const s = q.on ? (0.008 + 0.014 * q.r) * (0.75 + 0.3 * Z.k) * (0.7 + 0.5 * q.u) : 0, w = 0.02 + 0.09 * q.u * (0.6 + 0.4 * Z.k); m2.makeScale(s, s * 0.85, s).setPosition(FX + Math.cos(q.a + q.u * 5) * w, lerp(P.low + 0.1, WET - 0.004, q.u), FZ + Math.sin(q.a + q.u * 4) * w); Z.m.setMatrixAt(i, m2); }); Z.m.instanceMatrix.needsUpdate = true;
+  }
+  const FX = 0.86, FZ = -1.2;
   function update(dt) {
-    clock += dt; for (const n of [0, 1]) if (soon[n] && !k.K.JOB.run) { soon[n] = false; feed(n); } const facing = Math.cos(player.yaw) < 0.62; for (const g of groups) g.visible = facing; parts.gs.visible = facing; if (!facing) { far += dt; if (far > 25 && !I.food && !I.still) { far = 0; settle((I.spot + 1 + (Math.random() * 2 | 0)) % 3); } return; }
+    if (groups[1].visible) fizz(dt); clock += dt; for (const n of [0, 1]) if (soon[n] && !k.K.JOB.run) { soon[n] = false; feed(n); } const facing = Math.cos(player.yaw) < 0.62; for (const g of groups) g.visible = facing; parts.gs.visible = facing; if (!facing) { far += dt; if (far > 25 && !I.food && !I.still) { far = 0; settle((I.spot + 1 + (Math.random() * 2 | 0)) % 3); } return; }
     const d = 0.3 + 0.7 * day.value; for (const s of names) s.m.color.setScalar(0.62 * d + 0.32); veilW.opacity = 0.16 + 0.1 * (1 - day.value); veilW.color.setRGB(0.12 * d, 0.36 * d, 0.32 * d); lineW.color.setRGB(0.42 * d, 0.62 * d, 0.58 * d); poseIguana(dt); poseTurtle(dt);
   }
   const lo = V(), ld = V();
