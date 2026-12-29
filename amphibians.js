@@ -5,15 +5,15 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=29';
-import { folk as makeFolk } from './amphibian-folk.js?v=29';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=29';
-import { life as makeLife } from './amphibian-life.js?v=29';
-import { care as makeCare } from './amphibian-care.js?v=29';
-import { signs as makeSigns } from './amphibian-signs.js?v=29';
-import { night as makeNight } from './amphibian-night.js?v=29';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=29';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=29';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=30';
+import { folk as makeFolk } from './amphibian-folk.js?v=30';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=30';
+import { life as makeLife } from './amphibian-life.js?v=30';
+import { care as makeCare } from './amphibian-care.js?v=30';
+import { signs as makeSigns } from './amphibian-signs.js?v=30';
+import { night as makeNight } from './amphibian-night.js?v=30';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=30';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=30';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
@@ -25,7 +25,7 @@ export function start(c) {
   const LIGHTWELL = { x: 4.8, z: 3.7, up: 0.6 }, SILL = 0.62, TOP = 2.92;
   const SWITCH = V(1.98, 1.42, ZS - 0.03);
   const HOMES = [                                                                 // side, middle along its wall, name, colours of the empty home: back wall low and high, ground
-    ['w', ZC + 4.6, 'Western Lesser Siren', '#5d6b3a', '#a9bd86', '#6d5b3e', 'sand'], ['w', ZC, 'Eastern Hellbender', '#4d7078', '#a9ccd0', '#a39a86', 'pebble'], ['w', ZC - 4.6, 'Lake Titicaca Frog', '#2f7f96', '#a4dbe2', '#cbbfa2', 'pebble'],
+    ['w', ZC + (c.west ? 5 : 4.6), 'Western Lesser Siren', '#5d6b3a', '#a9bd86', '#6d5b3e', 'sand'], ['w', ZC - (c.west ? 0.3 : 0), 'Eastern Hellbender', '#4d7078', '#a9ccd0', '#a39a86', 'pebble'], ['w', ZC - 4.6, 'Lake Titicaca Frog', '#2f7f96', '#a4dbe2', '#cbbfa2', 'pebble'],
     ['n', -6.6, 'Andean Marsupial Frog', '#6f9468', '#c9dfe4', '#7d6a45', 'sand'], ['n', -2.2, 'Spurrell’s Leaf Frog', '#2f7a45', '#a8d38c', '#5d4a30', 'litter'], ['n', 2.2, 'Kiki Poison Dart Frog', '#3c7540', '#b5d698', '#4f5f34', 'litter'], ['n', 6.6, 'Rio Pescado Stubfoot Toad', '#5c8a78', '#c4dccb', '#8f8b7d', 'pebble'],
     ['e', ZC - 4.6, 'Mountain Chicken', '#42783f', '#bcd68f', '#6b5134', 'litter'], ['e', ZC, 'Puerto Rican Crested Toad', '#b9a882', '#e9ddbb', '#cdbd98', 'rock'], ['e', ZC + 4.6, 'Green Toad', '#c79f68', '#d7e4e6', '#dcbd8a', 'sand']].map(([side, at, name, low, high, ground, kind]) => ({ side, at, name, high, w: 3.5 }));
   const GARDEN = [-5.45], GW = 5, GLOW = 0.38, GTOP = 2.92;                        // the window on the garden, left of the way in
@@ -216,7 +216,7 @@ export function start(c) {
   const inward = { n: [0, 0, 1], s: [0, 0, -1], w: [1, 0, 0], e: [-1, 0, 0] }, spun = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 };
   /** A box against a wall: along it from u0 to u1, from y0 to y1, standing out from a to b. */
   const slab = (kind, side, u0, u1, y0, y1, a, b, tint, o, step) => { const p = onWall(side, u0, y0, a), q = onWall(side, u1, y1, b); box(kind, Math.min(p[0], q[0]), Math.max(p[0], q[0]), y0, y1, Math.min(p[2], q[2]), Math.max(p[2], q[2]), tint, o, step); };
-  const COLUMNS = [[-X + 0.24, ZC - 2.3], [-X + 0.24, ZC + 2.3], [X - 0.24, ZC - 2.3], [X - 0.24, ZC + 2.3], [-4.4, ZN + 0.24], [0, ZN + 0.24], [4.4, ZN + 0.24], [-2.35, ZS - 0.24], [6.35, ZS - 0.24]];
+  const COLUMNS = [...(c.west ? [[-X + 0.24, ZC - 2.4]] : [[-X + 0.24, ZC - 2.3], [-X + 0.24, ZC + 2.3]]), [X - 0.24, ZC - 2.3], [X - 0.24, ZC + 2.3], [-4.4, ZN + 0.24], [0, ZN + 0.24], [4.4, ZN + 0.24], [-2.35, ZS - 0.24], [6.35, ZS - 0.24]];
   const BENCHES = [[-4.7, ZC + 3.9], [4.7, ZC + 3.9]], POTS = [[-X + 0.75, ZN + 0.75, 1], [X - 0.75, ZN + 0.75, 1], [-X + 0.75, ZS - 0.75, 1], [X - 0.75, ZS - 0.75, 1]];
   const tasks = [], DEEP = 1.45, inside = makeHomes({ THREE, c, kinds, rnd, cuts, canvas, own });
   function plan() {
@@ -230,7 +230,7 @@ export function start(c) {
       const e = [0.32, 0.33, 0.46, 0.47], edges = (a, b) => e.flatMap(v => [a + v, b - v]), n = v => Math.max(0, v), carpet = (x, y, z) => { const d = Math.min(X - Math.abs(x), ZS - z, z - ZN); return d > 0.325 && d < 0.465 ? '#fff3d8' : d < 0.325 ? '#a08a8e' : '#ffffff'; };
       sheet('terrazzo', cuts(-X, X, 0.25, edges(-X, X)), cuts(ZN, ZS, 0.25, edges(ZN, ZS)), (u, v) => [u, 0, v], [0, 1, 0], carpet, { cast: true });
     }, () => {                                                                     // walls, with their windows left open
-      const homes = side => HOMES.filter(h => h.side === side).map(h => [h.at - h.w / 2, h.at + h.w / 2, SILL, TOP]), walls = [['n', -X, X, homes('n')], ['w', ZN, ZS, homes('w')], ['e', ZN, ZS, homes('e')], ['s', -X, X, [...GP.x.map(x => [x - GP.w / 2, x + GP.w / 2, GP.low, GP.top]), [-1.1, 1.1, 0, 2.42], [NOOK.a, NOOK.b, 0, NOOK.top], [6.82, 7.62, 0, 2.1]]]], tint = (x, y) => y < 0.2 ? '#cfc4a8' : y < 3.4 ? PALE : '#eeeadb';
+      const homes = side => HOMES.filter(h => h.side === side).map(h => [h.at - h.w / 2, h.at + h.w / 2, SILL, TOP]), walls = [['n', -X, X, homes('n')], ['w', ZN, ZS, [...homes('w'), ...(c.west ? [[-16.5, -15.2, 0, 2.42]] : [])]], ['e', ZN, ZS, homes('e')], ['s', -X, X, [...GP.x.map(x => [x - GP.w / 2, x + GP.w / 2, GP.low, GP.top]), [-1.1, 1.1, 0, 2.42], [NOOK.a, NOOK.b, 0, NOOK.top], [6.82, 7.62, 0, 2.1]]]], tint = (x, y) => y < 0.2 ? '#cfc4a8' : y < 3.4 ? PALE : '#eeeadb';
       for (const [side, a, b, holes] of walls) { const us = cuts(a, b, 0.5, holes.flatMap(h => [h[0], h[1]])), ys = cuts(0, H, 0.45, [0.195, 0.205, 3.395, 3.405, ...holes.flatMap(h => [h[2], h[3]])]); sheet('wall', us, ys, (u, v) => onWall(side, u, v, 0), inward[side], tint, { hole: (u, v) => holes.some(h => u > h[0] && u < h[1] && v > h[2] && v < h[3]) }); }
       // Ceiling round the skylight, and the sides of its well
       const L = LIGHTWELL; sheet('wall', cuts(-X, X, 0.6, [-L.x, L.x]), cuts(ZN, ZS, 0.6, [ZC - L.z, ZC + L.z]), (u, v) => [u, H, v], [0, -1, 0], '#efe9e6', { hole: (u, v) => Math.abs(u) < L.x && Math.abs(v - ZC) < L.z });
@@ -241,7 +241,7 @@ export function start(c) {
       const F = { uv: true }; for (const [side, a, b] of [['n', -X, X], ['s', -X, X], ['w', ZN, ZS], ['e', ZN, ZS]]) {
         const us = cuts(a, b, 1.2), n = us.length - 1, l = b - a, g = []; for (let i = 0; i < n; i++) sheet('frieze', [us[i], (us[i] + us[i + 1]) / 2, us[i + 1]], [3.42, 3.7], (u, v) => onWall(side, u, v, 0.05), inward[side], '#fff6df', F);
         slab('plain', side, a, b, 3.36, 3.43, 0, 0.11, CREAM); slab('plain', side, a, b, 3.69, 3.78, 0, 0.13, CREAM); slab('plain', side, a, b, 3.78, 3.86, 0, 0.2, WHITE); slab('plain', side, a, b, 4.8, 4.9, 0, 0.09, WHITE);
-        for (const [p, q] of side === 's' ? [[a, -1.32], [1.32, NOOK.a - 0.12], [NOOK.b + 0.12, 6.75], [7.69, b]] : [[a, b]]) slab('plain', side, p, q, 0, 0.17, 0, 0.045, '#d9cdb0'); }
+        for (const [p, q] of side === 's' ? [[a, -1.32], [1.32, NOOK.a - 0.12], [NOOK.b + 0.12, 6.75], [7.69, b]] : side === 'w' && c.west ? [[a, -16.6], [-15.1, b]] : [[a, b]]) slab('plain', side, p, q, 0, 0.17, 0, 0.045, '#d9cdb0'); }
     }, () => {                                                                     // columns
       const shaft = [[0.23, 0], [0.23, 0.09], [0.2, 0.09], [0.215, 0.13], [0.21, 0.17], [0.175, 0.2], [0.19, 0.24], [0.16, 0.28], [0.15, 0.36], [0.15, 0.9], [0.147, 1.5], [0.142, 2.1], [0.136, 2.7], [0.132, 2.98], [0.155, 3], [0.155, 3.03], [0.13, 3.05], [0.14, 3.15], [0.19, 3.27], [0.21, 3.3]], g0 = new THREE.PlaneGeometry(0.11, 1, 2, 4), p = g0.attributes.position;
       for (let i = 0; i < p.count; i++) { const v = p.getY(i) + 0.5, x = p.getX(i) * (1 - 0.6 * v * v * v); p.setXYZ(i, x, v - 0.5 * Math.max(0, v - 0.75), 0.02 + 0.45 * v ** 4 - Math.abs(x) * 0.5); } g0.computeVertexNormals();
@@ -359,7 +359,7 @@ ${toned}
   /* ── Walls to walk into ──────────────────────────────────────────── */
   const solids = c.solids, solid = (x0, x1, z0, z1, o = {}) => { const s = { x0, x1, z0, z1, on: true, ...o }; solids.push(s); return s; };
   const north = solids.find(s => s.x0 < -10 && s.x1 > 10 && s.z0 < -9 && s.z1 === -7); north.x1 = -0.96; solid(0.96, north.x1 + 14, north.z0, north.z1); Object.assign(north, { z0: Z1 }); solids.at(-1).z0 = Z1;
-  for (const s of [-1, 1]) { solid(Math.min(s * W1, s * 13), Math.max(s * W1, s * 13), Z2 - 0.3, Z1); solid(Math.min(s * 0.98, s * 13), Math.max(s * 0.98, s * 13), ZS, Z2); solid(Math.min(s * X, s * 13), Math.max(s * X, s * 13), ZN, ZS); } solid(-13, 13, ZN - 2, ZN);
+  for (const s of [-1, 1]) { solid(Math.min(s * W1, s * 13), Math.max(s * W1, s * 13), Z2 - 0.3, Z1); solid(Math.min(s * 0.98, s * 13), Math.max(s * 0.98, s * 13), ZS, Z2); if (s < 0 && c.west) { solid(-10.98, -X, ZN, -16.5); solid(-10.98, -X, -15.2, ZS); } else solid(Math.min(s * X, s * 13), Math.max(s * X, s * 13), ZN, ZS); } solid(-13, 13, ZN - 2, ZN);
   const gate = z => ({ s: solid(-1, 1, z - 0.1, z + 0.1), z }), outerGate = gate(Z1 + 0.12), innerGate = gate(Z2 - 0.15), setGate = (g, shut) => { g.s.on = shut; g.s.z0 = shut ? g.z - 0.1 : 999; g.s.z1 = shut ? g.z + 0.1 : 999.1; };   // an open door is out of the way altogether, also for finding a path
   for (const [x, z] of COLUMNS) solid(x - 0.22, x + 0.22, z - 0.22, z + 0.22); for (const [x, z] of BENCHES) solid(x - 0.95, x + 0.95, z - 0.23, z + 0.23, { top: 0.45 }); for (const [x, z] of POTS) solid(x - 0.45, x + 0.45, z - 0.45, z + 0.45);
   for (const [a, b] of [[0.98, 0.35], [0.82, 0.66], [0.55, 0.88], [0.25, 0.99]]) solid(-(A + 0.27) * a, (A + 0.27) * a, ZC - (B + 0.27) * b, ZC + (B + 0.27) * b, { on: false, top: 0.5 });     // for finding a way round; the oval itself is met in step()
