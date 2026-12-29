@@ -206,7 +206,9 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 import * as THREE from 'three';
 const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown|night|goodnight|morning|amphibians|friend|clinic|hall)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet, ?try=grown, ?try=night and ?try=goodnight: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups, the baby after many visits, the games in the dark or the goodnight. Such a visit saves nothing on the device.
 /* The way to the amphibian room (amphibians.js) is only there on the trial link ?try=amphibians. Everywhere else this stays null and nothing is loaded. */
-let AMPH = null, BACK = null, climb = null;   // climb: walks her along a flight of stairs, see keepers.js
+let AMPH = null, BACK = null, BIGHALL = null, ROOMKIT = null, climb = null;   // BIGHALL: the Hall of Giants, see giants.js
+const yonder = () => BIGHALL?.away ? BIGHALL : AMPH?.away ? AMPH : null;   // the room behind the doors she is in, if any
+   // climb: walks her along a flight of stairs, see keepers.js
 const moveHer = dt => { climb ? climb(dt) : glide ? updateGlide(dt) : updatePlayer(dt); near = null; };
 const DUTY = { stale: true };                    // stale: something was saved that the clipboard should show
 const SAVES = { shut: false };                   // shut: a save file was just loaded, so nothing of the old visit may be written over it before the page starts again
@@ -215,7 +217,7 @@ const DOORS = true;   // true opens the amphibian room for everyone: it then kee
 const NEWSIGN = DOORS && !TRIAL || /^(amphibians|friend|clinic|hall)$/.test(TRY);   // the Rendezvous doors are tinted glass with a frog, and the welcome with the tour ending is opened from the kiosk
 const KEEP = [...(DOORS ? ['am'] : []), 'egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound', 'keeper'].map(k => 'herp-' + k);
 /* One game on every device (sync.js). Off until a grown-up turns it on at the records computer; only then is anything loaded or awaited here, and if it fails the game simply opens with what is on this device. */
-let SYNC = null; const linkUp = () => import('./sync.js').then(m => m.start({ KEEP, SAVES, holds, stamp: t => stamp(t), keepCopy: d => keepCopy(d), putGame: d => putGame(d), gameNow: () => gameNow(), busy: () => !veil2.hidden || !!ESC.phase && ESC.phase !== 'safe' || !!BIG.phase || !!HEAVY.phase || !!HAUL.phase || !!AMPH?.busy || !!BACK?.busy }));
+let SYNC = null; const linkUp = () => import('./sync.js').then(m => m.start({ KEEP, SAVES, holds, stamp: t => stamp(t), keepCopy: d => keepCopy(d), putGame: d => putGame(d), gameNow: () => gameNow(), busy: () => !veil2.hidden || !!ESC.phase && ESC.phase !== 'safe' || !!BIG.phase || !!HEAVY.phase || !!HAUL.phase || !!AMPH?.busy || !!BACK?.busy || !!BIGHALL?.busy }));
 try { if (!TRIAL && localStorage.getItem('herp-sync')) { SYNC = await Promise.race([linkUp(), new Promise(f => setTimeout(f, 4000, null))]); await SYNC?.opening(); } } catch { /* this visit stays on the device */ }
 const remember = (key, text) => {                // when the store is full, the photos make room; names, the baby and the records never do
   if (TRIAL || SAVES.shut) return; try { localStorage.setItem(key, text); } catch (e) { if (key === 'herp-photos' || !localStorage.getItem('herp-photos')) throw e; localStorage.removeItem('herp-photos'); localStorage.setItem(key, text); } SYNC?.dirty(key);
@@ -3473,7 +3475,7 @@ function rescueTap(cx, cy) {
 /** The Rendezvous doors lead to the amphibian room. While somebody is out of their home they stay shut, and say so. */
 function roomDoor(key) { if (key === 'keepers') { if (!BACK) { LATE.keepers?.go(); whisper('The keepers are still opening this door. Try again in a moment!', 4); } else if (BACK.doorTap()) freeHands(); else { if (ESC.phase === 'carry' && pokeRunaway()) return true; whisper('This door opens again when everybody is back home.', 4); } return true; } if (key !== 'tour' || !NEWSIGN) return false; if (!AMPH) { LATE.amphibians?.go(); whisper('The amphibian room is still getting ready. Try again in a moment!', 4); return true; } if (!AMPH.doorTap()) { if (ESC.phase === 'carry' && pokeRunaway()) return true; whisper('These doors open again when everybody is back home.', 4); } else freeHands(); return true; }
 function tap(cx, cy) {
-  if (climb) return; if (BACK?.mine) return BACK.tap(cx, cy); if (AMPH?.mine) return void (BACK?.amphTap(cx, cy) || AMPH.tap(cx, cy)); if (NITE.on) return niteTap(cx, cy);
+  if (climb) return; if (BACK?.mine) return BACK.tap(cx, cy); if (BIGHALL?.mine) return void BIGHALL.tap(cx, cy); if (AMPH?.mine) return void (BACK?.amphTap(cx, cy) || BIGHALL?.doorTap(cx, cy) || AMPH.tap(cx, cy)); if (NITE.on) return niteTap(cx, cy);
   if (rescueTap(cx, cy)) return; if (VIEW.on) return shutter(); if (MORN.on && mornTap(cx, cy)) return;
   { const f = document.querySelector('#snap .pola'), b = f?.getBoundingClientRect(); if (b && SHOTS.busy?.ready && cx > b.left && cx < b.right && cy > b.top && cy < b.bottom) return SHOTS.busy(); }   // a tap on a finished photo sends it to the pinboard
   const hot = pick(cx, cy); if (!VET.on && roomDoor(hot?.key)) return; if (ESC.phase === 'carry' && pokeRunaway()) return;
@@ -5688,7 +5690,7 @@ let titleT = 0, titled = true;
 function begin() {
   if (!titled) return; if (KID.ask) { const n = kidName($('kid').value); if (!n) { $('hello').classList.remove('no'); void $('hello').offsetWidth; $('hello').classList.add('no'); $('kid').focus(); return; } $('kid').blur(); newKeeper(n); }
   titled = false; paused = false; $('title').classList.add('out'); setTimeout(() => $('title').hidden = true, 750); startSound(); for (const id of ['pad', 'fast', 'snd', 'hint']) $(id).hidden = false; canvas.focus({ preventScroll: true });
-  if (TRY === 'amphibians' || TRY === 'clinic') { inside = 1; Object.assign(player, { x: 0, z: -4.1, y: FL, yaw: 0, pitch: -0.05 }); return; }     // straight to the doors in question
+  if (/^(amphibians|clinic|hall)$/.test(TRY)) { inside = 1; Object.assign(player, { x: 0, z: -4.1, y: FL, yaw: 0, pitch: -0.05 }); return; }     // straight to the doors in question
   Object.assign(player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y, pitch: camera.rotation.x }); goTo('reset');
 }
 $('begin').addEventListener('click', begin);
@@ -5863,7 +5865,7 @@ for (const p of SHOTS.list) if (p.k === 'island') { const k = Object.keys(HATS).
 const saveHats = () => { try { remember('herp-hats', JSON.stringify(FOUND)); } catch { /* not remembered */ } }, freshHats = () => Object.keys(FOUND.got).filter(k => !FOUND.in.includes(k)).sort((a, b) => FOUND.got[a] - FOUND.got[b]), hatName = k => HATS[k][0].replace(/,.*/, '');
 function spotHat(k) { const F = FOUND; if (F.got[k]) return; F.got[k] = Date.now(); if (!F.told) { F.told = true; setTimeout(() => { if (!paused) whisper('A hat for your collection! Look on the computer.', 6); }, 7600); } saveHats(); drawTerm(); }
 /** Who is in a photo: the name as it is today, or what kind of animal it is. */
-const inPhoto = p => (/^(am|gu)-/.test(p.k) ? AMPH?.care?.nameOf(p) : p.i === -1 ? EGG.name : p.i >= 0 ? TAGS.names[p.k]?.[p.i] : '') || p.c;
+const inPhoto = p => (/^gi-/.test(p.k) ? BIGHALL?.care?.nameOf(p) || p.n : /^(am|gu)-/.test(p.k) ? AMPH?.care?.nameOf(p) : p.i === -1 ? EGG.name : p.i >= 0 ? TAGS.names[p.k]?.[p.i] : '') || p.c;
 function polaroid(p, tag = 'div', cls = '') { const f = document.createElement(tag), b = document.createElement('span'); f.className = 'pola ' + cls; b.textContent = inPhoto(p); if (b.textContent.length > 11) b.style.fontSize = 100 * 11 / b.textContent.length + '%'; f.append(Object.assign(new Image(), { src: p.s, alt: '' }), b); return f; }
 function savePhotos() {
   const S = SHOTS; while (S.list.length > S.most) letGo();
@@ -5931,7 +5933,7 @@ function liftTo(who) {
 function lowerCamera() { if (!VIEW.on) return; VIEW.on = false; PINCH.at.clear(); PINCH.on = false; finder.className = ''; }
 /** Who is in the window: of all who could be seen, the one nearest its middle. */
 function inFrame() {
-  if (AMPH?.away) return AMPH.care.inFrame(finderBox());
+  if (AMPH?.away) return yonder().care.inFrame(finderBox());
   camera.updateMatrixWorld(); const side = finderBox(), at = V(0, 0, 0), from = V(0, 0, 0), all = []; let best = null, low = 1e9;
   const see = (who, pts) => { let d = 1e9; for (const p of pts) { at.copy(p).project(camera); if (at.z < 1) d = Math.min(d, Math.max(Math.abs(at.x) * innerWidth, Math.abs(at.y) * innerHeight) / side); } if (d < 0.96) all.push([d, who]); };
   if (player.z < DOOR.z) {
@@ -5962,12 +5964,12 @@ function bomber(who, force = '') {
 function shutter(force) {
   if (clock.value - VIEW.t < 0.45 || clock.value - SHOTS.last < 1.1) return; SHOTS.last = clock.value; JOB.idle = 0; glide = null; let who, s, bomb; try { who = inFrame(); bomb = bomber(who, force); s = shoot(bomb); } catch (e) { console.warn(e); lowerCamera(); return; }
   const p = { k: who.k, i: who.i, c: who.c, t: Date.now(), s, ...(bomb ? { b: bomb.k } : {}) }; SHOTS.list.push(p); for (const h of new Set([who.h, ...(AMPH?.away ? [] : VIEW.hats || [])])) if (h) spotHat(h); animalSound('click'); animalSound('whirr'); lowerCamera(); showPhoto(p, bomb); setTimeout(savePhotos, 700); warmed('photo'); act1('photo ' + p.k + p.i);
-  if (AMPH?.away) return AMPH.care.flash(p);
+  if (AMPH?.away) return yonder().care.flash(p);
   if (/^(snow|snowsnake|gift)$/.test(p.k)) ACTS[p.k]?.(); else if (p.k !== 'view' && p.i !== -2) { const a = p.k === 'island' ? turtles[p.i].G.position : whoIn(p.k).find(w => w.i === p.i)?.a.spots[0]; if (a && p.i >= 0) { ray.set(camera.position.clone(), a.clone().sub(camera.position).normalize()); poke(p.k === 'island' ? undefined : p.k); } }   // the flash gets a reaction
 }
 /** Draw once more just what the window shows, in a corner of the view, and copy it before anyone can see it. */
 function shoot(bomb) {
-  const cv = renderer.domElement, box = new THREE.Vector2(), L = LIGHTS, dim = [L.on, L.k, hemi.intensity], night = NIGHT.on, far = AMPH?.away ? AMPH : null, G = far ? far.care.TOOL.camera.G : TOOLS[CAMERA].G, lit = far?.day.value; renderer.getSize(box); const k = cv.width / box.x, S = Math.min(Math.ceil(320 / k), box.x, box.y), eye = new THREE.PerspectiveCamera(30, 1, camera.near, camera.far);
+  const cv = renderer.domElement, box = new THREE.Vector2(), L = LIGHTS, dim = [L.on, L.k, hemi.intensity], night = NIGHT.on, far = yonder(), G = far ? far.care.TOOL.camera.G : TOOLS[CAMERA].G, lit = far?.day.value; renderer.getSize(box); const k = cv.width / box.x, S = Math.min(Math.ceil(320 / k), box.x, box.y), eye = new THREE.PerspectiveCamera(30, 1, camera.near, camera.far);
   camera.matrixWorld.decompose(eye.position, eye.quaternion, eye.scale); eye.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / camera.zoom * finderBox() / innerHeight) * 180 / Math.PI; eye.updateProjectionMatrix();
   if (L.k) { L.on = true; L.k = 0; updateLights(0); hemi.intensity = 0.15; } const was = [G.visible, footprint.m.visible]; G.visible = footprint.m.visible = false; if (far) far.setDay(1); (far?.stage || scene).updateMatrixWorld();                    // in the dark, the flash lights everything up
   renderer.setViewport(0, 0, S, S); renderer.setScissor(0, 0, S, S); renderer.setScissorTest(true); renderer.render(far?.stage || scene, eye); const out = document.createElement('canvas'), g = out.getContext('2d'); out.width = out.height = 320; g.drawImage(cv, 0, cv.height - S * k, S * k, S * k, 0, 0, 320, 320);
@@ -8295,7 +8297,7 @@ addEventListener('resize', resize); resize();
 let inside = 0, lean = 0;
 function update(dt) {
   if (BACK?.step(dt)) return; updateSpring(dt);                                             // on the keepers' side the halls stand still too
-  if (AMPH?.step(dt)) return;                                             // beyond the airlock this room stands still, and nothing of it is drawn
+  if (BIGHALL?.step(dt) || AMPH?.step(dt)) return;                                             // beyond the airlock this room stands still, and nothing of it is drawn
   if (!paused) climb ? climb(dt) : glide ? updateGlide(dt) : updatePlayer(dt);
   updateTour(dt); updateDoors(dt); updateBoards(dt); if (!paused) updateNear();
   for (let i = 0; i < pulse.length; i++) { const t = (clock.value * 0.38 + i / 3) % 1; pulse[i].scale.setScalar(0.45 + t * 0.95); pulse[i].material.opacity = 0.8 * Math.sin(t * Math.PI); }
@@ -8366,7 +8368,7 @@ function frame(now) {
   if (TOUR.hold && !wiped) { requestAnimationFrame(frame); return; }                 // nothing shows behind the goodbye
   STAGE.front.visible = player.z > 4 || titled;                          // the banner cannot be seen from the halls
   const F = VIEW.on && VIEW.k === 1 && !wiped && finderBox(); if (F) { renderer.setScissor((innerWidth - F) / 2 - 2, (innerHeight - F) / 2 - 2, F + 4, F + 4); renderer.setScissorTest(true); }   // through the viewfinder only its window is drawn
-  renderer.render(BACK?.scene || AMPH?.scene || scene, camera); if (F) renderer.setScissorTest(false); if (READY.list.length && (titled || !paused)) makeReady(titled ? 6 : 2);   // most of it while the opening screen is up, so that the walk starts smoothly
+  renderer.render(BACK?.scene || BIGHALL?.scene || AMPH?.scene || scene, camera); if (F) renderer.setScissorTest(false); if (READY.list.length && (titled || !paused)) makeReady(titled ? 6 : 2);   // most of it while the opening screen is up, so that the walk starts smoothly
   wiped = false; if (raw < 0.5 && --skip < 0) pace.push(raw);
   requestAnimationFrame(frame);
 }
@@ -8385,8 +8387,8 @@ function bring(name, files, start) {
     if (m) { L.done = true; try { start(m); } catch (e) { console.error(name, e); } } else { L.n++; L.timer = setTimeout(L.go, Math.min(30, 1.5 * 1.7 ** L.n) * 1000); } L.busy = false; }; L.go();
 }
 addEventListener('online', () => { for (const k in LATE) LATE[k].go(); });
-if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=29`), m => {
-  AMPH = m.start({ THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
+if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=30`), m => {
+  AMPH = m.start(ROOMKIT = { west: TRY === 'hall', THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0,
     walk: P => walkTo(P, true), stroll, floor: floorAt, aim: pick, ray: () => ray.ray, sound: animalSound, hush: () => { looked = true; hideHint(); }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a), say: t => whisper(t, 4), lower: () => { if (VIEW.on) lowerCamera(); }, calm: () => { skip = Math.max(skip, 3); },
@@ -8399,6 +8401,10 @@ if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-ki
     pipes: PIPES, flow: FLOW, piped: pipedToday,
     kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
+  // The Hall of Giants behind the west wall of the amphibian room
+  if (ROOMKIT.west) bring('giants', ['giants', 'giants-homes', 'giants-animals', 'giants-care'].map(f => `./${f}.js?v=1`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
+    // a parent's look at the hall starts in front of its doors, as soon as the amphibian room stands
+    if (TRY === 'hall') (function near() { if (AMPH.I.at !== 'hall') return; if (!AMPH.ready) AMPH.prepare(); else if (!titled) { AMPH.enter(); Object.assign(player, { x: -6.4, z: BIGHALL.D.AX, yaw: Math.PI / 2, pitch: -0.02 }); return; } requestAnimationFrame(near); })(); });
 });
 
 /* The keepers' side, behind the gray door in the east wall (keepers.js): loaded a little later, built when the door is first used */
@@ -8410,7 +8416,7 @@ if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-ki
   const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), today = () => { const done = madeOn(new Date().toDateString()), all = careFor(day()), of = k => all.find(q => q[0] === k)?.[1], food = of('food') || of('egg'), l = [mealFor(of('greens')), mealFor(of('mouse'), true), mealFor(food)]; for (const m of l) m.done = done.includes(m.key); return l; };
   // A plain closed door stands in the frame until the real one is here
   const shut = new THREE.Group(), leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, BACKDOOR.h - 0.02, BACKDOOR.w - 0.016), new THREE.MeshStandardMaterial({ color: '#7f868c', emissive: '#34393d', roughness: 0.6 })); leaf.position.set(9.06, FL + BACKDOOR.h / 2, BACKDOOR.z); shut.add(leaf); scene.add(shut);
-  bring('keepers', ['./keepers.js?v=15', './keepers-vipers.js?v=7', './keepers-cellar.js?v=8', ...(TRY === 'clinic' ? ['./keepers-clinic.js?v=1', './keepers-imaging.js?v=1', './keepers-printer.js?v=1', './clinic-bodies.js?v=1', './clinic-scans.js?v=1', './clinic-turtle.js?v=1'] : [])], m => { BACK = m.start({ THREE, FL, scene, camera, renderer, player, solids, nodes: NODES, toTexture, halo: haloTex, footprint: footprint.m, tex: { wood: T_WOOD.map }, kit: { box, soft, lathe, put, limb: limbGeo, apart, snake: { geo: snakeGeo, skin: snakeSkin, face: faceOf, girth, wide: headWide, high: headHigh, mold, hide, eyeball, forked, rolled } }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a),
+  bring('keepers', ['./keepers.js?v=15', './keepers-vipers.js?v=7', './keepers-cellar.js?v=8', ...(TRY === 'clinic' ? ['./keepers-clinic.js?v=1', './keepers-imaging.js?v=1', './clinic-bodies.js?v=1', './clinic-scans.js?v=1', './clinic-turtle.js?v=1'] : [])], m => { BACK = m.start({ THREE, FL, scene, camera, renderer, player, solids, nodes: NODES, toTexture, halo: haloTex, footprint: footprint.m, tex: { wood: T_WOOD.map }, kit: { box, soft, lathe, put, limb: limbGeo, apart, snake: { geo: snakeGeo, skin: snakeSkin, face: faceOf, girth, wide: headWide, high: headHigh, mold, hide, eyeball, forked, rolled } }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a),
       trial: TRY, paused: () => paused || titled, busy: () => !!(NITE.on || VET.on || ending || MORN.on || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase || LITTER.load.length || LITTER.held), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0, amph: () => AMPH, climb: f => { climb = f; glide = null; if (f) release(); }, climbing: () => !!climb, flow: FLOW, pipes: PIPES, filterAge, dusky: () => !LIGHTS.on, dim: k => { if (Math.abs(k - DIM.k) < 0.004) return; DIM.k = k; DIM.el.style.opacity = k; DIM.el.hidden = k < 0.004; if (LIGHTS.on && !NITE.on) dimHalls(k * 0.8); }, fixed: id => { DUTY.stale = true; const w = AMPH?.care; if (id === 'filter') w?.cleared?.(); }, halt: () => { glide = null; release(); player.y = groundAt(player.x, player.z); }, walk: P => walkTo(P, true), stroll, aim: pick, ray: () => ray.ray, sound: animalSound, chime, say, evening, hush: () => { looked = true; hideHint(); }, lower: () => { if (VIEW.on) lowerCamera(); }, calm: () => { skip = Math.max(skip, 3); },
       viewStep: dt => { clock.value += dt; if (VIEW.on) lowerCamera(); VIEW.k = Math.max(0, VIEW.k - dt / 0.28); if (camera.zoom !== 1) { camera.zoom = 1; camera.updateProjectionMatrix(); } }, drop: () => { JOB.tool = -1; JOB.want = null; }, hand: i => { if (JOB.tool < 0) JOB.tool = i; },
       meals: today, extra: () => { const w = meals(); if (w.length > 5) return null; const now = Date.now(), had = key => w.some(m => m.key === key) || (CARE.f[key] || []).some(q => /^(mouse|greens|egg)/.test(q[1]) && now - q[0] < 432e5) || key === 'island' && (CARE.f.kitchen || []).some(q => /^fed island/.test(q[1]) && now - q[0] < 432e5), l = ['west-1', 'west-2', 'island', 'south-4', ...SNAKES].filter(k => !had(k)), k = l[Math.random() * l.length | 0]; return k ? mealFor(k, SNAKES.includes(k) && (k !== 'south-1' || Math.random() < 0.5)) : null; },
