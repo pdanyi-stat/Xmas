@@ -5,15 +5,15 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=26';
-import { folk as makeFolk } from './amphibian-folk.js?v=26';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=26';
-import { life as makeLife } from './amphibian-life.js?v=26';
-import { care as makeCare } from './amphibian-care.js?v=26';
-import { signs as makeSigns } from './amphibian-signs.js?v=26';
-import { night as makeNight } from './amphibian-night.js?v=26';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=26';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=26';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=27';
+import { folk as makeFolk } from './amphibian-folk.js?v=27';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=27';
+import { life as makeLife } from './amphibian-life.js?v=27';
+import { care as makeCare } from './amphibian-care.js?v=27';
+import { signs as makeSigns } from './amphibian-signs.js?v=27';
+import { night as makeNight } from './amphibian-night.js?v=27';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=27';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=27';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
@@ -158,19 +158,34 @@ export function start(c) {
   kinds.medal = [medal, 0, { transparent: true, depthWrite: false }];
   const decal = (kind, w, h, x, y, z, ry, rx, [u0, v0, du, dv], o) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u0 + u.getX(i) * du, v0 + u.getY(i) * dv); g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); add(kind, g, '#ffffff', { uv: true, ...o }); };
 
+  /* Its own surfaces: glazed wall tiles, small round floor tiles with a rubber mat, and ferns painted on the plaster */
+  kinds.glaze = [c.toTexture(own(512, g => { let q = 5; const R = () => (q = (q * 48271) % 2147483647) / 2147483647; g.fillStyle = '#cfd6cb'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * 128 + 3, y = j * 128 + 3, k = 236 + 19 * R(), s = g.createLinearGradient(x, y, x + 60, y + 122); s.addColorStop(0, '#fff'); s.addColorStop(0.25, `rgb(${k},${k},${k})`); s.addColorStop(1, `rgb(${k - 22},${k - 18},${k - 22})`); g.fillStyle = s; g.beginPath(); g.roundRect(x, y, 122, 122, 9); g.fill(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 6, y + 112); g.lineTo(x + 6, y + 9); g.lineTo(x + 112, y + 6); g.stroke(); } }), true), 0.6];
+  kinds.penny = [c.toTexture(own(512, g => { let q = 9; const R = () => (q = (q * 48271) % 2147483647) / 2147483647; g.fillStyle = '#8d958c'; g.fillRect(0, 0, 512, 512); const d = 512 / 12, e = 512 / 14; for (let j = 0; j < 14; j++) for (let i = 0; i < 13; i++) { const x = i * d + (j % 2) * d / 2, y = j * e + e / 2, dark = j % 7 === 3 && (i % 12 + (j > 6 ? 6 : 0)) % 6 === 0, k = 214 + 30 * R(); g.fillStyle = dark ? '#5a8f79' : `rgb(${k},${k},${k - 9})`; for (const u of [0, -512]) { g.beginPath(); g.arc(x + u, y, d * 0.455, 0, 7); g.fill(); } } }), true), 0.62];
+  kinds.fern = [c.toTexture(canvas(1024, 384, (g, w, h) => {
+    let q = 31; const R = () => (q = (q * 48271) % 2147483647) / 2147483647, frond = (x, y, a, l, bend, col) => { g.strokeStyle = g.fillStyle = col; g.lineCap = 'round'; let px = x, py = y; for (let i = 0; i <= 26; i++) { const t = i / 26, b = a + bend * t * t; px += Math.sin(b) * l / 26; py -= Math.cos(b) * l / 26; const s = l * 0.27 * Math.sin(Math.PI * (0.14 + 0.83 * t)) * (1 - 0.35 * t); g.lineWidth = 3.4 - 2.6 * t; g.beginPath(); g.moveTo(px, py); g.lineTo(px - Math.sin(b) * l / 26, py + Math.cos(b) * l / 26); g.stroke(); if (i > 2) for (const u of [-1, 1]) { const c2 = b + u * 1.02; g.save(); g.translate(px + Math.sin(c2) * s / 2, py - Math.cos(c2) * s / 2); g.rotate(c2); g.beginPath(); g.ellipse(0, 0, l * 0.016, s / 2, 0, 0, 7); g.fill(); g.restore(); } } };
+    for (const [n, col, lo, hi] of [[13, 'rgba(120,160,128,.42)', 190, 290], [15, 'rgba(82,136,98,.6)', 130, 230], [12, 'rgba(52,108,74,.78)', 90, 170]]) for (let i = 0; i < n; i++) { const x = 60 + (w - 120) * (i + 0.2 + 0.6 * R()) / n; for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.55 + (R() - 0.5) * 0.4; frond(x + k * 5, h + 4, a, (lo + (hi - lo) * R()) * (0.75 + 0.25 * Math.cos(a)), a * 1.3 + (R() - 0.5) * 0.5, col); } } }), true, false), 0, { transparent: true, depthWrite: false }];
+
   /* ── The airlock ─────────────────────────────────────────────────── */
   const NOZZLES = []; for (const x of [-0.95, 0, 0.95]) for (const z of [-8.35, -9.75]) NOZZLES.push(V(x, H1 - 0.17, z));
   function buildLock() {
-    bag = 'lock'; const w = W1, floor = (x, y, z) => Math.abs(x) > 1.5 ? '#56655f' : (Math.floor(-z / 0.1) % 2 ? '#6f7f78' : '#87978f'), wallTint = (x, y) => y < 0.16 ? '#7d8a83' : y < 1.02 ? '#5f937f' : y < 1.12 ? '#f3ead2' : '#a9c8b8';
-    sheet('plain', cuts(-w, w, 0.4, [-1.5, 1.5]), cuts(Z2, Z1, 0.1), (u, v) => [u, 0.006, v], [0, 1, 0], floor);
-    const ys = cuts(0, H1, 0.3, [0.155, 0.165, 1.015, 1.025, 1.115, 1.125]); for (const s of [-1, 1]) sheet('plain', cuts(Z2, Z1, 0.3), ys, (u, v) => [s * w, v, u], [-s, 0, 0], wallTint);
-    sheet('plain', cuts(-w, w, 0.3), cuts(Z2, Z1, 0.3), (u, v) => [u, H1, v], [0, -1, 0], '#d3ded4');
-    for (const [z, n, half, top] of [[Z1, -1, 1.1, 2.5], [Z2, 1, 1.1, 2.42]]) { sheet('plain', cuts(-w, w, 0.25, [-half, half]), cuts(0, H1, 0.2, [top, 1.015, 1.025, 1.115, 1.125]), (u, v) => [u, v, z], [0, 0, n], wallTint, { hole: (u, v) => Math.abs(u) < half && v < top }); for (const s of [-1, 1]) box('plain', Math.min(s * half, s * (half + 0.09)), Math.max(s * half, s * (half + 0.09)), 0, top + 0.09, z + n * 0.03 - 0.035, z + n * 0.03 + 0.035, STEEL); box('plain', -half - 0.09, half + 0.09, top, top + 0.09, z + n * 0.03 - 0.035, z + n * 0.03 + 0.035, STEEL); }
-    for (const s of [-1, 1]) { tube('plain', [[s * (w - 0.09), 0.92, Z1 - 0.35], [s * (w - 0.09), 0.92, (Z1 + Z2) / 2], [s * (w - 0.09), 0.92, Z2 + 0.35]], 0.022, STEEL); for (const z of [-7.8, -9.1, -10.4]) tube('plain', [[s * (w - 0.09), 0.92, z], [s * (w - 0.04), 0.88, z], [s * w, 0.88, z]], 0.012, STEEL, {}, 6, 6); }
-    for (const z of [-8.35, -9.75]) tube('plain', [[-w, H1 - 0.09, z], [0, H1 - 0.09, z], [w, H1 - 0.09, z]], 0.026, '#b8784a'); for (const q of NOZZLES) spin('plain', [[0.012, 0.09], [0.02, 0.06], [0.05, 0.02], [0.055, 0], [0.001, 0.004]], q.x, q.y, q.z, '#d9b06a', 14);
+    bag = 'lock'; const w = W1, wallTint = '#b4d0bf', ZI = Z1 - 0.014, band = '#5fa88c', edge = '#f3ead2', ends = [[ZI, -1, 1.1, 2.5], [Z2, 1, 1.1, 2.42]];
+    sheet('penny', cuts(-w, w, 0.4, [-1.5, 1.5]), cuts(Z2, Z1, 0.2), (u, v) => [u, 0.006, v], [0, 1, 0], x => Math.abs(x) > 1.49 ? '#79a592' : '#d9ddd2');
+    // A black rubber mat for wet boots, ribbed, with a sloping rim, and a brass drain
+    { const a = -10.15, b = -8.05, m = 0.82; box('plain', -m, m, 0.006, 0.016, a, b, '#2f3a37'); for (let i = 0; i < 19; i++) { const z = a + 0.13 + i * (b - a - 0.26) / 18; box('plain', -m + 0.08, m - 0.08, 0.016, 0.022, z - 0.024, z + 0.024, '#46544f'); } for (const u of [-1, 1]) box('plain', Math.min(u * m, u * (m - 0.05)), Math.max(u * m, u * (m - 0.05)), 0.016, 0.02, a, b, '#5f9c84'); spin('plain', [[0.001, 0.012], [0.075, 0.012], [0.088, 0.007], [0.09, 0.004]], -1.2, 0.002, -9.1, '#c9a254', 20); for (let i = -2; i < 3; i++) box('plain', -1.2 - 0.055, -1.2 + 0.055, 0.0135, 0.0145, -9.1 + i * 0.024 - 0.005, -9.1 + i * 0.024 + 0.005, '#3a3426'); }
+    for (const s of [-1, 1]) { const at = o => (u, v) => [s * (w - o), v, u]; sheet('glaze', cuts(Z2, ZI, 0.3), cuts(0.1, 1.02, 0.23), at(0), [-s, 0, 0], band); sheet('plain', cuts(Z2, ZI, 0.3), cuts(1.02, H1, 0.3), at(0), [-s, 0, 0], wallTint); }
+    // Rounded skirting and chair rail, all the way round
+    const run = (r, y, tint, flatten, whole) => { for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(r, r, ZI - Z2, 10, 8).rotateX(Math.PI / 2).scale(flatten, 1, 1).translate(s * w, y, (ZI + Z2) / 2); add('plain', g, tint); for (const [z, , door] of ends) { const half = whole ? -0.09 : door; add('plain', new THREE.CylinderGeometry(r, r, w - half - 0.09, 10, 2).rotateZ(Math.PI / 2).scale(1, 1, flatten).translate(s * (w + half + 0.09) / 2, y, z), tint); } } }; run(0.05, 1.055, edge, 0.62); run(0.03, 1.13, edge, 0.4); run(0.085, 0.05, '#6d8f80', 0.36);
+    // Ceiling: panels with thin strips between them, and frames round the two lamps
+    sheet('plain', cuts(-w, w, 0.3), cuts(Z2, ZI, 0.3), (u, v) => [u, H1, v], [0, -1, 0], '#dfe6da'); for (const x of [-0.6, 0.6]) box('plain', x - 0.012, x + 0.012, H1 - 0.01, H1, Z2, ZI, '#b9c6bb'); for (let i = 1; i < 6; i++) { const z = Z2 + i * (ZI - Z2) / 6; box('plain', -w, w, H1 - 0.01, H1, z - 0.012, z + 0.012, '#b9c6bb'); } for (const s of [-1, 1]) for (const [x0, x1, z0, z1] of [[-0.1, -0.065, -10.5, -7.7], [0.065, 0.1, -10.5, -7.7], [-0.1, 0.1, -7.735, -7.7], [-0.1, 0.1, -10.5, -10.465]]) box('plain', s * 1.1 + x0, s * 1.1 + x1, H1 - 0.05, H1, z0, z1, STEEL); run(0.055, H1 - 0.02, edge, 0.8, true);
+    for (const [z, n, half, top] of ends) { const hole = (u, v) => Math.abs(u) < half && v < top; sheet('glaze', cuts(-w, w, 0.25, [-half, half]), cuts(0.1, 1.02, 0.23), (u, v) => [u, v, z], [0, 0, n], band, { hole }); sheet('plain', cuts(-w, w, 0.25, [-half, half]), cuts(1.02, H1, 0.2, [top]), (u, v) => [u, v, z], [0, 0, n], wallTint, { hole });
+      // A rounded steel frame round the doorway
+      for (const s of [-1, 1]) { box('plain', Math.min(s * half, s * (half + 0.08)), Math.max(s * half, s * (half + 0.08)), 0, top + 0.08, z + n * 0.03 - 0.035, z + n * 0.03 + 0.035, STEEL); add('plain', new THREE.CylinderGeometry(0.03, 0.03, top + 0.08, 12, 8).translate(s * (half + 0.06), (top + 0.08) / 2, z + n * 0.058), '#dbe1df'); } box('plain', -half - 0.08, half + 0.08, top, top + 0.08, z + n * 0.03 - 0.035, z + n * 0.03 + 0.035, STEEL); add('plain', new THREE.CylinderGeometry(0.03, 0.03, half * 2 + 0.18, 12, 8).rotateZ(Math.PI / 2).translate(0, top + 0.06, z + n * 0.058), '#dbe1df'); }
+    for (const s of [-1, 1]) { tube('plain', [[s * w, 0.86, Z1 - 0.3], [s * (w - 0.07), 0.88, Z1 - 0.33], [s * (w - 0.09), 0.88, Z1 - 0.45], [s * (w - 0.09), 0.88, (Z1 + Z2) / 2], [s * (w - 0.09), 0.88, Z2 + 0.45], [s * (w - 0.07), 0.88, Z2 + 0.33], [s * w, 0.86, Z2 + 0.3]], 0.022, STEEL, {}, 40, 10); for (const z of [-8.2, -9.1, -10]) { tube('plain', [[s * (w - 0.09), 0.87, z], [s * (w - 0.075), 0.82, z], [s * w, 0.81, z]], 0.011, STEEL, {}, 8, 8); add('plain', new THREE.CylinderGeometry(0.032, 0.032, 0.012, 14).rotateZ(Math.PI / 2).translate(s * (w - 0.006), 0.81, z), STEEL); } }
+    for (const z of [-8.35, -9.75]) { tube('plain', [[-w, H1 - 0.09, z], [0, H1 - 0.09, z], [w, H1 - 0.09, z]], 0.02, '#b8784a', {}, 12, 12); for (const x of [-1.45, -0.48, 0.48, 1.45]) { add('plain', new THREE.TorusGeometry(0.026, 0.007, 6, 16).rotateY(Math.PI / 2).translate(x, H1 - 0.09, z), STEEL); add('plain', new THREE.CylinderGeometry(0.006, 0.006, 0.07, 6).translate(x, H1 - 0.035, z), STEEL); } } for (const q of NOZZLES) { add('plain', new THREE.SphereGeometry(0.032, 12, 8).translate(q.x, H1 - 0.09, q.z), '#a86c40'); spin('plain', [[0.012, 0.09], [0.02, 0.06], [0.05, 0.02], [0.055, 0], [0.001, 0.004]], q.x, q.y, q.z, '#d9b06a', 18); }
     // The way through the wall, seen from both sides, and a frog trail along the green band
     for (const s of [-1, 1]) sheet('plain', [Z2 - 0.3, Z2], cuts(0, 2.42, 0.6), (u, v) => [s * 1.1, v, u], [-s, 0, 0], STEEL); sheet('plain', cuts(-1.1, 1.1, 0.6), [Z2 - 0.3, Z2], (u, v) => [u, 2.42, v], [0, -1, 0], STEEL); sheet('plain', cuts(-1.1, 1.1, 0.4), [Z2 - 0.3, Z2], (u, v) => [u, 0.007, v], [0, 1, 0], '#8b9791');
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) decal('medal', 0.5, 0.5, s * (w - 0.004), 1.62, Z1 - 0.75 - i * 1.05, -s * Math.PI / 2, 0, [0, 0, 1, 1]);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) decal('medal', 0.46, 0.46, s * (w - 0.008), 1.84, Z1 - 0.75 - i * 1.05, -s * Math.PI / 2, 0, [0, 0, 1, 1]);
+    for (const s of [-1, 1]) decal('fern', ZI - Z2, 1.1, s * (w - 0.004), 1.68, (ZI + Z2) / 2, -s * Math.PI / 2, 0, s > 0 ? [0, 0, 1, 1] : [1, 0, -1, 1]);
     flush('lock', lock);
     // Backs of the Rendezvous doors, and the dark glass doors to the new room
     const steel = new THREE.MeshBasicMaterial({ fog: false }); for (const s of [-1, 1]) {
