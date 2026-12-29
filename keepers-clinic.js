@@ -7,11 +7,11 @@
    ════════════════════════════════════════════════════════════════════ */
 import { anatomy } from './clinic-bodies.js?v=1';
 import { scanners } from './clinic-scans.js?v=1';
-import { rescueTurtle } from './clinic-turtle.js?v=1';
+import { rescueTurtle } from './clinic-turtle.js?v=2';
 import { printer } from './keepers-printer.js?v=1';
 import { pen } from './keepers-pen.js?v=1';
 import { story } from './keepers-story.js?v=1';
-import { imaging } from './keepers-imaging.js?v=1';
+import { imaging } from './keepers-imaging.js?v=2';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 export function clinic({ c, F, stage, go }) {
   const { THREE, player, camera } = c, { box, soft, lathe, put, limb, apart } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils, TAU = Math.PI * 2, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', ease = k => k * k * (3 - 2 * k);
