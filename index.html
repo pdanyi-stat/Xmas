@@ -2356,7 +2356,7 @@ function layOut(K, pts, R, skin, hood, name) {
   const loose = k => THREE.MathUtils.smoothstep(1 - k * h, from, 1), dot = (k, a, q, r, tint) => { const p = on(k, a, q, k < 0.1 ? 0.92 : 0.97); return [new THREE.SphereGeometry(R * r, 7, 5).translate(p.x, p.y, p.z), tint, loose(k), 0]; };
   const eyes = [-1, 1].flatMap(q => {
     const at = Math.min(0.4, R * 1.35 / long / h), o = on(at, 0.5, q, 0.9), out = s.clone().multiplyScalar(q).addScaledVector(up, 0.38).addScaledVector(t, 0.16).normalize(), E = R * (face[2] > 0.6 ? 0.155 : face[2] > 0.4 ? 0.18 : 0.195);   // an eye looks out to the side, a little up and ahead
-    const lip = Object.assign(limbGeo([0.05, 0.16, 0.28, 0.4, 0.5].map((k, i) => on(k, [-0.5, -0.46, -0.38, -0.22, 0.02][i], q, 0.99).toArray()), () => R * 0.024, 10, 4), jaws ? { jaw: u => [-Math.sin(0.5 - 0.5 * u * u) * size(1 - (0.05 + 0.45 * u) * h) * headHigh(face, 0.05 + 0.45 * u), -1] } : {});
+    const lip = Object.assign(limbGeo([0.05, 0.16, 0.28, 0.4, 0.5].map((k, i) => on(k, [-0.5, -0.46, -0.38, -0.22, 0.02][i], q, 0.99).toArray()), () => R * 0.024, 10, 4), jaws ? { jaw: u => [-Math.sin(0.5 - 0.5 * u * u) * size(1 - (0.05 + 0.45 * u) * h) * headHigh(face, 0.05 + 0.45 * u), -1] } : { jaw: () => [0, -1] });
     return [...eyeball(o, out, up, E * 1.04, { iris: face[4], pupil: face[5] ? [0.17, 0.66] : [0.56, 0.56], live: 0.97, shut: 0, glint: 0.2 }),
       dot(0.085, 0.42, q, 0.045, '#120d09'), ...(face[6] ? [dot(0.155, 0.16, q, 0.062, '#120d09')] : []), [lip, '#2a1c12', u => loose(0.05 + 0.45 * u), 0]]; });
   if (jaws) {
@@ -5199,7 +5199,35 @@ function skinOn(D) {
   for (let j = 0; j < p.count; j++) { const i = j / 11 | 0, q = A[i]; v.fromBufferAttribute(p, j).sub(q.c); ring[j * 2] = v.dot(q.s); ring[j * 2 + 1] = v.dot(q.u); wide[i] = Math.max(wide[i], Math.hypot(ring[j * 2], ring[j * 2 + 1])); tall[i] = Math.max(tall[i], Math.abs(ring[j * 2 + 1])); }
   const eye = EYES.find(o => ANIMALS[o.a] === a)?.p; let neck = n - 5; if (eye) for (let i = n - 14; i < n; i++) if (A[i].c.distanceTo(eye) < A[neck].c.distanceTo(eye)) neck = i; const q = A[neck]; Object.assign(D, { ring, wide, tall, neck, head: new THREE.Matrix4().makeBasis(q.s, q.u, q.d).setPosition(q.c).invert() });
 }
+/** How high and wide a meal is, w of its half length from its middle (-1 its nose): a hen's egg, or a mouse with its narrow head in front. */
+const mealAt = (D, w) => { const q = (c, l) => Math.sqrt(Math.max(0, 1 - ((w - c) / l) ** 2)); return D.r * (D.prey ? Math.max(0.6 * q(-0.6, 0.45), 0.98 * q(0.28, 0.75)) : q(0, 1)); };
+/** A place for a snake's meal and the way there: one calm bend over the ground, down from a rock or a branch without a sharp corner, and at the end straight and level toward the meal, for the length of its head and the meal. */
+function mealSpot(D, a) {
+  const { e } = D, K = e.K, back = K.M4.clone().invert(), body = a.meshes[0], O = ringsOf(body).map(p => p.applyMatrix4(back)), n = O.length, r = a.make.R, nose = O.at(-1), F = nose.clone().sub(O[n - 6]).normalize(); stopFeeding(D); let L = 0; for (let i = 1; i < n; i++) L += O[i].distanceTo(O[i - 1]);
+  const h = Math.min(0.12 * L, r * 5.2), l = D.l, after = l + h * 0.6, before = l + h * 0.75 + 0.05, half = K.w / 2, ahead = Math.atan2(F.x, F.z), drop = nose.y - K.y(nose.x, nose.z), dish = K.dish, spots = [], step = 0.02, lift = Math.max(D.r * 1.15, r * 0.9);
+  const inside = (x, z, q) => Math.abs(x) < half - 0.05 - q && z < -0.04 - q && z > 0.2 + q - K.D, own = O.filter((_, i) => i < n - 12 && i % 3 === 0);
+  for (const far of [0.24, 0.34, 0.46, 0.6, 0.76, 0.94]) for (let i = 0; i < 16; i++) {
+    const t = (i + 1 >> 1) * (i % 2 ? 1 : -1) * 0.3927, x = nose.x + Math.sin(ahead + t) * far, z = nose.z + Math.cos(ahead + t) * far; if (!inside(x, z, l)) continue;
+    let s = Math.abs(t) * 0.25 + far * 0.5 + (K.clear(x, z, l) ? 0 : 0.7) + (K.room(V(x, K.y(x, z) + D.r + 0.03, z)) < D.r ? 4 : 0) + Math.max(0, drop * 0.7 - far) * 3 - z * 0.25 + (x > half - 0.42 && z > -0.5 ? 0.8 : 0); if (Math.hypot(x - dish[0], z - dish[1]) < l + dish[2] + 0.02) s += 3; if (K.lap?.some(q => Math.hypot(q[0] - x, q[1] - z) < l + r * 1.3)) s += 6; for (const q of own) if (q.y < K.y(x, z) + 0.25 && Math.hypot(q.x - x, q.z - z) < l + r * 1.3) { s += 3; break; } spots.push([s, x, z]); }
+  spots.sort((a, b) => a[0] - b[0]); let best = null, low = 1e9;
+  for (const [s0, x, z] of spots.slice(0, 20)) for (const bend of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) { if (s0 >= low) break;
+    const way = Math.atan2(x - nose.x, z - nose.z) + bend, dx = Math.sin(way), dz = Math.cos(way), qx = x - dx * before, qz = z - dz * before, ex = x + dx * after, ez = z + dz * after; let s = s0 + Math.abs(bend) * 0.12; if (!inside(ex, ez, r * 0.8) || !inside(qx, qz, r * 0.8)) continue;
+    // One curve from the nose to where the straight begins, then the straight
+    const m = Math.max(0.12, Math.hypot(qx - nose.x, qz - nose.z)), f = Math.hypot(F.x, F.z) || 1, ax = F.x / f * m * 1.1, az = F.z / f * m * 1.1, bx = dx * m * 1.1, bz = dz * m * 1.1, C = [[nose.x, nose.z]], N = 90; let px = nose.x, pz = nose.z, run = 0;
+    for (let i = 1; i <= N; i++) { const t = i / N, t2 = t * t, t3 = t2 * t, h1 = 2 * t3 - 3 * t2 + 1, h2 = t3 - 2 * t2 + t, h3 = 3 * t2 - 2 * t3, h4 = t3 - t2, X = nose.x * h1 + ax * h2 + qx * h3 + bx * h4, Z = nose.z * h1 + az * h2 + qz * h3 + bz * h4; run += Math.hypot(X - px, Z - pz); px = X; pz = Z; if (run >= step) { C.push([X, Z]); run = 0; } }
+    const turn = C.length; for (let q = -before + step / 2; q < after; q += step) C.push([x + dx * q, z + dz * q]); if (C.length > 95) continue;
+    for (let i = 2; i < C.length; i++) { const a1 = Math.atan2(C[i - 1][0] - C[i - 2][0], C[i - 1][1] - C[i - 2][1]), a2 = Math.atan2(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]), d = Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1))) / step; if (d > 1 / (r * 3)) s += (d * r * 3 - 1) * 0.55; } if (s >= low) continue;
+    // What it must lie on, no steeper than a snake likes to go, and smooth
+    const Y = [nose.y]; let y = nose.y, flat = 0; for (let i = 1; i < C.length && s < low; i++) { const [X, Z] = C[i]; if (!inside(X, Z, r * 0.75)) s += 1.2; if (i > 4 && Math.hypot(X - dish[0], Z - dish[1]) < dish[2] + r * 1.2) s += 0.4; let q = K.under(X, Z, y + 0.12) + r * 0.72; if (i > 5) for (const o of own) if (Math.abs(o.x - X) < r * 1.7 && Math.abs(o.z - Z) < r * 1.7 && o.y < y + r * 1.5) q = Math.max(q, o.y + r * 1.75); if (i >= turn) { const g = K.under(X, Z, y + 0.12); flat = Math.max(flat, Math.abs(g - K.y(x, z))); } Y.push(q); y = Math.max(q, y - step * 2.2); } if (s >= low) continue; s += Math.max(0, flat - 0.012) * 40;
+    const g = K.under(x, z, K.y(x, z) + 0.05), end = g + lift; for (let i = turn + (before - l) / step - 3 | 0; i < Y.length; i++) Y[i] = Math.max(Y[i], end); for (let i = Y.length - 2; i > 0; i--) Y[i] = Math.max(Y[i], Y[i + 1] - step * 1.1); const slope = drop > 0.16 ? 2 : 1.1; for (let i = 1; i < Y.length; i++) Y[i] = Math.max(Y[i], Y[i - 1] - step * slope);
+    const low0 = Y.slice(); for (let q = 0; q < 14; q++) for (let i = 1, w = Y[0]; i < Y.length - 1; i++) { const k = (w + Y[i] * 2 + Y[i + 1]) / 4; w = Y[i]; Y[i] = Math.max(k, low0[i] - r * 0.25); }
+    for (let i = 3; i < C.length; i++) { const room = K.room(V(C[i][0], Y[i], C[i][1])); if (room < r * 0.6) s += room < 0 ? 0.9 : 0.2; if (Y[i] > Y[i - 1] + step * 1.3) s += 0.3; } s += C.length * step * 0.5; if (s < low) { low = s; best = { x, z, g, way, P: C.map((c, i) => V(c[0], Y[i], c[1])).slice(1) }; }
+  }
+  D.score = low; if (!best) { D.at = null; return; } const { x, z, g, P, way } = best, M = K.M4, C = [...O, ...P].map(p => p.clone().applyMatrix4(M)), A = framed(C.slice(0, n + 1), V(0, 1, 0), V(0, 0, 1)); carry(A, C, n); measured(A);
+  const mid = V(x, g + lift, z).applyMatrix4(M); let cp = 0, near = 9; for (const q of A.slice(n)) { const d = q.c.distanceTo(mid); if (d < near) { near = d; cp = q.at; } } Object.assign(D, { a, way: A, n0: n, L: A[n - 1].at, len: A.at(-1).at - A[n - 1].at, rest: null, jaw0: null, h, cp, lift, ja: 0, jb: 0, yaw: way, at: V(x, g, z) }); skinOn(D); eggShapes(D);
+}
 function snakeSpot(D, a) {
+  if (D.egg) return mealSpot(D, a);
   const { e, R } = D, K = e.K, back = K.M4.clone().invert(), body = a.meshes[0], O = ringsOf(body).map(p => p.applyMatrix4(back)), r = a.make.R, H = R * 0.3, nose = O.at(-1), F = a.fwd.clone().transformDirection(back), ahead = Math.atan2(F.x, F.z), high = nose.y - K.y(nose.x, nose.z) > 0.16; stopFeeding(D);
   let L = 0; for (let i = 1; i < O.length; i++) L += O[i].distanceTo(O[i - 1]); let best = null, low = 1e9;
   for (const far of high ? [0.16, 0.26, 0.36, 0.48] : [0.2, 0.28, 0.38, 0.5, 0.64]) for (let i = 0; i < 16; i++) {
@@ -5220,22 +5248,32 @@ function snakeSpot(D, a) {
   K.dish = [x, z, R]; JOB.bowls.setMatrixAt(D.n, new THREE.Matrix4().makeScale(R, R, R).setPosition(x, g, z).premultiply(M)); const t = K.add(null, new THREE.CircleGeometry(0.02, 6).rotateX(-Math.PI / 2).translate(x, g + 0.03, z)).attributes.color.array; JOB.bowls.setColorAt(D.n, new THREE.Color(t[0], t[1], t[2])); JOB.bowls.instanceMatrix.needsUpdate = JOB.bowls.instanceColor.needsUpdate = true;
   if (!D.m) { D.m = new THREE.Mesh(JOB.pond ??= new THREE.CircleGeometry(0.89, 28).rotateX(-Math.PI / 2), JOB.pondM ??= new THREE.MeshBasicMaterial({ color: '#7fc4d2', transparent: true, opacity: 0.72 })); STAGE.tanks.add(D.m); } D.m.visible = false; D.m.scale.setScalar(R); D.m.position.copy(D.at).applyMatrix4(M); if (JOB.eggs[a.key]) snakeSpot(JOB.eggs[a.key], a);
 }
-/** Lay the snake d metres further along its way. lump: [how far from the tail, how big, how long]: something round inside it. */
-const slideS = V(0, 0, 0), slideU = V(0, 0, 0), slideD = V(0, 0, 0);
-function slide(D, d, lump) {
-  const { way: W, ring, wide, tall, a } = D, P = a.meshes[0].geometry.attributes.position, A = P.array; let j = 1; D.rest ||= A.slice();
+/** Lay the snake d metres further along its way. lump: [how far from the tail, how big, how long]: something round inside it. bite: [where the meal is, how wide the mouth opens]: the jaws reach around it. */
+const slideS = V(0, 0, 0), slideU = V(0, 0, 0), slideD = V(0, 0, 0), headD = V(0, 0, 0), headP = V(0, 0, 0), slideC = V(0, 0, 0);
+function wayAt(W, at, out) { let j = 1; while (j < W.length - 1 && W[j].at < at) j++; const b = W[j], c = W[j - 1], f = THREE.MathUtils.clamp((at - c.at) / (b.at - c.at), 0, 1); return out.copy(c.c).lerp(b.c, f); }
+function slide(D, d, lump, bite) {
+  const { way: W, ring, wide, tall, a, L, h: H } = D, G = a.meshes[0].geometry, P = G.attributes.position, A = P.array, stiff = D.egg ? ease(d, 0.01, 0.09) : 0, own0 = L - (H || 0) * 0.85, mouth = (H || 0) * 0.6; let j = 1; D.rest ||= A.slice();
+  if (stiff) { wayAt(W, own0 + d, headP); wayAt(W, L + d, headD).sub(headP).normalize(); }
+  // The jaws are stiff: one hinge at the corner of the mouth, wide enough for whatever is between them
+  let ja = 0, jb = 0; if (bite) { const need = e => { const w = (L - e + d - bite[0]) / D.l; return Math.abs(w) < 1.1 ? Math.max(0, mealAt(D, w) - D.tall[Math.max(0, D.n0 - 1 - Math.round(e / (L / D.n0)))] * 0.25) : 0; }; ja = Math.max(need(mouth), need(mouth * 0.85)); jb = -ja; for (let q = 0; q < 8; q++) { const e = mouth * q / 10; jb = Math.max(jb, (need(e) - ja) / (1 - e / mouth)); } jb = Math.max(jb, bite[1] - ja); D.ja += (ja - D.ja) * bite[2]; D.jb += (jb - D.jb) * bite[2]; ja = D.ja; jb = D.jb; if (!G.attributes.jaw) G.setAttribute('jaw', new THREE.BufferAttribute(new Float32Array(P.count * 2), 2)); D.jaw0 ||= G.attributes.jaw.array.slice(); G.attributes.jaw.needsUpdate = true; }
   for (let i = 0; i < D.n0; i++) {
-    const own = D.own ? D.own[i] : W[i].at, at = own + d; while (j < W.length - 1 && W[j].at < at) j++; const b = W[j], c = W[j - 1], f = Math.min(1, Math.max(0, (at - c.at) / (b.at - c.at))), g = 1 - f, y = c.c.y * g + b.c.y * f; let x = c.c.x * g + b.c.x * f, z = c.c.z * g + b.c.z * f, k = 1, h = 1;
+    const own = D.own ? D.own[i] : W[i].at, at = own + d, e = L - own; while (j < W.length - 1 && W[j].at < at) j++; const b = W[j], c = W[j - 1], f = Math.min(1, Math.max(0, (at - c.at) / (b.at - c.at))), g = 1 - f; let y = c.c.y * g + b.c.y * f, x = c.c.x * g + b.c.x * f, z = c.c.z * g + b.c.z * f, k = 1, h = 1, off = 0, open = 0;
     if (lump) { const u = (own - lump[0]) / (lump[2] * 1.15), e = Math.abs(u) < 2 ? Math.exp(-(u ** 4)) : 0; if (e) { k += Math.max(0, lump[1] / Math.max(0.004, wide[i]) - 1) * e; h = D.egg ? 1 + Math.max(0, lump[1] / Math.max(0.004, tall[i]) - 1) * e : k; } }
-    slideS.copy(c.s).multiplyScalar(g).addScaledVector(b.s, f); if (D.wag) { const q = D.wag * ease(own, W[D.n0 - 1].at - 0.12, W[D.n0 - 1].at - 0.02); x += slideS.x * q; z += slideS.z * q; } slideU.copy(c.u).multiplyScalar(g).addScaledVector(b.u, f);
-    for (let q = i * 11; q < i * 11 + 11; q++) { const s = ring[q * 2] * k, u = ring[q * 2 + 1] * h; A[q * 3] = x + slideS.x * s + slideU.x * u; A[q * 3 + 1] = y + slideS.y * s + slideU.y * u; A[q * 3 + 2] = z + slideS.z * s + slideU.z * u; }
-    if (i === D.neck) { slideD.crossVectors(slideU, slideS).normalize(); const m = a.meshes[1]; m.matrixAutoUpdate = false; m.matrix.makeBasis(slideS.normalize().multiplyScalar(k), slideU.normalize().multiplyScalar(h), slideD).setPosition(x, y, z).multiply(D.head); m.matrixWorldNeedsUpdate = true; }
+    slideS.copy(c.s).multiplyScalar(g).addScaledVector(b.s, f); slideU.copy(c.u).multiplyScalar(g).addScaledVector(b.u, f);
+    if (d > 0.004) { slideS.normalize(); slideU.addScaledVector(slideS, -slideU.dot(slideS)).normalize(); }
+    if (stiff && own > own0 - 0.05) { const q = stiff * ease(own, own0 - 0.05, own0 + 0.03); if (own > own0) { slideC.copy(headP).addScaledVector(headD, own - own0); x += (slideC.x - x) * stiff; y += (slideC.y - y) * stiff; z += (slideC.z - z) * stiff; } slideD.crossVectors(slideU, slideS).lerp(headD, q).normalize(); slideS.addScaledVector(slideD, -slideS.dot(slideD)).normalize(); slideU.crossVectors(slideS, slideD); }
+    if (D.wag) { const q = D.wag * ease(own, L - 0.12, L - 0.02); x += slideS.x * q; z += slideS.z * q; }
+    if (bite && at > bite[0] - D.l * 1.4) { const w = (at - bite[0]) / D.l, p = Math.max(mealAt(D, w), 0.5 * (mealAt(D, w - 0.22) + mealAt(D, w + 0.22))) * 1.09; k = Math.max(k, p / Math.max(0.004, wide[i])); h = Math.max(h, p / Math.max(0.004, tall[i])); }
+    if (bite && e < mouth * 1.15) { open = 1 - ease(e, mouth * 0.8, mouth * 1.15); off = Math.max(0, ja + jb * (1 - e / mouth)); k = 1 + (k - 1) * (1 - open); h = 1 + (h - 1) * (1 - open); }
+    const gap = Math.min(1, off / (tall[i] * 0.5 + 1e-4)) * open, J = bite && e < mouth * 1.2 ? G.attributes.jaw.array : null;
+    for (let q = i * 11; q < i * 11 + 11; q++) { let s = ring[q * 2] * k, u = ring[q * 2 + 1] * h; if (open) { if (Math.abs(ring[q * 2 + 1]) < tall[i] * 0.3) { s *= 1 - 0.74 * gap; if (J) J[q * 2 + 1] = gap; } else u += Math.sign(u) * off * open; } A[q * 3] = x + slideS.x * s + slideU.x * u; A[q * 3 + 1] = y + slideS.y * s + slideU.y * u; A[q * 3 + 2] = z + slideS.z * s + slideU.z * u; }
+    if (i === D.neck) { slideD.crossVectors(slideU, slideS).normalize(); const m = a.meshes[1], q = off * open; m.matrixAutoUpdate = false; m.matrix.makeBasis(slideS.multiplyScalar(k), slideC.copy(slideU).multiplyScalar(h), slideD).setPosition(x + slideU.x * q, y + slideU.y * q, z + slideU.z * q).multiply(D.head); m.matrixWorldNeedsUpdate = true; }
   }
   P.needsUpdate = true;
 }
 /** Back to exactly how it lay, at once. */
 function stopFeeding(D) {
-  if (D.walk && D.way && D.a) { const { a, calm } = D, m = a.meshes[1]; if (D.rest) { const p = a.meshes[0].geometry.attributes.position; p.array.set(D.rest); p.needsUpdate = true; } m.matrix.identity(); m.matrixWorldNeedsUpdate = true; if (calm) [a.u.uSway.value, a.u.uRise.value, a.u.uBreath.value] = calm; a.slid = false; a.t = 9; for (const q of a.meshes) q.frustumCulled = true; }
+  if (D.walk && D.way && D.a) { const { a, calm } = D, m = a.meshes[1]; if (D.rest) { const { position: p, jaw } = a.meshes[0].geometry.attributes; p.array.set(D.rest); p.needsUpdate = true; if (D.jaw0) { jaw.array.set(D.jaw0); jaw.needsUpdate = true; D.jaw0 = null; } } m.matrix.identity(); m.matrixWorldNeedsUpdate = true; if (calm) [a.u.uSway.value, a.u.uRise.value, a.u.uBreath.value] = calm; a.slid = false; a.t = 9; for (const q of a.meshes) q.frustumCulled = true; }
   if (D.walk?.shed) endShed(D); D.walk = null; D.sip = null; D.calm = null; if (D.egg) { D.stage = ''; if (D.G) D.G.visible = false; }
 }
 function loosen(D) { const { a } = D, u = a.u; D.calm = [u.uSway.value, u.uRise.value, u.uBreath.value]; a.slid = true; for (const q of a.meshes) q.frustumCulled = false; }
@@ -5243,17 +5281,21 @@ function loosen(D) { const { a } = D, u = a.u; D.calm = [u.uSway.value, u.uRise.
 function hush({ a, calm }, quiet, flick) { const u = a.u; [u.uSway, u.uRise, u.uBreath].forEach((q, i) => { q.value = calm[i] * quiet; }); a.t = 9; a.move = 'tuck'; u.uFlick.value = Math.max(flick, 0); for (const q of [u.uMove, u.uTurn, u.uTail]) q.value.multiplyScalar(quiet); for (const q of [u.uBend, u.uHood, u.uLift, u.uPuff, u.uShake, u.uFlat]) q.value *= quiet; }
 function slither(D, dt) {
   const w = D.walk, { a, L, len } = D; if (a.gone || !ANIMALS.includes(a)) return stopFeeding(D); if (!D.calm && a.t < 4 && (w.wait = (w.wait || 0) + dt) < 6) return; if (w.shed) return shedding(D, dt); const u = a.u, t = w.t += dt, was = t - dt, past = v => was < v && t >= v, T = Math.min(4.2, 0.9 + len / 0.21); if (!D.calm) loosen(D);
-  let d, end, lump = null, flick = 0;
-  if (D.egg) {                                                           // up to the egg, a taste of the air, then slowly over it; down the neck, a squeeze, and home
-    const at = len - D.l * 2 - 0.012, t1 = T + 1.1, t2 = t1 + D.gulp, prey = D.prey, back = t2 + 1.6; end = back + T * 1.2; d = at * ease(t, 0, T) + (len - at) * (ease(t, t1, t2) + 0.03 * Math.sin((t - t1) * 5) * swell(t, t1, t1 + 0.4, t2 - 0.5, t2)); d -= len * ease(t, back, end); flick = t > T - 1 && t < t1 - 0.1 ? Math.max(0, Math.sin((t - T) * 9)) : 0;
-    const down = 0.3 * ease(t, t2 - 0.2, t2 + 4), inside = t > t2 - 0.2; if (t > t1 - 0.2) lump = inside ? prey ? [L - D.l - down, D.r * (1.16 - 1.1 * ease(t, t2 + 3, end)), D.l * (1 + 0.6 * ease(t, t2 + 1, end))] : [L - EGG_L - down, EGG_R * (1.16 - 0.45 * ease(t, t2 + 2.5, t2 + 2.8) - 0.35 * ease(t, t2 + 3, end)), EGG_L * (1 + 0.5 * ease(t, t2 + 2.5, end))] : [L + len - D.l - d, D.r * 1.16, D.l];
-    D.G.visible = t < t2 + 0.3; if (t > t2 - 0.4) { const at = L + len - D.l - down, j = Math.max(1, D.way.findIndex(q => q.at > at)); D.G.position.copy(D.way[j].c); D.G.scale.setScalar(1 - 0.35 * ease(t, t2 - 0.35, t2 + 0.25)); } if (past(t1 + 0.2)) animalSound('rustle'); if (!prey && past(t2 + 2.55)) animalSound('click');
+  let d, end, lump = null, flick = 0, bite = null;
+  if (D.egg) {                                                           // up to the meal, a taste of the air, a quick grab, then the jaws walk over it, left and right in turn; down the neck, and home
+    const { l, h, cp, prey } = D, t1 = T + 1.3, t2 = t1 + 0.9 + D.gulp, back = t2 + 3; end = back + T * 1.35; const wait = cp - l - 0.045 - L, grab = cp - l * 0.35 - L, full = cp + l + h * 0.5 - L, n = Math.round(D.gulp / 0.62), g = THREE.MathUtils.clamp((t - t1 - 0.9) / D.gulp, 0, 1), walk = g + Math.sin(g * 6.283 * n) * 0.6 / (6.283 * n);
+    d = wait * ease(t, 0, T) - 0.02 * swell(t, t1 - 0.25, t1, t1 + 0.02, t1 + 0.14) + (grab - wait) * ease(t, t1 + 0.02, t1 + 0.2) + (full - grab) * walk; d -= full * ease(t, back, end); flick = t > T - 1.2 && t < t1 - 0.35 ? Math.max(0, Math.sin((t - T) * 9)) : 0;
+    D.wag = t > t1 + 0.9 && g < 1 ? 0.006 * Math.sin(g * 3.1416 * n) * swell(g, 0, 0.08, 0.9, 1) : 0;                      // one side of the jaw walks forward over it, then the other
+    // Once it is all in the mouth it goes down: first the rest of the tail slips in, then a bump travels along the neck
+    const sunk = l * 1.5 * ease(t, t2 - 0.1, t2 + 1.3) + 0.26 * ease(t, t2 + 0.7, end), inside = t > t2 + 1.3; if (inside) lump = prey ? [cp - full - sunk, D.r * (1.16 - 1.1 * ease(t, t2 + 4, end)), l * (1 + 0.6 * ease(t, t2 + 1.3, end))] : [cp - full - sunk, D.r * (1.16 - 0.45 * ease(t, t2 + 2.5, t2 + 2.8) - 0.35 * ease(t, t2 + 3, end)), l * (1 + 0.5 * ease(t, t2 + 2.5, end))];
+    D.G.visible = t < t2 + 1.3; if (t > t1 + 0.15) { wayAt(D.way, cp - sunk, D.G.position); D.G.position.y -= D.lift - D.r; D.G.position.y += (D.lift - D.r) * ease(t, t1 + 0.2, t1 + 0.8); const thin = 1 - 0.2 * ease(g, 0.15, 0.6) - 0.15 * ease(t, t2, t2 + 1); D.G.scale.set(thin, thin, 1 - 0.55 * ease(t, t2, t2 + 1)); }
+    bite = inside ? [1e3, 0, dt * 8] : t > t1 - 0.35 ? [cp - sunk, a.make.R * 0.85 * swell(t, t1 - 0.3, t1, t1 + 0.2, t1 + 0.5), Math.min(1, dt * 22)] : null; if (past(t1 + 0.1)) animalSound('rustle'); if (!prey && past(t2 + 2.55)) animalSound('click');
   } else {
     const home = T + 6.4; end = home + T * 1.1; const sip = swell(t, T, T + 0.5, home - 0.5, home); d = len * ease(t, 0, T) * (1 - ease(t, home, end)) + 0.003 * Math.sin(t * 5.2) * sip; flick = t > 0.4 && t < T - 0.9 ? Math.max(0, Math.sin(t * 6)) : 0; if (sip) { const n = (t - T) % 1.05 / 1.05; lump = [L - 0.05 - 0.2 * n, a.make.R * (0.95 + 0.2 * Math.sin(n * Math.PI) * sip), 0.035]; }
   }
   const quiet = 1 - ease(t, 0, 0.5) * (1 - ease(t, end - 0.4, end)); hush(D, quiet, flick);
-  if (D.egg) { const t1 = T + 1.1, t2 = t1 + D.gulp; u.uFull.value = t > t1 - 0.1 && t < t2 + 1.4 ? 2 : 1; D.wag = 0.009 * Math.sin((t - t1) * 5) * swell(t, t1, t1 + 0.5, t2 - 0.4, t2); }   // one side of the jaw walks forward over the egg, then the other
-  if (t >= end) { const egg = D.egg; stopFeeding(D); if (egg) act(a, 'yawn'); if (D.prey) swallowed(D); } else slide(D, Math.max(0, d), lump);
+  if (D.egg) u.uFull.value = bite && D.jb + D.ja > 0.002 ? 2 : a.jaws ? 1 : 0;
+  if (t >= end) { const egg = D.egg; stopFeeding(D); if (egg) act(a, 'yawn'); if (D.prey) swallowed(D); } else slide(D, Math.max(0, d), lump, bite);
 }
 /* The egg: it rolls out of the basket and waits. The bullsnake swallows it and breaks it in its neck; the Gila monster cracks it and laps up the yolk, leaving the shell. */
 function eggShapes(D) {
