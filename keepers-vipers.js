@@ -13,14 +13,14 @@ export function vipers(k) {
   const group = f => { const G = c.kit.apart(f); room.add(G); return G; }, view = i => ({ x: XS[i], z: STAND, yaw: Math.PI, pitch: -0.31 });
 
   /* ── The snakes ──────────────────────────────────────────────────── */
-  const N = 46, KINDS = { rattler: ['Timber Rattlesnake', 1, 0.027, () => A.skin('bands', '#b59a72', '#2e2419', '#5a4630', '#d9c7a0')], armenian: ['Armenian Viper', 0.76, 0.021, () => A.skin('blotch', '#4a4540', '#c98a34', '#1f1b18', '#8c8375')], caucasus: ['Caucasus Viper', 0.9, 0.0255, () => A.skin('blotch', '#b9ab90', '#4a3324', '#7d634a', '#d9cfb8')] };
+  const N = 46, KINDS = { rattler: ['Timber Rattlesnake', 1, 0.027, () => A.hide('south-2', [1, 0.027])], armenian: ['Armenian Viper', 0.76, 0.021, () => A.hide('east-3', [0.76, 0.021])], caucasus: ['Caucasus Viper', 0.9, 0.0255, () => A.hide('east-2', [0.9, 0.0255])] };
   const LIVE = [['rattler'], ['armenian', 'armenian'], ['caucasus'], ['rattler']];
   function snake(kind, home, n) {
     const [name, L, R, skin] = KINDS[kind], face = A.face(kind === 'caucasus' ? 'blunt' : name), tex = KINDS[kind].tex ||= skin(), body = A.geo([[0, 0, 0], [0, 0, L / 3], [0, 0, L * 2 / 3], [0, 0, L]], R, 0, face, 96), size = A.girth(R, L), h = Math.min(0.12, R * 5.2 / L);
-    const on = (q, a, side, out = 1) => { const w = size(1 - q * h) * out; return V(-side * Math.cos(a) * w * A.wide(face, q), Math.sin(a) * w * A.high(face, q), L * (1 - q * h)); }, P = [], C = [], T = [], col = new THREE.Color();
+    const on = (q, a, side, out = 1) => { const w = size(1 - q * h) * A.mold(face, q, a) * out; return V(-side * Math.cos(a) * w * A.wide(face, q), Math.sin(a) * w * A.high(face, q), L * (1 - q * h)); }, P = [], C = [], T = [], col = new THREE.Color();
     const add = (g, tint, tongue = 0) => { const u = g.attributes.uv, i = g.index, p = g.attributes.position; for (let j = 0; j < i.count; j++) { const v = i.getX(j), s = g.shade ? g.shade(u.getX(v), u.getY(v)) : 1; P.push(p.getX(v), p.getY(v), p.getZ(v)); col.set(tint); C.push(col.r * s, col.g * s, col.b * s); T.push(tongue); } };
     for (const q of [-1, 1]) { const at = Math.min(0.4, R * 1.35 / L / h), out = V(-q, 0.38, 0.16).normalize(); for (const [g, tint] of A.eyeball(on(at, 0.5, q, 0.9), out, V(0, 1, 0), R * 0.21, { iris: face[4], pupil: [0.17, 0.66], live: 1, shut: 0, glint: 0.2 })) add(g, tint); add(new THREE.SphereGeometry(R * 0.045, 6, 5).translate(...on(0.085, 0.42, q, 0.92).toArray()), '#120d09'); }
-    for (const [g, tint] of A.forked(V(0, -R * 0.12, L - R * 0.1), V(0, 0, 1), R * 1.05)) add(g, tint, 1);
+    for (const [g, tint] of A.forked(V(0, -R * 0.12, L - R * 0.1), V(0, 0, 1), R * 1.05)) add(g, face[7].tongue, 1);
     if (kind === 'rattler') for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(1, 9, 7).scale(0.0092 - i * 0.0008, 0.0082 - i * 0.0008, 0.0058).translate(0, 0.002, 0.004 - i * 0.0078), i % 2 ? '#c9b083' : '#a98d62');
     const extra = new THREE.BufferGeometry(); extra.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); extra.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); extra.computeVertexNormals();
     const s = { kind, name, L, R, home, n, size, fat: null, P: Array.from({ length: N }, () => V(0, 0, 0)), O: Array.from({ length: N }, () => V(0, 0, 0)), U: Array.from({ length: N }, () => V(0, 1, 0)), D: Array.from({ length: N }, () => V(0, 0, 1)), mid: N >> 1, sim: false, to: null, lick: 0, T, meshes: [new THREE.Mesh(body, mat('#fff', { map: tex })), new THREE.Mesh(extra, mat('#fff', { vertexColors: true }))] };

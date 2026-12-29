@@ -7,7 +7,7 @@
    Light is worked out in the surfaces themselves, so no lamps are needed.
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
-import { vipers } from './keepers-vipers.js?v=4';
+import { vipers } from './keepers-vipers.js?v=5';
 import { cellar } from './keepers-cellar.js?v=7';
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
