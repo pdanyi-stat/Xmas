@@ -8,7 +8,7 @@
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=3';
-import { cellar } from './keepers-cellar.js?v=3';
+import { cellar } from './keepers-cellar.js?v=4';
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
@@ -459,7 +459,7 @@ export function start(c) {
   const E1 = -Math.PI / 2, through = () => [{ x: 8.05, z: ZD, yaw: E1, when: () => true }, { x: 10.6, z: ZD, yaw: E1, when: () => I.one > 0.9 }, { ...POST, when: () => I.away && I.two > 0.9 }], back = () => [{ x: 12.85, z: ZD, yaw: -E1, when: () => true }, { x: 10.3, z: ZD, yaw: -E1, when: () => I.two > 0.9 }, { x: 7.6, z: ZD, yaw: -E1, when: () => !I.away && I.one > 0.9 }];
   function doorTap() { if (c.busy()) return false; if (RIDE.on) { c.ferry(); cartHome(); } I.go = through(); I.walk = null; player.vx = player.vz = 0; c.hush(); return true; }
   function tick(dt) {
-    clock += dt; const paused = c.paused(); darkStep(dt); amphStep(dt); if (!paused) { down.age(dt, I.at === 'cellar'); c.spring(!down.bad('pump')); const m = c.amph()?.mud; if (m) m.to = down.bad('filter') ? 1 : 0; } if (!I.away) { if (!paused) { stepIn(dt); if (made) rideStep(dt); } return I.away; }
+    clock += dt; const paused = c.paused(); darkStep(dt); amphStep(dt); if (!paused) { down.age(dt, I.at === 'cellar', !c.busy() && !I.go.length && !c.amph()?.busy && !RIDE.on && I.at === 'hall'); c.spring(!down.bad('pump')); for (const id in c.pipes) c.pipes[id] = down.level(id); const m = c.amph()?.mud; if (m) m.to = c.pipes.filter; } if (!I.away) { if (!paused) { stepIn(dt); if (made) rideStep(dt); } return I.away; }
     if (!paused) { c.move(dt); stepIn(dt); } if (!I.away) return false;
     if (I.at === 'cellar') { if (!c.amph()?.ready) c.amph()?.prepare(); if (!paused) down.step(dt); } else if (made && !paused) { if (inVault() && nest.made) nest.step(dt); else work(dt); }
     // At the table her eyes follow the work a little, more on a narrow phone
