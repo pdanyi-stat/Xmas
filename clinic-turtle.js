@@ -85,9 +85,9 @@ export function rescueTurtle(THREE, A, { relief, texture }) {
   }
   /** A soft band around the printed foot. */
   function band(color) { gear.foot.getObjectByName('band')?.removeFromParent(); const B = new THREE.Group(); B.name = 'band'; mesh(new THREE.TorusGeometry(0.97, 0.2, 10, 30).rotateX(Math.PI / 2).scale(1, 0.9, 1).translate(0, 0.12, 0), std({ color, roughness: 0.95 }), B); gear.foot.add(B); }
-  const HUB = s => V(s * b * 1.12, 1.9, -a * 0.62); let wheels = [];
+  const HUB = s => V(s * b * 1.12, 1.9, -a * 0.62); let wheels = [], packed = false;
   /** Makes what it wears, in the style and color she picked. */
-  function wear(what, style, color) { const to = gear[what], m = plastic(color), was = to.visible; for (const q of [...to.children]) { q.traverse(o => o.geometry?.dispose()); to.remove(q); } if (what === 'cart') wheels = []; for (const k of PIECES[what]) { const G = piece(k, style, m); if (k === 'wheelL' || k === 'wheelR') { G.position.copy(HUB(k === 'wheelL' ? 1 : -1)); wheels.push(G); } to.add(G); } to.visible = was; }
+  function wear(what, style, color) { const to = gear[what], m = plastic(color), was = to.visible; for (const q of [...to.children]) { q.traverse(o => o.geometry?.dispose()); to.remove(q); } if (what === 'cart') wheels = []; for (const k of PIECES[what]) { const G = piece(k, style, m); if (k === 'wheelL' || k === 'wheelR') { G.position.copy(HUB(k === 'wheelL' ? 1 : -1)); wheels.push(G); } to.add(G); } to.visible = was; if (packed) pack(to); }
   for (const k in gear) gear[k].visible = false; body.add(gear.tape, gear.foot); G.add(gear.cart); wear('foot', 'round', '#ff8a5c'); wear('cart', 'spokes', '#3f8fd0');
 
   /* ── Moods and moves ─────────────────────────────────────────────── */
@@ -124,6 +124,12 @@ export function rescueTurtle(THREE, A, { relief, texture }) {
       else { p3.copy(L.at); p3.y += 0.45; p2.set(L.at.x * 1.02, L.at.y + 1.5, L.at.z - L.f * 0.1); L.L.bend([p0, p1, p2, p3], k => 1.24 - 0.5 * k + 0.06 * Math.sin(k * 20), V(0, 0, 1)); L.foot.position.copy(L.at); L.foot.rotation.set(clamp(lift * 0.35, 0, 0.7) * 1, L.f > 0 ? L.s * 0.18 : L.s * 0.55, 0); } }
     for (const q of wheels) q.rotation.x += dt * (T.speed / 1.9 + (o.spin ? 3 : 0)); if (T.speed && wheels1) gear.cart.position.y = 0.05 * Math.abs(Math.sin(t * 13));
   }
+  /** Still parts of one group that share a look become one mesh, so the turtle takes few draws. What moves by itself keeps its own. */
+  function pack(root) {
+    const kinds = []; root.traverse(q => { if (q.isGroup) kinds.push(q); }); for (const q of kinds) { const by = new Map(); for (const o of q.children) if (o.isMesh && !o.userData.own && o.frustumCulled && !o.children.length) { const k = o.material.uuid + (o.geometry.attributes.color ? 'c' : ''); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+      for (const l of by.values()) { if (l.length < 2) continue; const A = {}, I = []; let at = 0; for (const o of l) { o.updateMatrix(); const g = o.geometry; g.applyMatrix4(o.matrix); const n = g.attributes.position.count; for (const k of ['position', 'normal', 'uv', ...(g.attributes.color ? ['color'] : [])]) { const a = A[k] ||= { d: [], s: g.attributes[k].itemSize }; for (const v of g.attributes[k].array) a.d.push(v); } if (g.index) for (const i of g.index.array) I.push(i + at); else for (let i = 0; i < n; i++) I.push(i + at); at += n; g.dispose(); q.remove(o); } const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k].d, A[k].s)); g.setIndex(I); const m = new THREE.Mesh(g, l[0].material); m.castShadow = true; q.add(m); } }
+  }
+  for (const q of eyes) q.up.userData.own = q.dn.userData.own = true; pad.userData.own = true; pack(G); packed = true;
   T.face = 0; const face = y => { T.face = y; G.rotation.y = y; };
   for (const L of LEGS) L.L.M.castShadow = true; step(0.001);
   return { G, body, head, gear, T, act, surprise, step, face, tapeMat, wear, band, size: { a, b, h }, piece, plastic, STYLES, PIECES, HUB, blinkNow, ACTS, FUN, QUIET, height: h, form: F };
