@@ -1,9 +1,9 @@
 /* ════════════════════════════════════════════════════════════════════
    THE BASEMENT
    A short way below the building, from the kitchen to the amphibian room. Pumps, filters
-   and pipes keep every pool alive from here. Three things wait to be put right: a pump
-   with the wrong pressure, a filter full of muck, and a pipe that drips.
-   Nothing here is saved. The stairs at both ends lead up through a moment of darkness.
+   and pipes keep every pool alive from here. Now and then one of three machines needs help: a pump
+   with the wrong pressure, a filter full of muck, or a mist pipe that drips. Upstairs it shows, slowly
+   at first: level(id) tells how much. Only what was put right is written down. The stairs at both ends lead up through a moment of darkness.
    ════════════════════════════════════════════════════════════════════ */
 export function cellar(k) {
   const { THREE, c, F, K, V, mat, paper, own, room, player, glow } = k, { box, soft, lathe, put, limb } = c.kit, { clamp, smoothstep: S, lerp } = THREE.MathUtils, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif';
@@ -14,8 +14,9 @@ export function cellar(k) {
   const JOBS = [
     { id: 'pump', name: 'Turtle Island pump', tell: 'Turn the red wheel until the needle is in the green.', at: [30.47, 1.84, -2.3], face: 1, post: { x: 31.75, z: -2.3, yaw: Math.PI / 2, pitch: -0.2 }, ring: [30.62, 1.02, -2.3, 0.5] },
     { id: 'filter', name: 'Hellbender stream filter', tell: 'Pull the yellow handle until the water is clear.', at: [33.06, 1.95, 0.64], face: -1, post: { x: 31.4, z: 0.3, yaw: -Math.PI / 2, pitch: -0.14 }, ring: [32.42, 1.22, 0.62, 0.4] },
-    { id: 'leak', name: 'Dripping pipe', tell: 'Find the drip. Tap the nut to tighten it.', at: [30.14, 1.92, 2.9], face: 1, get post() { return { x: 31.4, z: jz() - 0.95, yaw: 2.28, pitch: -0.2 }; }, ring: [30.28, 1.32, 2.9, 0.42] }];
-  const G = { on: false, p: 0.1, to: 0.1, muck: 1, clean: 1, turns: 0, joint: 1, t: 9, pull: 9, hold: 0, done: {}, idle: 0, all: 0, when: 0 };
+    { id: 'leak', name: 'Rainforest mist pipe', tell: 'If it drips, find the nut and tap it tight.', at: [30.14, 1.92, 2.9], face: 1, get post() { return { x: 31.4, z: jz() - 0.95, yaw: 2.28, pitch: -0.2 }; }, ring: [30.28, 1.32, 2.9, 0.42] }];
+  const G = { on: false, p: 0.54, to: 0.54, muck: 0, clean: 0, turns: 0, joint: 1, t: 9, pull: 9, hold: 0, done: { pump: true, filter: true, leak: true }, bad: {}, idle: 0, all: 1, next: 240, last: '', told: {} };
+  const SLOW = 150, START = { pump: 0.3, filter: 0.35, leak: 0.3 };      // seconds until a trouble shows in full, and how much of it shows at once
 
   function build() {
     const { x0, x1, z, h } = B, blockT = K.wall, dirty = mat('#d9d3c6', { map: K.wall.map }), slab = mat('#e6e0d6', { map: k.concrete(), gloss: 0.18 }), rust = mat('#8b4a30'), navy = mat('#3b4045'), stairs = mat('#6b7177'), copper = mat('#b0693d'), brass = K.brass = mat('#c89a4a'), white = mat('#dfe1de');
@@ -71,6 +72,8 @@ export function cellar(k) {
     T.wrench = new THREE.Group(); { const o = new THREE.Shape(), R = 0.142, h = 0.0795, a = 2.35; o.moveTo(-0.03, h); o.lineTo(Math.cos(a) * R + 0.02, h); for (let q = 0; q <= 26; q++) { const v = a * (1 - q / 13); o.lineTo(Math.cos(v) * R * (Math.abs(v) < 0.5 ? 1.04 : 1), Math.sin(v) * R); } o.lineTo(Math.cos(a) * R + 0.02, -h); o.lineTo(0.05, -h); o.lineTo(0.096, 0); o.lineTo(0.05, h); o.closePath();
       T.wrench.add(c.kit.apart(() => { put(K.steel, new THREE.ExtrudeGeometry(o, { depth: 0.022, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }).translate(0, 0, -0.011)); soft(K.steel, 0.12, 0.27, -0.024, 0.024, -0.009, 0.009, 0.005); soft(K.red, 0.25, 0.56, -0.029, 0.029, -0.016, 0.016, 0.012); })); }
     T.wrench.visible = false; room.add(T.wrench);
+    // The plan of the pipes, on the bare wall across from the filters
+    { T.plan = paper(1000, 600, () => {}); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.02), T.plan.m); m.position.set(B.x0 + 0.012, F + 1.5, -0.1); m.rotation.y = Math.PI / 2; room.add(m); }
     // A sign and a lamp for each job
     for (const j of JOBS) { const p = paper(640, 240, (g, w, q) => { g.fillStyle = '#fbf6e6'; g.fillRect(0, 0, w, q); g.fillStyle = '#1f6f5c'; g.fillRect(0, 0, w, 92); g.fillStyle = '#fff'; g.textAlign = 'center'; const z = words(g, j.name, w - 40, 58); g.fillText(j.name, w / 2, 46 + z * 0.35); g.fillStyle = '#23302d'; const l = j.tell.split(' '), m = Math.ceil(l.length / 2); for (const [i, t] of [l.slice(0, m).join(' '), l.slice(m).join(' ')].entries()) { words(g, t, w - 40, 46, 600); g.fillText(t, w / 2, 150 + i * 56); } }), m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.27), p.m); m.position.set(j.at[0], F + j.at[1], j.at[2]); m.rotation.y = j.face * Math.PI / 2; room.add(m); j.lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 14, 10), new THREE.MeshBasicMaterial({ color: '#ff4a3a' })); j.lamp.position.set(j.at[0] + j.face * 0.02, F + j.at[1] + 0.19, j.at[2]); j.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: c.halo, color: '#ff4a3a', transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); j.halo.scale.setScalar(0.3); j.halo.position.copy(j.lamp.position); room.add(j.lamp, j.halo); }
     { const t = c.toTexture(own(128, 128, g => { g.strokeStyle = 'rgba(255,226,120,1)'; g.shadowColor = '#ffcf4a'; g.shadowBlur = 12; g.lineWidth = 7; g.beginPath(); g.arc(64, 64, 46, 0, 7); g.stroke(); }), true, false); T.ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); T.ring.renderOrder = 9; T.ring.visible = false; room.add(T.ring); }
@@ -78,13 +81,34 @@ export function cellar(k) {
     made = true; fresh();
   }
   const screens = () => T.screens.forEach(({ g, t }, i) => { const ok = G.done.filter; g.fillStyle = '#062b2c'; g.fillRect(0, 0, 200, 180); g.fillStyle = ok || i ? '#58f0c8' : '#ffb84a'; g.textAlign = 'center'; g.font = '700 38px "IBM Plex Mono", monospace'; g.fillText(ok || i ? 'CLEAN' : 'DIRTY', 100, 62); g.fillStyle = '#1d6c68'; for (let q = 0; q < 6; q++) g.fillRect(24 + q * 27, 150 - (ok || i ? 24 + q % 3 * 16 : 10), 18, ok || i ? 24 + q % 3 * 16 : 10); t.needsUpdate = true; });
-  /** New trouble with the water, some time after the last. Time passes upstairs too, and there it shows: a thin waterfall on Turtle Island, a brown stream for the hellbenders. */
-  function trouble() { const low = Math.random() < 0.7; Object.assign(G, { on: true, p: low ? 0.12 : 0.92, muck: 1, clean: 1, turns: 0, joint: Math.random() * 3 | 0, done: {}, hold: 0, idle: 0, all: 0, age: 0, t: 9 }); G.to = G.p; if (made) paint(); }
-  function paint() { for (const j of JOBS) { const q = G.done[j.id] ? '#4dff8a' : '#ff4a3a'; j.lamp.material.color.set(q); j.halo.material.color.set(q); } screens(); }
-  function fresh() { if (!G.on || G.all && G.age > 240) trouble(); else if (made) paint(); }
-  function age(dt, here) { G.age = (G.age || 0) + dt; if (!here && (!G.on || G.all) && G.age > 600) trouble(); }
-  const bad = id => G.on && !G.done[id];
-  function good(id) { if (G.done[id]) return; G.done[id] = true; const j = JOBS.find(j => j.id === id); j.lamp.material.color.set('#4dff8a'); j.halo.material.color.set('#4dff8a'); c.chime([659, 880]); screens(); G.idle = 0; if (JOBS.every(j => G.done[j.id])) { G.all = 1; G.age = 0; c.chime([523, 659, 784, 1047]); c.say('All the water is running. The turtles and hellbenders thank you!'); } else c.say({ pump: 'The pump is right. The waterfall on Turtle Island runs again. Go and see!', filter: 'The big stream in the amphibian room turns clear again!', leak: 'No more drip!' }[id]); }
+  /** One machine starts to need help. Upstairs it shows little by little: a thin waterfall and a green pond on Turtle Island, a brown stream for the hellbenders, dry air in the rainforest windows. */
+  function trouble(id) {
+    if (!id) { const l = JOBS.map(j => j.id).filter(q => G.done[q] && q !== G.last); id = l[Math.random() * l.length | 0]; } if (!id || !G.done[id]) return; G.on = true; G.all = 0; G.last = id; G.bad[id] = 0.001; G.told[id] = false; delete G.done[id]; G.idle = 0;
+    if (id === 'pump') { G.p = G.to = Math.random() < 0.7 ? 0.12 : 0.92; G.t = 9; } if (id === 'filter') G.muck = G.clean = 1; if (id === 'leak') Object.assign(G, { turns: 0, joint: Math.random() * 3 | 0, t: 9 }); if (made) paint();
+  }
+  function paint() { for (const j of JOBS) { const q = G.done[j.id] ? '#4dff8a' : '#ff4a3a'; j.lamp.material.color.set(q); j.halo.material.color.set(q); } screens(); board(); }
+  /** She comes down. If all is well, and has been for a while, one thing is just starting: there is always something for a keeper to find. */
+  function fresh() { if (G.all && (G.next < 200 || !G.been)) { trouble(); if (!G.been && Math.random() < 0.6) trouble(); } G.been = true; if (made) paint(); }
+  const level = id => G.bad[id] ? Math.min(1, START[id] + (1 - START[id]) * G.bad[id] / SLOW) : 0, bad = id => !!G.bad[id];
+  /** Time passes. A new trouble comes some minutes after the last was solved, a second one only if the first is left alone for long. calm: she is free to hear about it. */
+  function age(dt, here, calm) {
+    for (const j of JOBS) if (G.bad[j.id]) { G.bad[j.id] += dt; if (!here && calm && !G.told[j.id] && G.bad[j.id] > 70) { G.told[j.id] = true; c.say(NEWS[j.id]); return; } }
+    if (!here && calm && (G.next -= dt) < 0) { trouble(); G.next = 540; } if (made && here && (T.tick = (T.tick || 0) - dt) < 0) { T.tick = 5; board(); }
+  }
+  const NEWS = { pump: 'The pond of Turtle Island turns green! The water pump in the basement needs help.', filter: 'The hellbenders\u2019 stream turns brown! Its water filter in the basement is dirty.', leak: 'The rainforest windows are getting dry! A mist pipe drips in the basement.' };
+  function good(id) {
+    if (G.done[id]) return; G.done[id] = true; delete G.bad[id]; const j = JOBS.find(j => j.id === id); j.lamp.material.color.set('#4dff8a'); j.halo.material.color.set('#4dff8a'); c.chime([659, 880]); screens(); board(); G.idle = 0; c.kitchen(`base-${id} ok`); c.fixed?.(id);
+    if (JOBS.every(j => G.done[j.id])) { G.all = 1; G.next = 420 + Math.random() * 240; c.chime([523, 659, 784, 1047]); }
+    c.say({ pump: 'The pump is right! The waterfall runs again, and the turtles\u2019 pond clears. Go and see!', filter: 'Clean water! Up in the amphibian room the hellbenders\u2019 stream turns clear.', leak: 'No more drip! The rainforest windows get their mist back.' }[id]);
+  }
+  /** The big plan on the wall: each machine, its pipe, and how the animals at the other end feel. */
+  function board() {
+    if (!T.plan) return; const sig = JOBS.map(j => G.bad[j.id] ? 1 + (level(j.id) > 0.65) : 0).join(); if (sig === T.sig) return; T.sig = sig; const { g, t } = T.plan, W = 1000, H = 600; g.fillStyle = '#f6f1e2'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1f6f5c'; g.lineWidth = 10; g.strokeRect(8, 8, W - 16, H - 16); g.fillStyle = '#1f6f5c'; g.fillRect(8, 8, W - 16, 92); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `700 58px ${FF}`; g.fillText('Where the water goes', W / 2, 76);
+    [['pump', 'Pump', 'Turtle Island', ['Clear pond, happy turtles', 'The pond turns green', 'Green pond! Turtles gulp air']], ['filter', 'Filter', 'Hellbender stream', ['Clear stream, calm hellbenders', 'The stream turns brown', 'Brown stream! They rock about']], ['leak', 'Mist pipe', 'Rainforest windows', ['Damp air, just right', 'The air gets drier', 'Dry air! Frogs need mist']]].forEach(([id, a, b, say], i) => {
+      const y = 185 + i * 152, s = +sig.split(',')[i], col = ['#2f9ad0', id === 'pump' ? '#7d9a3a' : id === 'filter' ? '#9a7038' : '#a9c4cf', id === 'pump' ? '#5c7420' : id === 'filter' ? '#6b4a24' : '#c9b48c'][s]; g.lineCap = 'round'; g.strokeStyle = '#59626a'; g.lineWidth = 36; g.beginPath(); g.moveTo(262, y); g.lineTo(440, y); g.stroke(); g.strokeStyle = col; g.lineWidth = 24; if (s === 2) g.setLineDash([26, 40]); g.beginPath(); g.moveTo(262, y); g.lineTo(440, y); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#2b3338'; g.beginPath(); g.roundRect(44, y - 44, 212, 88, 16); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; words(g, a, 190, 46); g.fillText(a, 150, y + 16); g.fillStyle = s ? '#ff4a3a' : '#35c46c'; g.beginPath(); g.arc(490, y, 22, 0, 7); g.fill(); g.strokeStyle = '#2b3338'; g.lineWidth = 4; g.stroke();
+      g.textAlign = 'left'; g.fillStyle = '#1f3a33'; words(g, b, 440, 50); g.fillText(b, 532, y - 6); g.fillStyle = s ? '#a5281f' : '#3f5a50'; words(g, say[s], 440, 36, 600); g.fillText(say[s], 532, y + 40); }); t.needsUpdate = true;
+  }
 
   const jz = () => 2.25 + G.joint * 0.65;
   const DO = {
@@ -96,7 +120,7 @@ export function cellar(k) {
     T.needle.rotation.z = Math.PI * (0.75 - 1.5 * G.p) + 0.012 * Math.sin(clock * 21) * (G.done.pump ? 0.5 : 1.6); const turn = (G.p - 0.1) * 9; T.wheel.rotation.z = -turn; if (!G.done.pump && G.to > 0.45 && G.to < 0.63 && Math.abs(G.p - G.to) < 0.012) good('pump');
     T.lever.rotation.z = 0.95 * Math.sin(Math.PI * Math.min(1, G.pull / 0.6)); T.muck.color.set('#5f3f1c').lerp(t0.set('#9fd8e6'), (1 - G.muck) ** 1.7); T.muck.opacity = lerp(0.6, 0.98, Math.sqrt(G.muck)); if (!G.done.filter && G.clean < 0.01 && G.muck < 0.06) { G.clean = 0; good('filter'); }
     { const run = G.pull < 1.2 ? 1 : G.done.filter ? 0.45 : 0.12; T.flow = (T.flow || 0) + dt * run; for (let i = 0; i < 16; i++) { const u = (T.flow * (0.7 + i % 5 * 0.12) + i * 0.137) % 1, r = 0.004 + (i % 3) * 0.0025; M.makeScale(r, r, r).setPosition(32.44 + 0.048 * Math.cos(i * 2.4) * Math.sqrt((i % 7) / 7 + 0.1), F + 0.72 + 0.8 * u, 0.2 + 0.048 * Math.sin(i * 2.4)); T.bub.setMatrixAt(i, M); } T.bub.instanceMatrix.needsUpdate = true; }
-    { const z = jz(), rate = [1.1, 0.8, 0.5][Math.min(2, G.turns)], dry = G.done.leak, was = T.u || 0; T.u = (was + dt * rate) % 1; const u = T.u, fall = S(u, 0, 0.35), y = u < 0.35 ? 1.236 - 0.02 * fall : 1.216 - ((u - 0.35) / 0.4) ** 2 * 1.216; T.drop.visible = !dry && u < 0.75; T.drop.position.set(30.24, F + Math.max(0.01, y), z); T.drop.scale.setScalar(u < 0.35 ? 0.4 + 0.6 * fall : 1); T.spray.visible = !dry && G.turns < 2; { const v = (u * 2.3) % 1; T.spray.position.set(30.3 + 0.16 * v, F + 1.34 + 0.12 * v - 1.3 * v * v * 0.6, z + 0.05); T.spray.scale.setScalar(0.55); } T.pool.position.set(30.36, F + 0.004, z); const wet = dry ? Math.max(0, 1 - (G.dryT = (G.dryT || 0) + dt) / 14) : (G.dryT = 0, 1); T.pool.scale.set(0.9 * Math.max(0.01, wet), 1, 1.3 * Math.max(0.01, wet)); T.wave.visible = !dry && u > 0.75; const w = (u - 0.75) / 0.25; T.wave.position.set(30.24, F + 0.006, z); T.wave.scale.setScalar(0.02 + 0.2 * w); T.wave.material.opacity = 0.7 * (1 - w); if (!dry && was < 0.75 && u >= 0.75 && Math.hypot(player.x - 30.3, player.z - z) < 3.4) c.sound('tap');
+    { const z = jz(), rate = [1.1, 0.8, 0.5][Math.min(2, G.turns)], dry = G.done.leak, was = T.u || 0; T.u = (was + dt * rate) % 1; const u = T.u, fall = S(u, 0, 0.35), y = u < 0.35 ? 1.236 - 0.02 * fall : 1.216 - ((u - 0.35) / 0.4) ** 2 * 1.216; T.drop.visible = !dry && u < 0.75; T.drop.position.set(30.24, F + Math.max(0.01, y), z); T.drop.scale.setScalar(u < 0.35 ? 0.4 + 0.6 * fall : 1); T.spray.visible = !dry && G.turns < 2; { const v = (u * 2.3) % 1; T.spray.position.set(30.3 + 0.16 * v, F + 1.34 + 0.12 * v - 1.3 * v * v * 0.6, z + 0.05); T.spray.scale.setScalar(0.55); } T.pool.position.set(30.36, F + 0.004, z); const wet = dry ? Math.max(0, 1 - (G.dryT = (G.dryT ?? 99) + dt) / 14) : (G.dryT = 0, 0.55 + 0.85 * level('leak')); T.pool.scale.set(0.9 * Math.max(0.01, wet), 1, 1.3 * Math.max(0.01, wet)); T.wave.visible = !dry && u > 0.75; const w = (u - 0.75) / 0.25; T.wave.position.set(30.24, F + 0.006, z); T.wave.scale.setScalar(0.02 + 0.2 * w); T.wave.material.opacity = 0.7 * (1 - w); if (!dry && was < 0.75 && u >= 0.75 && Math.hypot(player.x - 30.3, player.z - z) < 3.4) c.sound('tap');
       if (T.wrench.visible) { // on from the side, a sixth of a turn round the pipe, off again and back up for the next one
         const g = G.t, on = S(g, 0, 0.22), off = S(g, 0.72, 0.92), turn = S(g, 0.24, 0.7), back = S(g, 0.92, 1.2), a = lerp(0.62, 0.62 - Math.PI / 3, turn * (1 - back)), nut = T.nuts[G.joint], away = 0.2 * (1 - on + off); nut.rotation.z = G.nut0 - Math.PI / 3 * turn; T.wrench.rotation.z = a; T.wrench.position.set(30.24 + Math.cos(a) * away, F + 1.32 + Math.sin(a) * away, z); if (!dry && G.turns >= 3 && g > 0.7) good('leak'); if (g > (dry ? 1.5 : 6)) T.wrench.visible = false; } }
     const to = G.all ? 1 : 0.62 + 0.03 * Math.sin(clock * 9) * Math.sin(clock * 2.3); glow.value += (to - glow.value) * (1 - Math.exp(-dt * 3)); T.bulb.color.setRGB(1.25 * glow.value, 1.08 * glow.value, 0.78 * glow.value);
@@ -116,5 +140,5 @@ export function cellar(k) {
   const SOLID = [[B.x0 - 2, B.x0, -9, 9], [B.x1, B.x1 + 2, -9, 9], [B.x0 - 1, B.x1 + 1, -8, -B.z], [B.x0 - 1, B.x1 + 1, B.z, 8], [B.x0, 30.95, -2.95, -1.7], [32.4, B.x1, -0.8, 1.5], [32.68, B.x1, 4.18, 4.78], [30, 30.62, -4.72, -4.28]], NODES = [[31.6, -4.8], [31.6, -2.3], [31.5, 0.3], [31.6, 2.9], [31.6, 4.8]];
   /** Height of the steps, d metres beyond the wall: she sets one foot after the other. */
   const rise = d => { const q = (d - 0.12) / 0.27 + 0.5, n = Math.floor(q); return q < 0 ? 0 : 0.18 * (n + S(q - n, 0.12, 0.88)); };
-  return { build, age, bad, rise, trouble, step, tap, fresh, G, T, DO, B, JOBS, SOLID, NODES, start: s => ({ x: UP.x, z: s * 4.7, yaw: s < 0 ? Math.PI : 0, pitch: -0.05 }), get made() { return made; } };
+  return { build, age, bad, level, board, rise, trouble, step, tap, fresh, G, T, DO, B, JOBS, SOLID, NODES, start: s => ({ x: UP.x, z: s * 4.7, yaw: s < 0 ? Math.PI : 0, pitch: -0.05 }), get made() { return made; } };
 }

@@ -5,15 +5,15 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=24';
-import { folk as makeFolk } from './amphibian-folk.js?v=24';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=24';
-import { life as makeLife } from './amphibian-life.js?v=24';
-import { care as makeCare } from './amphibian-care.js?v=24';
-import { signs as makeSigns } from './amphibian-signs.js?v=24';
-import { night as makeNight } from './amphibian-night.js?v=24';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=24';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=24';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=25';
+import { folk as makeFolk } from './amphibian-folk.js?v=25';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=25';
+import { life as makeLife } from './amphibian-life.js?v=25';
+import { care as makeCare } from './amphibian-care.js?v=25';
+import { signs as makeSigns } from './amphibian-signs.js?v=25';
+import { night as makeNight } from './amphibian-night.js?v=25';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=25';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=25';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
@@ -273,7 +273,7 @@ export function start(c) {
   const pebbles = [], bed = (x, z) => { let y = 0.05 + 0.03 * Math.sin(x * 2.1) * Math.cos(z * 2.6) + 0.12 * S(Math.hypot(x / A, z / B), 0.75, 1); for (const [a, b, q, h, t] of pebbles) { const d = Math.hypot((x - a) / q, (z - b) / q / 0.85); if (d < 1) y = Math.max(y, h + t * Math.sqrt(1 - d * d)); } return y; };
   const BED = { name: 'Ozark Hellbender', side: 'c', ground: bed, top: bed, W: WET, M: new THREE.Matrix4().makeTranslation(0, 0, ZC) }; let L = null, G2 = null;
   function folks(F, G2K) {
-    const looks = makeKinds(F.rnd); L = makeLife({ THREE, F, looks, homes: HOMES, room, FL, night: () => !I.on, sound: c.sound, stream: BED, halo: c.halo });
+    const looks = makeKinds(F.rnd); L = makeLife({ THREE, F, looks, homes: HOMES, room, FL, night: () => !I.on, mud: () => mud.value, sound: c.sound, stream: BED, halo: c.halo });
     for (const h of [BED, ...HOMES]) tasks.push(() => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(h.M); g.matrix.elements[13] += FL; room.add(g); g.updateMatrixWorld(true); L.settle(h, g, h === BED ? V(0.6, H, ZC + 0.8) : V(0.25, TOP - SILL - 0.05, -0.3).applyMatrix4(g.matrixWorld), h === BED ? '#2c5a55' : h.murk || '#5c8a8c'); });
     tasks.push(() => { K = makeCare({ THREE, c, room, stage, FL, L, F, HOMES, BED, NOOK, X, ZS, ZN, ZC, A, B, WET, SILL, spun, inward, nightly, EYE, homeAt, SWITCH, put, flush: () => flush('room', room) }); });
     tasks.push(() => { N = makeSigns({ THREE, c, room, FL, SILL, ZC, A, B, X, ZN, spun, inward, night: () => !I.on }, K); });
@@ -285,7 +285,7 @@ export function start(c) {
   /* What moves or glows: water, sky, lamps, switch */
   const toned = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
   let knob = null; const orb = new THREE.MeshBasicMaterial({ color: '#fff', fog: false }), lampHalo = new THREE.PointsMaterial({ map: c.halo, size: 1.5, color: '#ffe2b0', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-  const mud = { value: 0, to: 0 };                                                 // how brown the big stream is, 0 to 1: the filter in the basement keeps it clear
+  const mud = { value: 0, to: 0 }; c.mud = mud;                                                 // how brown the big stream is, 0 to 1: the filter in the basement keeps it clear
   const RING = { value: new THREE.Vector4(0, 0, 9, 0) };                           // where a tap touched the water: x, z, seconds since
   function buildExtras() {
     const water = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: time, day, map: { value: tex.ripple }, ring: RING, mud },
@@ -371,7 +371,7 @@ ${toned}
     lead();
     if (!I.away) return false; if (!paused || I.seq) L?.update(dt, c.camera);
     if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); lock.visible = I.in > 0 || I.tint < 1; far.visible = true; { const d = TOUR.glass ? 0.3 + 0.62 * day.value : 1; far.shade = (far.shade ?? 1) + (d - (far.shade ?? 1)) * Math.min(1, dt * 3); glass.color.set(TOUR.glass ? '#d5dfd8' : '#07100e').multiplyScalar(far.shade); } } else { if (far.shade !== 1) { far.shade = 1; glass.color.set(TOUR.glass ? '#d5dfd8' : '#07100e'); } lock.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
-    if (!paused && mud.value !== mud.to && !calmBusy()) { const v = mud.to - mud.value; mud.value = Math.abs(v) < 0.004 ? mud.to : mud.value + Math.sign(v) * Math.min(Math.abs(v), dt / 5); } lightsStep(dt); view(dt); if (K) { c.viewStep(dt); if (I.at !== 'room') { if (K.busy) K.stop(); if (K.JOB.tool && !K.JOB.load) K.put(); } if (!paused) K.update(dt); } if (!paused) { N?.update(dt, day.value); T3?.update(dt); G2?.T && I.ready && G2.update(dt); } G3?.update(paused ? 0 : dt); c.steps(dt); return true;
+    if (!paused && mud.value !== mud.to && !calmBusy()) { const v = mud.to - mud.value; mud.value = Math.abs(v) < 0.004 ? mud.to : mud.value + Math.sign(v) * Math.min(Math.abs(v), dt / 9); } lightsStep(dt); view(dt); if (K) { c.viewStep(dt); if (I.at !== 'room') { if (K.busy) K.stop(); if (K.JOB.tool && !K.JOB.load) K.put(); } if (!paused) K.update(dt); } if (!paused) { N?.update(dt, day.value); T3?.update(dt); G2?.T && I.ready && G2.update(dt); } G3?.update(paused ? 0 : dt); c.steps(dt); return true;
   }
   const slide = (k, want, dt) => { const v = clamp(I[k] + (want ? dt / 0.55 : -dt / 0.7), 0, 1); if (v === I[k]) return; if (I[k] === 0) c.sound('swish'); I[k] = v; k === 'in' ? (setInner(v), I.at === 'lock' && setTint(0)) : setOuter(v); };
   /** A tap on a door leads her all the way through. Any touch of her own takes over. */
