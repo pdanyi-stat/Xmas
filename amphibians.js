@@ -5,15 +5,15 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=22';
-import { folk as makeFolk } from './amphibian-folk.js?v=22';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=22';
-import { life as makeLife } from './amphibian-life.js?v=22';
-import { care as makeCare } from './amphibian-care.js?v=22';
-import { signs as makeSigns } from './amphibian-signs.js?v=22';
-import { night as makeNight } from './amphibian-night.js?v=22';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=22';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=22';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=23';
+import { folk as makeFolk } from './amphibian-folk.js?v=23';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=23';
+import { life as makeLife } from './amphibian-life.js?v=23';
+import { care as makeCare } from './amphibian-care.js?v=23';
+import { signs as makeSigns } from './amphibian-signs.js?v=23';
+import { night as makeNight } from './amphibian-night.js?v=23';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=23';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=23';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
@@ -29,7 +29,7 @@ export function start(c) {
     ['n', -6.6, 'Andean Marsupial Frog', '#6f9468', '#c9dfe4', '#7d6a45', 'sand'], ['n', -2.2, 'Spurrell’s Leaf Frog', '#2f7a45', '#a8d38c', '#5d4a30', 'litter'], ['n', 2.2, 'Kiki Poison Dart Frog', '#3c7540', '#b5d698', '#4f5f34', 'litter'], ['n', 6.6, 'Rio Pescado Stubfoot Toad', '#5c8a78', '#c4dccb', '#8f8b7d', 'pebble'],
     ['e', ZC - 4.6, 'Mountain Chicken', '#42783f', '#bcd68f', '#6b5134', 'litter'], ['e', ZC, 'Puerto Rican Crested Toad', '#b9a882', '#e9ddbb', '#cdbd98', 'rock'], ['e', ZC + 4.6, 'Green Toad', '#c79f68', '#d7e4e6', '#dcbd8a', 'sand']].map(([side, at, name, low, high, ground, kind]) => ({ side, at, name, high, w: 3.5 }));
   const GARDEN = [-5.45], GW = 5, GLOW = 0.38, GTOP = 2.92;                        // the window on the garden, left of the way in
-  const NOOK = { a: 2.5, b: 5.9, top: 2.62, deep: 0.8, stand: () => ({ x: 4.2, z: ZS - (c.camera.aspect < 1 ? 2.5 : 1.4), yaw: Math.PI, pitch: -0.23 }) };   // the keeper's corner, right of the way in: everything within one glance, clear of the doors
+  const NOOK = { a: 2.5, b: 5.9, top: 2.62, deep: 0.8, stand: x => c.camera.aspect < 1 ? { x: (x ?? 5) > 4.22 ? 5.02 : 3.26, z: ZS - 1.62, yaw: Math.PI, pitch: -0.2 } : { x: 4.2, z: ZS - 1.4, yaw: Math.PI, pitch: -0.23 } };   // the keeper's corner, right of the way in: everything within one glance, clear of the doors
 
   /* Paint: colour by day plus colour by night, each turned up or down as a whole */
   const day = { value: 1 }, moon = { value: C('#000') }, lamp = { value: C('#fff') }, wash = { value: C('#000') }, time = { value: 0 };
