@@ -4,7 +4,7 @@
    small hatch on a long pole. What this room remembers sits in one place of its own (gi, saved as herp-gi), as maps that two devices can
    lay together. On the trial link nothing is kept. */
 import { station } from './giants-station.js?v=1';
-import { signs } from './amphibian-signs.js?v=31';
+import { signs } from './amphibian-signs.js?v=32';
 import { SIGNS } from './giants-facts.js?v=1';
 export const ROOM_KEY = 'herp-gi';
 export function care(K) {
