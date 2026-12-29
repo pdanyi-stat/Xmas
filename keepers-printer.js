@@ -4,9 +4,10 @@
    and its color, watches it grow layer by layer, puts the pieces together with her finger,
    and tries it on the turtle. The pieces are the same ones the turtle then wears.
    ════════════════════════════════════════════════════════════════════ */
+export const PLASTICS = [['Orange', '#ff8a4c'], ['Yellow', '#ffd23f'], ['Green', '#7ccf5a'], ['Blue', '#4aa8ea'], ['Purple', '#a77bea'], ['Pink', '#ff7fb0']];
 export function printer(k) {
   const { THREE, c, F, V, K, W, T, group, ward, screen, buttons, blob, walkTo, say, ride, turtle, box, soft, lathe, put, limb } = k, { clamp, lerp } = THREE.MathUtils, { player } = c, z1 = W.z1, TOP = F + 0.9, P = { x: 17.98, z: z1 - 0.33, bed: F + 1.0, w: 0.24 }, MAT = { x: 17.02, z: z1 - 0.34, y: TOP + 0.012 }, SOLID = [16.0, 18.5, z1 - 0.64, z1], ease = q => q * q * (3 - 2 * q);
-  const COLORS = [['Orange', '#ff8a4c'], ['Yellow', '#ffd23f'], ['Green', '#7ccf5a'], ['Blue', '#4aa8ea'], ['Purple', '#a77bea'], ['Pink', '#ff7fb0']], S = { phase: 'pick', what: k.tale?.()?.S.done.has('foot') ? 'cart' : 'foot', style: { foot: 'paw', cart: 'flower' }, color: { foot: 0, cart: 3 }, t: 0, fast: false, parts: [], hold: null }, SIZE = { foot: 0.056, cart: 0.024 }, cut = { value: 1e3 };
+  const COLORS = PLASTICS, S = { phase: 'pick', what: k.tale?.()?.S.done.has('foot') ? 'cart' : 'foot', style: { foot: 'paw', cart: 'flower' }, color: { foot: 0, cart: 3 }, t: 0, fast: false, parts: [], hold: null }, SIZE = { foot: 0.056, cart: 0.024 }, cut = { value: 1e3 };
   const stand = () => ({ x: 17.25, z: z1 - 1.72 - (c.camera.aspect < 1 ? 0.25 : 0), yaw: Math.PI, pitch: -0.2 }), here = () => Math.hypot(player.x - stand().x, player.z - stand().z) < 0.8 && Math.cos(player.yaw) < -0.6, color = () => COLORS[S.color[S.what]][1];
   const NAMES = { cup: 'cup', spring: 'spring', sole: 'sole', frame: 'frame', wheelL: 'wheel', wheelR: 'wheel', strap: 'strap' };
   const can = () => !k.tale() || k.tale().can(S.what);

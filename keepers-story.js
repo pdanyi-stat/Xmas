@@ -6,13 +6,15 @@
    What is kept: rows in the clinic's own list, [time, words, 1, 1]. Nothing else is touched.
    ════════════════════════════════════════════════════════════════════ */
 export const DAYS = [['open', 'name', 'xray', 'tape', 'nap', 'check', 'foot'], ['walk', 'wrap'], ['scan', 'measure', 'rest'], ['wheels', 'ride']];
+/** The trial link can start on a later day: &day=2 to 5. */
+export function skipTo(S, c) { const day = +new URLSearchParams(location.search).get('day'); if (c.trial === 'clinic' && day > 1 && day < 6) { S.name ||= 'Pumpkin'; for (let i = 0; i < day - 1; i++) DAYS[i].forEach(d => S.done.add(d)); S.day = day - 1; S.made.foot ||= ['paw', 0]; if (S.day > 3) S.made.cart ||= ['flower', 3]; } return S; }
 /** Reads the rows back. A row it does not know changes nothing. */
 export function readStory(rows) {
   const s = { name: '', done: new Set(), made: {}, wrap: '', tape: '' }; for (const q of rows || []) { const [w, k, ...r] = String(q?.[1] ?? '').split(' '); if (w !== 'turtle') continue; if (k === 'named') s.name = r.join(' ').slice(0, 14); else if (k === 'did') s.done.add(r[0]); else if (k === 'made' && r.length === 3) s.made[r[0]] = [r[1], +r[2] || 0]; else if (k === 'wrap' || k === 'tape') s[k] = '#' + r[0]; } s.day = 0; while (s.day < 4 && DAYS[s.day].every(d => s.done.has(d))) s.day++; return s;
 }
 export function story(k) {
   const { THREE, c, F, V, K, W, T, PEN, TABLE, R, PLACE, XR, ward, scan, all, group, paper, box, soft, put, mat, turtle, walkTo, ride, say, U, blob } = k, { clamp, lerp } = THREE.MathUtils, { player, camera } = c, ease = q => q * q * (3 - 2 * q), TAU = Math.PI * 2, G = T.G;
-  const S = readStory(c.clinicRows?.()), trial = +new URLSearchParams(location.search).get('day'); if (c.trial === 'clinic' && trial > 1 && trial < 6) { S.name ||= 'Pumpkin'; for (let i = 0; i < trial - 1; i++) DAYS[i].forEach(d => S.done.add(d)); S.day = trial - 1; if (S.day) S.made.foot ||= ['paw', 0]; if (S.day > 3) S.made.cart ||= ['flower', 3]; }
+  const S = skipTo(readStory(c.clinicRows?.()), c);
   let over = false, told = '', clock = 0, wait = 0; const note = t => c.clinicNote?.('turtle ' + t), at = () => over || S.day > 3 ? '' : DAYS[S.day].find(d => !S.done.has(d)) || '', who = () => S.name || 'the turtle', big = t => t[0].toUpperCase() + t.slice(1), Name = () => big(who());
   const WORDS = {
     open: () => 'A crate came for you! Tap it to open it.', name: () => 'Who is this? Tap the turtle to give it a name.', xray: () => `${Name()} has a sore back leg. Tap the X-ray button to look inside.`, tape: () => 'Pick a color of tape for a snug wrap.', nap: () => `Time for a nap! Tap ${who()} to carry it to its cozy log.`, check: () => 'How is the bone now? Take one more X-ray.', foot: () => `Now let's make ${who()} a new foot! Go to the 3D printer.`,

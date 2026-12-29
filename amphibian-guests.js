@@ -163,7 +163,7 @@ export function guests(k) {
   const PL = GUESTS.map((g, n) => { const p = { ...g, n, k: g.id, sea: false, M: groups[n].matrixWorld, h: { side: 's', at: P.x[n] } }; Object.assign(A[n], { P: p, id: g.id + ' 0', says: g.says, eel: false, size: n ? 0.62 : 0.5, pos: V(), hello: () => greet(n) }); p.list = [A[n]]; p.redraw = () => drawName(p); return p; });
   /* ── What a checkup needs to know about them ── */
   const plateY = { v: 0 }, atBone = (n, b, x, y, z) => V(x, y, z).applyMatrix4((n ? T : I).bones[b].matrix);
-  Object.assign(PL[0], { guest: true, like: [27, 35, 55, 75], v: [32.5, 65], heart: 26, body: [[2300, 108]], poo: 1, hx: 0.86, hy: 2.3 }); Object.assign(PL[1], { guest: true, like: [26, 30], v: [28, 80], heart: 17, body: [[8600, 43]], poo: 1, hx: 0.86, hy: 2.05 });
+  Object.assign(PL[0], { guest: true, like: [27, 35, 55, 75], v: [32.5, 65], heart: 26, body: [[2300, 108]], poo: 1, rim: 2.09 }); Object.assign(PL[1], { guest: true, like: [26, 30], v: [28, 80], heart: 17, body: [[8600, 43]], poo: 1, rim: 1.84 });
   PL.forEach((p, n) => { Object.assign(p.h, { w: P.w, M: groups[n].matrixWorld }); p.place = { h: p.h, group: groups[n], list: p.list }; const a = A[n]; a.i = 0; a.grams = p.body[0][0]; a.cm = p.body[0][1]; a.says = p.says.replace(/^./, v => v.toUpperCase()); });
   const TAPE_N = 40, along = (L, n) => { const l = new THREE.CatmullRomCurve3(L, false, 'centripetal'); return l.getSpacedPoints(n - 1); };
   A[0].guest = { mesh: () => I.mesh, eats: 'greens', looks: ['Eyes: bright and clear', 'Skin: dry and clean', 'Claws: long and strong', 'Crest: every spine in place', 'Tail: strong and whole', 'Toes: all healthy'], long: 'Nose to tail',
@@ -191,17 +191,18 @@ export function guests(k) {
     const s = names[p.n], n = k.K.called(p.list[0]), g = s.g, W = 512, HH = 256; if (s.was === n + document.fonts.status) return; s.was = n + document.fonts.status; g.fillStyle = '#fbf1d8'; g.fillRect(0, 0, W, HH); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, W, 60); g.fillStyle = '#c8683f'; for (let q = 16; q < W + 16; q += 32) { g.beginPath(); g.arc(q, 60, 15, 0, Math.PI); g.fill(); } g.textAlign = 'center'; g.textBaseline = 'middle'; const fit = (t, x, y, w, f, b = 600) => { do g.font = `${b} ${f}px Fredoka, "IBM Plex Sans", system-ui, sans-serif`; while (g.measureText(t).width > w && --f > 13); g.fillText(t, x, y); }; g.fillStyle = '#fbf4e2'; fit('My name is', W / 2, 32, 320, 42); g.fillStyle = n ? '#26303a' : '#b4532a'; fit(n || 'Name me!', W / 2, 166, W - 70, n ? 112 : 90); s.t.needsUpdate = true;
   }
   const bowls = [];
+  const RIMS = [2.09, 1.84], TOPS = [];
   function front() {
     setBites();
     for (const n of [0, 1]) {
-      const M = flat(new THREE.PlaneGeometry(P.w, P.top - P.low), sheen, n, 4); M.position.set(0, (P.top + P.low) / 2, 0.01); 
+      const M = flat(new THREE.PlaneGeometry(P.w, RIMS[n] - P.low), sheen, n, 4); M.position.set(0, (RIMS[n] + P.low) / 2, 0.01); 
       // the name board, in the same wooden frame and at the same slant as the others in this room
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; names[n] = { g: cv.getContext('2d'), t: c.toTexture(cv, true, false), m: null, was: '' }; const mt = names[n].m = new THREE.MeshBasicMaterial({ map: names[n].t, fog: false }), b = flat(new THREE.PlaneGeometry(0.62, 0.31), mt, n, 0); b.position.set(0.72, P.low - 0.09, 0.32); b.rotation.x = -0.42; names[n].b = b; const w = flat(new THREE.BoxGeometry(0.67, 0.36, 0.022), k.wood, n, 0); w.position.copy(b.position).add(V(0, -0.0055, -0.0128)); w.rotation.x = -0.42; drawName(PL[n]);
       // a bowl of food on the ledge
-      k.K.made(add2 => { const b = (a, h, d, x, y, z) => new THREE.BoxGeometry(a, h, d).translate(x, y, z), { hx, hy } = PL[n]; for (const q of [-1, 1]) { add2(b(0.02, 0.38, 0.03, hx + q * 0.18, hy, 0.012), '#e9e6da'); add2(b(0.38, 0.02, 0.03, hx, hy + q * 0.18, 0.012), '#e9e6da'); } add2(b(0.02, 0.05, 0.03, hx - 0.18, hy, 0.035), '#e6b23c'); const cream = '#d9d5c6', side = (P.w / 2 - hx - 0.195) / 2; add2(b(P.w, 0.034, 0.04, 0, hy - 0.21, 0.01), cream); add2(b(0.03, P.top - hy + 0.2, 0.038, hx - 0.208, (P.top + hy - 0.2) / 2, 0.01), cream); add2(b(side * 2, P.top - hy + 0.2, 0.034, P.w / 2 - side, (P.top + hy - 0.2) / 2, 0.008), cream); if (hy + 0.2 < P.top) add2(b(0.4, P.top - hy - 0.19, 0.03, hx, (P.top + hy + 0.19) / 2, 0.008), cream); }, undefined, groups[n]);
+      k.K.made(add2 => { const b = (a, h, d, x, y, z) => new THREE.BoxGeometry(a, h, d).translate(x, y, z), y = RIMS[n]; add2(b(P.w, 0.03, 0.036, 0, y - 0.012, 0.01), '#d9d5c6'); add2(b(P.w, 0.008, 0.044, 0, y + 0.006, 0.01), '#f1eee3'); for (const q of [-1, 1]) add2(b(0.03, 0.07, 0.05, q * (P.w / 2 - 0.015), y - 0.02, 0.01), '#b9b3a2'); }, undefined, groups[n]);
       const G = new THREE.Group(); G.position.set(0.3, P.low, 0.13); groups[n].add(G); G.add(k.K.made(k.K.dishOf(n))); G.add(G.heap = k.K.made(k.K.heapOf(n))); G.heap.visible = false; bowls.push(G);
     }
-    ripple.toneMapped = true; flat(new THREE.PlaneGeometry(P.w, P.deep, 1, 1).rotateX(-Math.PI / 2).translate(0, WET, -P.deep / 2), ripple, 1, 2); flat(new THREE.PlaneGeometry(P.w, WET - P.low).translate(0, (WET + P.low) / 2, 0.002), veilW, 1, 3); flat(new THREE.PlaneGeometry(P.w, 0.012).translate(0, WET, 0.004), lineW, 1, 3);
+    ripple.toneMapped = true; TOPS.push(flat(new THREE.PlaneGeometry(P.w, P.deep, 1, 1).rotateX(-Math.PI / 2).translate(0, WET, -P.deep / 2), ripple, 1, 2), flat(new THREE.PlaneGeometry(P.w, WET - P.low).translate(0, (WET + P.low) / 2, 0.002), veilW, 1, 3), flat(new THREE.PlaneGeometry(P.w, 0.012).translate(0, WET, 0.004), lineW, 1, 3));
     document.fonts?.load('600 60px Fredoka').finally(() => PL.forEach(drawName)); k.K.adopt(PL, hit);
     PL.forEach((p, n) => k.N.more(p, p.F, V(P.x[n] + 0.36, FL + P.low - 0.09, ZS - 0.32), -0.42, Math.PI));
   }
@@ -339,15 +340,17 @@ export function guests(k) {
   /* ── Every moment, and taps ── */
   let far = 0;
   /* The bubble stone at the back of the big tank: its valve in the basement sets how lively it is */
-  const FIZZ = { n: 60, k: 1, m: null, at: [] };
+  const FIZZ = { n: 130, k: 1, m: null, at: [] };
   function fizz(dt) {
     const Z = FIZZ; if (!Z.m) { Z.m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 7), new THREE.MeshBasicMaterial({ color: '#dff3f4', transparent: true, opacity: 0.5, depthWrite: false }), Z.n); Z.m.frustumCulled = false; Z.m.renderOrder = 2; groups[1].add(Z.m); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.04, 18), new THREE.MeshBasicMaterial({ color: '#4a5a5c' })); s.position.set(FX, P.low + 0.07, FZ); groups[1].add(s); for (let i = 0; i < Z.n; i++) Z.at.push({ u: i / Z.n, a: Math.random() * 6.28, r: Math.random(), v: 0.8 + 0.4 * Math.random() }); }
-    Z.k += (Math.min(1.8, c.flow?.turtle ?? 1) - Z.k) * (1 - Math.exp(-dt * 1.2)); const n = Z.k < 0.05 ? 0 : Math.round(Z.n * Math.min(1, 0.12 + 0.36 * Z.k)); Z.at.forEach((q, i) => { q.u += dt * 0.42 * q.v * (0.75 + 0.25 * Z.k) / (WET - P.low); if (q.u > 1) { q.u %= 1; q.a = Math.random() * 6.28; q.on = i < n; } const s = q.on ? (0.008 + 0.014 * q.r) * (0.75 + 0.3 * Z.k) * (0.7 + 0.5 * q.u) : 0, w = 0.02 + 0.09 * q.u * (0.6 + 0.4 * Z.k); m2.makeScale(s, s * 0.85, s).setPosition(FX + Math.cos(q.a + q.u * 5) * w, lerp(P.low + 0.1, WET - 0.004, q.u), FZ + Math.sin(q.a + q.u * 4) * w); Z.m.setMatrixAt(i, m2); }); Z.m.instanceMatrix.needsUpdate = true;
+    Z.k += (Math.min(1.8, c.flow?.turtle ?? 1) - Z.k) * (1 - Math.exp(-dt * 1.2)); const over = Z.over = Math.max(0, Z.k - 1.2) / 0.6, n = Z.k < 0.05 ? 0 : Math.round(4 + 25 * Z.k + 66 * over); setLevel(Z.k < 1 ? -0.05 * (1 - Z.k) : 0.035 * over + 0.008 * over * Math.sin(clock * 6)); c.mop?.()?.splash('turtle', 'amph', Math.max(0, (c.flow?.turtle ?? 1) - 1.3) / 0.55, [P.x[1] - FX * 0.6, RIMS[1] + 0.02, ZS - 0.04, 0.9, 0.05], [P.x[1] - FX * 0.55, ZS - 0.85, 0.62], dt, '#0c1410'); Z.at.forEach((q, i) => { q.u += dt * 0.42 * q.v * (0.75 + 0.25 * Z.k) / (WET - P.low); if (q.u > 1) { q.u %= 1; q.a = Math.random() * 6.28; q.on = i < n; } if (i >= 95) { // froth on the water where they burst
+        const a = q.a, r = (0.06 + 0.4 * Math.sqrt(q.r) * (0.4 + 0.8 * over)), s = i < 95 + 35 * Math.min(1, 0.15 * Z.k + over) && Z.k > 0.4 ? (0.012 + 0.02 * q.v * over) * Math.sin(Math.PI * Math.min(1, q.u * 1.02)) : 0; m2.makeScale(s, s * 0.5, s).setPosition(clamp(FX + Math.cos(a) * r, -W2 + 0.05, W2 - 0.05), WET + LEVEL.y + 0.002, FZ + Math.sin(a) * r); Z.m.setMatrixAt(i, m2); return; }
+      const s = q.on ? (0.008 + 0.014 * q.r) * (0.7 + 0.35 * Z.k + 0.5 * over) * (0.7 + 0.5 * q.u) : 0, w = 0.02 + (0.09 + 0.16 * over) * q.u * (0.6 + 0.4 * Z.k); m2.makeScale(s, s * 0.85, s).setPosition(FX + Math.cos(q.a + q.u * 5) * w, lerp(P.low + 0.1, WET - 0.004, q.u), FZ + Math.sin(q.a + q.u * 4) * w); Z.m.setMatrixAt(i, m2); }); Z.m.instanceMatrix.needsUpdate = true;
   }
-  const FX = 0.86, FZ = -1.2;
+  const FX = 0.86, FZ = -1.2, LEVEL = { y: 0 }, setLevel = y => { LEVEL.y = y; for (const m of TOPS) m.scale.y = (WET + y) / WET; };
   function update(dt) {
     if (groups[1].visible) fizz(dt); clock += dt; for (const n of [0, 1]) if (soon[n] && !k.K.JOB.run) { soon[n] = false; feed(n); } const facing = Math.cos(player.yaw) < 0.62; for (const g of groups) g.visible = facing; parts.gs.visible = facing; if (!facing) { far += dt; if (far > 25 && !I.food && !I.still) { far = 0; settle((I.spot + 1 + (Math.random() * 2 | 0)) % 3); } return; }
-    const d = 0.3 + 0.7 * day.value; for (const s of names) s.m.color.setScalar(0.62 * d + 0.32); veilW.opacity = 0.16 + 0.1 * (1 - day.value); veilW.color.setRGB(0.12 * d, 0.36 * d, 0.32 * d); lineW.color.setRGB(0.42 * d, 0.62 * d, 0.58 * d); poseIguana(dt); poseTurtle(dt);
+    const d = 0.3 + 0.7 * day.value; for (const s of names) s.m.color.setScalar(0.62 * d + 0.32); veilW.opacity = 0.16 + 0.1 * (1 - day.value) + 0.3 * (FIZZ.over || 0); { const o = FIZZ.over || 0; veilW.color.setRGB((0.12 + 0.24 * o) * d, (0.36 - 0.04 * o) * d, (0.32 - 0.12 * o) * d); } lineW.color.setRGB(0.42 * d, 0.62 * d, 0.58 * d); poseIguana(dt); poseTurtle(dt);
   }
   const lo = V(), ld = V();
   /** Which of the two a tap is meant for: anywhere in its window. */

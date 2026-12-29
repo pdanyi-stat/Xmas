@@ -8,9 +8,9 @@
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=7';
-import { cellar } from './keepers-cellar.js?v=8';
+import { cellar } from './keepers-cellar.js?v=9';
 /* The vet clinic is only fetched on its trial link. */
-const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=2')).clinic : null;
+const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=3')).clinic : null;
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
@@ -581,8 +581,9 @@ export function start(c) {
   }
   const E1 = -Math.PI / 2, through = () => [{ x: 8.05, z: ZD, yaw: E1, when: () => true }, { x: 10.6, z: ZD, yaw: E1, when: () => I.one > 0.9 }, { ...POST, when: () => I.away && I.two > 0.9 }], back = () => [{ x: 12.85, z: ZD, yaw: -E1, when: () => true }, { x: 10.3, z: ZD, yaw: -E1, when: () => I.two > 0.9 }, { x: 7.6, z: ZD, yaw: -E1, when: () => !I.away && I.one > 0.9 }];
   function doorTap() { if (c.busy()) return false; if (RIDE.on) { c.ferry(); cartHome(); } I.go = through(); I.walk = null; player.vx = player.vz = 0; c.hush(); return true; }
+  const P0 = c.pipes;
   function tick(dt) {
-    clock += dt; const paused = c.paused(); darkStep(dt); amphStep(dt); if (ward && !I.came && !paused) { I.came = true; c.halt(); cross(true); I.at = I.free = 'room'; Object.assign(player, { x: 14.95, z: -4.6, y: F, yaw: 0, pitch: -0.05, vx: 0, vz: 0 }); } if (!paused) { down.age(dt, I.at === 'cellar', !c.busy() && !I.go.length && !c.amph()?.busy && !RIDE.on && I.at === 'hall'); const off = down.offs(), P = c.pipes; for (const id of ['filter', 'leak', 'power']) P[id] = down.level(id); P.valves = down.level('pump'); P.off = off[0]?.name || ''; P.pump = off.some(q => q.id === 'isle' && q.to < 0.5) ? P.valves : 0; for (const id in c.flow) c.flow[id] = down.flow(id); const m = c.amph()?.mud; if (m) m.to = P.filter; } c.dim(I.at === 'cellar' ? 0 : 1 - down.power); if (!I.away) { if (!paused) { stepIn(dt); if (made) rideStep(dt); } return I.away; }
+    clock += dt; const paused = c.paused(); darkStep(dt); amphStep(dt); if (ward && !I.came && !paused) { I.came = true; c.halt(); cross(true); I.at = I.free = 'room'; Object.assign(player, { x: 14.95, z: -4.6, y: F, yaw: 0, pitch: -0.05, vx: 0, vz: 0 }); } if (!paused) { down.age(dt, I.at === 'cellar', !c.busy() && !I.go.length && !c.amph()?.busy && !RIDE.on && I.at === 'hall'); const off = down.offs(), P = c.pipes; for (const id of ['filter', 'leak', 'power']) P[id] = down.level(id); P.valves = down.level('pump'); P.off = off[0]?.name || ''; P.pump = off.some(q => q.id === 'isle' && q.to < 0.5) ? P.valves : 0; for (const id in c.flow) c.flow[id] = down.flow(id); const m = c.amph()?.mud; if (m) m.to = P.filter; } { const w = down.lit; P0.heat = w(1); P0.tv = w(6) > 0.5 ? 1 : 0; P0.doors = w(7) > 0.5 ? 1 : 0; const at = I.at === 'cellar' ? '' : I.away && I.at === 'room' ? inWard() ? 'ward' : inVault() ? 'vault' : 'kitchen' : c.amph()?.away ? 'amph' : 'hall', [i, k] = { hall: [0, 0.8], amph: [5, 0.85], kitchen: [3, 0.9], vault: [4, 0.9] }[at] || [-1, 0]; c.dim(!at ? 0 : Math.max(1 - down.power, i < 0 ? 0 : k * (1 - w(i)))); } if (!I.away) { if (!paused) { stepIn(dt); if (made) rideStep(dt); } return I.away; }
     if (!paused) { c.move(dt); stepIn(dt); } if (!I.away) return false;
     if (I.at === 'cellar') { if (!c.amph()?.ready) c.amph()?.prepare(); if (!paused) down.step(dt); } else if (made && !paused) { if (inVault() && nest.made) nest.step(dt); else if (!inWard()) { work(dt); stashStep(dt, 'kitchen'); } }
     // At the table her eyes follow the work a little, more on a narrow phone
