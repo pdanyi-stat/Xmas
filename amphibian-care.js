@@ -217,7 +217,7 @@ export function care(k) {
 
   /* ── A little door in every window ── tools go in and out here */
   /* The homes full of water have no door in the glass, which would leak. Their glass ends a little above the water and the tools go in over it, on a long pole. */
-  const rimOf = p => p.h.W + 0.12, open = p => p.wet && !p.sea;
+  const rimOf = p => p.rim ?? p.h.W + 0.12, open = p => !!(p.rim || p.wet && !p.sea);
   const HATCH = { x: 1.42, y: 0.98, s: 0.17, k: 0, p: null, door: null, build() {
     made(add => { for (const p of PLACES) if (p.wet && !p.sea) { const M = p.h.M, y = rimOf(p), a = p.h.w - 0.05; add(box(a, 0.05, 0.034, 0, y - 0.025, 0).applyMatrix4(M), '#e9e6da'); add(box(a, 0.012, 0.05, 0, y + 0.004, 0).applyMatrix4(M), '#c9d3d2'); for (const q of [-1, 1]) add(box(0.05, 0.09, 0.05, q * (a / 2 - 0.02), y - 0.03, 0).applyMatrix4(M), '#c9c4b4'); } else if (!p.sea) { const M = p.h.M; for (const q of [-1, 1]) { add(box(0.02, 0.38, 0.03, HATCH.x + q * 0.18, HATCH.y, 0.012).applyMatrix4(M), '#e9e6da'); add(box(0.38, 0.02, 0.03, HATCH.x, HATCH.y + q * 0.18, 0.012).applyMatrix4(M), '#e9e6da'); } add(box(0.02, 0.05, 0.03, HATCH.x - 0.18, HATCH.y, 0.035).applyMatrix4(M), GOLD); } }).position.y = FL;
     const D = HATCH.door = new THREE.Group(); D.matrixAutoUpdate = false; made(add => { add(box(0.34, 0.34, 0.006, -0.17, 0, 0), '#dff0ee'); }, clear, D); room.add(D); D.visible = false; } };

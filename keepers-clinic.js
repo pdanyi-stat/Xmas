@@ -7,10 +7,10 @@
    ════════════════════════════════════════════════════════════════════ */
 import { anatomy } from './clinic-bodies.js?v=1';
 import { scanners } from './clinic-scans.js?v=1';
-import { rescueTurtle } from './clinic-turtle.js?v=2';
-import { printer } from './keepers-printer.js?v=1';
+import { rescueTurtle } from './clinic-turtle.js?v=3';
+import { printer, PLASTICS } from './keepers-printer.js?v=2';
 import { pen } from './keepers-pen.js?v=1';
-import { story } from './keepers-story.js?v=1';
+import { story, readStory, skipTo } from './keepers-story.js?v=2';
 import { imaging } from './keepers-imaging.js?v=2';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 export function clinic({ c, F, stage, go }) {
@@ -240,5 +240,8 @@ export function clinic({ c, F, stage, go }) {
   const api = { get R() { return R; }, PLACE, body, U, TAPES, clock: () => clock };
   const late = build; build = function () { if (made) return; const beam = T.beam = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: c.toTexture(own(128, 128, (g, w) => { const q = g.createLinearGradient(0, 0, 0, w); g.fillStyle = 'rgba(255,255,255,.34)'; g.fillRect(6, 6, w - 12, w - 12); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, w - 12); g.beginPath(); g.moveTo(64, 6); g.lineTo(64, 122); g.moveTo(6, 64); g.lineTo(122, 64); g.stroke(); void q; }), true, false), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); beam.position.set(TABLE.x, TABLE.y + 0.006, TABLE.z); ward.add(beam);
     T.rolls = []; late(); T.rolls = TAPES.map((color, i) => { const m = mat(color, { gloss: 0.12, grit: 0.4 }), G = new THREE.Group(); G.add(apart(() => { lathe(m, [[0.022, -0.021], [0.044, -0.021], [0.044, 0.021], [0.022, 0.021], [0.022, -0.021]], 0, 0, 0, 26); })); G.position.set(TABLE.x + 0.36 + (i % 2) * 0.13, TABLE.y + 0.028, TABLE.z + (i < 2 ? -0.1 : 0.12)); G.visible = false; ward.add(G); return { G, color, i, k: 0 }; }); };
-  return { step, tap, lens, build: () => build(), get inside() { return inside(); }, get made() { return made; }, get open() { return Q.one > 0; }, grab: (ray, x, y) => made && (deep() ? img.grab(ray, x, y) : shop.grab(ray)), turn(x, y) { if (deep()) img?.turn(x, y); else { c.aim(x, y); shop?.turn(c.ray()); } }, release() { img?.release(); shop?.release(); }, get shop() { return shop; }, get tale() { return tale; }, DOOR, T, XR, R, Q, xray, lookFor, tapeUp, get turtle() { return turtle; }, get img() { return img; }, PLACE, spotAt };
+  /* The house turtle in the halls. It is fetched and built only when the story is finished. */
+  const H = { on: null, busy: false, wait: 0 }, tale0 = () => tale ? tale.S : H.rows ||= skipTo(readStory(c.clinicRows?.()), c);
+  function hall(dt, here) { if (H.on) { if (H.made !== JSON.stringify(tale0().made.cart)) { H.made = JSON.stringify(tale0().made.cart); H.on.dress(); } return H.on.step(dt, here); } if (H.busy || (H.wait -= dt) > 0 || !c.route || !here) return; H.wait = 1; if (tale0().day < 4) return; H.busy = true; import('./house-turtle.js?v=1').then(m => { H.made = JSON.stringify(tale0().made.cart); H.on = m.houseTurtle({ c, F, made: () => tale0().made.cart, colors: PLASTICS, name: () => tale0().name || 'The turtle' }); }).catch(() => { H.busy = false; H.wait = 20; }); }
+  return { hall, hallTap(cx, cy) { if (!H.on?.G.visible) return false; c.aim(cx, cy); return H.on.tap(c.ray()); }, get house() { return H.on; }, step, tap, lens, build: () => build(), get inside() { return inside(); }, get made() { return made; }, get open() { return Q.one > 0; }, grab: (ray, x, y) => made && (deep() ? img.grab(ray, x, y) : shop.grab(ray)), turn(x, y) { if (deep()) img?.turn(x, y); else { c.aim(x, y); shop?.turn(c.ray()); } }, release() { img?.release(); shop?.release(); }, get shop() { return shop; }, get tale() { return tale; }, DOOR, T, XR, R, Q, xray, lookFor, tapeUp, get turtle() { return turtle; }, get img() { return img; }, PLACE, spotAt };
 }
