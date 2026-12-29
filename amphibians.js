@@ -13,7 +13,7 @@ import { care as makeCare } from './amphibian-care.js?v=20';
 import { signs as makeSigns } from './amphibian-signs.js?v=20';
 import { night as makeNight } from './amphibian-night.js?v=20';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=20';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=20';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=21';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
