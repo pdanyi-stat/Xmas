@@ -5,7 +5,7 @@
    night. It is only built when the story is finished, and only moves its body when it is near.
    ════════════════════════════════════════════════════════════════════ */
 import { anatomy } from './clinic-bodies.js?v=1';
-import { rescueTurtle } from './clinic-turtle.js?v=3';
+import { rescueTurtle } from './clinic-turtle.js?v=4';
 export function houseTurtle({ c, F, made, colors, name }) {
   const { THREE, player, camera, solids } = c, { clamp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), turn = (a, b, q) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * q, R = 0.17;
   // A little larger than life, to be found on a wide floor
