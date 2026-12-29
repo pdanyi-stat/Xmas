@@ -5,15 +5,15 @@
    Emmie's Rendezvous doors slide open on an airlock. The far doors stay dark until the near ones have closed behind
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
-import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=27';
-import { folk as makeFolk } from './amphibian-folk.js?v=27';
-import { kinds as makeKinds } from './amphibian-kinds.js?v=27';
-import { life as makeLife } from './amphibian-life.js?v=27';
-import { care as makeCare } from './amphibian-care.js?v=27';
-import { signs as makeSigns } from './amphibian-signs.js?v=27';
-import { night as makeNight } from './amphibian-night.js?v=27';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=27';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=27';
+import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=28';
+import { folk as makeFolk } from './amphibian-folk.js?v=28';
+import { kinds as makeKinds } from './amphibian-kinds.js?v=28';
+import { life as makeLife } from './amphibian-life.js?v=28';
+import { care as makeCare } from './amphibian-care.js?v=28';
+import { signs as makeSigns } from './amphibian-signs.js?v=28';
+import { night as makeNight } from './amphibian-night.js?v=28';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=28';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=28';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
@@ -300,8 +300,23 @@ export function start(c) {
   /* What moves or glows: water, sky, lamps, switch */
   const toned = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
   let knob = null; const orb = new THREE.MeshBasicMaterial({ color: '#fff', fog: false }), lampHalo = new THREE.PointsMaterial({ map: c.halo, size: 1.5, color: '#ffe2b0', transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-  const mud = { value: 0, to: 0 }; c.mud = mud;                                                 // how brown the big stream is, 0 to 1: the filter in the basement keeps it clear
+  const mud = { value: 0, to: 0 }; c.mud = mud; const FL0 = c.flow || {}, brook = { fl: { value: 1 }, rt: { value: 0 } }, rain = { n: { value: 1 }, rt: { value: 0 }, m: null };                                                // how brown the big stream is, 0 to 1: the filter in the basement keeps it clear
   const RING = { value: new THREE.Vector4(0, 0, 9, 0) };                           // where a tap touched the water: x, z, seconds since
+  /** Soft rain in the frogs' homes: a black pipe with little nozzles under each roof, and drops that end where they meet a leaf, a stone or the ground. The valve in the basement sets how much falls. */
+  function buildRain() {
+    const H1 = HOMES.filter(h => h.top && !/Green Toad|Crested/.test(h.name) && (h.pools?.length || h.cups?.length || h.run)), N1 = 170, P = [], Q = [], I1 = [], q = V(0, 0, 0), m = new THREE.Matrix4(), up = HIGH - 0.1; if (!H1.length) return;
+    const pipe = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.014, 0.014, 3.3, 8).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#20292a' }), H1.length), nose = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.02, 0.011, 0.045, 8), pipe.material, H1.length * 5);
+    H1.forEach((h, i) => { pipe.setMatrixAt(i, m.makeTranslation(0, up + 0.03, -0.6).premultiply(h.M).premultiply(new THREE.Matrix4().makeTranslation(0, FL, 0))); for (let j = 0; j < 5; j++) nose.setMatrixAt(i * 5 + j, m.makeTranslation(-1.3 + j * 0.65, up, -0.6).premultiply(h.M).premultiply(new THREE.Matrix4().makeTranslation(0, FL, 0)));
+      for (let j = 0; j < N1; j++) { const x = (Math.random() - 0.5) * 3.1, z = -0.1 - Math.random() * 1.15, g = Math.max(0, h.top(x, z)), k = Math.random(), a = P.length / 3; if (g > up - 0.3) continue; q.set(x, g, z).applyMatrix4(h.M); const y0 = q.y + FL, side = V(1, 0, 0).transformDirection(h.M); for (const s of [-1, 1]) for (const e of [0, 1]) { P.push(q.x, y0, q.z); Q.push(s, e, k, up - g); S1.push(side.x, side.z, (j + 0.5) / N1); } I1.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 4)); g.setAttribute('sd', new THREE.Float32BufferAttribute(S1, 3)); g.setIndex(I1); g.computeBoundingSphere();
+    rain.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { n: rain.n, rt: rain.rt, day }, vertexShader: `uniform float n, rt; attribute vec4 q; attribute vec3 sd; varying float a; varying vec2 u; void main() { float f = fract(rt * (1.15 + .3 * q.z) + q.z * 7.), hit = smoothstep(.93, .97, f), on = step(sd.z, n * .52) * step(.03, n); float y = q.w * (1. - min(1., f / .95)); vec3 p = position; float wide = mix(.0042, .026, hit), tall = mix(.15, .014, hit); p.xz += sd.xy * q.x * wide * on; p.y += min(q.w, y + q.y * tall * on) + .004; u = vec2(q.x, q.y); a = on * mix(.85, .8 * (1. - smoothstep(.97, 1., f)), hit); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: `uniform float day; varying float a; varying vec2 u; void main() { gl_FragColor = vec4(mix(vec3(.2, .3, .42), vec3(.86, .95, 1.), day), a * (1. - abs(u.x) * .6) * (1. - .7 * u.y)); }` }));
+    rain.m.renderOrder = 4; room.add(pipe, nose, rain.m);
+  }
+  const S1 = [];
+  function flowStep(dt) {
+    if (I.ready && !rain.m && !rain.no) { rain.no = true; buildRain(); } const e = (u, to, k = 1.2) => { u.value += (to - u.value) * (1 - Math.exp(-dt * k)); };
+    e(brook.fl, Math.min(1.8, FL0.stream ?? 1)); brook.rt.value = (brook.rt.value + dt * (0.35 + 0.65 * brook.fl.value)) % 1000; e(rain.n, Math.min(1.9, FL0.frogs ?? 1)); rain.rt.value = (rain.rt.value + dt) % 1000;
+  }
   function buildExtras() {
     const water = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: time, day, map: { value: tex.ripple }, ring: RING, mud },
       vertexShader: 'varying vec3 w; varying float e; attribute float edge; void main() { w = position; e = edge; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -321,7 +336,7 @@ ${toned}
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g2.setAttribute('edge', new THREE.Float32BufferAttribute(E2, 1)); g2.setIndex(I2); const m2 = water.clone(); Object.assign(m2.uniforms, { t: time, day, map: { value: tex.ripple }, ring: { value: new THREE.Vector4(0, 0, 9, 0) }, mud: { value: 0 } }); m2.side = THREE.DoubleSide; const ponds = new THREE.Mesh(g2, m2); ponds.renderOrder = 2; room.add(ponds); }
     // The little cascade runs down between the rocks at the far end
     const fall = new THREE.PlaneGeometry(0.44, 1, 6, 14), p = fall.attributes.position; for (let i = 0; i < p.count; i++) { const v = 0.5 - p.getY(i), u = p.getX(i) * (1 + v * 0.5); p.setXYZ(i, -3.3 + 0.12 * v + 0.5 * Math.pow(v, 0.7) - Math.abs(u) * 0.1, FL + 0.92 - 0.56 * Math.pow(v, 1.7), ZC + 0.05 + u); } fall.computeVertexNormals();
-    const stream = new THREE.Mesh(fall, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, day, map: { value: tex.ripple }, mud }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; uniform float t, day, mud; varying vec2 u; void main() { float n = texture2D(map, vec2(u.x * .55, u.y * .5 + t * .55)).x + texture2D(map, vec2(u.x * .9 + .3, u.y * .35 + t * .8)).y - 1.; float a = smoothstep(0., .18, u.x) * smoothstep(1., .82, u.x) * smoothstep(1., .9, u.y); gl_FragColor = vec4(mix(vec3(.06, .1, .17), vec3(.72, .86, .86), day) * mix(vec3(1.), vec3(.72, .55, .32), mud) * (.8 + n * 1.4), a * clamp(.5 + n * 1.5, .15, .92)); 
+    const stream = new THREE.Mesh(fall, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, day, map: { value: tex.ripple }, mud, ...brook }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; uniform float t, day, mud, fl, rt; varying vec2 u; void main() { float n = texture2D(map, vec2(u.x * .55, u.y * .5 + rt * .55)).x + texture2D(map, vec2(u.x * .9 + .3, u.y * .35 + rt * .8)).y - 1.; float w = .5 * clamp(fl * 1.1, 0., 1.), a = smoothstep(0., .18, w - abs(u.x - .5) + .0001) * step(.02, fl) * smoothstep(1., .9, u.y); gl_FragColor = vec4(mix(vec3(.06, .1, .17), vec3(.72, .86, .86), day) * mix(vec3(1.), vec3(.72, .55, .32), mud) * (.8 + n * 1.4), a * clamp(.5 + n * 1.5, .15, .92)); 
 ${toned}
 }` })); stream.renderOrder = 3; room.add(stream);
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(LIGHTWELL.x * 2, LIGHTWELL.z * 2).rotateX(Math.PI / 2).translate(0, FL + H + LIGHTWELL.up, ZC), new THREE.ShaderMaterial({ uniforms: { t: time, day, map: { value: tex.ripple } }, vertexShader: 'varying vec3 w; void main() { w = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; uniform float t, day; varying vec3 w; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -373,7 +388,7 @@ ${toned}
   }
   const calmBusy = () => c.busy();
   function step(dt) {
-    time.value += dt; build(); if (!I.seq && mist.value > 0) { mist.value = Math.max(0, mist.value - dt * 1.1); fog.visible = mist.value > 0.01; } RING.value.z += dt; const paused = c.paused(), walks = c.gliding();
+    time.value += dt; build(); if (I.away) flowStep(dt); if (!I.seq && mist.value > 0) { mist.value = Math.max(0, mist.value - dt * 1.1); fog.visible = mist.value > 0.01; } RING.value.z += dt; const paused = c.paused(), walks = c.gliding();
     if (I.away) { if (!paused) { c.move(dt); aroundStream(); } }
     // Easy to get into: close to a doorway, the way bends gently to its middle
     if (!walks && !paused && dt > 0) for (const z of [Z1 + 0.15, Z2 - 0.15]) if (Math.abs(player.z - z) < 1 && Math.abs(player.x) < 1.35 && Math.abs(player.vz) > 0.3) player.x += clamp(-player.x, -1, 1) * Math.min(1, dt * 3.2) * (1 - Math.abs(player.z - z) * 0.5);
