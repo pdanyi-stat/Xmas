@@ -4718,7 +4718,7 @@ birthday(); if (TRY === 'grown') { const q = new URLSearchParams(location.search
    Measured (LONG, cm) it now goes on to 8.9, a quarter smaller than they are, and stops on the 90th day; it never measures less than before.
    YOUNG goes from 1 to 0.35: the big eyes and round head of a hatchling, fading into the shape of the grown ones.
    GROWUP: false keeps the old rule on the normal page until Plaulu has seen ?try=grown&day=35 and said yes. */
-const GROWUP = TRY === 'grown', DAYS = Math.min(BABY.n, 90), CHILD = EGG.stage !== 'baby', YOUNG = GROWUP && !CHILD ? 1 - 0.65 * THREE.MathUtils.smoothstep(DAYS, 5, 90) : 1;
+const GROWUP = true, DAYS = Math.min(BABY.n, 90), CHILD = EGG.stage !== 'baby', YOUNG = GROWUP && !CHILD ? 1 - 0.65 * THREE.MathUtils.smoothstep(DAYS, 5, 90) : 1;
 if (!CHILD) NEST.s = HATCHED * (1 + 0.62 * (1 - Math.exp(-BABY.n / 12))); const GROWN = NEST.s / HATCHED, LONG = GROWUP && !CHILD ? 4.3 + 4.6 * (1 - Math.exp(-DAYS / 20.7)) / (1 - Math.exp(-90 / 20.7)) : 4.3 * GROWN;
 /** The baby's growth chart: its size on each day she visits, and after it is grown, now and then. */
 function noteSize() { if (!/stand|baby/.test(EGG.stage)) return; const now = Date.now(), cm = +LONG.toFixed(3), g = CARE.g, q = g.at(-1), day = t => new Date(t).toDateString(); if (q && (day(q[0]) === day(now) ? q[1] >= cm : Math.abs(q[1] - cm) < 0.004 && now - q[0] < 6048e5)) return; if (q && g.length > 1 && day(q[0]) === day(now)) g.pop(); g.push([now, cm]); CARE.g = g.slice(-300); saveCare(); }
