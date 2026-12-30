@@ -5660,7 +5660,7 @@ function eggTime(D, dt) {
   if (!D.stage) { if (D.shell?.visible && (D.t += dt) > 45 && !inView(D.spot.x, D.spot.z)) D.shell.visible = false; return; }      // a keeper tidies up later, unseen
   if (D.a.gone || !ANIMALS.includes(D.a)) { D.stage = ''; D.walk = null; D.G.visible = false; return; }
   if (D.stage === 'fall') { D.t += dt; const k = Math.min(1, D.t / 0.42), rock = D.t > 0.42 ? 0.35 * Math.exp(-(D.t - 0.42) * 3) * Math.sin((D.t - 0.42) * 11) : 0; D.G.position.y = D.spot.y + D.r + 0.2 * (1 - k * k); D.G.quaternion.copy(D.quiet).multiply(rollQ.setFromAxisAngle(slideS.set(0, 0, 1), D.prey ? 0.7 * (1 - k) : rock)); if (D.t > 1.5 && !JOB.dishes[D.a.key].walk) { D.stage = 'eat'; D.walk = { t: 0 }; } return; }
-  if (D.W) { amble(D, dt); if (D.yolk.visible) D.yolk.scale.setScalar(Math.max(0.01, 1 - D.lapped)); if (!D.walk) { D.stage = ''; D.t = 0; D.yolk.visible = false; } } else if (D.walk) slither(D, dt); else D.stage = '';
+  if (D.W) { amble(D, dt); if (D.yolk.visible) { const l = Math.max(0.01, 1 - D.lapped); D.yolk.scale.set(Math.sqrt(l), l * l, Math.sqrt(l)); } if (!D.walk) { D.stage = ''; D.t = 0; D.yolk.visible = false; } } else if (D.walk) slither(D, dt); else D.stage = '';
 }
 /* Worms for the tomato frogs. Two fall in front of each frog. It leans over, out flies the tongue, the worm comes back on its tip, and the eyes sink in for the swallow. */
 const WORMS = { list: [], tongues: [], n: 0 };
