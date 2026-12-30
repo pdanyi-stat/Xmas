@@ -7,7 +7,7 @@
    Light is worked out in the surfaces themselves, so no lamps are needed.
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
-import { vipers } from './keepers-vipers.js?v=12';
+import { vipers } from './keepers-vipers.js?v=13';
 import { cellar } from './keepers-cellar.js?v=10';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
 const clinic = (await import('./keepers-clinic.js?v=21').catch(() => null))?.clinic || null;
@@ -142,7 +142,7 @@ export function start(c) {
   function stashOpen(s) { for (const q of STASH) if (q !== s) q.to = 0; s.to = s.to ? 0 : 1; s.t = 0; c.sound(s.lids.length > 1 ? 'rustle' : 'swish'); if (!s.to) return; if (!s.in) { s.in = apart(() => FILL[s.fill](s.w - 0.05, s.h - 0.04, s.d - 0.05)); s.in.position.y = 0.007; s.D.add(s.in); } if (clock - (s.told ?? -99) > 40) { s.told = clock; c.watch(s.tell, 'food', 6, -1); } }
   /** A tap on one of the boxes. True when there was one. */
   function stashTap(ray, where, near = 99) { let best = null, d = near; for (const s of STASH) { if (s.where !== where) continue; stashBox.setFromObject(s.D).expandByScalar(0.015); if (!ray.intersectBox(stashBox, stashHit)) continue; const q = stashHit.distanceTo(ray.origin); if (q < d) { d = q; best = s; } } if (!best) return false; const P = best.stand; if (Math.hypot(player.x - P.x, player.z - P.z) < 0.35 && Math.abs(Math.sin((player.yaw - P.yaw) / 2)) < 0.3) stashOpen(best); else { for (const q of STASH) q.to = 0; c.stroll(P, () => { if (!best.to) stashOpen(best); }); } return true; }
-  function stashStep(dt, where) { for (const s of STASH) { if (s.where !== where) continue; s.t += dt; if (s.to && (s.t > 14 || Math.hypot(player.x - s.stand.x, player.z - s.stand.z) > 0.6)) { s.to = 0; c.sound('tap'); } if (s.k === s.to) { if (s.in) s.in.visible = s.k > 0; continue; } const was = s.k, far = s.down > 0.5; s.k = clamp(s.k + (s.to ? dt : -dt) / (far ? 1.3 : 0.9), 0, 1); if (s.in) s.in.visible = true; const a = S(s.k, 0, far ? 0.42 : 0.55), b = S(s.k, far ? 0.68 : 0.45, 1); s.D.position.set(0, -s.down * S(s.k, far ? 0.38 : 0.2, far ? 0.74 : 0.6) + 0.02 * Math.sin(Math.PI * a), s.out * a); s.D.rotation.x = 0.13 * b; for (const l of s.lids) l.rotation[l.axis] = l.turn * b * (l.turn && s.lids.length > 1 && l === s.lids[1] ? S(b, 0.1, 1) : 1); if (was < 0.5 && s.k >= 0.5 && s.to) c.sound('click'); if (was > 0 && s.k === 0) c.sound('tap'); } }
+  function stashStep(dt, where) { for (const s of STASH) { if (s.where !== where) continue; s.t += dt; if (s.to && !s.hold && (s.t > 14 || Math.hypot(player.x - s.stand.x, player.z - s.stand.z) > 0.6)) { s.to = 0; c.sound('tap'); } if (s.k === s.to) { if (s.in) s.in.visible = s.k > 0; continue; } const was = s.k, far = s.down > 0.5; s.k = clamp(s.k + (s.to ? dt : -dt) / (far ? 1.3 : 0.9), 0, 1); if (s.in) s.in.visible = true; const a = S(s.k, 0, far ? 0.42 : 0.55), b = S(s.k, far ? 0.68 : 0.45, 1); s.D.position.set(0, -s.down * S(s.k, far ? 0.38 : 0.2, far ? 0.74 : 0.6) + 0.02 * Math.sin(Math.PI * a), s.out * a); s.D.rotation.x = 0.13 * b; for (const l of s.lids) l.rotation[l.axis] = l.turn * b * (l.turn && s.lids.length > 1 && l === s.lids[1] ? S(b, 0.1, 1) : 1); if (was < 0.5 && s.k >= 0.5 && s.to) c.sound('click'); if (was > 0 && s.k === 0) c.sound('tap'); } }
 
   /* Engraved tags: two layers of hard plastic, colored outside, pale inside. The letters are cut through to the pale layer. Screwed on at the corners, a little worn. */
   const FT = '"IBM Plex Sans", system-ui, sans-serif';
@@ -500,7 +500,7 @@ export function start(c) {
 
   const down = cellar({ tagOf, carve, slate, slim: () => camera.aspect < 1, stash, stashTap, stashStep, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: deep, player, glow, concrete: () => concrete() });
 
-  const nest = vipers({ stash, stashTap, stashStep, tagOf, carve, slate, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: vault, concrete, doorX: D3.x, player });
+  const nest = vipers({ boxes: () => STASH, stash, stashTap, stashStep, tagOf, carve, slate, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: vault, concrete, doorX: D3.x, player });
 
   /* ── Walls to walk into ──────────────────────────────────────────── */
   const VS = {}; const solids = c.solids, solid = (x0, x1, z0, z1) => { const s = { x0, x1, z0, z1, on: true }; solids.push(s); return s; };
