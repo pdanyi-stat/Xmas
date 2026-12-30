@@ -25,6 +25,9 @@ export function care(k) {
     soft(K.steel, -W2, W2, -0.03, -0.018, -0.2, 0.19, 0.004); soft(K.cushion ||= mat('#f6c9a6', { gloss: 0.06, grit: 0.3 }), -W2 + 0.004, W2 - 0.004, -0.02, 0, -0.17, 0.172, 0.009); soft(K.gray, -0.105, 0.105, -0.045, 0.03, -0.246, -0.206, 0.006); for (const s of [-1, 1]) box(K.gray, s * 0.09 - 0.008, s * 0.09 + 0.008, -0.042, -0.03, -0.21, 0.13);
     for (const z of [-0.182, 0.176]) put(K.pad, new THREE.CapsuleGeometry(0.017, 0.235, 5, 14).rotateZ(Math.PI / 2), 0, 0.009, z);
   }));
+  /* A frog's or a salamander's tub gets a clear cover for the ride, so the air inside stays damp. It hangs from an arm on the cart, and comes down and goes up on a steel rod. */
+  const arm = C.arm = new THREE.Group(), reach = new THREE.Group(), rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 1, 12).translate(0, -0.5, 0), K.steel), AH = 0.43; arm.visible = false; tray.add(arm); arm.add(k.pack(() => { put(K.steel, new THREE.CylinderGeometry(0.0085, 0.0085, AH, 14), 0, AH / 2 - 0.01, -0.226); soft(K.mint, -0.02, 0.02, AH - 0.03, AH + 0.016, -0.243, -0.207, 0.006); }), reach, rod); reach.add(k.pack(() => { box(K.steel, -0.007, 0.007, AH - 0.013, AH + 0.001, 0, 1); })); reach.position.z = -0.226; { const m = k.pack(() => soft(K.mint, -0.017, 0.017, AH - 0.024, AH + 0.012, -0.017, 0.017, 0.006)); arm.add(m); arm.end = m; }
+  C.cover = null; C.shut = 0; function cover() { const o = C.cover; arm.visible = !!o; if (!o) return; const f = C.fwd || 0, y = ON + 0.004 + C.coverH + 0.15 * (1 - C.shut); reach.scale.z = f + 0.226; arm.end.position.z = rod.position.z = f; rod.position.y = AH - 0.01; rod.scale.y = AH - 0.01 - y - 0.108; if (o.parent !== arm) arm.add(o); o.visible = true; o.position.set(0, y, f); if (C.shut || C.on) o.rotation.y = C.rel; else if (C.sub) { const w = wrap(C.sub.R.yaw - C.h - o.rotation.y); o.rotation.y += (w > Math.PI / 2 ? w - Math.PI : w < -Math.PI / 2 ? w + Math.PI : w) * 0.08; } }
   const clear = new THREE.MeshBasicMaterial({ color: '#cfeef0', transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }), rim = mat('#eafcfb', { gloss: 0.5 });
   C.sides = [1, -1].map(s => { const f = new THREE.Group(), p = new THREE.Mesh(new THREE.BoxGeometry(0.004, FL, 0.32).translate(0, FL / 2, 0), clear); f.add(p, k.pack(() => { for (const [y0, y1, z0, z1] of [[FL - 0.005, FL, -0.16, 0.16], [0, FL, -0.162, -0.156], [0, FL, 0.156, 0.162]]) box(rim, -0.003, 0.003, y0, y1, z0, z1); put(K.steel, new THREE.CylinderGeometry(0.0045, 0.0045, 0.3, 8).rotateX(Math.PI / 2), 0, 0, 0); })); f.position.set(s * W2, -0.004, 0); tray.add(f); return f; });
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.72).rotateX(-Math.PI / 2), soften(0.55)); shade.position.y = 0.005; root.add(shade);
@@ -34,7 +37,7 @@ export function care(k) {
   // The gate in the front of its home: a piece of the rail that folds down
   const gate = new THREE.Group(); gate.add(k.pack(() => { soft(K.rail, -0.147, 0.147, 0.001, 0.07, -0.032, 0, 0.007); for (const s of [-1, 1]) put(K.steel, new THREE.CylinderGeometry(0.006, 0.006, 0.05, 10).rotateZ(Math.PI / 2), s * 0.1, 0.003, 0.002); put(K.steel, new THREE.SphereGeometry(0.009, 12, 9), 0, 0.045, 0.006); })); gate.position.set(GATE.x, PEN.y, PEN.z1 + 0.066); k.ward.add(gate);
 
-  function pose() { root.position.set(C.x, F, C.z); root.rotation.y = C.h; tray.position.y = C.y; C.sides.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * C.flaps[i]; }); gate.rotation.x = Math.PI * 0.98 * ease(GATE.k); const still = !C.moving && Math.hypot(player.x - C.x, player.z - C.z) > 0.55; solid.x0 = still ? C.x - 0.2 : 999; solid.x1 = still ? C.x + 0.2 : 999; solid.z0 = C.z - 0.26; solid.z1 = C.z + 0.26; }
+  function pose() { root.position.set(C.x, F, C.z); root.rotation.y = C.h; tray.position.y = C.y; cover(); C.sides.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * C.flaps[i]; }); gate.rotation.x = Math.PI * 0.98 * ease(GATE.k); const still = !C.moving && Math.hypot(player.x - C.x, player.z - C.z) > 0.55; solid.x0 = still ? C.x - 0.2 : 999; solid.x1 = still ? C.x + 0.2 : 999; solid.z0 = C.z - 0.26; solid.z1 = C.z + 0.26; }
   const N = { home: [HOME.x, HOME.z], a: [16.95, -9.4], b: [15.15, -9.5], c: [14.87, -10.9], d: [14.87, -12.5], e: [15.5, -13.7], g: [15.6, -7.85], f: [17.35, -7.9], pen: [GATE.x, PEN.z1 + 0.066 + 0.175], home1: [14.87, -8.95], table: [16.3, -10.255], bench: [16.4, -7.34], ct: [15.45, -14.5], mri: [17.75, -14.5], echo: [18.03, -12.95], park: [16.6, -14.1], h: [17.3, -13.2] };
   const E = ['home a', 'pen a', 'table a', 'table b', 'home1 b', 'home1 g', 'home1 c', 'a b', 'a g', 'a f', 'f bench', 'g bench', 'b g', 'b c', 'c d', 'd e', 'd h', 'e ct', 'e park', 'park mri', 'park ct', 'h echo', 'h park', 'h mri', 'e h'].map(s => s.split(' '));
   /** The way over the floor, around everything that stands there, and around her if it can be. */
@@ -47,8 +50,9 @@ export function care(k) {
   /** Rolls to a place. h: the way it should stand there, or turned right around. */
   function* roll(to, v = 1.15) {
     const pts = way([C.x, C.z], to); if (pts.length > 1) {
-      const curve = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], 0, p[1])), false, 'centripetal'), len = curve.getLength(), p = V(0, 0, 0), q = V(0, 0, 0), y0 = C.y; let s = 0, sp = 0; curve.getTangentAt(0, q); const rev = Math.abs(wrap(Math.atan2(q.x, q.z) - C.h)) > 1.75 ? Math.PI : 0, fast = len > 4 ? v * 1.45 : v;
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], 0, p[1])), false, 'centripetal'), len = curve.getLength(), p = V(0, 0, 0), q = V(0, 0, 0), y0 = C.y; let s = 0, sp = 0; C.way = () => { const l = []; for (let e = s + 0.25; e < Math.min(len, s + 2.6); e += 0.25) { const o = curve.getPointAt(e / len); l.push([o.x, o.z, 0.31]); } if (len - s < 2.6) l.push([to.x, to.z, 0.33]); return l; }; curve.getTangentAt(0, q); const rev = Math.abs(wrap(Math.atan2(q.x, q.z) - C.h)) > 1.75 ? Math.PI : 0, fast = len > 4 ? v * 1.45 : v;
       while (s < len) { const dt = yield; const shut = Math.abs(C.z - D2.z) < 0.85 && (C.z - D2.z) * (to.z - D2.z) < 0 && Q.two < 0.92; C.moving = 1; const left = len - s; sp = shut ? 0 : Math.min(sp + 2.4 * dt, fast, Math.sqrt(3 * left) + 0.05); s = Math.min(len, s + sp * dt); curve.getPointAt(s / len, p); curve.getTangentAt(s / len, q); C.x = p.x; C.z = p.z; let want = Math.atan2(q.x, q.z) + rev; if (len - s < 0.3 && to.h !== undefined) want = near(to.h); C.h += clamp(wrap(want - C.h), -3.4 * dt, 3.4 * dt); const turnd = sp * dt / 0.026; for (const w of C.wheels) w.children[0].rotation.x += turnd; C.y = lerp(C.y, len - s < 0.5 ? to.y ?? 0.5 : Math.min(0.62, Math.max(0.5, y0)), 1 - Math.exp(-dt * 4)); if (Math.floor(s * 5) !== C.click) { C.click = Math.floor(s * 5); if (C.click % 3 === 0) c.sound('rustle'); } carry(); }
+      C.way = null;
     }
     const h = to.h === undefined ? C.h : near(to.h), y = to.y ?? 0.5; while (Math.abs(wrap(h - C.h)) > 0.004 || Math.abs(C.y - y) > 0.001) { const dt = yield; C.h += clamp(wrap(h - C.h), -2.6 * dt, 2.6 * dt); C.y += clamp(y - C.y, -0.55 * dt, 0.55 * dt); carry(); } C.h = h; C.y = y; C.moving = 0; carry();
   }
@@ -82,17 +86,24 @@ export function care(k) {
     C.after = [s];
   }
   /** The same for a patient in its own tray: the tray slides, the animal just lies there. */
-  const LIFT = 0.026;      // the tray glides in over the lip and the soil, then its clear sides fold down and it sinks into the ground
+  /* At the recovery home: its glass door slides up, a steel shelf rolls out with the tub on it, and the cart's tray
+     comes up under the tub and takes it over, or sets it down. The shelf's two arms pass between the cart's cushions. */
+  const UNDER = 0.016, OVER = 0.009;
   function* bring(from, to, s) {
-    const at = id => { const p = s.spot(id), n = N[DOCK[id].n || id]; return { p, D: { x: n[0], z: n[1], h: DOCK[id].h, y: p.y - F - 0.004 - ON + (id === 'home' ? LIFT : 0) } }; }, G = s.G, A = at(from), B = at(to), seat = () => V(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd); C.fwd = Math.max(0, Math.max(s.long, s.wide) / 2 - 0.19);
+    const at = id => { const p = s.spot(id), n = N[DOCK[id].n || id]; return { p, D: { x: n[0], z: n[1], h: DOCK[id].h, y: p.y - F - 0.004 - ON } }; }, G = s.G, A = at(from), B = at(to), seat = () => V(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd); C.fwd = Math.max(0, Math.max(s.long, s.wide) / 2 - 0.19);
     /* On the way it turns on the cart until it lies just as it will lie there, so that it can slide straight across. */
     function* swivel() { for (;;) { const dt = yield, o = wrap(B.p.yaw - near(B.D.h) - C.rel); C.rel += clamp(o, -1.5 * dt, 1.5 * dt); carry(); if (Math.abs(o) < 0.01 && !C.moving) return; } }
-    yield* roll(A.D, 1.7); const i = sideTo(A.p.x, A.p.z); if (from === 'home') yield* both(flap(i, true), over(0.6, q => s.glass(q))); else yield* flap(i, true); if (s.wide > 0.28) yield* flap(1 - i, true);
-    { const c0 = seat(), g = G.position.clone(); if (from === 'home') { const y0 = g.y; s.fold(1); s.tray(true); c.sound('click'); yield* over(1.1, q => { s.fold(1 - q); G.position.y = y0 + LIFT * S(q, 0, 0.5); }); g.y = G.position.y; } yield* over(1.2, q => { G.position.lerpVectors(g, c0, q); }); }
-    C.on = true; C.rel = wrap(R1(s) - C.h); if (from === 'home') yield* over(0.4, q => s.glass(1 - q)); if (s.wide <= 0.28) yield* flap(i, false); C.moving = 1; yield* both(roll(B.D), swivel()); const j = sideTo(B.p.x, B.p.z); if (to === 'home') yield* both(flap(j, true), over(0.6, q => s.glass(q))); else yield* flap(j, true); C.on = false;
-    { const g = G.position.clone(), y0 = R1(s), b = V(B.p.x, B.p.y + (to === 'home' ? LIFT : 0), B.p.z); yield* over(1.3, q => { G.position.lerpVectors(g, b, q); s.face(y0 + wrap(B.p.yaw - y0) * q); }); if (to === 'home') { c.sound('click'); yield* over(1.1, q => { s.fold(q); G.position.y = b.y - LIFT * S(q, 0.5, 1); }); s.tray(false); s.fold(0); yield* over(0.5, q => s.glass(1 - q)); } }
+    /* Along the front of the home, until its cushions are right where the tub will be. */
+    function* line() { const z0 = C.z, z1 = HOMEZ(s) - Math.cos(C.h) * C.fwd; C.moving = 1; yield* over(0.25 + Math.abs(z1 - z0) * 5, q => { C.z = lerp(z0, z1, q); for (const w of C.wheels) w.children[0].rotation.x = -C.z / 0.026 * Math.cos(C.h); carry(); }); C.moving = 0; }
+    const slide = (a, b, sec, f) => { c.sound('rustle'); return over(sec, q => { const e = lerp(a, b, q); s.drawer(e); f?.(e); }); }, door = (a, b) => { c.sound('swish'); return over(0.8, q => s.glass(lerp(a, b, q))); };
+    if (from === 'home') A.D.y -= UNDER; yield* roll(A.D, 1.7); if (from === 'home') yield* line(); const i = sideTo(A.p.x, A.p.z); yield* flap(i, true); if (s.wide > 0.28) yield* flap(1 - i, true);
+    if (from === 'home') { const x0 = G.position.x, y0 = C.y; yield* door(0, 1); yield* slide(0, 1, 1.7, e => { G.position.x = lerp(x0, C.x, e); }); c.sound('tap'); C.rel = wrap(R1(s) - C.h); yield* over(0.7, q => { C.y = lerp(y0, y0 + UNDER + OVER, q); G.position.y = Math.max(A.p.y, F + C.y + 0.004 + ON); }); yield* slide(1, 0, 1.2); yield* door(1, 0); }
+    else { const c0 = seat(), g = G.position.clone(); yield* over(1.2, q => { G.position.lerpVectors(g, c0, q); }); }
+    C.on = true; C.rel = wrap(R1(s) - C.h); if (to === 'home') B.D.y += OVER; if (C.cover) yield* over(0.45, q => { C.shut = q; }); if (s.wide <= 0.28) yield* flap(i, false); C.moving = 1; yield* both(roll(B.D), swivel()); if (to === 'home') yield* line(); const j = sideTo(B.p.x, B.p.z); yield* flap(j, true); if (to === 'home' && s.wide > 0.28) yield* flap(1 - j, true);
+    if (C.shut) yield* over(0.45, q => { C.shut = 1 - q; }); if (to === 'home') { yield* door(0, 1); yield* slide(0, 1, 1.3); C.on = false; const y0 = C.y; yield* over(0.7, q => { C.y = lerp(y0, y0 - UNDER - OVER, q); G.position.y = Math.max(B.p.y, F + C.y + 0.004 + ON); }); c.sound('tap'); const x0 = G.position.x; yield* slide(1, 0, 1.8, e => { G.position.x = lerp(B.p.x, x0, e); }); G.position.set(B.p.x, B.p.y, B.p.z); s.face(B.p.yaw); yield* door(1, 0); return; } C.on = false;
+    { const g = G.position.clone(), y0 = R1(s), b = V(B.p.x, B.p.y, B.p.z); yield* over(1.3, q => { G.position.lerpVectors(g, b, q); s.face(y0 + wrap(B.p.yaw - y0) * q); }); }
   }
-  const R1 = s => s.R.yaw;
+  const R1 = s => s.R.yaw, HOMEZ = s => s.spot('home').z;
   const ramp = d => d < W2 ? C.y + 0.004 : Math.max(0, (C.y + 0.004) * (1 - (d - W2) / 0.075));
   function* toBed() { const L = PLACE.log, X = L.x + Math.sin(L.yaw) * 0.3, Z = L.z + Math.cos(L.yaw) * 0.3; yield* roam(X, Z); yield* turnTo(L.yaw); yield* walk(L.x, L.z, 0.09, null, true); }
   function* rest() { yield* both(flap(0, false), flap(1, false), gateTo(0)); let w = 0.12; while (w > 0) w -= yield; yield* roll(C.z < D2.z ? { x: N.park[0], z: N.park[1], h: Math.PI / 2, y: 0.5 } : { ...HOME, y: 0.5 }, 0.9); }
@@ -102,6 +113,8 @@ export function care(k) {
   C.ride = (from, to, s = null) => { if (C.trip) jobs.push([from, to, s]); else begin([from, to, s]); };
   /** Moves on. In the picture in which a trip ends it gives back who has arrived. */
   C.step = dt => { let end = false; if (C.trip) { if (C.trip.next(dt).done) { C.trip = null; end = C.sub || true; if (end === true) t.speed = 0; C.sub = null; if (jobs.length) begin(jobs.shift()); else { C.task = rest(); C.task.next(); } } } else if (C.task && C.task.next(dt).done) { C.task = null; C.moving = 0; } pose(); if (C.on && !C.sub || (C.trip && !C.sub ? C.lay : SOFT[R.at])) { cloth.position.copy(G.position); cloth.position.y -= 0.003; cloth.rotation.y = R.yaw; } else { cloth.position.set(C.x, F + C.y, C.z); cloth.rotation.y = C.h; } return end; };
+  /** The floor the cart needs now and in the next moment: [x, z, how far to stay away]. Nothing while it is parked. */
+  C.road = () => C.trip || C.task || C.on ? [[C.x, C.z, 0.36], ...(C.way?.() || [])] : [];
   C.door = () => (C.trip || C.task) && C.moving && Math.abs(C.z - D2.z) < 1.3 && Math.abs(C.x - D2.x) < 0.8; pose();
 
   /* ══ What she does herself ═════════════════════════════════════════
@@ -150,7 +163,7 @@ export function care(k) {
   /* ══ The careful work ══════════════════════════════════════════════ */
   const wide = () => Math.min(1, camera.aspect * 1.12), world = (o, x, y, z) => { o.updateWorldMatrix(true, false); return o.localToWorld(V(x, y, z)); }, name = () => k.name(), pt = (x, y, z) => () => V(x, y, z), stump = () => turtle.pad.position;
   /** Leaning in over a place. */
-  const over1 = (id, from, dx, dy, dz, w = 0.36, h = 0.27, up = 0.055) => () => { const p = G.position; if (step()?.near) { const q = step().near(), s = dz > 0 ? 1 : -1; return { x: q.x, y: q.y, z: q.z, yaw: from().yaw, w: 0.23, h: 0.18, from: from(), eye: [q.x + 0.05 * s, q.y + 0.15 / wide() ** 0.8, q.z + 0.27 * s / wide()], slow: true }; } return { x: p.x, y: p.y + up, z: p.z, yaw: from().yaw, w, h, from: from(), eye: [p.x + dx, p.y + dy / wide() ** 0.8, p.z + dz / wide()], slow: true }; };
+  const over1 = (id, from, dx, dy, dz, w = 0.36, h = 0.27, up = 0.055) => () => { const p = G.position; if (step()?.over) return step().over(); if (step()?.near) { const q = step().near(), s = dz > 0 ? 1 : -1; return { x: q.x, y: q.y, z: q.z, yaw: from().yaw, w: 0.23, h: 0.18, from: from(), eye: [q.x + 0.05 * s, q.y + 0.15 / wide() ** 0.8, q.z + 0.27 * s / wide()], slow: true }; } return { x: p.x, y: p.y + up, z: p.z, yaw: from().yaw, w, h, from: from(), eye: [p.x + dx, p.y + dy / wide() ** 0.8, p.z + dz / wide()], slow: true }; };
   const cushion = new THREE.Group(); cushion.add(k.pack(() => { put(K.cushion, new THREE.TorusGeometry(0.062, 0.021, 14, 44).rotateX(Math.PI / 2).scale(1, 0.75, 1.12), 0, 0.0155, 0); put(K.pad, new THREE.TorusGeometry(0.062, 0.0215, 8, 44, 0.16).rotateX(Math.PI / 2).scale(1, 0.77, 1.12), 0, 0.0155, 0); })); cushion.visible = false; k.ward.add(cushion);
   const nub = () => { const p = stump(); return world(turtle.body, p.x * 0.92, p.y - 0.5, p.z * 0.9); };
   /** Set down on a table or a bed: a calm moment, then the soft strap. */
@@ -177,12 +190,15 @@ export function care(k) {
       { kind: 'pull', soft: true, time: 2.2, at: q => roll1(1 - q), text: () => `All done! Roll ${name()} back onto its feet.`, set: q => { t.flip = 1 - q; t.worry = 0.4 * Math.sin(Math.PI * q); }, sound: 'tap' }],
     over1('', from, -0.02, 0.25, -0.4, 0.36, 0.27, 0.06), () => { t.flip = t.worry = t.rise = 0; cushion.visible = false; then(); });
   }
-  /** The wheels: rolled in from behind, then the strap over the shell. */
-  function fitCart(from, put1, then) {
+  /** The wheels: old ones off first, then the new set comes over from the mat, is rolled in from behind, and the strap goes over the shell. move: how a set gets from the mat to the turtle (see the printer). */
+  function fitCart(from, move, then) {
     const g = turtle.gear, p0 = G.position.clone(), { a, b, h } = turtle.size; cushion.position.set(p0.x, p0.y - 0.002, p0.z); cushion.visible = true; t.rise = 0.9; const F1 = turtle.form, strap = v => { const x = lerp(b * 0.8, -b * 0.8, v); return world(g.cart, x, F1.dome(x, -a * 0.56) + 0.6, -a * 0.56); };
     start([{ kind: 'hold', time: 1.5, at: () => world(G, 0, h + 1.6, 0), text: () => `Rest a finger on ${name()} first.`, end: () => turtle.act('nod') },
       g.foot.visible && { kind: 'pull', soft: true, time: 1.8, near: nub, at: footAt(q => V(3.4 * q, 0.4 * q, -5.5 * q), V(0, -0.8, 0)), text: 'Slide the old foot off. It helped a lot!', begin: () => { turtle.claspCut.value = -1; }, set: q => { t.footOff.set(3.4 * q, 0.4 * q, -5.5 * q); }, end: () => { t.footOff.set(0, 0, 0); g.foot.visible = false; turtle.claspCut.value = 2; turtle.act('stretch'); } },
-      { kind: 'pull', soft: true, time: 2.6, at: q => world(G, 1.12 * b, 4.6, -a * 0.62 - 9 * (1 - q)), text: () => `Roll the wheels in behind ${name()}, nice and slow.`, begin: () => { put1(); g.cart.visible = true; turtle.webCut.value = -1; }, set: q => { t.cartOff.set(0, 0, -9 * (1 - q)); }, end: () => { t.cartOff.set(0, 0, 0); turtle.act('tilt'); } },
+      g.cart.visible && { kind: 'pull', soft: true, time: 1.8, at: q => strap(1 - q), text: 'First the old wheels come off. Open the soft strap.', set: q => { turtle.webCut.value = q ? 1 - q : 2; }, sound: 'rustle', end: () => { turtle.webCut.value = -1; } },
+      g.cart.visible && { kind: 'pull', soft: true, time: 2.2, at: q => world(G, 1.12 * b, 4.6, -a * 0.62 - 9 * q), text: 'Roll the old wheels back.', set: q => { t.cartOff.set(0, 0, -9 * q); }, end: () => { turtle.act('stretch'); } },
+      { kind: 'pull', time: 2, at: move.at, over: move.view, text: 'Bring the new wheels over.', begin: () => { move.begin(); turtle.webCut.value = 2; g.cart.visible = true; }, set: move.set, end: () => { move.end(); } },
+      { kind: 'pull', soft: true, time: 2.6, at: q => world(G, 1.12 * b, 4.6, -a * 0.62 - 9 * (1 - q)), text: () => `Roll the wheels in behind ${name()}, nice and slow.`, begin: () => { turtle.webCut.value = -1; }, set: q => { t.cartOff.set(0, 0, -9 * (1 - q)); }, end: () => { t.cartOff.set(0, 0, 0); turtle.act('tilt'); } },
       { kind: 'pull', soft: true, time: 2, at: strap, text: 'Slide the soft strap over the shell.', begin: () => {}, set: q => { turtle.webCut.value = q; }, sound: 'rustle', end: () => { turtle.webCut.value = 2; } },
       { kind: 'hold', time: 1.4, at: () => world(G, 0, h + 1.6, a * 0.3), text: 'Hold gently. Does everything feel right?', end: () => turtle.act('giggle') }],
     over1('', from, -0.04, 0.27, -0.44, 0.44, 0.32, 0.05), () => { t.rise = 0; cushion.visible = false; then(); });
