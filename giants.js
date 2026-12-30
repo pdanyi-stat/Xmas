@@ -4,9 +4,9 @@
 
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
-import { homes as makeHomes } from './giants-homes.js?v=3';
-import { animals as makeAnimals } from './giants-animals.js?v=5';
-import { care as makeCare } from './giants-care.js?v=5';
+import { homes as makeHomes } from './giants-homes.js?v=6';
+import { animals as makeAnimals } from './giants-animals.js?v=8';
+import { care as makeCare } from './giants-care.js?v=6';
 
 /* Sizes in metres; x runs west (smaller is farther from the door), z north to south, y counts from the floor */
 export const D = {
@@ -52,7 +52,7 @@ export function start(c) {
     for (const v of [0, 512, 1024]) for (const [w, k] of [[4.5, '#6a5a48'], [2.4, '#cba86f']]) { g.fillStyle = k; g.fillRect(v - w / 2, 0, w, 1024); g.fillRect(0, v - w / 2, 1024, w); } }), true);
   const WELL = { x0: -37.6, x1: -15.6, w: 2.2, y1: 6.75, top: 8.1 }, WC = (WELL.x0 + WELL.x1) / 2, WL = (WELL.x1 - WELL.x0) / 2;
   const SHINE = { name: 'shine', light: `{ vec3 v = normalize(vP - cameraPosition), R = vec3(v.x, -v.y, v.z); float f = .05 + .95 * pow(1. - R.y, 5.); vec2 q = vP.xz + R.xz / max(R.y, .04) * ${WELL.y1.toFixed(2)} - vec2(${WC.toFixed(2)}, ${AX.toFixed(2)}); float soft = .5 + 2.2 * (1. - R.y); vec2 e = smoothstep(vec2(soft), vec2(-soft), abs(q) - vec2(${WL.toFixed(2)}, ${WELL.w}));
-      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5 + vec3(.5, .48, .44) * f * .5 * uD); }` };
+      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5${c.shine ? '' : ' + vec3(.5, .48, .44) * f * .5 * uD'}); }` };
   const NET = `{ vec2 q = vP.xz * .55 + vP.y * .3; float n = texture2D(uRip, q + uT * vec2(.021, .013)).x + texture2D(uRip, q * 1.7 - uT * vec2(.017, .024)).y - 1.; outgoingLight *= 1. + (pow(max(0., 1. - abs(n) * 5.), 3.) * .55 - .08) * mix(.35, 1., uD); }`;
   const foliage = { ...c.cloth, side: THREE.DoubleSide, alphaTest: 0.28, alphaToCoverage: true };
   const kinds = { plain: [null], wall: [fine, 1.6], stone: [tex.stone, 1.6], wood: [tex.wood, 1.3], rock: [tex.rock, 1.3], sand: [tex.sand, 1.1], pebble: [tex.pebble, 0.9], litter: [tex.litter, 1], terrazzo: [slabs, 2, {}, SHINE], wetrock: [tex.rock, 1.1, {}, { name: 'net', light: NET }], wetsand: [tex.sand, 0.9, {}, { name: 'net', light: NET }], frieze: [tex.frieze, 0], bark: [tex.wood, 0.5], leaf: [null, 0, foliage] };
@@ -97,7 +97,7 @@ export function start(c) {
     for (const [k, z] of [['position', 3], ['color', 3], ['night', 3], ['uv', 2]]) { const a = new Float32Array(n * z); let o = 0; for (const g of list) { const s = g.attributes[k]?.array, I = g.index?.array, m = I ? I.length : g.attributes.position.count; if (s) for (let i = 0; i < m; i++) { const j = (I ? I[i] : i) * z; for (let q = 0; q < z; q++) a[o + i * z + q] = s[j + q]; } o += m * z; } out.setAttribute(k, new THREE.BufferAttribute(a, z)); }
     for (const g of list) g.dispose(); out.computeBoundingSphere(); return out;
   }
-  function flush(which, home) { for (const [key, list] of heap) { const [z, kind] = key.split('|'); if (which && z !== which) continue; heap.delete(key); const air = z === 'lock' || z === 'porch' || z.startsWith('door'), m = mats[kind + air] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]), mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (home || (parts[z] ||= (g => (room.add(g), g))(new THREE.Group()))).add(mesh); } }
+  function flush(which, home) { for (const [key, list] of heap) { const [z, kind] = key.split('|'); if (which && z !== which) continue; heap.delete(key); const air = z === 'lock' || z === 'porch' || z.startsWith('door'), m = mats[kind + air] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]); if (!m.userData.key) { if (kind === 'terrazzo' && !air) c.shine?.(m, { x0: H.x0, x1: H.x1, z0: H.n, z1: H.s, floor: FL, h: H.h, isle: [D.isle.x0, D.isle.x1, D.AX - D.isle.r, D.AX + D.isle.r], over: [0.1, 0.6], deep: 5, root: stage, k: 0.8 }); } const mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (home || (parts[z] ||= (g => (room.add(g), g))(new THREE.Group()))).add(mesh); } }
 
   /* ── Shape kit ── */
   const cuts = (a, b, step, more = []) => { const n = Math.max(1, Math.round((b - a) / step)), l = Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); for (const m of more) if (m > a && m < b && !l.some(v => Math.abs(v - m) < 0.004)) l.push(m); return l.sort((p, q) => p - q); };
@@ -113,7 +113,7 @@ export function start(c) {
   const tube = (kind, pts, r, tint, o = {}, seg = 16, rad = 7) => add(kind, c.limb(pts, typeof r === 'number' ? () => r : r, seg, rad), tint, o);
   const rock = (x, y, z, a, b, d, k, tint, ry = 0, o = {}, seg = 18, kind = 'rock') => { const g = c.rock(a, b, d, k, seg); g.rotateY(ry); g.translate(x, y, z); add(kind, g, tint, o); };
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), rnd = dice(1187);
-  const sprout = (kind, x, y, z, yaw, tilt, size, tint, o, wide = 1) => { const g = LEAF[kind].clone(); g.applyMatrix4(m4.compose(V(x, y, z), qt.setFromEuler(eu.set(tilt, yaw, 0, 'YXZ')), V(size * wide, size, size))); add('leaf', g, tint, { uv: true, ...o }); };
+  const sprout = (kind, x, y, z, yaw, tilt, size, tint, o, wide = 1) => { const g = LEAF[kind].clone(); g.applyMatrix4(m4.compose(V(x, y, z), qt.setFromEuler(eu.set(tilt, yaw, 0, 'YXZ')), V(size * wide, size, size))); if (z < H.n) { const Y = D.yards, c0 = x > D.gray.x0 ? null : Y.x.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a), a = (c0 === null ? D.gray.x0 : c0 - Y.w / 2) + 0.1, b = (c0 === null ? D.gray.x1 : c0 + Y.w / 2) - 0.1, p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, clamp(p.getX(i), a, b), p.getY(i), Math.max(p.getZ(i), Y.n + 0.05)); } add('leaf', g, tint, { uv: true, ...o }); };
   function bush(kind, x, y, z, n, size, lo, hi, tint = '#ffffff', o = {}, wide = 1) { const a0 = rnd() * 6; for (let i = 0; i < n; i++) { const t = C(tint).multiplyScalar(0.75 + 0.45 * rnd()), a = a0 + i * 2.39996; sprout(kind, x + Math.sin(a) * 0.05, y, z + Math.cos(a) * 0.05, a, lo + (hi - lo) * i / Math.max(1, n - 1) + (rnd() - 0.5) * 0.2, size * (0.8 + rnd() * 0.35), t, o, wide); } }
   /* Walls. A side is a letter; (u, y, out) on it: u along the wall, out towards the room */
   const H = D.hall, SIDES = { n: { p: (u, y, o) => [u, y, H.n + o], n: [0, 0, 1], ry: 0 }, s: { p: (u, y, o) => [u, y, H.s - o], n: [0, 0, -1], ry: Math.PI }, e: { p: (u, y, o) => [H.x1 - o, y, u], n: [-1, 0, 0], ry: -Math.PI / 2 }, w: { p: (u, y, o) => [H.x0 + o, y, u], n: [1, 0, 0], ry: Math.PI / 2 } };
@@ -331,8 +331,8 @@ export function start(c) {
   function pass(to2) { I.seq = { to: to2, t: 0, shut: false }; I.free = ''; c.sound('swish'); }
   function updatePass(dt) {
     const q = I.seq, inn = q.to === 'room', back = inn ? 'out' : 'in'; if (I[back] > 0) { if (inn) setOuter(I.out = Math.max(0, I.out - dt / 0.5)); else setInner(I.in = Math.max(0, I.in - dt / 0.5)); if (I[back] > 0) return void (inn && (mist.value = 0.35 * (1 - I.out), fog.visible = true)); }
-    const was = q.t, past = v => was < v && q.t >= v; if (!q.shut) { q.shut = true; if (inn) cross(true); else setTint(1); c.sound(inn ? 'hiss' : 'click'); if (!I.n0) I.n0 = tasks.length; }
-    if (inn && !I.ready && q.t > 0.9) { q.t = 0.9; return; } q.t += dt;            // the light stays red until the hall is ready; the footprints show how far it is
+    const was = q.t, past = v => was < v && q.t >= v; if (!q.shut) { q.shut = true; if (inn) { cross(true); AMPH().rest?.(); } else setTint(1); c.sound(inn ? 'hiss' : 'click'); if (!I.n0) I.n0 = tasks.length; }
+    if (inn && !I.ready && q.t > 0.9) { q.t = 0.9; return; } if (!inn && !AMPH().ready) { AMPH().prepare(); if (q.t > 0.9) { q.t = 0.9; return; } } q.t += dt;            // the light stays red until the hall is ready; the footprints show how far it is
     if (inn) { mist.value = Math.max(S(q.t, 0, 0.3) * (1 - 0.35 * S(q.t, 1.2, 1.6)), 0.35 * (1 - S(q.t, 0, 0.5))); fog.visible = true; setLamp(S(q.t, 0.8, 1.35)); if (past(0.7)) c.sound('hiss'); if (past(1.1)) c.sound('breath'); setTint(1 - S(q.t, 1, 1.6)); if (q.t > 1.6 || q.t > 1.55 && c.still()) { I.free = 'room'; c.sound('swish'); } }
     else { setLamp(S(q.t, 0.35, 0.85)); if (past(0.8)) c.sound('click'); if (q.t > 1) { cross(false); I.free = 'amph'; c.sound('swish'); } }
     if (I.free) { I.seq = null; shine(); }
@@ -345,7 +345,7 @@ export function start(c) {
     if (on && (hush -= dt) < 0) { hush = 13 + 17 * Math.random(); const r = Math.random(); c.sound(r < 0.4 ? 'breath' : r < 0.6 ? 'splash' : r < 0.85 ? 'rustle' : 'hiss', r < 0.4 ? 0.55 : 0.3); } }
   function step(dt) {
     const A = AMPH(); if (A?.stage && !porch.parent) A.stage.add(porch, lock, far); if (!A?.away) return false; if (!I.away && (!fore || fore.length) && A.I?.ready) { const k = player.x + player.z * 7 + player.yaw * 13; idle = k === idleAt ? idle + dt : 0; idleAt = k; if (idle > 0.25 || player.x < -5.5) pre(A.stage); } time.value += dt; const paused = c.paused(), W0 = D.lock;
-    if (!I.ready && (I.at === 'lock' || I.at === 'room')) build();
+    if (!I.ready && (I.at === 'lock' || I.at === 'room')) build(); if (I.at === 'amph') { if (I.ready && (gone += dt) > 2.5) rest(); } else gone = 0;
     if (!I.seq && mist.value > 0) { mist.value = Math.max(0, mist.value - dt * 1.1); fog.visible = mist.value > 0.01; } RING.value.z += dt; if (I.away && !paused) { c.move(dt); roundIsle(); }
     if (!c.gliding() && !paused && dt > 0) for (const x of [W0.x1 + 0.3, W0.x0 - 0.15]) if (Math.abs(player.x - x) < 1 && Math.abs(player.z - AX) < 1.3 && Math.abs(player.vx) > 0.3) player.z += clamp(AX - player.z, -1, 1) * Math.min(1, dt * 3.2) * (1 - Math.abs(player.x - x) * 0.5);
     const west = Math.sin(player.yaw) > 0.3, east = Math.sin(player.yaw) < -0.3;
@@ -405,10 +405,16 @@ export function start(c) {
   const GUESTS = () => [lock, far, porch, c.footprint].filter(g => g?.isObject3D), each = (g, f) => g.traverse(o => { if (o.isMesh || o.isPoints) f(o); });
   function guest([o, g]) { const home = g.parent, i = home ? home.children.indexOf(g) : 0; if (home !== stage) stage.add(g); ready(o); if (home === stage) return; if (!home) return void stage.remove(g); home.add(g); home.children.splice(i, 0, home.children.pop()); }
   let fore = null, idle = 0, idleAt = 0; function pre(sc) { if (!fore) { fore = []; for (const g of GUESTS()) if (g.parent === sc) each(g, o => fore.push(o)); } if (fore.length) ready(fore.pop(), sc); }
+  /** Out of sight: the pictures and shapes that only this room uses leave the graphics chip. Nothing is thrown away: they are sent there again, behind closed doors, before she comes back. */
+  function rest() {
+    if (!I.ready) return; const keep = new Set(), of = (root, f) => root?.traverse(o => { if (o.geometry) f(o.geometry); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) f(m[k]); if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) f(t); } } });
+    for (const r of [c.scene, AMPH()?.stage, lock, far, porch]) of(r, q => keep.add(q)); of(room, q => { if (!keep.has(q) && !q.isRenderTargetTexture) { keep.add(q); q.dispose(); } }); warm = null; I.ready = false; I.rested = (I.rested || 0) + 1;
+  }
+  let gone = 0;
   /** A task may be a plain step or a generator, which goes on a little every time. */
   function build() {
     if (I.ready) return; const t = performance.now(); if (!I.n0) I.n0 = tasks.length; while ((tool || tasks.length) && performance.now() - t < 11) { if (tool) { if (tool.next().done) tool = null; } else { const r = tasks.shift()(); if (r?.next) tool = r; } } c.calm(); if (tool || tasks.length) return;
-    if (!warm) { warm = []; for (const g of GUESTS()) each(g, o => warm.push([o, g])); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); } if (warm.length) { for (let i = 0; i < 2 && warm.length; i++) { const q = warm.pop(); q.isObject3D ? ready(q) : guest(q); } return; } I.ready = true;
+    if (!warm) { warm = []; for (const g of GUESTS()) each(g, o => warm.push([o, g])); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); } { const t1 = performance.now(); while (warm.length && performance.now() - t1 < 18) { const q = warm.pop(); q.isObject3D ? ready(q) : guest(q); } if (warm.length) return; } I.ready = true;
   }
   buildPorch(); buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0);
   return { step, tap, doorTap, prepare: build, get ready() { return I.ready; }, setLights, I, D, K, day, stage, room, lock, goThrough, toRoom, toAmph, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && care?.busy); }, get scene() { return I.away ? stage : null; }, get care() { return care; }, get animals() { return zoo; }, get homes() { return homes; }, wet: () => I.ready ? { group: room, y: FL + 0.022 } : null, free: (x, z, r) => x > H.x0 + r && x < H.x1 - 0.3 - r && z > H.n + 0.3 + r && z < H.s - 0.3 - r && !c.solids.some(s => s.on !== false && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r), setDay(v) { day.value = v; paintNight(); }, EYE, cross, setTint };

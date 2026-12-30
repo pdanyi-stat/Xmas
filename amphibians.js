@@ -8,7 +8,7 @@
 import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
 import { folk as makeFolk } from './amphibian-folk.js?v=32';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
-import { life as makeLife } from './amphibian-life.js?v=32';
+import { life as makeLife } from './amphibian-life.js?v=33';
 import { care as makeCare } from './amphibian-care.js?v=32';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=32';
@@ -51,7 +51,7 @@ export function start(c) {
       g.globalAlpha = 1; g.restore(); }
     for (const v of [0, 512, 1024]) for (const [w, k] of [[4.5, '#6d5a55'], [2.4, '#c8a873']]) { g.fillStyle = k; g.fillRect(v - w / 2, 0, w, 1024); g.fillRect(0, v - w / 2, 1024, w); } }), true);
   const SHINE = { name: 'shine', light: `{ vec3 v = normalize(vP - cameraPosition), R = vec3(v.x, -v.y, v.z); float f = .05 + .95 * pow(1. - R.y, 5.); vec2 q = vP.xz + R.xz / max(R.y, .04) * ${H.toFixed(2)} - vec2(0., ${ZC.toFixed(2)}); float soft = .5 + 2.2 * (1. - R.y); vec2 e = smoothstep(vec2(soft), vec2(-soft), abs(q) - vec2(${LIGHTWELL.x}, ${LIGHTWELL.z}));
-      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5 + vec3(.5, .48, .44) * f * .5 * uD); }` };
+      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5${c.shine ? '' : ' + vec3(.5, .48, .44) * f * .5 * uD'}); }` };
   /* Under water: light nets drift over everything, and weeds sway */
   const NET = `{ vec2 q = vP.xz * .55 + vP.y * .3; float n = texture2D(uRip, q + uT * vec2(.021, .013)).x + texture2D(uRip, q * 1.7 - uT * vec2(.017, .024)).y - 1.; outgoingLight *= 1. + (pow(max(0., 1. - abs(n) * 5.), 3.) * .55 - .08) * mix(.35, 1., uD); }`, SWAY = 'transformed.xz += vec2(sin(uT * .9 + position.x * 3. + position.y * 2.2), cos(uT * .75 + position.z * 3. + position.y * 2.)) * .028;';
   const cloth = c.cloth, foliage = { ...cloth, side: THREE.DoubleSide, alphaTest: 0.28, alphaToCoverage: true };
@@ -85,7 +85,7 @@ export function start(c) {
   }
   const mats = {};
   function flush(which, home) {
-    for (const [key, list] of heap) { const [b, into, kind] = key.split('|'); if (b !== which) continue; heap.delete(key); const air = b === 'lock', m = mats[kind + b] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]); const mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (into ? parts[into] : home).add(mesh); }
+    for (const [key, list] of heap) { const [b, into, kind] = key.split('|'); if (b !== which) continue; heap.delete(key); const air = b === 'lock', m = mats[kind + b] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]); if (!m.userData.key) { if (kind === 'terrazzo' && which === 'room') c.shine?.(m, { x0: -X, x1: X, z0: ZN, z1: ZS, floor: FL, h: H, isle: [-A * 0.85, A * 0.85, ZC - B * 0.85, ZC + B * 0.85], over: [0.1, 0.6], root: stage, k: 1.3 }); } const mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (into ? parts[into] : home).add(mesh); }
   }
   const parts = {};
   /** Furniture for the keeper's corner, in the first room's wood: the grain runs the long way of every board. */
@@ -478,16 +478,24 @@ ${toned}
     const { renderer } = c, back = []; eye ||= c.camera.clone(); eye.layers.set(1); o.layers.enable(1); for (const [q, k, v] of [[o, 'frustumCulled', false], ...(function* () { for (let q = o; q; q = q.parent) yield [q, 'visible', true]; })()]) { back.push([q, k, q[k]]); q[k] = v; }
     renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(stage, eye); renderer.setScissorTest(false); renderer.autoClear = true; for (const [q, k, v] of back.reverse()) q[k] = v; o.layers.disable(1); c.calm();
   }
+  /** Out of sight: the pictures and shapes that only this room uses leave the graphics chip. Nothing is thrown away: they are sent there again, behind closed doors, before she comes back. */
+  function rest() {
+    if (!I.ready) return; const keep = new Set(), of = (root, f) => root?.traverse(o => { if (o.geometry) f(o.geometry); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) f(m[k]); if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) f(t); } } });
+    for (const r of [c.scene, lock, far]) of(r, q => keep.add(q)); of(room, q => { if (!keep.has(q) && !q.isRenderTargetTexture) { keep.add(q); q.dispose(); } }); warm = null; I.ready = false; I.rested = (I.rested || 0) + 1;
+  }
+  /** Is she on her way in? Then the room is loaded, and only then: with every room in memory at once the tablet's browser gives up. */
+  const sought = () => I.at !== 'hall' || I.go.length > 0 || player.z < -3.9 && Math.abs(player.x) < 1.7 && Math.cos(player.yaw) > 0.3; let gone = 0;
   function build(dt) {
-    if (I.ready) return; if (tasks.length) { if (!tasks[0].light && !quiet(dt)) return; const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < 6 && (tasks[0].light || c.paused())); c.calm(); return; }
+    if (I.ready) { gone = dt === undefined || sought() ? 0 : gone + dt; if (gone > 2.5) rest(); return; } if (dt !== undefined && !sought()) return; const shut = I.at === 'lock' || dt === undefined, most = shut ? 24 : 6;   // behind closed doors there is time for more
+    if (tasks.length) { if (!tasks[0].light && !quiet(dt)) return; const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < most && (tasks[0].light || shut)); c.calm(); return; }
     if (!warm) { warm = []; for (const g of [lock, far, c.footprint]) g?.traverse?.(o => { if (o.isMesh || o.isPoints) warm.push([o, g]); }); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
     /* the airlock and its doors move into this scene at the switch-over, so they are drawn here once too and put straight back */
-    if (warm.length) { const q = warm.pop(); if (q.isObject3D) ready(q); else { const [o, g] = q, home = g.parent, i = home ? home.children.indexOf(g) : 0; if (home !== stage) stage.add(g); ready(o); if (home && home !== stage) { home.add(g); home.children.splice(i, 0, home.children.pop()); } else if (!home) stage.remove(g); } return; } I.ready = true;
+    const t1 = performance.now(); while (warm.length) { const q = warm.pop(); if (q.isObject3D) ready(q); else { const [o, g] = q, home = g.parent, i = home ? home.children.indexOf(g) : 0; if (home !== stage) stage.add(g); ready(o); if (home && home !== stage) { home.add(g); home.children.splice(i, 0, home.children.pop()); } else if (!home) stage.remove(g); } if (warm.length && performance.now() - t1 > most) return; } I.ready = true;
   }
   buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0); if (TOUR.room) TOUR.room.visible = false;
   /** The other way in and out, by the basement stairs: no airlock, just the switch-over. */
   const shutAll = () => { I.seq = null; I.go = []; I.free = ''; I.out = I.in = 0; setOuter(0); setInner(0); setLamp(0); };
   function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; far.visible = true; room.visible = true; return true; }
   function leave() { cross(false); shutAll(); I.at = 'hall'; EYE.k = 0; EYE.h = null; if (c.camera.zoom !== 1) { c.camera.zoom = 1; c.camera.updateProjectionMatrix(); } }
-  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, prepare: build, get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, prepare: () => build(), get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }
