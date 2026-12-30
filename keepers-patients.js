@@ -6,7 +6,7 @@
    What is kept: one row in the clinic's own list when an animal is done, "patient <who> done".
    ════════════════════════════════════════════════════════════════════ */
 import { patients as inside } from './clinic-patients.js?v=4';
-import { visits, nextUp, turnOf, dueBack, giantNext, waiting, GIANTS, HALL, WET } from './keepers-visits.js?v=5';
+import { visits, nextUp, turnOf, dueBack, giantNext, waiting, GIANTS, HALL, WET } from './keepers-visits.js?v=6';
 import { PAGES } from './keepers-book.js?v=1';
 import { cases, AILS, KIND, ailFor, known } from './keepers-cases.js?v=2';
 export const CASES = ['gila', 'frog', 'tortoise', 'boa', 'bull'];
