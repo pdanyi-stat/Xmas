@@ -10,7 +10,7 @@
 import { vipers } from './keepers-vipers.js?v=11';
 import { cellar } from './keepers-cellar.js?v=10';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
-const clinic = (await import('./keepers-clinic.js?v=13').catch(() => null))?.clinic || null;
+const clinic = (await import('./keepers-clinic.js?v=14').catch(() => null))?.clinic || null;
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
