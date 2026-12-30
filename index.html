@@ -5762,7 +5762,7 @@ function takeTool(i) {
   if (BIG.hold) { watch('First take this turtle home!', 'home', 5); return; }
   if (HEAVY.on && i !== CAMERA) { watch(`First bring ${heavyName(HEAVY.on)} home!`, 'home', 5); return; }
   if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
-  J.tool = i; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; canWord(i) ? watch(SAYS[i], canWord(i), 7) : whisper(SAYS[i], 7); }
+  J.tool = i; if (TOOLJOB[i]) NUDGE.want = { tool: i, kind: TOOLJOB[i], t: performance.now() + 2500 }; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; canWord(i) ? watch(SAYS[i], canWord(i), 7) : whisper(SAYS[i], 7); }
 }
 /** Tapping a window with a tool in view. When the tool is not for that animal, a tap on the animal still gets its usual reaction. */
 function useTool(key) {
@@ -7544,7 +7544,22 @@ function buildList() {
   const h = hotspot('list', 'Keeper\u2019s checklist', VEST, L.z, 2, L.w + 0.04, L.h + 0.04, VEST - 0.05, L.y, L.z, -Math.PI / 2, 0.1); h.facing = 0.3; h.view = { x: 0.62, z: L.z, yaw: -Math.PI / 2, pitch: 0.005 }; ACTS.list = () => { openCard('clip'); listOpen(); }; document.fonts.load('600 40px Fredoka').finally(() => { DUTY.stale = true; });
 }
 /** Keeps the page on the wall up to date: after anything is saved, and when a new day begins. */
-function updateList(dt) { const L = LIST; updateLitter(dt); if ((L.t += dt) > 20) { L.t = 0; DUTY.stale = true; } if (!DUTY.stale || paused) return; DUTY.stale = false; const p = todaysList(), sum = JSON.stringify(p) + L.seen; if (sum === L.sum && L.fonts === document.fonts.status) return; L.sum = sum; L.fonts = document.fonts.status; drawList(L.map.image, p, null, true); L.map.needsUpdate = true; }
+/** One gentle hint on the watch, in the main hall only: when a job on the checklist is done, who else needs the same today, or else what is next, at the same window first; when she takes a tool, who still needs it today.
+    Never while the watch shows something else, at most one every 20 seconds, never about the same job twice in ten minutes. Nothing is saved. */
+const NUDGE = { open: null, want: null, last: -1e9, said: {} }, NEEDS = { mist: 'a misty shower', water: 'fresh water', greens: 'greens', egg: 'an egg', food: 'turtle food', mouse: 'a thawed mouse', worm: 'worms', wipe: 'a clean window', scoop: 'a scoop-up', brush: 'a shell brush', skin: 'an old skin to pick up', vet: 'a checkup', med: '' },
+  TOOLJOB = { 0: 'mist', 1: 'water', 2: 'greens', 3: 'egg', 5: 'vet', 6: 'med', 7: 'med', 8: 'med', 9: 'med', 10: 'wipe', 11: 'scoop', 12: 'brush', 13: 'skin' }, inMainHall = () => !BACK?.away && !AMPH?.away && !BIGHALL?.away;
+function openJobs(p) { return p.rows.filter(q => !q.head && q.items?.[0] && !q.items[0].done && q.items[0].id.split(' ')[0] in NEEDS).map(q => { const id = q.items[0].id, kind = id.split(' ')[0], who = q.text.includes(': ') ? q.text.split(': ').slice(1).join(': ') : q.text; return { id, kind, who, what: kind === 'med' ? FIX[id.split(' ')[3]]?.need || 'medicine' : NEEDS[kind] }; }); }
+function nudgeSee(p) {
+  const open = openJobs(p), was = NUDGE.open; NUDGE.open = open; if (!was || !inMainHall()) return;
+  const done = was.find(o => !open.some(q => q.id === o.id) && p.lines.some(q => q.items[0]?.id === o.id && q.items[0].done)); if (done) NUDGE.want = { kind: done.kind, key: done.id.split(' ')[1], t: performance.now() + 2500 };
+}
+function nudgeTick() {
+  const w = NUDGE.want, now = performance.now(); if (!w || now < w.t) return; if (now - w.t > 20000 || !inMainHall() || w.tool !== undefined && JOB.tool !== w.tool) { NUDGE.want = null; return; }
+  if (!WATCH.el.hidden || paused || JOB.e || VET.on || BIG.phase || HAUL.phase || HEAVY.on || /out|found|carry|in/.test(ESC.phase) || NITE.on) return; NUDGE.want = null; if (now - NUDGE.last < 20000) return;
+  const free = (NUDGE.open || []).filter(o => !(now - (NUDGE.said[o.id] || -1e9) < 6e5)), same = free.find(o => o.kind === w.kind), o = same || (w.tool === undefined ? free.find(o => o.id.split(' ')[1] === w.key) || free[0] : null); if (!o) return;
+  NUDGE.last = now; NUDGE.said[o.id] = now; watch(w.tool !== undefined ? `Still on the checklist: ${o.what} for ${o.who}.` : same ? `Nice! ${Cap(o.what)} for ${o.who} is on the checklist too.` : `Next on the checklist: ${o.what} for ${o.who}.`, w.tool !== undefined ? 'keeper' : 'check', 6);
+}
+function updateList(dt) { const L = LIST; updateLitter(dt); nudgeTick(); if ((L.t += dt) > 20) { L.t = 0; DUTY.stale = true; } if (!DUTY.stale || paused) return; DUTY.stale = false; const p = todaysList(), sum = JSON.stringify(p) + L.seen; nudgeSee(p); if (sum === L.sum && L.fonts === document.fonts.status) return; L.sum = sum; L.fonts = document.fonts.status; drawList(L.map.image, p, null, true); L.map.needsUpdate = true; }
 /* ── Daily care: the wiper, the scoop, the shell brush and the pinchers ──
    They hang from pegs under the light switch. The wiper works on the outside of a smudgy window, the others go in through the hatch like the tools on the shelf.
    Every tool leads with its nose: a chore only says where the nose is at each moment (at), and the tool follows it smoothly. */
