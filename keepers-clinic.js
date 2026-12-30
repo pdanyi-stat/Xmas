@@ -204,7 +204,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart }) {
   function mark() { const u = T.hers.u, [a, b] = spotAt(XR.view); u.uMark.value.set(a, b, 0.105); u.uMarkK.value = XR.found && !XR.shake ? 1 : 0; }
   function xrayStep(dt) {
     const X = XR; X.t += dt; if (X.phase === 'aim') { const k = X.t % 3.9, still = S(k, 1.7, 1.95) * (1 - S(k, 3.65, 3.9)); X.amp = sick()?.still ? 0 : 1 - still; const g = who(), w = X.amp * 0.05; g.G.rotation.y = g.R.yaw + w * Math.sin(clock * 13) * (0.6 + 0.4 * Math.sin(clock * 3.1)); g.G.position.x = PLACE.table.x + 0.006 * X.amp * Math.sin(clock * 11); if (k < dt && Math.random() < 0.6) g.act(['tilt', 'sniff', 'wiggle'][Math.random() * 3 | 0]); }
-    if (X.phase === 'draw') { const k = clamp(X.t / 2.4, 0, 1); T.hers.u.uReveal.value = k; T.well.u.uReveal.value = 1; if (k === 1) { X.phase = 'seen'; X.close = true; if (X.shake) { c.sound('tap'); } else { c.chime([659, 880]); if (sick()) ill.seen(); else if (X.found) { say('A nice, sharp picture.'); mark(); } } } }
+    if (X.phase === 'draw') { const k = clamp(X.t / 2.4, 0, 1); T.hers.u.uReveal.value = k; T.well.u.uReveal.value = 1; if (k === 1) { X.phase = 'seen'; X.used = false; X.close = true; if (X.shake) { c.sound('tap'); } else { c.chime([659, 880]); if (sick()) ill.seen(); else if (X.found) { say('A nice, sharp picture.'); mark(); } } } }
     if (X.pause > 0 && (X.pause -= dt) <= 0) { X.close = false; }
     T.flash = Math.max(0, (T.flash || 0) - dt * 2.5); T.beam.material.opacity = X.phase === 'aim' ? 0.55 - 0.3 * X.amp : 0.75 * T.flash; T.beam.visible = T.beam.material.opacity > 0.01; T.beam.material.color.set(X.phase === 'aim' && X.amp < 0.25 ? '#8dffcf' : '#fff0a8');
   }
