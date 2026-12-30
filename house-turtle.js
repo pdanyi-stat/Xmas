@@ -2,12 +2,13 @@
    THE HOUSE TURTLE
    Once it has its wheels, the rescue turtle comes along. It rolls the very way she walked, so it
    can never get lost or stuck, and gives way to her: into every room and through every airlock.
+   With time it learns to guess where she is going and speeds ahead down the halls, and it learns six tricks on its wheels.
    A tap lets it stay, the next tap calls it along again. Only steps and the snowy outside are not
    for it, nor the viper room while a viper is out of its home: there it waits by the door. At night it sleeps in its clinic log.
    ════════════════════════════════════════════════════════════════════ */
 import { anatomy } from './clinic-bodies.js?v=1';
 import { rescueTurtle } from './clinic-turtle.js?v=7';
-export function houseTurtle({ c, F, rooms, made, colors, name, lit, others }) {
+export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows = () => [], note }) {
   const { THREE, player, camera, solids } = c, { clamp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), turn = (a, b, q) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * q, R = 0.17;
   // A little larger than life, to be found on a wide floor
   const t = rescueTurtle(THREE, anatomy(THREE), { texture: (k, color, repeat) => c.toTexture(k, color, repeat) }), G = t.G, S = { stay: false, zone: '', at: 'hall', trail: [], told: {}, idle: 0, by: 0, size: 0.0185, mode: 'roam', path: null, away: null, look: 0, i: 0, wait: 2, v: 0, yaw: 0, hello: 25, aside: 0, met: false, stuck: 0 }; G.scale.setScalar(0.0185); G.visible = false; G.traverse(o => { o.castShadow = false; o.receiveShadow = false; }); c.scene.add(G);
@@ -27,7 +28,7 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others }) {
   function go(x, z, mode) { const w = free(x, z) && c.route([p.x, p.z], [x, z]); if (!w || !w.every(q => indoors(...q))) return false; S.path = w.slice(1); S.i = 0; S.mode = mode; S.stuck = 0; return true; }
   /** Into the room she is in: from now on it is drawn there. In the hall it is a little larger than life, to be found on the wide floor. */
   function into(at) { S.at = at; const to = rooms[at].scene(); to.add(G, dark); if (at !== 'hall') to.add(lamps); S.size = at === 'keep' ? 0.0142 : 0.0185; G.scale.setScalar(S.size); }
-  function put(x, z, yaw = S.yaw) { p.set(x, F, z); G.rotation.x = G.rotation.z = 0; S.yaw = yaw; S.path = null; S.v = 0; S.by = 0; }
+  function put(x, z, yaw = S.yaw) { S.trick = S.lead = null; G.rotation.order = 'XYZ'; p.set(x, F, z); G.rotation.x = G.rotation.z = 0; S.yaw = yaw; S.path = null; S.v = 0; S.by = 0; }
   /** Somewhere near her where she isn't looking, with a free way to her. */
   function appear() {
     const at = S.zone, l = [], a0 = player.yaw; into(at); for (const r of [1.5, 2.2, 3]) for (const o of [0, 0.5, -0.5, 1, -1]) { const x = player.x + r * Math.sin(a0 + o), z = player.z + r * Math.cos(a0 + o); if (good(at, x, z) && clear(x, z) && straight(x, z, player.x, player.z)) l.push([x, z]); }
@@ -53,10 +54,10 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others }) {
     const now = [player.x, player.z], L = S.trail, last = L.at(-1); if (!home && was !== zone && !S.stay && away() < 9) tell(zone); if (home && good(at, ...now)) { if (!last || far(last, now) > 0.18) { if (!last || far(last, now) > 1.3 || at !== S.at && far(now, [p.x, p.z]) > 4) S.lost = true; L.push(now); if (L.length > 160) L.shift(); } }
     if (home && at !== S.at && !S.stay) { if (S.lost || away() > 3) S.lost = true; else { into(at); const q = away(); if (q > 0.62) put(player.x + (p.x - player.x) / q * 0.62, player.z + (p.z - player.z) / q * 0.62); S.trail = [now]; } }   // while the doors are shut it is right behind her
     if (S.lost) { S.lost = false; if (!S.stay) { if (at === S.at && away() < 7 && straight(p.x, p.z, ...now)) S.trail = [now]; else { const w = at === S.at && away() < 14 && c.route([p.x, p.z], now); if (w && w.every(q => good(at, ...q)) && !(seen(p.x, p.z) && away() > 6)) S.trail = w.slice(1); else { S.trail = [now]; if (!appear()) { S.out = false; return; } } } } else S.trail = [now]; }
-    const d = away(), show = d < 16 && (home ? S.at === zone : zone === 'out' ? S.at === 'hall' : zone === 'vault' ? S.at === 'keep' : player.x < 28); G.visible = dark.visible = show; T.speed = 0; if (!S.stay) along(dt, home, now, d); else if (S.at === 'hall') { S.hello -= dt; explore(dt, d, show); } else { S.nap = (S.idle += dt) > 20 ? 1 : 0; }
+    const d = away(), show = d < 16 && (home ? S.at === zone : zone === 'out' ? S.at === 'hall' : zone === 'vault' ? S.at === 'keep' : player.x < 28); G.visible = dark.visible = show; T.speed = 0; if (S.trick && (!show || !home || c.busy() && S.trick.k < 0.1)) stop(); if (S.trick) play(dt); else if (!S.stay) along(dt, home, now, d); else if (S.at === 'hall') { S.hello -= dt; explore(dt, d, show); } else { S.nap = (S.idle += dt) > 20 ? 1 : 0; }
     // She always has the right of way, and so does the little cart
-    for (const [x0, z0, r] of [[player.x, player.z, 0.6], ...others().map(q => [q[0], q[1], q[2] + R])]) { const e = Math.hypot(p.x - x0, p.z - z0); if (e < r && !(S.mode === 'through')) { const k = Math.min(0.05, (r - e) * 3.4 * dt + 0.002), a = Math.atan2(p.x - x0, p.z - z0); for (const o of [0, 0.9, -0.9, 1.7, -1.7]) { const x = p.x + k * Math.sin(a + o), z = p.z + k * Math.cos(a + o); if (good(S.at, x, z) && clear(x, z)) { p.x = x; p.z = z; T.speed = Math.max(T.speed, 3); break; } } } }
-    T.sleep += ((S.nap ? 1 : 0) - T.sleep) * (1 - Math.exp(-dt * 1.5)); if (show) { T.hasLook = d < 5; T.look.set(player.x, player.y + player.eye, player.z); t.face(S.yaw); t.step(dt); dark.position.set(p.x, F + 0.006, p.z); dark.rotation.y = S.yaw; dark.scale.setScalar(S.size / 0.0185); }
+    for (const [x0, z0, r] of [[player.x, player.z, 0.6], ...others().map(q => [q[0], q[1], q[2] + R])]) { const e = Math.hypot(p.x - x0, p.z - z0); if (e < r && !S.trick && !(S.mode === 'through')) { const k = Math.min(0.05, (r - e) * 3.4 * dt + 0.002), a = Math.atan2(p.x - x0, p.z - z0); for (const o of [0, 0.9, -0.9, 1.7, -1.7]) { const x = p.x + k * Math.sin(a + o), z = p.z + k * Math.cos(a + o); if (good(S.at, x, z) && clear(x, z)) { p.x = x; p.z = z; T.speed = Math.max(T.speed, 3); break; } } } }
+    T.sleep += ((S.nap ? 1 : 0) - T.sleep) * (1 - Math.exp(-dt * 1.5)); if (show) { T.hasLook = d < 5; T.look.set(player.x, player.y + player.eye, player.z); t.face(S.yaw); t.step(dt); pose(dt); dark.position.set(p.x, F + 0.006, p.z); dark.rotation.y = S.yaw; dark.scale.setScalar(S.size / 0.0185); }
   }
   /** Behind her, on the line of her own steps. When she stands still it rolls up beside her. */
   function along(dt, home, now, d) {
@@ -67,7 +68,8 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others }) {
     if (S.path) { const q = S.path[0]; if (home && far(now, S.stood) > 0.55) { S.path = null; S.by = 0; S.trail = straight(p.x, p.z, ...now) ? [now] : (c.route([p.x, p.z], now) || [0, now]).slice(1); } else if (!q) { S.path = null; S.by = 1; if (!S.met) { S.met = true; t.surprise(); } } else if (roll(q, 0.55, dt) < 0.08) S.path.shift(); return; }
     let len = 0, a = [p.x, p.z]; for (const q of L) { len += far(a, q); a = q; } const narrow = (x, z) => passage(x, z) || lock(x, z) || S.at !== 'hall' && DOORS.some(q => Math.hypot(x - q[0], z - q[1]) < 1.15), tight = narrow(...now) || narrow(p.x, p.z), gap = !home ? S.zone === 'stairs' ? 0.55 : 0.8 : tight ? 0.66 : 0.95; if (tight) S.mode = 'through';
     if (len > 5 && !seen(p.x, p.z) && home) { while (L.length > 2 && len > 2.6) { len -= far([p.x, p.z], L[0]); const q = L.shift(); put(q[0], q[1], Math.atan2(L[0][0] - q[0], L[0][1] - q[1])); } }   // too far behind, and nobody sees it hurry
-    const moved = S.stood ? far(S.stood, now) : 9; if (moved > 0.12) { S.idle = 0; if (moved > 0.5) S.by = 0; S.stood = now; } else S.idle += dt;
+    const moved = S.stood ? far(S.stood, now) : 9; if (moved > 0.12) { S.idle = 0; S.stood = now; } else S.idle += dt; if (!S.by) S.base = null; else if (far(S.base ||= now, now) > 0.5 || d > 1.7 && S.idle < 0.1) { S.by = 0; S.base = null; if (straight(p.x, p.z, ...now)) S.trail = [now]; return; }      // she walks on, however slowly: along it comes
+    if (lead(dt, home, now, d, tight)) return; if (home && !tight && S.idle > 1.5 && maybe(dt, d)) return;
     if (S.by) { S.v = 0; const want = Math.atan2(player.x - p.x, player.z - p.z), off = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)); if (Math.abs(off) > 0.35) { S.yaw += clamp(off, -1.6 * dt, 1.6 * dt); t.T.speed = 1.4; } if (S.idle > 26 && !t.T.act && Math.random() < dt / 14) t.act(['sniff', 'tilt', 'giggle'][Math.random() * 3 | 0]); return; }
     if (len > gap + (S.v > 0.05 ? 0 : 0.18)) { while (L.length > 1 && far([p.x, p.z], L[0]) < 0.16) L.shift(); if (L.length) roll(L[0], clamp((len - gap) * 1.9, 0.12, 2.9), dt); } else { S.v = 0; if (home && S.idle > 1.1 && !tight && d < 3 && !c.busy() && !(seen(p.x, p.z) && d < 1.7 && d > 0.75)) { const w = meet(); if (w) { S.path = w; S.stood = now; } else S.by = 1; } else if (home && S.idle > 1.1 && seen(p.x, p.z)) S.by = 1; }
   }
@@ -76,10 +78,66 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others }) {
     const T = t.T; if (S.path) {
       const q = S.path[S.i]; if (!q) { S.path = null; S.v = 0; if (S.mode === 'hello') { t.surprise(); S.hello = 55 + 60 * Math.random(); S.wait = 6; } else S.wait = 2 + 7 * Math.random(); if (S.mode === 'nap') { S.wait = 18; S.nap = 1; } }
       else { const front = ((player.x - p.x) * Math.sin(S.yaw) + (player.z - p.z) * Math.cos(S.yaw)) / (d || 1), stop = d < 0.95 && front > 0.25; S.stuck = stop ? S.stuck + dt : 0; if (stop) S.v *= Math.exp(-dt * 6); else if (roll(q, S.mode === 'hello' ? 0.62 : 0.4, dt) < (S.i === S.path.length - 1 ? 0.12 : 0.3)) S.i++; if (S.stuck > 3) { S.path = null; S.wait = 0.5; } }
-    } else { S.v = 0; if ((S.wait -= dt) < 0 && (!T.act || !show)) { S.nap = 0; const m = S.hello < 0 && d < 9 && meet(); if (m && go(...m.at(-1), 'hello')) return; const q = spots[Math.random() * spots.length | 0]; if (q) go(q[0] + Math.random() - 0.5, q[1] + Math.random() - 0.5, Math.random() < 0.25 ? 'nap' : 'roam') || (S.wait = 0.6); } }
+    } else { S.v = 0; if (show && S.wait > 0.5 && !S.nap && maybe(dt, d)) return; if ((S.wait -= dt) < 0 && (!T.act || !show)) { S.nap = 0; const m = S.hello < 0 && d < 9 && meet(); if (m && go(...m.at(-1), 'hello')) return; const q = spots[Math.random() * spots.length | 0]; if (q) go(q[0] + Math.random() - 0.5, q[1] + Math.random() - 0.5, Math.random() < 0.25 ? 'nap' : 'roam') || (S.wait = 0.6); } }
   }
+
+  /* ── What it learns ── One trick after another, the longer they go around together. The first tries are wobbly. Kept as rows like "house learned donut". */
+  const LEARN = ['twirl', 'wheelie', 'donut', 'back', 'slide', 'wall'], SAID = { twirl: 'a twirl', wheelie: 'a wheelie', donut: 'donuts', back: 'to roll backwards', slide: 'a power slide', wall: 'to put a wheel up the wall' }, KNOWS = new Set(); let read = false, play1 = 0, next = 20, tries = 0;
+  const known = () => { if (!read) { read = true; for (const q of rows()) { const [a, b, w] = String(q?.[1] ?? '').split(' '); if (a === 'house' && b === 'learned' && LEARN.includes(w)) KNOWS.add(w); } } return KNOWS; }, skill = () => known().size / LEARN.length;
+  const E = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); }, hump = (k, a, b, c1, d) => E((k - a) / (b - a)) * (1 - E((k - c1) / (d - c1))), HX = Math.abs(t.HUB(1).x), HY = t.HUB(1).y, HZ = t.HUB(1).z, TAU = Math.PI * 2;
+  /* For each: seconds, and for k from 0 to 1 how far it is [ahead, to its side], how far it has turned, how high the nose is and how far it leans. Lengths in metres; s is 1 or -1. */
+  const TRICKS = {
+    twirl: [1.5, (k, s) => [0, 0, s * TAU * 2 * E(k), 0, s * 0.1 * hump(k, 0, 0.3, 0.7, 1)]],
+    wheelie: [2.3, k => [0.75 * E((k - 0.12) / 0.8), 0, 0, 0.62 * hump(k, 0.12, 0.3, 0.68, 0.84) + 0.05 * Math.sin(k * 40) * hump(k, 0.25, 0.35, 0.6, 0.75), 0]],
+    donut: [2.8, (k, s) => { const a = TAU * 2 * E(k); return [0.27 * Math.sin(a), s * 0.27 * (1 - Math.cos(a)), s * (a + 0.55 * hump(k, 0.05, 0.3, 0.75, 1)), 0, s * 0.14 * hump(k, 0.05, 0.3, 0.75, 0.95)]; }],
+    back: [2.9, (k, s) => { const a = -0.62 * E(k / 0.6); return [a, s * 0.07 * Math.sin(E(k / 0.6) * TAU), s * 0.25 * Math.sin(E(k / 0.6) * TAU) * (1 - E((k - 0.55) / 0.1)) + s * TAU * E((k - 0.62) / 0.3), 0, 0]; }],
+    slide: [1.5, (k, s) => { const q = 1 - (1 - clamp(k / 0.86, 0, 1)) ** 2.2; return [0.85 * q, s * 0.12 * E((k - 0.35) / 0.5), -s * 1.75 * E((k - 0.28) / 0.42), 0, s * 0.24 * hump(k, 0.28, 0.5, 0.68, 0.92)]; }],
+    wall: [2.2, (k, s) => [0.7 * E(k), s * (S.gap || 0) * hump(k, 0.05, 0.32, 0.62, 0.92), s * 0.3 * (hump(k, 0, 0.12, 0.2, 0.34) - hump(k, 0.62, 0.72, 0.84, 1)), 0, s * 0.55 * hump(k, 0.3, 0.46, 0.56, 0.72)]],
+  };
+  const spotOf = (q, r) => { const [a, l] = r, i = Math.sin(q.yaw), j = Math.cos(q.yaw); return [q.x + i * a + j * l, q.z + j * a - i * l]; };
+  /** Is there room for all of it, away from her, the furniture and every door? */
+  function fits(name1, s) {
+    const f = TRICKS[name1][1], q = { x: p.x, z: p.z, yaw: S.yaw }; if (DOORS.some(o => Math.hypot(p.x - o[0], p.z - o[1]) < 1.15) || passage(p.x, p.z) || lock(p.x, p.z)) return false;
+    if (name1 === 'wall') { S.gap = 0; for (let l = 0.02; l < 0.4; l += 0.02) { const [x, z] = spotOf(q, [0.35, s * l]); if (!clear(x, z)) { S.gap = l; break; } } if (!S.gap) return false; for (let l = S.gap; l < S.gap + 1.2; l += 0.1) { const [x, z] = spotOf(q, [0.35, s * l]); if (good(S.at, x, z) && clear(x, z)) return false; }   /* a table has free floor behind it, a wall has not */ for (const a of [0, 0.7]) { const o = [0.1, 0.02].map(e => clear(...spotOf(q, [a, s * (S.gap + e - 0.06)]))); if (o[0]) return false; } S.gap = Math.max(0, S.gap - 0.02) + 0.035; }      // the same wall all along
+    for (let i = 0; i <= 14; i++) { const r = f(i / 14, s); if (name1 === 'wall') r[1] = Math.min(s * r[1], Math.max(0, S.gap - 0.055)) * s; const [x, z] = spotOf(q, r); if (!good(S.at, x, z) || !clear(x, z) || blocked(x, z) || Math.hypot(x - player.x, z - player.z) < 0.55) return false; } return true;
+  }
+  function start(name1, s) { S.trick = { name: name1, s, k: 0, x: p.x, z: p.z, yaw: S.yaw, long: TRICKS[name1][0], shy: known().has(name1) ? 0 : 1, a: 0 }; S.v = 0; S.path = null; t.T.act = ''; return true; }
+  function any(ok = () => true) { if (S.trick || S.held) return false; const l = LEARN.filter(q => known().has(q) && ok(q) && (q !== S.did || known().size === 1)).sort(() => Math.random() - 0.5); for (const q of l) for (const s of Math.random() < 0.5 ? [1, -1] : [-1, 1]) if (fits(q, s)) return start(q, s); return false; }
+  /** Now and then, when nothing else is going on and she can see it: a trick that suits the place, or a try at a new one. */
+  function maybe(dt, d) {
+    if ((next -= dt) > 0 || t.T.act || S.trick) return false; next = 1.5; if (c.busy() || others().length || d > 4.5 || !seen(p.x, p.z)) return false; const n = known().size, new1 = LEARN.find(q => !known().has(q));
+    if (new1 && play1 > 45 + 150 * n) { for (const s of [1, -1]) if (fits(new1, s)) return start(new1, s); if (tries++ % 3 < 2) return false; }
+    const ok = any(q => q === 'wall') || any(q => d < 1.4 && q === 'back') || any(); if (ok) next = 22 + 40 * Math.random() * (1.4 - skill()); return ok;
+  }
+  function stop() { const q = S.trick; S.trick = null; if (!q) return; G.rotation.order = 'XYZ'; G.rotation.x = G.rotation.z = 0; p.y = F; S.yaw = Math.atan2(Math.sin(S.yaw), Math.cos(S.yaw)); if (!good(S.at, p.x, p.z) || !clear(p.x, p.z)) { p.x = q.x; p.z = q.z; } S.trail = [[player.x, player.z]]; S.idle = Math.min(S.idle, 1); }
+  function play(dt) {
+    const q = S.trick, T = t.T, f = TRICKS[q.name][1]; q.k = Math.min(1, q.k + dt / q.long * (q.shy ? 0.85 : 1)); const w = q.shy ? 0.62 + 0.38 * E((q.k - 0.7) / 0.3) : 1, r = f(q.k, q.s), [x, z] = spotOf(q, r), v = Math.hypot(x - p.x, z - p.z) / Math.max(dt, 1e-3), was = S.yaw;
+    if (Math.hypot(x - player.x, z - player.z) < 0.42 || blocked(x, z)) return stop(); S.yaw = q.yaw + r[2]; const fwd = (x - p.x) * Math.sin(S.yaw) + (z - p.z) * Math.cos(S.yaw); p.x = x; p.z = z; T.speed = v / 0.0185 * 0.7 + Math.abs(S.yaw - was) / Math.max(dt, 1e-3) * 1.2; q.back = fwd < 0 && q.name === 'back'; q.tip = r[3] * w + (q.shy ? 0.05 * Math.sin(q.k * 34) * (1 - q.k) : 0) * (q.name === 'wheelie' ? 1 : 0); q.lean = r[4] * w + (q.shy ? 0.07 * Math.sin(q.k * 27) * Math.sin(q.k * 3.14) : 0); T.want = 1.7;
+    if (q.k >= 1) { const nm = q.name, first = q.shy; stop(); T.want = 1.3; S.did = nm; t.act(['proud', 'giggle', 'nod', 'wiggle'][Math.random() * 4 | 0]); if (first) { KNOWS.add(nm); note?.('house learned ' + nm); c.say(`${name()} learned ${SAID[nm]}!`, 6); next = 14; } }
+  }
+  const Q1 = V(0, 0, 0), Q2 = V(0, 0, 0);
+  /** Tips it over its own wheels: up in front over the axle, or to one side over the wheel that stays down. */
+  function pose(dt) { const q = S.trick; if (!q) return; if (q.back) for (const w of t.gear.cart.children) if (/^wheel/.test(w.name)) w.rotation.x -= 2 * dt * t.T.speed / 1.9; const tip = q.tip || 0, lean = q.lean || 0; G.rotation.order = 'YXZ'; G.rotation.x = -tip; G.rotation.z = lean; Q1.set(lean ? -Math.sign(lean) * HX : 0, tip ? HY : 0, tip ? HZ : 0).multiplyScalar(S.size); Q2.copy(Q1).applyEuler(G.rotation); p.y = F + Q1.y - Q2.y; }
+
+  /* ── Ahead of her ── Down a hall it guesses where she is going, zooms past her and waits there. Never through a door: a new room is hers to enter first. */
+  const V0 = { x: 0, z: 0, X: null, Z: 0, far: 0, wait: 12 };
+  function lead(dt, home, now, d, tight) {
+    if (V0.X !== null && dt > 0) { const e = 1 - Math.exp(-dt * 2.2), a = (now[0] - V0.X) / dt, b = (now[1] - V0.Z) / dt; if (Math.hypot(a, b) < 4) { V0.x += (a - V0.x) * e; V0.z += (b - V0.z) * e; play1 += dt; } } V0.X = now[0]; V0.Z = now[1]; const v = Math.hypot(V0.x, V0.z);
+    if (S.lead) {
+      const L = S.lead; L.t += dt; const q = L.path[0]; if (!home || c.busy() || L.t > 9 || others().length || d > 5) return unlead(now);
+      if (q) { const l = roll(q, L.wait ? 0.3 : 2.5, dt); if (l < (L.path.length > 1 ? 0.3 : 0.1)) { L.path.shift(); if (!L.path.length) { L.at = L.t; if (known().has('slide') && Math.random() < 0.55 && fits('slide', L.s)) { unlead(now); S.by = 1; S.stood = now; return start('slide', L.s); } } } return true; }
+      S.v = 0; const want = Math.atan2(player.x - p.x, player.z - p.z), off = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)); if (Math.abs(off) > 0.2) { S.yaw += clamp(off, -3.4 * dt, 3.4 * dt); t.T.speed = 1.6; } else if (!L.hey) { L.hey = true; t.act(['nod', 'wave', 'giggle', 'proud'][Math.random() * 4 | 0]); }
+      if (d < 1.15 || L.t - L.at > 3.5 && v < 0.2 || (p.x - now[0]) * V0.x + (p.z - now[1]) * V0.z < -0.1) return unlead(now); return true;
+    }
+    if (!home || tight || S.path || v < 0.55 || (V0.wait -= dt) > 0) return false; V0.wait = 1.2; if (Math.random() > 0.15 + 0.7 * skill() || c.busy() || others().length || d > 2.6) return false;
+    const i = V0.x / v, j = V0.z / v; for (const far1 of [3.2, 2.5, 1.9]) for (const s of Math.random() < 0.5 ? [1, -1] : [-1, 1]) {
+      const pass = [now[0] + i * 0.25 + j * 0.78 * s, now[1] + j * 0.25 - i * 0.78 * s], end = [now[0] + i * far1 + j * 0.4 * s, now[1] + j * far1 - i * 0.4 * s], ok = q => good(S.at, ...q) && clear(...q) && !blocked(...q) && !passage(...q) && !lock(...q) && !DOORS.some(o => Math.hypot(q[0] - o[0], q[1] - o[1]) < 1.3); if (!ok(pass) || !ok(end) || !straight(p.x, p.z, ...pass) || !straight(...pass, ...end) || !within(pass, end)) continue;
+      S.lead = { path: [pass, end], t: 0, at: 0, s }; S.by = 0; S.mode = 'ahead'; V0.wait = 9 + 16 * (1 - skill()) + 10 * Math.random(); return true; } return false;
+  }
+  const within = (a, b) => { for (let i = 1; i < 10; i++) if (!good(S.at, a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10)) return false; return true; };
+  function unlead(now) { S.lead = null; if (straight(p.x, p.z, ...now)) S.trail = [now]; else { const w = c.route?.([p.x, p.z], now); if (S.at === 'hall' && w) S.trail = w.slice(1); else S.trail = S.trail.filter(q => straight(p.x, p.z, ...q)).slice(-1).concat([now]); } return true; }
   const at = V(0, 0, 0);
   /** A tap on it: it is happy, and changes between coming along and staying. */
-  function tap(ray) { if (!G.visible || S.held || away() > 5 || c.busy()) return false; at.copy(p); at.y += 0.06; const r = at.distanceTo(camera.position); if (Math.sqrt(ray.distanceSqToPoint(at)) > Math.max(0.12, 0.035 * r)) return false; S.nap = 0; S.path = null; S.wait = 4; S.idle = 0; S.by = 0; S.stay = !S.stay; if (!S.stay) { S.trail = [[player.x, player.z]]; S.lost = true; } t.surprise(); c.sound('tap'); c.say(S.stay ? `${name()} stays here${S.at === 'hall' ? ' and explores' : ''}. Tap it again to go together.` : `${name()} comes along!`); return true; }
-  return { G, S, T: t.T, t, dark, step, tap, dress, free, good, spots, meet, go, put, into };
+  function tap(ray) { if (!G.visible || S.held || away() > 5 || c.busy()) return false; at.copy(p); at.y += 0.06; const r = at.distanceTo(camera.position); if (Math.sqrt(ray.distanceSqToPoint(at)) > Math.max(0.12, 0.035 * r)) return false; if (S.trick) stop(); S.nap = 0; S.path = null; S.lead = null; S.wait = 4; S.idle = 0; S.by = 0; S.stay = !S.stay; if (!S.stay) { S.trail = [[player.x, player.z]]; S.lost = true; } if (!(Math.random() < 0.5 && any(d => d !== 'wall' && d !== 'slide'))) t.surprise(); c.sound('tap'); c.say(S.stay ? `${name()} stays here${S.at === 'hall' ? ' and explores' : ''}. Tap it again to go together.` : `${name()} comes along!`); return true; }
+  return { TRICKS, fits, start, known, lead: V0, learn: n => { play1 = n; next = 0; }, G, S, T: t.T, t, dark, step, tap, dress, free, good, spots, meet, go, put, into };
 }
