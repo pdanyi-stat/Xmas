@@ -145,7 +145,7 @@ export function start(c) {
   const CREAM = '#f3e8cf', PALE = '#d9dcc0', SAGE = '#aebd9b', WHITE = '#f4f1e6', STEEL = '#c5cccb';
 
   /* Pictures of its own: one sheet for the signs, one for the frog medallion */
-  const canvas = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d'), w, h); return k; };
+  const canvas = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d'), w, h); k.keepable = true; return k; };
   /** A sitting frog seen from above, about two units tall, painted with whatever colour is set. */
   function frog(g) {
     const e = (x, y, a, b, t = 0) => { g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); }; e(0, 0.12, 0.42, 0.58); e(0, -0.42, 0.36, 0.32); for (const s of [-1, 1]) { e(s * 0.24, -0.62, 0.13, 0.15); e(s * 0.5, 0.42, 0.2, 0.42, s * 0.75); e(s * 0.62, 0.72, 0.3, 0.1, s * -0.5); e(s * 0.5, -0.12, 0.3, 0.1, s * -0.55); for (const [x, y] of [[0.78, -0.42], [0.66, -0.46], [0.86, -0.32], [0.94, 0.62], [0.92, 0.76], [0.84, 0.88]]) { g.save(); g.translate(s * x, y); e(0, 0, 0.065, 0.065); g.restore(); } g.lineWidth = 0.07; g.lineCap = 'round'; g.beginPath(); for (const [x, y] of [[0.78, -0.42], [0.66, -0.46], [0.86, -0.32]]) { g.moveTo(s * 0.68, -0.25); g.lineTo(s * x, y); } for (const [x, y] of [[0.94, 0.62], [0.92, 0.76], [0.84, 0.88]]) { g.moveTo(s * 0.72, 0.74); g.lineTo(s * x, y); } g.stroke(); }
@@ -383,7 +383,8 @@ ${toned}
   function pass(to) { I.seq = { to, t: 0, shut: false }; I.free = ''; c.sound('swish'); }
   function updatePass(dt) {
     const q = I.seq, inn = q.to === 'room', back = inn ? 'out' : 'in'; if (I[back] > 0) { if (inn) I.out = Math.max(0, I.out - dt / 0.5), setOuter(I.out); else I.in = Math.max(0, I.in - dt / 0.5), setInner(I.in); if (I[back] > 0) return void (inn && (mist.value = 0.35 * (1 - I.out), fog.visible = true)); }
-    const was = q.t, past = v => was < v && q.t >= v || was === 0 && v === 0; if (!q.shut) { q.shut = true; if (inn) cross(true); else setTint(1); c.sound(inn ? 'hiss' : 'click'); }
+    const was = q.t, past = v => was < v && q.t >= v || was === 0 && v === 0; if (!q.shut) { q.shut = true; if (inn) cross(true); else setTint(1); I.held = 0; c.sound(inn ? 'hiss' : 'click'); }
+    if (!inn && !c.claim('hall')) { I.held = (I.held || 0) + dt; mist.value = Math.max(mist.value, 0.85 * S(I.held, 0, 0.9)); fog.visible = true; if (c.live()) setLamp(Math.max(0, I.green - dt * 1.6)); return; }   // the frogs let go, and the hall comes back, behind shut doors
     if (inn && !I.ready && q.t > 0.9) { q.t = 0.9; return; } q.t += dt;          // the light stays red until the room is ready
     if (inn) { mist.value = S(q.t, 0, 0.3) * (1 - 0.35 * S(q.t, 1.2, 1.6)); mist.value = Math.max(mist.value, 0.35 * (1 - S(q.t, 0, 0.5))); fog.visible = true; setLamp(S(q.t, 0.8, 1.35)); if (past(0.7)) c.sound('hiss'); if (past(1.1)) c.sound('croak'); setTint(1 - S(q.t, 1, 1.6)); if (q.t > 1.6 || q.t > 1.55 && c.still()) { I.free = 'room'; c.sound('swish'); } }
     else { setLamp(S(q.t, 0.35, 0.85)); if (past(0.8)) c.sound('click'); if (q.t > 1) { cross(false); I.free = 'hall'; c.sound('swish'); } }
@@ -479,15 +480,16 @@ ${toned}
     renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(stage, eye); renderer.setScissorTest(false); renderer.autoClear = true; for (const [q, k, v] of back.reverse()) q[k] = v; o.layers.disable(1); c.calm();
   }
   /** Out of sight: the pictures and shapes that only this room uses leave the graphics chip. Nothing is thrown away: they are sent there again, behind closed doors, before she comes back. */
-  function rest() {
-    if (!I.ready) return; const keep = new Set(), of = (root, f) => root?.traverse(o => { if (o.geometry) f(o.geometry); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) f(m[k]); if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) f(t); } } });
-    for (const r of [c.scene, lock, far]) of(r, q => keep.add(q)); of(room, q => { if (!keep.has(q) && !q.isRenderTargetTexture) { keep.add(q); q.dispose(); } }); warm = null; I.ready = false; I.rested = (I.rested || 0) + 1;
+  function rest(all) {
+    if (!I.ready && !(all && warm)) return; const keep = new Set(), of = (root, f) => root?.traverse(o => { if (o.geometry) f(o.geometry); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) f(m[k]); if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) f(t); } } });
+    for (const r of [c.scene, lock, far]) of(r, q => keep.add(q)); of(room, q => { if (!keep.has(q) && !q.isRenderTargetTexture) { keep.add(q); q.dispose(); } }); warm = null; I.ready = false; I.rested = (I.rested || 0) + 1; c.foldUp('frogs', room);
   }
   /** Is she on her way in? Then the room is loaded, and only then: with every room in memory at once the tablet's browser gives up. */
   const sought = () => I.at !== 'hall' || I.go.length > 0 || player.z < -3.9 && Math.abs(player.x) < 1.7 && Math.cos(player.yaw) > 0.3; let gone = 0;
-  function build(dt) {
+  function build(dt, may) {
     if (I.ready) { gone = dt === undefined || sought() ? 0 : gone + dt; if (gone > 2.5) rest(); return; } if (dt !== undefined && !sought()) return; const shut = I.at === 'lock' || dt === undefined, most = shut ? 24 : 6;   // behind closed doors there is time for more
     if (tasks.length) { if (!tasks[0].light && !quiet(dt)) return; const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < most && (tasks[0].light || shut)); c.calm(); return; }
+    if (c.live() && !may && !(I.away && I.seq?.to !== 'hall') || !c.claim('frogs')) return;   // onto the graphics chip only once the room she comes from has left it
     if (!warm) { c.slim?.(room); warm = []; for (const g of [lock, far, c.footprint]) g?.traverse?.(o => { if (o.isMesh || o.isPoints) warm.push([o, g]); }); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
     /* the airlock and its doors move into this scene at the switch-over, so they are drawn here once too and put straight back */
     const t1 = performance.now(); while (warm.length) { const q = warm.pop(); if (q.isObject3D) ready(q); else { const [o, g] = q, home = g.parent, i = home ? home.children.indexOf(g) : 0; if (home !== stage) stage.add(g); ready(o); if (home && home !== stage) { home.add(g); home.children.splice(i, 0, home.children.pop()); } else if (!home) stage.remove(g); } if (warm.length && performance.now() - t1 > most) return; } I.ready = true;
@@ -497,5 +499,5 @@ ${toned}
   const shutAll = () => { I.seq = null; I.go = []; I.free = ''; I.out = I.in = 0; setOuter(0); setInner(0); setLamp(0); };
   function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; far.visible = true; room.visible = true; return true; }
   function leave() { cross(false); shutAll(); I.at = 'hall'; EYE.k = 0; EYE.h = null; if (c.camera.zoom !== 1) { c.camera.zoom = 1; c.camera.updateProjectionMatrix(); } }
-  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, prepare: () => build(), get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, prepare: may => build(undefined, may), get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }
