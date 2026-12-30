@@ -4,11 +4,11 @@
 
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
-import { homes as makeHomes } from './giants-homes.js?v=6';
-import { animals as makeAnimals } from './giants-animals.js?v=10';
-import { care as makeCare } from './giants-care.js?v=8';
+import { homes as makeHomes } from './giants-homes.js?v=7';
+import { animals as makeAnimals } from './giants-animals.js?v=11';
+import { care as makeCare } from './giants-care.js?v=9';
 import { ways, loose } from './giants-escape.js?v=2';
-import { vetWagon } from './giants-vet.js?v=1';
+import { vetWagon } from './giants-vet.js?v=2';
 
 /* Sizes in metres; x runs west (smaller is farther from the door), z north to south, y counts from the floor */
 export const D = {
@@ -353,7 +353,7 @@ export function start(c) {
     const west = Math.sin(player.yaw) > 0.3, east = Math.sin(player.yaw) < -0.3;
     if (I.at === 'amph') { const want = !A.busy && (Math.abs(player.z - AX) < 0.9 && player.x < -8.7 || I.go.length > 0 && I.go[0].x < -10.5); slide('out', want, dt); if (player.x < W0.x1 - 0.68 && I.out > 0) { I.at = 'lock'; pass('room'); } }
     else if (I.at === 'lock') { if (I.seq) updatePass(dt); else { slide(I.free === 'room' ? 'in' : 'out', true, dt); if (I.free === 'room' && player.x > W0.x1 - 0.85 && east) pass('amph'); else if (I.free === 'amph' && player.x < W0.x0 + 0.75 && west) pass('room'); } if (I.free === 'room' && player.x < H.x1 - 0.35) I.at = 'room'; if (I.free === 'amph' && player.x > -10.6) { I.at = 'amph'; setLamp(0); } }
-    else { slide('in', nearX(H.x1, I.in > 0 ? 2.6 : 2.1) && !care?.busy || I.go.length > 0 && I.go[0].x > H.x1, dt); if (player.x > W0.x0 + 0.55 && I.in > 0) { I.at = 'lock'; pass('amph'); } }
+    else { slide('in', nearX(H.x1, I.in > 0 ? 2.6 : 2.1) && !care?.busy || K.doors || I.go.length > 0 && I.go[0].x > H.x1, dt); if (player.x > W0.x0 + 0.55 && I.in > 0) { I.at = 'lock'; pass('amph'); } }
     lead(); prints.value = I.ready ? 9.5 * clamp(1 - (I.at === 'room' ? 1 : 0), 0, 1) : I.n0 ? 9 * done() : 0; porchLight(I.away ? 1 : A.day.value ?? 1); if (!I.away) return false;   // the way in is as bright as the room she sees it from
     if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); porch.visible = lock.visible = I.in > 0 || I.tint < 1; far.visible = true; const d = 0.35 + 0.65 * day.value; for (const m of glass.slice(2)) m.color.setScalar(d); } else { porch.visible = lock.visible = far.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
     lightsStep(dt); view(dt); if (I.ready) { c.viewStep(dt); if (I.at !== 'room' && (care.busy || care.JOB.tool || care.away.length)) care.stop(); if (!paused) { homes.update?.(dt); zoo.update(dt); care.update(dt); out.update(dt); visit.update(dt); spooky(dt); } } c.steps(dt); return true;

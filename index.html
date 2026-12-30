@@ -8655,7 +8655,7 @@ if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-ki
     kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
   // The Hall of Giants behind the west wall of the amphibian room
-  if (ROOMKIT.west) bring('giants', ['giants?v=19', 'giants-homes?v=6', 'giants-animals?v=10', 'giants-care?v=8', 'giants-escape?v=2', 'giants-inside?v=1', 'giants-vet?v=1', 'giants-station?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
+  if (ROOMKIT.west) bring('giants', ['giants?v=20', 'giants-homes?v=7', 'giants-animals?v=11', 'giants-care?v=9', 'giants-escape?v=2', 'giants-inside?v=1', 'giants-vet?v=2', 'giants-station?v=2', 'keeper-kit?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
     // a parent's look at the hall starts in front of its doors, as soon as the amphibian room stands
     if (/^(hall|wagon)/.test(TRY)) (function near() { if (AMPH.I.at !== 'hall') return; if (!AMPH.ready) AMPH.prepare(true); else if (!titled) { AMPH.enter(); Object.assign(player, { x: -6.4, z: BIGHALL.D.AX, yaw: Math.PI / 2, pitch: -0.02 }); return; } requestAnimationFrame(near); })(); });
 });
