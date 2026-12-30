@@ -196,7 +196,7 @@ export function guests(k) {
   const flat = (geo, m, n, order) => { const q = new THREE.Mesh(geo, m); q.renderOrder = order; groups[n].add(q); return q; };
   const names = [];
   function drawName(p) {
-    const s = names[p.n], n = k.K.called(p.list[0]), g = s.g, W = 512, HH = 256; if (s.was === n + document.fonts.status) return; s.was = n + document.fonts.status; g.fillStyle = '#fbf1d8'; g.fillRect(0, 0, W, HH); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, W, 60); g.fillStyle = '#c8683f'; for (let q = 16; q < W + 16; q += 32) { g.beginPath(); g.arc(q, 60, 15, 0, Math.PI); g.fill(); } g.textAlign = 'center'; g.textBaseline = 'middle'; const fit = (t, x, y, w, f, b = 600) => { do g.font = `${b} ${f}px Fredoka, "IBM Plex Sans", system-ui, sans-serif`; while (g.measureText(t).width > w && --f > 13); g.fillText(t, x, y); }; g.fillStyle = '#fbf4e2'; fit('My name is', W / 2, 32, 320, 42); g.fillStyle = n ? '#26303a' : '#b4532a'; fit(n || 'Name me!', W / 2, 166, W - 70, n ? 112 : 90); s.t.needsUpdate = true;
+    const s = names[p.n], n = k.K.called(p.list[0]), g = s.g, W = 512, HH = 256; const sig = n + document.fonts.status + (p.vet || ''); if (s.was === sig) return; s.was = sig; g.fillStyle = '#fbf1d8'; g.fillRect(0, 0, W, HH); g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, W, 60); g.fillStyle = '#c8683f'; for (let q = 16; q < W + 16; q += 32) { g.beginPath(); g.arc(q, 60, 15, 0, Math.PI); g.fill(); } g.textAlign = 'center'; g.textBaseline = 'middle'; const fit = (t, x, y, w, f, b = 600) => { do g.font = `${b} ${f}px Fredoka, "IBM Plex Sans", system-ui, sans-serif`; while (g.measureText(t).width > w && --f > 13); g.fillText(t, x, y); }; g.fillStyle = '#fbf4e2'; fit(p.vet || 'My name is', W / 2, 32, 320, 42); g.fillStyle = n ? '#26303a' : '#b4532a'; fit(n || 'Name me!', W / 2, 166, W - 70, n ? 112 : 90); s.t.needsUpdate = true;
   }
   const bowls = [];
   const RIMS = [2.09, 1.84], TOPS = [];
@@ -310,7 +310,7 @@ export function guests(k) {
   const who = n => k.K.called(A[n]) || PL[n].says, Who = n => who(n).replace(/^./, v => v.toUpperCase());
   const noseI = () => V(0, 0.0, 0.05).applyMatrix4(Mx[0]);
   function feed(n) {
-    if (k.K.JOB.run) return; if (night()) return c.say(`${Who(n)} is asleep. Breakfast is when the lights are on.`); if (!n && I.food) return; if (clock - fed[n] > 240) eaten[n] = 0; if (!left[n]) return c.say(eaten[n] >= 4 ? `${Who(n)} is full for now.` : 'The bowl is empty. Fresh food is in the little fridge under the desk, in the keeper’s corner!'); left[n]--; heap(n, left[n] / 4); c.sound('rustle');
+    if (k.K.JOB.run) return; if (A[n].gone) return c.say(`${Who(n)} is at the vet clinic today.`); if (night()) return c.say(`${Who(n)} is asleep. Breakfast is when the lights are on.`); if (!n && I.food) return; if (clock - fed[n] > 240) eaten[n] = 0; if (!left[n]) return c.say(eaten[n] >= 4 ? `${Who(n)} is full for now.` : 'The bowl is empty. Fresh food is in the little fridge under the desk, in the keeper’s corner!'); left[n]--; heap(n, left[n] / 4); c.sound('rustle');
     if (n) { const f = (l => l[Math.random() * l.length | 0])(FRUIT.filter(f => !f.on)), onto = Math.random() < 0.4 ? 0 : 0.45; Object.assign(f, { on: true, t: 0, floor: undefined, fun: false, q: 0, want: 1 + (Math.random() * 3 | 0), wet: false, bites: 0, rest: 0, v: V(), at: V(clamp(T.at.x + Math.sin(T.yaw) * onto + 0.03, -0.62, 0.62), WET + 0.55, clamp(T.at.z + Math.cos(T.yaw) * onto * 0.7, -1.15, -0.35)) }); f.m.visible = true; f.m.scale.setScalar(1.45); f.m.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
     else { const h = I.P[1], f = I.dir[1], a = Math.atan2(f.x, f.z), x = h.x + Math.sin(a) * 0.135, z = h.z + Math.cos(a) * 0.135, y = Math.max(top(0, x, z, h.y + 0.08), h.y - 0.1) + 0.012; I.food = { t: 0, from: V(x, y + 0.75, z), at: V(x, y, z), n: 0 }; }
   }
@@ -343,7 +343,7 @@ export function guests(k) {
     const f = I.food, m = bite?.[0]; if (!f) return; f.t += dt; m.visible = true; if (f.t < 0.7) { m.position.copy(f.from).lerp(f.at, S(f.t, 0, 0.7) ** 1.4); m.rotation.set(Math.sin(f.t * 9) * 0.5, f.t * 3, 0); return; }
     const q = f.t - 0.7; if (q < 1.1) { I.ty = 0; I.tp = -0.55; m.position.copy(f.at); m.rotation.set(0, 2, 0); } else if (q < 3.6) { I.tp = 0.1 + 0.05 * Math.sin(q * 16); if (!f.n) { f.n = 1; c.sound('crunch'); } if (q > 2 && f.n === 1) { f.n = 2; c.sound('crunch'); } m.position.copy(noseI()).addScaledVector(I.dir[1], -0.05 * S(q, 1.4, 3.4)).y -= 0.012 + 0.008 * S(q, 1.4, 3.4); m.scale.setScalar(1); m.visible = q < 3.3; I.bones && (I.mesh.material.userData.u.uJaw.value = 0); } else { m.scale.setScalar(1); I.tp = 0.05; done(0); }
   }
-  function greet(n) { if (n) { T.blink = 0.26; if (!night() && !T.wait && !T.food && !T.up) { friendly(0, false); PAL.t = Math.max(PAL.t, 8); PAL.wait = 9; if (!PAL.act) showOff(); } } else { I.look = 4; I.bob = night() ? 9 : 0; va.set(player.x, player.y + 1.4, player.z); groups[0].worldToLocal(va).sub(I.P[1]); const f = I.dir[1], y = Math.atan2(va.x, va.z) - Math.atan2(f.x, f.z); I.ty = clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.9, 0.9); I.tp = 0.22; } }
+  function greet(n) { if (A[n].gone) return; if (n) { T.blink = 0.26; if (!night() && !T.wait && !T.food && !T.up) { friendly(0, false); PAL.t = Math.max(PAL.t, 8); PAL.wait = 9; if (!PAL.act) showOff(); } } else { I.look = 4; I.bob = night() ? 9 : 0; va.set(player.x, player.y + 1.4, player.z); groups[0].worldToLocal(va).sub(I.P[1]); const f = I.dir[1], y = Math.atan2(va.x, va.z) - Math.atan2(f.x, f.z); I.ty = clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.9, 0.9); I.tp = 0.22; } }
 
   /* ── Every moment, and taps ── */
   let far = 0;
@@ -358,7 +358,7 @@ export function guests(k) {
   const FX = 0.86, FZ = -1.2, LEVEL = { y: 0 }, setLevel = y => { LEVEL.y = y; for (const m of TOPS) m.scale.y = (WET + y) / WET; };
   function update(dt) {
     if (groups[1].visible) fizz(dt); clock += dt; for (const n of [0, 1]) if (soon[n] && !k.K.JOB.run) { soon[n] = false; feed(n); } const facing = Math.cos(player.yaw) < 0.62; for (const g of groups) g.visible = facing; parts.gs.visible = facing; if (!facing) { far += dt; if (far > 25 && !I.food && !I.still) { far = 0; settle((I.spot + 1 + (Math.random() * 2 | 0)) % 3); } return; }
-    const d = 0.3 + 0.7 * day.value; for (const s of names) s.m.color.setScalar(0.62 * d + 0.32); veilW.opacity = 0.16 + 0.1 * (1 - day.value) + 0.3 * (FIZZ.over || 0); { const o = FIZZ.over || 0; veilW.color.setRGB((0.12 + 0.24 * o) * d, (0.36 - 0.04 * o) * d, (0.32 - 0.12 * o) * d); } lineW.color.setRGB(0.42 * d, 0.62 * d, 0.58 * d); poseIguana(dt); poseTurtle(dt);
+    const d = 0.3 + 0.7 * day.value; for (const s of names) s.m.color.setScalar(0.62 * d + 0.32); veilW.opacity = 0.16 + 0.1 * (1 - day.value) + 0.3 * (FIZZ.over || 0); { const o = FIZZ.over || 0; veilW.color.setRGB((0.12 + 0.24 * o) * d, (0.36 - 0.04 * o) * d, (0.32 - 0.12 * o) * d); } lineW.color.setRGB(0.42 * d, 0.62 * d, 0.58 * d); I.mesh.visible = !A[0].gone; T.mesh.visible = !A[1].gone; if (T.bub && A[1].gone) T.bub.mesh.visible = false; if (!A[0].gone) poseIguana(dt); if (!A[1].gone) poseTurtle(dt);      // one of them may be at the vet
   }
   const lo = V(), ld = V();
   /** Which of the two a tap is meant for: anywhere in its window. */
@@ -372,5 +372,5 @@ export function guests(k) {
   }
   function move() { I = iguana(); settle(Math.random() * 3 | 0); poseIguana(0); }
   function swim() { T = turtle(); T.u = Math.random() * 6; { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: '#e8fbff', transparent: true, opacity: 0.55, depthWrite: false }), 9); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; groups[1].add(m); T.bub = { mesh: m, at: Array.from({ length: 9 }, () => ({ p: V(), t: 9, s: 0 })) }; } poseTurtle(0); front(); }
-  return { prep, paint, scenery, move, swim, update, tap, feed, settle, greet, PL, get I() { return I; }, get T() { return T; }, PAL, showOff, groups, top };
+  return { iguana: () => I = iguana(), turtle: () => T = turtle(), poseIguana, form: { iw, iu, id, LONG, JOINTS }, prep, paint, scenery, move, swim, update, tap, feed, settle, greet, PL, get I() { return I; }, get T() { return T; }, PAL, showOff, groups, top };
 }
