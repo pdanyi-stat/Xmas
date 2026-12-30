@@ -14,11 +14,11 @@ import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
 import { imaging } from './keepers-imaging.js?v=8';
 import { steps } from './keepers-steps.js?v=1';
 import { care } from './keepers-care.js?v=7';
-import { clinicPatients } from './keepers-patients.js?v=13';
-import { dueBack, VISITOR } from './keepers-visits.js?v=6';
-import { illness } from './keepers-needs.js?v=5';
+import { clinicPatients } from './keepers-patients.js?v=14';
+import { dueBack, VISITOR } from './keepers-visits.js?v=7';
+import { illness } from './keepers-needs.js?v=6';
 import { book } from './keepers-book.js?v=1';
-import { records } from './keepers-records.js?v=5';
+import { records } from './keepers-records.js?v=6';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   const { THREE, player, camera } = c, { box, soft, lathe, put, limb, apart } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils, TAU = Math.PI * 2, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', ease = k => k * k * (3 - 2 * k);
@@ -105,8 +105,8 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
     }, to);
   }
   const WIN = [-9.25, -7.55, 1.12, 2.3];
-  const hinge = (D, to) => { const G = new THREE.Group(); G.position.set(D.x - D.w, 0, D.z); const B = apart(() => { const a = 0.006, b = D.w * 2 - 0.006, y = F + 0.012, t = F + D.h - 0.012; box(K.mint, a, b, y, F + 1.15, -0.025, 0.025); box(K.mint, a, b, F + 1.8, t, -0.025, 0.025); box(K.mint, a, a + 0.17, F + 1.15, F + 1.8, -0.025, 0.025); box(K.mint, b - 0.17, b, F + 1.15, F + 1.8, -0.025, 0.025); box(K.steel, a + 0.02, b - 0.02, F + 0.02, F + 0.26, -0.03, 0.03); for (const s of [-1, 1]) { put(K.steel, new THREE.BoxGeometry(0.14, 0.02, 0.022), b - 0.1, F + 1.03, s * 0.06); put(K.steel, new THREE.BoxGeometry(0.02, 0.02, 0.06), b - 0.04, F + 1.03, s * 0.04); } }); G.add(B); const p = new THREE.Mesh(new THREE.PlaneGeometry(D.w * 2 - 0.34, 0.65), new THREE.MeshBasicMaterial({ color: '#cfeae4', transparent: true, opacity: 0.35, side: THREE.DoubleSide })); p.position.set(D.w, F + 1.475, 0); G.add(p); to.add(G); return G; };
-  const frame = (D, z0, z1) => { for (const s of [-1, 1]) box(K.deep, Math.min(D.x + s * D.w, D.x + s * (D.w + 0.08)), Math.max(D.x + s * D.w, D.x + s * (D.w + 0.08)), F, F + D.h + 0.08, z0, z1); box(K.deep, D.x - D.w, D.x + D.w, F + D.h, F + D.h + 0.08, z0, z1); box(K.floor, D.x - D.w, D.x + D.w, F - 0.05, F, z0, z1); };
+  const hinge = (D, to) => { const G = new THREE.Group(); G.position.set(D.x - D.w, 0, D.z); const B = apart(() => { c.doors.steelLeaf(c.fit(K.mint, K.deep, D.w, 0), { w: D.w - 0.002, h: D.h - 0.006, t: 0.05, pane: [0.176 - D.w, D.w - 0.176, 1.15, 1.8] }); }); G.add(B); const p = new THREE.Mesh(new THREE.PlaneGeometry(D.w * 2 - 0.34, 0.65), new THREE.MeshBasicMaterial({ color: '#cfeae4', transparent: true, opacity: 0.35, side: THREE.DoubleSide })); p.position.set(D.w, F + 1.475, 0); G.add(p); to.add(G); return G; };
+  const frame = (D, z0, z1) => { for (const [z, turn] of [[z0 + 0.03, Math.PI], [z1 - 0.03, 0]]) c.doors.casing(c.fit(K.mint, K.deep, D.x, z, turn), { w: D.w - 0.002, h: D.h - 0.002, band: 0.082, back: (z1 - z0) / 2 - 0.02, style: 'steel', role: 'rim' }); box(K.floor, D.x - D.w, D.x + D.w, F - 0.05, F, z0, z1); };
   const label = (words, D, z, yaw, to, color = '#2f7f6d') => { const p = paper(512, 128, (g, w, h) => { g.fillStyle = color; g.fillRect(0, 0, w, h); g.strokeStyle = '#eaf7f1'; g.lineWidth = 5; g.strokeRect(9, 9, w - 18, h - 18); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 74; do g.font = `600 ${s}px ${FF}`; while (g.measureText(words).width > w - 60 && --s > 20); g.fillText(words, w / 2, h / 2 + 4); }), m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshBasicMaterial({ map: p.t })); m.position.set(D.x, F + D.h + 0.2, z); m.rotation.y = yaw; to.add(m); return m; };
 
   /** Only the door in the kitchen wall, ready from the start, so that it can be seen from there. */
