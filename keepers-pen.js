@@ -14,16 +14,20 @@ export function pen(k) {
   /** A leaf of length 1 along +z from its stalk. slim: bamboo; curl: how much a dry one rolls up. */
   const leaf = (wide, curl, sag, n = 5) => { const g = new THREE.PlaneGeometry(1, 1, 2, n), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5, s = p.getX(i) * 2, w = wide * Math.pow(Math.sin(Math.PI * Math.pow(clamp(t, 0.01, 0.995), 0.8)), 0.85); p.setXYZ(i, s * w * Math.cos(curl * Math.abs(s)), Math.abs(s) * w * Math.sin(curl) + sag * (t - t * t * 1.4) + 0.012 * s * Math.sin(t * 9), t); u.setXY(i, 0.5 + s * 0.5, t); } const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const q = a[i]; a[i] = a[i + 1]; a[i + 1] = q; } g.computeVertexNormals(); return g; }, M = (x, y, z, s, yaw, pitch = 0, roll = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ')), V(s, s, s));
 
-  function build() {
+  function* build() {
     const veins = pic(256, 512, (g, w, h) => { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, w, h); c.veil(g, 'cloud', '#a8a8a8', 0.5, 1); for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const Y = h * (0.96 - i * 0.086); for (const [q, lw, off] of [['rgba(60,50,40,.5)', 5, 3], ['rgba(255,255,245,.85)', 3, 0]]) { g.strokeStyle = q; g.lineWidth = lw; g.beginPath(); g.moveTo(w / 2, Y + off); g.quadraticCurveTo(w / 2 + s * w * 0.28, Y - 26 + off, w / 2 + s * w * 0.5, Y - 72 + off); g.stroke(); } } g.fillStyle = 'rgba(70,56,40,.5)'; g.fillRect(w / 2 - 6, 0, 12, h); g.fillStyle = '#fffdf0'; g.fillRect(w / 2 - 3, 0, 6, h); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(60,36,16,${0.1 + 0.3 * rnd()})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + 5 * rnd() ** 3, 0, 7); g.fill(); } }, false);
+    yield;
     const soil = c.tex.litter || pic(512, 512, (g, w) => { g.fillStyle = '#3b2615'; g.fillRect(0, 0, w, w); }, true), dry = mat('#fff', { map: veins, vertexColors: true, side: THREE.DoubleSide, gloss: 0.1 }), green = mat('#fff', { map: veins, vertexColors: true, side: THREE.DoubleSide, gloss: 0.5 });
     // Ground
     { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 34, 34).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Z = p.getZ(i), d = Math.hypot(X - POOL.x, Z - POOL.z); p.setY(i, d < POOL.r ? y - 0.03 : ground(X, Z)); u.setXY(i, X / 0.62, Z / 0.62); } g.computeVertexNormals(); ward.add(new THREE.Mesh(g, mat('#b08a5c', { map: soil, gloss: 0.06, grit: 0.35 }))); }
     // Fallen leaves: broad ones, and the long thin ones of bamboo
     { const H = heap(), broad = [leaf(0.24, 0.35, 0.12), leaf(0.2, 0.7, 0.2), leaf(0.28, 0.15, 0.06)], slim = [leaf(0.075, 0.5, 0.1, 4), leaf(0.06, 0.2, 0.2, 4)], browns = ['#a8713a', '#8a5226', '#c08a48', '#6f4220', '#b5652c', '#94683c', '#d0a05a'], tans = ['#d9c48c', '#c8ad6c', '#e2d2a0', '#b0935a']; for (let i = 0; i < 250; i++) { const thin = i % 5 > 2, X = rand(x0 + 0.03, x1 - 0.05), Z = rand(z0 + 0.04, z1 - 0.06); if (Math.hypot(X - POOL.x, Z - POOL.z) < POOL.r + 0.05 || Math.hypot(X - DISH.x, Z - DISH.z) < 0.13) continue; const s = thin ? rand(0.07, 0.13) : rand(0.055, 0.105), col = (thin ? tans : browns)[rnd() * (thin ? 4 : 7) | 0]; H.add((thin ? slim : broad)[rnd() * (thin ? 2 : 3) | 0], M(X, ground(X, Z) + 0.003 + 0.007 * rnd(), Z, s, rnd() * TAU, rand(-0.16, 0.1), rand(-0.25, 0.25)), col, browns[rnd() * 7 | 0]); } H.done(dry); }
+    yield;
     log(); water(); plants(green); food(); back(green);
+    yield;
     group(() => { // A slim daylight tube on two posts, and the nozzle that keeps the air damp
       for (const X of [x0 + 0.06, x1 - 0.03]) put(K.dark, new THREE.CylinderGeometry(0.01, 0.01, 0.98, 10), X, y + 0.47, z0 + 0.05); soft(K.dark, x0 + 0.04, x1 - 0.01, y + 0.94, y + 0.985, z0 + 0.03, z0 + 0.13, 0.01); box(K.lit, x0 + 0.08, x1 - 0.05, y + 0.932, y + 0.941, z0 + 0.05, z0 + 0.11); put(K.steel, new THREE.CylinderGeometry(0.006, 0.012, 0.05, 10), x0 + 0.6, y + 0.91, z0 + 0.16); });
+    yield;
     blob((x0 + x1) / 2, (z0 + z1) / 2, 2.1, 2, 0.6);
   }
 
