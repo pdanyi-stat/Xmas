@@ -51,7 +51,7 @@ export function start(c) {
       g.globalAlpha = 1; g.restore(); }
     for (const v of [0, 512, 1024]) for (const [w, k] of [[4.5, '#6d5a55'], [2.4, '#c8a873']]) { g.fillStyle = k; g.fillRect(v - w / 2, 0, w, 1024); g.fillRect(0, v - w / 2, 1024, w); } }), true);
   const SHINE = { name: 'shine', light: `{ vec3 v = normalize(vP - cameraPosition), R = vec3(v.x, -v.y, v.z); float f = .05 + .95 * pow(1. - R.y, 5.); vec2 q = vP.xz + R.xz / max(R.y, .04) * ${H.toFixed(2)} - vec2(0., ${ZC.toFixed(2)}); float soft = .5 + 2.2 * (1. - R.y); vec2 e = smoothstep(vec2(soft), vec2(-soft), abs(q) - vec2(${LIGHTWELL.x}, ${LIGHTWELL.z}));
-      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5 + vec3(.5, .48, .44) * f * .5 * uD); }` };
+      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5${c.shine ? '' : ' + vec3(.5, .48, .44) * f * .5 * uD'}); }` };
   /* Under water: light nets drift over everything, and weeds sway */
   const NET = `{ vec2 q = vP.xz * .55 + vP.y * .3; float n = texture2D(uRip, q + uT * vec2(.021, .013)).x + texture2D(uRip, q * 1.7 - uT * vec2(.017, .024)).y - 1.; outgoingLight *= 1. + (pow(max(0., 1. - abs(n) * 5.), 3.) * .55 - .08) * mix(.35, 1., uD); }`, SWAY = 'transformed.xz += vec2(sin(uT * .9 + position.x * 3. + position.y * 2.2), cos(uT * .75 + position.z * 3. + position.y * 2.)) * .028;';
   const cloth = c.cloth, foliage = { ...cloth, side: THREE.DoubleSide, alphaTest: 0.28, alphaToCoverage: true };
@@ -85,7 +85,7 @@ export function start(c) {
   }
   const mats = {};
   function flush(which, home) {
-    for (const [key, list] of heap) { const [b, into, kind] = key.split('|'); if (b !== which) continue; heap.delete(key); const air = b === 'lock', m = mats[kind + b] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]); const mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (into ? parts[into] : home).add(mesh); }
+    for (const [key, list] of heap) { const [b, into, kind] = key.split('|'); if (b !== which) continue; heap.delete(key); const air = b === 'lock', m = mats[kind + b] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]); if (!m.userData.key) { if (kind === 'terrazzo' && which === 'room') c.shine?.(m, { x0: -X, x1: X, z0: ZN, z1: ZS, floor: FL, h: H, isle: [-A * 0.85, A * 0.85, ZC - B * 0.85, ZC + B * 0.85], over: [0.1, 0.6], root: stage, k: 1.3 }); } const mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (into ? parts[into] : home).add(mesh); }
   }
   const parts = {};
   /** Furniture for the keeper's corner, in the first room's wood: the grain runs the long way of every board. */
