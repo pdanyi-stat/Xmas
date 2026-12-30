@@ -7,7 +7,7 @@
    Rows in the clinic's own list: "need boa 0 quiet", then "need boa 0 found" (by a checkup)
    or "need boa 0 told" (by the watch). "patient boa done" settles it.
    ════════════════════════════════════════════════════════════════════ */
-import { HALL, WET, VISITOR, nextUp, turnOf, dueBack } from './keepers-visits.js?v=3';
+import { HALL, WET, VISITOR, nextUp, turnOf, dueBack } from './keepers-visits.js?v=4';
 import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=1';
 /** Where each one lives, what the exam light shows, and the news in plain words. */
 export const SIGNS = {
