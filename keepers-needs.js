@@ -7,7 +7,7 @@
    Rows in the clinic's own list: "need boa 0 quiet", then "need boa 0 found" (by a checkup)
    or "need boa 0 told" (by the watch). "patient boa done" settles it.
    ════════════════════════════════════════════════════════════════════ */
-import { HALL, WET, VISITOR, nextUp, turnOf, dueBack } from './keepers-visits.js?v=5';
+import { HALL, WET, VISITOR, GIANTS, nextUp, turnOf, dueBack, giantNext } from './keepers-visits.js?v=6';
 import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=2';
 /** Where each one lives, what the exam light shows, and the news in plain words. */
 export const SIGNS = {
@@ -34,18 +34,20 @@ export function illness({ c, on, trial, visiting, inWard }) {
   const name = o => { const n = c.named?.({ k: o.key, i: o.i, c: '' }); return n || 'The ' + ({ leaf: 'leaf frog', toad: 'crested toad', pouch: 'marsupial frog' }[o.id] || KIND[o.id][1].replace(/^(Spider|Tomato|Eastern|Mountain|Bullsnake|King|Black|Blunt|Timber|Diamondback)/, q => q.toLowerCase())); }, news = o => signOf(o)[2](name(o));
   /** Somebody falls ill: in turns, never one that waits for its medicine. id: this very one. */
   function begin(id) { const l = rows(), who = id || nextUp(l, a => (HALL.includes(a) || WET.includes(a) && !!c.amph?.()) && !c.unwell?.(`${SIGNS[a][0]} ${turnOf(l, a, VISITOR[a]?.[1] || 1)}`)), o = { id: who, i: turnOf(l, who, VISITOR[who]?.[1] || 1), ail: ailFor(l, who) }; if (who) note(o, 'quiet'); }
+  /** A giant needs the vet: the watch says it, and the wagon waits in its hall. False while the watch is busy. */
+  function giant(id) { if (!c.news?.(`${GIANTS[id][1]} The vet wagon waits in the Hall of Giants!`, 'needs', 9)) return false; c.clinicNote?.(`wagon ${id} call`); return true; }
   /** The watch says it. */
   function tell(o) { if (!c.news?.(`${news(o)} Time for the vet clinic!`, 'needs', 9)) return; S.told = Date.now(); note(o, 'told'); }
   function step(dt) {
     if (!on() || c.busy() || c.paused()) return; S.play += dt; if ((S.t -= dt) > 0) return; S.t = 1; const o = all()[0], now = Date.now(), today = dayOf(now);
     if (!o) {
-      S.who = ''; if (visiting()) return; const l = rows().filter(q => /^(patient|need) /.test(q[1])), last = l.reduce((a, q) => Math.max(a, q[0]), 0), due = dueBack(l); if (last !== S.last) { if (S.last) S.play = 0; S.last = last; }
+      S.who = ''; if (visiting()) return; const l = rows().filter(q => /^(patient|need|wagon) /.test(q[1])), last = l.reduce((a, q) => Math.max(a, q[0]), 0), due = dueBack(l); if (last !== S.last) { if (S.last) S.play = 0; S.last = last; }
       if (due && dayOf(last) === today) { if (dayOf(S.told) !== today && S.play > WAIT && !inWard() && c.news?.(`${name({ ...due, key: SIGNS[due.id][0] })} is due back at the vet clinic${due.back === 'bath' ? ' for a bath' : ' for a check'}.`, 'needs', 8)) S.told = now; return; }
-      if (trial ? !last : dayOf(last) !== today && S.play > 20) begin(trial && !last ? trial.id : ''); return; }
+      if (trial ? !last : dayOf(last) !== today && S.play > 20) { const g = !trial && giantNext(l); if (g) giant(g); else begin(trial && !last ? trial.id : ''); } return; }
     if (S.who !== o.who) { S.who = o.who; S.since = S.play; } if (o.state !== 'quiet' || inWard() || visiting()) return;
     if (S.play - S.since > (trial?.wait || (dayOf(o.t) !== today ? 60 : WAIT))) tell(o);
   }
-  return { S, step, rows, open, begin, name, get live() { return on(); }, get all() { return on() ? all() : []; },
+  return { S, step, rows, open, begin, giant, name, get live() { return on(); }, get all() { return on() ? all() : []; },
     /** What a checkup sees: null for one that is well, or { line, news }. */
     sign(who) { const o = find(who); return o && o.state !== 'found' ? { line: signOf(o)[1], news: `${news(o)} It goes to the vet clinic now!`.replace(/It goes/, isHer(o.ail) ? 'She goes' : 'It goes') } : null; },
     /** The checkup is done, and she found it. */

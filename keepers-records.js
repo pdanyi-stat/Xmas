@@ -5,9 +5,9 @@
    new is saved: every page is read from the clinic's own list. A visit of today is typed in,
    key by key, the first time she opens the computer after it.
    ════════════════════════════════════════════════════════════════════ */
-import { SIGNS, signOf, needs } from './keepers-needs.js?v=4';
+import { SIGNS, signOf, needs } from './keepers-needs.js?v=5';
 import { KIND, PAGE } from './keepers-cases.js?v=2';
-import { dueBack } from './keepers-visits.js?v=5';
+import { dueBack, GIANTS, waiting } from './keepers-visits.js?v=6';
 /** What the page of a visit says. A later ailment of the same kind goes in as 'boa eyecap'; its row then ends with that word. */
 export const CHART = {
   gila: { kind: 'Gila monster', why: 'limped on a front leg', scan: 'X-ray', saw: 'two thin arm bones broken', help: 'soft wrap and a splint', next: 'the splint stays on for months' },
@@ -21,7 +21,9 @@ export const CHART = {
   toad: { kind: 'Crested toad', why: 'held up one toe', scan: 'X-ray', saw: 'a tiny break in one toe', help: 'rest, and nothing else', next: 'a new X-ray later', back: 'new bone grew across the break' },
   pouch: { kind: 'Marsupial frog', why: 'round, with bumps on her back', scan: 'ultrasound', saw: 'eggs in her pouch. Not ill at all!', help: 'a damp, quiet home', next: 'a look at the eggs later', back: 'the eggs are doing well' } };
 for (const id in KIND) CHART[id] ||= { kind: KIND[id][1] };
-export const chartOf = (id, what = '') => !(id === 'bender' && what === 'fungus') && PAGE[what] ? { kind: CHART[id].kind, ...PAGE[what] } : CHART[id];
+const WAGON = { limp: ['X-ray', 'a swollen wrist, nothing broken', 'cool wrap and rest', 'short walks for some weeks'], ball: ['tiny camera', 'a rubber ball in the stomach', 'sleepy medicine, then the ball came out', 'only balls too big to swallow'], joint: ['X-ray', 'a swollen elbow, good bones', 'medicine and a soft bed', 'soft ground to lie on'], nail: ['a close look at the foot', 'one toenail grown too long', 'washed, filed short, a soft boot', 'the boot stays on for two days'], stones: ['CT', 'smooth stones in the stomach', 'nothing! They belong there', 'a new checkup next year'] };
+CHART.wagon = { kind: 'Giants, at the vet wagon' };
+export const chartOf = (id, what = '') => id === 'wagon' ? { kind: GIANTS[what][0], why: GIANTS[what][2], scan: WAGON[what][0], saw: WAGON[what][1], help: WAGON[what][2], next: WAGON[what][3] } : !(id === 'bender' && what === 'fungus') && PAGE[what] ? { kind: CHART[id].kind, ...PAGE[what] } : CHART[id];
 const TALE = { name: n => `Came in a crate. Named ${n}`, xray: () => 'X-ray: a break in a back leg', tape: () => 'Leg taped to hold it still', check: () => 'New X-ray: the leg heals', foot: () => 'New foot printed and put on', walk: () => 'First walk on the new foot', wrap: () => 'Soft band, so the foot will not rub', scan: () => 'CT: healed, but too short for the shell', measure: () => 'Measured for wheels', wheels: () => 'Wheels printed and built', ride: () => 'First ride! House turtle now' };
 const TRICK = { twirl: 'the twirl', wheelie: 'the wheelie', donut: 'the donut', back: 'going backward', slide: 'the power slide', wall: 'one wheel up the wall' };
 
@@ -32,14 +34,15 @@ export function readCharts(rows) {
     const t = q[0], [w, a, b, ...r] = String(q[1] ?? '').split(' ');
     if (w === 'turtle' && a === 'named') T.name = [b, ...r].join(' ').slice(0, 14); else if (w === 'turtle' && a === 'did' && TALE[b]) T.l.push({ t, text: TALE[b](T.name || 'a turtle'), step: b }); else if (w === 'turtle' && a === 'made' && b === 'cart') { if (sets++) T.l.push({ t, text: 'New set of wheels' }); }
     else if (w === 'stairs') T.l.push({ t, text: 'Saved from the basement steps. Not hurt' }); else if (w === 'house' && a === 'learned' && TRICK[b]) T.l.push({ t, text: `Learned ${TRICK[b]}` });
-    else if (w === 'patient' && CHART[a] && /^(done|bath|back)$/.test(b)) { const last = V.findLast(v => v.id === a && v.what === 'done'); V.push(b === 'done' ? { t, id: a, i: +r[0] || 0, what: b, ail: r[1] || '' } : { t, id: a, i: last?.i || 0, what: b, n: +r[0] || 0, ail: last?.ail || '' }); }
+    else if (w === 'wagon' && GIANTS[a] && b === 'done') V.push({ t, id: 'wagon', i: 0, what: b, ail: a });
+    else if (w === 'patient' && SIGNS[a] && CHART[a] && /^(done|bath|back)$/.test(b)) { const last = V.findLast(v => v.id === a && v.what === 'done'); V.push(b === 'done' ? { t, id: a, i: +r[0] || 0, what: b, ail: r[1] || '' } : { t, id: a, i: last?.i || 0, what: b, n: +r[0] || 0, ail: last?.ail || '' }); }
   }
   for (const v of V) kinds.set(v.id, [...kinds.get(v.id) || [], v]); return { turtle: T, kinds, all: V };
 }
 
 export function records({ c, rows }) {
   const from = Date.now(), typed = new Set(), read = () => readCharts(rows()), S = { map: null, sig: '' };
-  const named = (id, i) => c.named?.({ k: SIGNS[id][0], i, c: '' }) || '', who = v => { const n = named(v.id, v.i); return CHART[v.id].kind + (n ? ': ' + n : ''); };
+  const named = (id, i) => id !== 'wagon' && c.named?.({ k: SIGNS[id][0], i, c: '' }) || '', who = v => { const n = named(v.id, v.i); return chartOf(v.id, v.ail).kind + (n ? ': ' + n : ''); };
   const fresh = () => read().all.filter(v => v.t >= from && !typed.has(v.t));
   const lines = v => { const C = chartOf(v.id, v.ail); return v.what === 'bath' ? [`BATH    ${v.n} of 5`, `AFTER   ${C.bath || 'clean and calm'}`] : v.what === 'back' ? [`CHECK   ${C.scan}`, `FOUND   ${C.back || 'all is well'}`] : [`WHY     ${C.why}`, `TEST    ${C.scan}`, `FOUND   ${C.saw}`, `HELP    ${C.help}`, `NEXT    ${C.next}`]; }, brief = v => { const C = chartOf(v.id, v.ail); return v.what === 'bath' ? `bath ${v.n} of 5` : v.what === 'back' ? C.back || 'all is well' : C.saw; };
   /** The little screen on the desk. */
@@ -56,14 +59,14 @@ export function records({ c, rows }) {
       start('MEDICAL RECORDS'); const R = read(), ill = needs(rows()).filter(o => o.state !== 'quiet'), ids = Object.keys(CHART).filter(id => R.kinds.has(id) || ill.some(o => o.id === id)), l = [], due = dueBack(rows());
       if (R.turtle.l.length) l.push([`Box turtle: ${R.turtle.name || 'no name yet'} (${R.turtle.l.length})`, turtle]);
       for (const id of ids) { const v = R.kinds.get(id) || [], n = [...new Set([...v, ...ill.filter(o => o.id === id)].map(q => named(id, q.i)).filter(Boolean))]; l.push([CHART[id].kind + (n.length ? ': ' + n.join(', ') : '') + (ill.some(o => o.id === id) ? ' !' : '') + (v.length ? ` (${v.length})` : ''), () => page(id)]); }
-      line(l.length ? 'Press a letter' : 'No patients yet. Help one, and its page starts here.', 'dim'); for (const o of ill) line(`${who(o)} NEEDS YOU!`, 'hot'); if (due) line(`${who(due)}: ${due.back} is next`);
+      line(l.length ? 'Press a letter' : 'No patients yet. Help one, and its page starts here.', 'dim'); for (const o of ill) line(`${who(o)} NEEDS YOU!`, 'hot'); if (due) line(`${who(due)}: ${due.back} is next`); { const g = waiting(rows()); if (g) line(`${GIANTS[g][0]} WAITS AT THE VET WAGON!`, 'hot'); }
       T.pick([...l.map(([t, f], i) => [L[i], t, f]), ...(R.all.length ? [['Z', 'Newest', newest]] : [])], T.wide()); line(); T.under(['0', 'Animal records', T.hall]); T.top();
     }
     function newest() { start('NEWEST'); for (const v of read().all.slice(-12).reverse()) { line(stamp(v.t), 'dim'); line(`${who(v)}: ${brief(v)}`); } line(); T.pick([['0', 'Menu', menu]]); T.top(); }
     async function turtle() { const { name, l } = read().turtle; start(`Box turtle: ${name || 'no name yet'}`); for (const q of l.slice(-40).reverse()) { line(stamp(q.t), 'dim'); line(q.text); } line(); T.pick([['0', 'Menu', menu]]); T.more(k => { if (k === 'SPACE') T.down(); }, []); T.top(); await T.roll(); }
     async function page(id) {
-      const l = (read().kinds.get(id) || []).slice(-20).reverse(), ill = needs(rows()).find(o => o.id === id && o.state !== 'quiet'), many = new Set(l.map(v => v.i)).size > 1; start(many || !l.length ? CHART[id].kind : who(l[0])); if (ill) { line(`${named(id, ill.i) || 'It'} NEEDS YOU!`, 'hot'); line(signOf(ill)[1]); }
-      for (const v of l) { line(); line(stamp(v.t), 'dim'); if (many) line(named(id, v.i) || `Number ${v.i + 1}`, 'hot'); for (const t of lines(v)) line(t); } line(); T.pick([['0', 'Menu', menu]]); T.more(k => { if (k === 'SPACE') T.down(); }, []); T.top(); await T.roll();
+      const l = (read().kinds.get(id) || []).slice(-20).reverse(), ill = needs(rows()).find(o => o.id === id && o.state !== 'quiet'), many = new Set(l.map(v => v.i)).size > 1; start(many || !l.length || id === 'wagon' ? CHART[id].kind : who(l[0])); if (ill) { line(`${named(id, ill.i) || 'It'} NEEDS YOU!`, 'hot'); line(signOf(ill)[1]); }
+      for (const v of l) { line(); line(stamp(v.t), 'dim'); if (id === 'wagon') line(who(v), 'hot'); else if (many) line(named(id, v.i) || `Number ${v.i + 1}`, 'hot'); for (const t of lines(v)) line(t); } line(); T.pick([['0', 'Menu', menu]]); T.more(k => { if (k === 'SPACE') T.down(); }, []); T.top(); await T.roll();
     }
     const l = fresh(); if (l.length) typeUp(l); else menu();
   }
