@@ -4,7 +4,7 @@
    and its color, watches it grow layer by layer, puts the pieces together with her finger,
    and tries it on the turtle. The pieces are the same ones the turtle then wears.
    ════════════════════════════════════════════════════════════════════ */
-import { maker } from './clinic-maker.js?v=1';
+import { maker } from './clinic-maker.js?v=2';
 export const PLASTICS = [['Orange', '#ff8a4c'], ['Yellow', '#ffd23f'], ['Green', '#7ccf5a'], ['Blue', '#4aa8ea'], ['Purple', '#a77bea'], ['Pink', '#ff7fb0']];
 export function printer(k) {
   const { THREE, c, F, V, K, W, T, group, ward, screen, buttons, blob, walkTo, say, ride, turtle, hands, box, soft, lathe, put, limb } = k, { clamp, lerp } = THREE.MathUtils, { player } = c, z1 = W.z1, TOP = F + 0.9, P = { x: 17.98, z: z1 - 0.33, bed: F + 1.0, w: 0.24 }, MAT = { x: 17.02, z: z1 - 0.34, y: TOP + 0.012 }, SOLID = [16.0, 18.5, z1 - 0.64, z1], ease = q => q * q * (3 - 2 * q); let B = null;
