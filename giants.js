@@ -6,9 +6,9 @@
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
 import { homes as makeHomes } from './giants-homes.js?v=7';
 import { animals as makeAnimals } from './giants-animals.js?v=11';
-import { care as makeCare } from './giants-care.js?v=9';
+import { care as makeCare } from './giants-care.js?v=10';
 import { ways, loose } from './giants-escape.js?v=2';
-import { vetWagon } from './giants-vet.js?v=2';
+import { vetWagon } from './giants-vet.js?v=3';
 
 /* Sizes in metres; x runs west (smaller is farther from the door), z north to south, y counts from the floor */
 export const D = {
