@@ -10,7 +10,7 @@
 import { vipers } from './keepers-vipers.js?v=10';
 import { cellar } from './keepers-cellar.js?v=10';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
-const clinic = (await import('./keepers-clinic.js?v=9').catch(() => null))?.clinic || null;
+const clinic = (await import('./keepers-clinic.js?v=10').catch(() => null))?.clinic || null;
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
@@ -616,7 +616,7 @@ export function start(c) {
   /** Close to the front the cart finds its own parking place beside the fridge, and she steps up to it. */
   function dock() { const Q = RIDE; Q.phase = 'dock'; Q.t = Q.u = 0; Q.path = line([[Q.x, Q.z], [(Q.x + 0.62) / 2, Math.max(Q.z + 0.3, 5.7)], [0.7, 6.5], [0.7, 7.5]]); c.stroll(c.fridge.view()); }
 
-  const ward = clinic?.({ c, F, stage, go: () => I.go, vipers: () => nest, cellar: () => down, cart: () => RIDE.on, warm: (...a) => warm(...a) }), inWard = () => !!ward?.inside;
+  const ward = clinic?.({ c, F, stage, go: () => I.go, vipers: () => nest, cellar: () => down, cart: () => RIDE.on, warm: (...a) => warm(...a), cold: root => WARM.delete(root) }), inWard = () => !!ward?.inside;
 
   /* ── In and out ──────────────────────────────────────────────────── */
   const I = { away: false, at: 'hall', one: 0, two: 0, three: 0, four: 0, was: false, asked: false, go: [], walk: null, turn: 0, tip: 0 }; let clock = 0;
