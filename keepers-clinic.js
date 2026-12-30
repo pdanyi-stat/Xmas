@@ -14,11 +14,11 @@ import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
 import { imaging } from './keepers-imaging.js?v=8';
 import { steps } from './keepers-steps.js?v=1';
 import { care } from './keepers-care.js?v=7';
-import { clinicPatients } from './keepers-patients.js?v=15';
-import { dueBack, VISITOR } from './keepers-visits.js?v=8';
-import { illness } from './keepers-needs.js?v=7';
+import { clinicPatients } from './keepers-patients.js?v=16';
+import { dueBack, VISITOR } from './keepers-visits.js?v=9';
+import { illness } from './keepers-needs.js?v=8';
 import { book } from './keepers-book.js?v=1';
-import { records } from './keepers-records.js?v=7';
+import { records } from './keepers-records.js?v=8';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   const { THREE, player, camera } = c, { box, soft, lathe, put, limb, apart } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils, TAU = Math.PI * 2, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', ease = k => k * k * (3 - 2 * k);
