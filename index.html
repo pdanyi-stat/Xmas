@@ -106,7 +106,8 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 #wdots{display:flex;gap:7px;margin-top:9px}#wdots:empty{display:none}#wdots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--tint);opacity:.55}#wdots i.on{background:var(--tint);opacity:1}
 @keyframes tick{0%,100%{rotate:0deg}25%{rotate:-9deg}75%{rotate:9deg}}
 @media (max-width:620px),(max-height:520px){#wbar{right:7px;width:3px}#wbar i{width:3px}#watch.tall #wart{width:20px;height:20px;margin:2px 0}#watch{width:170px;padding:15px 0}#watch:before,#watch:after{height:36px}#watch .case{padding:5px;border-radius:36px}#watch .case:after{top:40px;height:26px;right:-6px;width:7px}#watch .face{border-radius:31px;border-width:2px;padding:11px 12px 10px;min-height:118px}#watch .top{font-size:12.5px;gap:4px}#wart{width:32px;height:32px;margin:4px 0 2px}#wtext{font-size:16px;line-height:1.2}#wdots{gap:4px;margin-top:6px}#wdots i{width:11px;height:11px}}
-@media (max-width:620px){#watch{left:calc(10px + env(safe-area-inset-left))}}.touring #watch{visibility:hidden}@media (prefers-reduced-motion:reduce){#watch,#watch.up{transition:none}#watch.up #wart{animation:none}}
+@media (max-width:620px){#watch{left:calc(10px + env(safe-area-inset-left))}}
+@media (max-width:620px),(max-height:520px){.touch #watch{margin-bottom:calc(4px + env(safe-area-inset-bottom))}#watch{-webkit-mask:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.72) 22%,#000 44%);mask:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.72) 22%,#000 44%)}}.touring #watch{visibility:hidden}@media (prefers-reduced-motion:reduce){#watch,#watch.up{transition:none}#watch.up #wart{animation:none}}
 #hint.alert{font-size:21px;font-weight:600;padding:14px 26px;border:4px solid var(--tile);transform-origin:0 50%;animation:pop .5s}@keyframes pop{0%{scale:.7}60%{scale:1.06}}
 #babyname,.petname{width:100%;min-height:62px;padding:6px 18px;font:600 28px/1.2 Fredoka,system-ui,sans-serif;text-align:center;color:var(--ink);background:#fff;border:4px solid var(--sea);border-radius:22px;-webkit-user-select:text;user-select:text}.petname:focus,#babyname:focus{outline:none;border-color:var(--deep)}#naming p{margin:14px 0 8px;text-align:center}
 .names{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.names .plain{padding-left:6px;padding-right:6px;font-size:18px}.names [aria-pressed=true]{background:var(--sea);box-shadow:inset 0 -5px 0 #5da88b}#named{width:100%;min-height:62px;font-size:23px}#named:disabled{opacity:.45;cursor:default}
@@ -5762,7 +5763,7 @@ function takeTool(i) {
   if (BIG.hold) { watch('First take this turtle home!', 'home', 5); return; }
   if (HEAVY.on && i !== CAMERA) { watch(`First bring ${heavyName(HEAVY.on)} home!`, 'home', 5); return; }
   if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
-  J.tool = i; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; canWord(i) ? watch(SAYS[i], canWord(i), 7) : whisper(SAYS[i], 7); }
+  J.tool = i; if (TOOLJOB[i]) NUDGE.want = { tool: i, kind: TOOLJOB[i], t: performance.now() + 2500 }; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; canWord(i) ? watch(SAYS[i], canWord(i), 7) : whisper(SAYS[i], 7); }
 }
 /** Tapping a window with a tool in view. When the tool is not for that animal, a tap on the animal still gets its usual reaction. */
 function useTool(key) {
@@ -7544,7 +7545,22 @@ function buildList() {
   const h = hotspot('list', 'Keeper\u2019s checklist', VEST, L.z, 2, L.w + 0.04, L.h + 0.04, VEST - 0.05, L.y, L.z, -Math.PI / 2, 0.1); h.facing = 0.3; h.view = { x: 0.62, z: L.z, yaw: -Math.PI / 2, pitch: 0.005 }; ACTS.list = () => { openCard('clip'); listOpen(); }; document.fonts.load('600 40px Fredoka').finally(() => { DUTY.stale = true; });
 }
 /** Keeps the page on the wall up to date: after anything is saved, and when a new day begins. */
-function updateList(dt) { const L = LIST; updateLitter(dt); if ((L.t += dt) > 20) { L.t = 0; DUTY.stale = true; } if (!DUTY.stale || paused) return; DUTY.stale = false; const p = todaysList(), sum = JSON.stringify(p) + L.seen; if (sum === L.sum && L.fonts === document.fonts.status) return; L.sum = sum; L.fonts = document.fonts.status; drawList(L.map.image, p, null, true); L.map.needsUpdate = true; }
+/** One gentle hint on the watch, in the main hall only: when a job on the checklist is done, who else needs the same today, or else what is next, at the same window first; when she takes a tool, who still needs it today.
+    Never while the watch shows something else, at most one every 20 seconds, never about the same job twice in ten minutes. Nothing is saved. */
+const NUDGE = { open: null, want: null, last: -1e9, said: {} }, NEEDS = { mist: 'a misty shower', water: 'fresh water', greens: 'greens', egg: 'an egg', food: 'turtle food', mouse: 'a thawed mouse', worm: 'worms', wipe: 'a clean window', scoop: 'a scoop-up', brush: 'a shell brush', skin: 'an old skin to pick up', vet: 'a checkup', med: '' },
+  TOOLJOB = { 0: 'mist', 1: 'water', 2: 'greens', 3: 'egg', 5: 'vet', 6: 'med', 7: 'med', 8: 'med', 9: 'med', 10: 'wipe', 11: 'scoop', 12: 'brush', 13: 'skin' }, inMainHall = () => !BACK?.away && !AMPH?.away && !BIGHALL?.away;
+function openJobs(p) { return p.rows.filter(q => !q.head && q.items?.[0] && !q.items[0].done && q.items[0].id.split(' ')[0] in NEEDS).map(q => { const id = q.items[0].id, kind = id.split(' ')[0], who = q.text.includes(': ') ? q.text.split(': ').slice(1).join(': ') : q.text; return { id, kind, who, what: kind === 'med' ? FIX[id.split(' ')[3]]?.need || 'medicine' : NEEDS[kind] }; }); }
+function nudgeSee(p) {
+  const open = openJobs(p), was = NUDGE.open; NUDGE.open = open; if (!was || !inMainHall()) return;
+  const done = was.find(o => !open.some(q => q.id === o.id) && p.lines.some(q => q.items[0]?.id === o.id && q.items[0].done)); if (done) NUDGE.want = { kind: done.kind, key: done.id.split(' ')[1], t: performance.now() + 2500 };
+}
+function nudgeTick() {
+  const w = NUDGE.want, now = performance.now(); if (!w || now < w.t) return; if (now - w.t > 20000 || !inMainHall() || w.tool !== undefined && JOB.tool !== w.tool) { NUDGE.want = null; return; }
+  if (!WATCH.el.hidden || paused || JOB.e || VET.on || BIG.phase || HAUL.phase || HEAVY.on || /out|found|carry|in/.test(ESC.phase) || NITE.on) return; NUDGE.want = null; if (now - NUDGE.last < 20000) return;
+  const free = (NUDGE.open || []).filter(o => !(now - (NUDGE.said[o.id] || -1e9) < 6e5)), same = free.find(o => o.kind === w.kind), o = same || (w.tool === undefined ? free.find(o => o.id.split(' ')[1] === w.key) || free[0] : null); if (!o) return;
+  NUDGE.last = now; NUDGE.said[o.id] = now; watch(w.tool !== undefined ? `Still on the checklist: ${o.what} for ${o.who}.` : same ? `Nice! ${Cap(o.what)} for ${o.who} is on the checklist too.` : `Next on the checklist: ${o.what} for ${o.who}.`, w.tool !== undefined ? 'keeper' : 'check', 6);
+}
+function updateList(dt) { const L = LIST; updateLitter(dt); nudgeTick(); if ((L.t += dt) > 20) { L.t = 0; DUTY.stale = true; } if (!DUTY.stale || paused) return; DUTY.stale = false; const p = todaysList(), sum = JSON.stringify(p) + L.seen; nudgeSee(p); if (sum === L.sum && L.fonts === document.fonts.status) return; L.sum = sum; L.fonts = document.fonts.status; drawList(L.map.image, p, null, true); L.map.needsUpdate = true; }
 /* ── Daily care: the wiper, the scoop, the shell brush and the pinchers ──
    They hang from pegs under the light switch. The wiper works on the outside of a smudgy window, the others go in through the hatch like the tools on the shelf.
    Every tool leads with its nose: a chore only says where the nose is at each moment (at), and the tool follows it smoothly. */
