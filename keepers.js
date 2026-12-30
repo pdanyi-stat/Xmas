@@ -7,7 +7,7 @@
    Light is worked out in the surfaces themselves, so no lamps are needed.
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
-import { vipers } from './keepers-vipers.js?v=9';
+import { vipers } from './keepers-vipers.js?v=10';
 import { cellar } from './keepers-cellar.js?v=10';
 /* The vet clinic is only fetched on its trial link. */
 const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=6')).clinic : null;
