@@ -48,7 +48,7 @@ export function records({ c, rows }) {
   /** The little screen on the desk. */
   function draw() { if (!S.map) return; const R = read(), n = fresh().length, m = R.all.length + R.turtle.l.length, sig = n + '|' + m; if (sig === S.sig) return; S.sig = sig; c.tube(S.map, 'MEDICAL RECORDS', n, m, true); }
   async function terminal(T) {
-    const { line, live, nap, stamp } = T, L = 'ABCDEFGHIJKLMNOPQRSTUVW';
+    const { line, live, nap, stamp } = T, L = 'ABCDEFGHIJKLMNOPQRSTUVWXY123456789';
     const start = title => { T.clear(); line(title, 'hot'); };
     async function typeUp(l) {
       start('MEDICAL RECORDS'); line(); await nap(450); const slow = l.length > 3 ? 0.35 : l.length > 1 ? 0.6 : 0.8;
