@@ -17,7 +17,7 @@ export function imaging(k) {
     const lip = new THREE.LatheGeometry([[r + 0.075, 0.045], [r + 0.045, 0.03], [r + 0.012, 0], [r, -0.05], [r, -deep + 0.02]].reverse().map(p => new THREE.Vector2(...p)), 48).rotateX(Math.PI / 2); put(s === CT ? K.gray : K.inner ||= mat('#dfe8ea', { side: THREE.DoubleSide, gloss: 0.3 }), lip, s.x, F + cy, z1); s.cy = cy; s.r = r;
     box(K.dark, s.x - w / 2 + 0.05, s.x + w / 2 - 0.05, F, F + 0.03, z0 + 0.05, z1 - 0.05); blob(s.x, z0 + deep / 2 + 0.1, w * 1.1, deep * 1.5, 0.55);
   }
-  function build() {
+  function* build() {
     K.inner = mat('#dfe8ea', { side: THREE.DoubleSide, gloss: 0.3 }); group(() => {
       gantry(CT, 1.32, 1.6, 0.27, 0.72, K.shell); gantry(MR, 1.44, 1.6, 0.3, 1.2, K.white);
       for (const s of [CT, MR]) { box(s === CT ? K.deep : K.pad, s.x - 0.5, s.x + 0.5, F + 0.3, F + 0.325, s.z + 0.036, s.z + 0.042); soft(K.gray, s.x - 0.2, s.x + 0.2, F, F + 0.05, -15.62, -14.72, 0.02); soft(K.shell, s.x - 0.11, s.x + 0.11, F + 0.05, F + 0.76, -15.56, -14.95, 0.04); soft(K.gray, s.x - 0.16, s.x + 0.16, F + 0.76, F + 0.8, -15.6, -14.72, 0.012); }
@@ -29,14 +29,19 @@ export function imaging(k) {
     }, scan);
     // The beds slide by themselves
     for (const s of [CT, MR]) { const B = s.bedG = new THREE.Group(); B.add(k.group(() => { soft(K.shell, s.x - 0.15, s.x + 0.15, F + 0.8, F + 0.83, -15.75, -14.68, 0.012); soft(s === CT ? K.pad : K.deep, s.x - 0.13, s.x + 0.13, F + 0.83, F + 0.85, -15.72, -14.7, 0.009); }, scan)); scan.add(B); api.PLACE[s.id] = { x: s.x, z: -15.05, y: F + 0.852, yaw: 0, room: 1 }; }
+    yield;
     api.PLACE.echo = { x: US.x - 0.1, z: US.z, y: F + 0.792, yaw: -Math.PI / 2, room: 1 };
     // The spinning ring inside the CT, behind smoked glass
     { const ring = CT.ring = new THREE.Group(); ring.add(k.group(() => { put(K.steel, new THREE.TorusGeometry(0.385, 0.018, 10, 48), 0, 0, 0); for (let i = 0; i < 3; i++) put([K.orange, K.gray, K.gray][i], new THREE.BoxGeometry(0.14, 0.07, 0.05).rotateZ(-i * TAU / 3), 0.385 * Math.sin(i * TAU / 3), 0.385 * Math.cos(i * TAU / 3), 0); }, scan)); ring.position.set(CT.x, F + CT.cy, CT.z + 0.052); scan.add(ring); const g = new THREE.Mesh(new THREE.RingGeometry(0.325, 0.445, 60), new THREE.MeshBasicMaterial({ color: '#0f2226', transparent: true, opacity: 0.62, depthWrite: false })); g.position.set(CT.x, F + CT.cy, CT.z + 0.108); scan.add(g); const back = new THREE.Mesh(new THREE.RingGeometry(0.325, 0.445, 60), new THREE.MeshBasicMaterial({ color: '#122a2e' })); back.position.set(CT.x, F + CT.cy, CT.z + 0.042); scan.add(back); }
     // The probe on its arm: a small rounded wand
     { const P = US.probe = new THREE.Group(); P.add(k.group(() => { lathe(K.shell, [[0.001, 0.11], [0.013, 0.108], [0.016, 0.06], [0.022, 0.03], [0.024, 0.01], [0.001, 0.008]], 0, 0, 0, 20); lathe(K.black, [[0.024, 0.01], [0.022, 0.002], [0.012, -0.002], [0.001, -0.003]], 0, 0, 0, 20); }, scan)); P.position.set(US.x - 0.27, F + 0.89, US.z + 0.02); P.rotation.z = 1.1; scan.add(P); }
+    yield;
     for (const s of [CT, MR]) { s.scr = screen(1.06, 0.82, s.x, F + 2.06, s.z + 0.034, 0, scan, '#0b171b'); s.btn = buttons(1.06, 0.14, s.x, F + 1.5, s.z + 0.05, 0, scan, () => words(s)); }
+    yield;
     US.scr = screen(1.06, 0.82, I.x1 - 0.078, F + 1.76, US.z, -Math.PI / 2, scan, '#0b171b'); US.btn = buttons(1.06, 0.14, I.x1 - 0.08, F + 1.22, US.z, -Math.PI / 2, scan, () => words(US));
+    yield;
     const at = (t, s) => { const p = k.paper(512, 80, (g, w, h) => { g.fillStyle = '#2f7f6d'; g.beginPath(); g.roundRect(0, 0, w, h, 24); g.fill(); g.fillStyle = '#fff'; g.font = '600 48px Fredoka, "IBM Plex Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 3); }), m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.097), new THREE.MeshBasicMaterial({ map: p.t, transparent: true })); m.position.set(s === US ? I.x1 - 0.03 : s.x, F + (s === US ? 2.3 : 2.6), s === US ? US.z : s.z); m.rotation.y = s === US ? -Math.PI / 2 : 0; scan.add(m); }; at('CT', CT); at('MRI', MR); at('ULTRASOUND', US);
+    yield;
     label('TREATMENT', { x: 14.85, w: 0.45, h: 2.1 }, I.z1 - 0.03, Math.PI, scan);
   }
   const words = s => s.phase === 'scan' ? [['none', 'Scanning...', false]] : s.phase !== 'see' ? [['start', s === US ? 'Start the ultrasound' : 'Start the ' + (s === CT ? 'CT' : 'MRI'), false, true]] : s === CT ? [['slice', 'Slices', s.mode === 'slice'], ['bones', 'Skeleton', s.mode === 'bones'], ['shell', 'Shell', s.mode === 'shell']] : s === MR ? [['cc', 'Front to back', s.mode === 'cc'], ['dv', 'Top to bottom', s.mode === 'dv'], ['lat', 'Side to side', s.mode === 'lat']] : [['heart', 'Heart', s.mode === 'heart'], ['tummy', 'Tummy', s.mode === 'tummy']];

@@ -18,13 +18,16 @@ export function printer(k) {
     if (i === 1) return S.phase === 'print' ? [['fast', S.fast ? 'Printing fast' : 'Print faster', S.fast]] : [/load|peel/.test(S.phase) ? ['none', 'Almost there', false] : ['again', 'Start over', false]];
     return S.phase === 'load' ? [['none', 'Load the plastic', false]] : S.phase === 'peel' ? [['none', 'Take off the pieces', false]] : S.phase === 'print' ? [['none', 'Printing, layer by layer', false]] : S.phase === 'build' ? [['none', `Step ${Math.min(S.n + 1, S.plan?.length || 1)} of ${S.plan?.length || 1}`, false]] : [['wear', S.phase === 'fit' ? 'Fitting...' : 'Try it on!', false, S.phase === 'done']];
   }
-  function build() {
+  function* build() {
     group(() => {
       soft(K.wood, 16.05, 18.45, TOP - 0.045, TOP, z1 - 0.6, z1, 0.01); for (const x of [16.1, 17.1, 18.34]) soft(K.white, x, x + 0.06, F, TOP - 0.045, z1 - 0.56, z1 - 0.03, 0.01); soft(K.white, 16.1, 18.4, F + 0.3, F + 0.33, z1 - 0.52, z1 - 0.03, 0.006); for (let i = 0; i < 4; i++) soft([K.mint, K.orange, K.pad, K.mint][i], 16.24 + i * 0.2, 16.4 + i * 0.2, F + 0.33, F + 0.5, z1 - 0.42, z1 - 0.12, 0.012);
       soft(K.pad, MAT.x - 0.36, MAT.x + 0.36, TOP, MAT.y, MAT.z - 0.23, MAT.z + 0.23, 0.004); soft(K.mint, 16.18, 16.62, TOP, TOP + 0.014, z1 - 0.48, z1 - 0.16, 0.006);
     }); blob(17.25, z1 - 0.3, 2.7, 0.9, 0.5);
-    B = maker(k, P, TOP); rest(); B.stock(COLORS.map(q => q[1]), 18.1, F + 0.33, z1 - 0.28);
+    yield;
+    B = maker(k, P, TOP); yield; rest(); yield; B.stock(COLORS.map(q => q[1]), 18.1, F + 0.33, z1 - 0.28);
+    yield;
     { const X = MAT.x; S.scr = screen(1.0, 0.62, X, F + 1.83, z1 - 0.05, Math.PI, ward, '#0d1d20'); S.scr.u.uOn.value = S.scr.u.uPad.value = 1; group(() => { soft(K.dark, X - 0.53, X + 0.53, F + 1.49, F + 2.17, z1 - 0.045, z1, 0.015); }); S.rows = [0, 1, 2].map(i => buttons(1.24, 0.115, X, F + 1.415 - i * 0.122, z1 - 0.03, Math.PI, ward, () => rows(i))); }
+    yield;
     k.clinic.PLACE.bench = { x: 16.4, z: z1 - 0.32, y: TOP + 0.018, yaw: Math.PI + 0.5, room: 0 }; model();
   }
 
