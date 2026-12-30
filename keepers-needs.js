@@ -17,7 +17,7 @@ export const SIGNS = {
   toad: ['am-crested', 'Foot: holds up one toe', n => `${n} holds up one toe.`], pouch: ['am-marsupial', 'Back: soft little bumps', n => `${n} looks extra round.`] };
 for (const id in KIND) SIGNS[id] ||= [KIND[id][0], 'Seems sleepy', n => `${n} seems sleepy.`];
 /** The same for one trouble: [home, exam line, news]. */
-export const signOf = o => SIGN[o.ail] && !(o.id === 'bender') ? [SIGNS[o.id][0], ...SIGN[o.ail]] : SIGNS[o.id];
+export const signOf = o => SIGN[o.ail] && !(o.id === 'bender' && o.ail === 'fungus') ? [SIGNS[o.id][0], ...SIGN[o.ail]] : SIGNS[o.id];
 const RANK = { quiet: 0, told: 1, found: 2 };
 /** Everybody who is ill and not yet well again, the longest first: { id, i, key, t, state }. */
 export function needs(rows) {

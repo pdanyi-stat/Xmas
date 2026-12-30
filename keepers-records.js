@@ -21,7 +21,7 @@ export const CHART = {
   toad: { kind: 'Crested toad', why: 'held up one toe', scan: 'X-ray', saw: 'a tiny break in one toe', help: 'rest, and nothing else', next: 'a new X-ray later', back: 'new bone grew across the break' },
   pouch: { kind: 'Marsupial frog', why: 'round, with bumps on her back', scan: 'ultrasound', saw: 'eggs in her pouch. Not ill at all!', help: 'a damp, quiet home', next: 'a look at the eggs later', back: 'the eggs are doing well' } };
 for (const id in KIND) CHART[id] ||= { kind: KIND[id][1] };
-export const chartOf = (id, what = '') => id !== 'bender' && PAGE[what] ? { kind: CHART[id].kind, ...PAGE[what] } : CHART[id];
+export const chartOf = (id, what = '') => !(id === 'bender' && what === 'fungus') && PAGE[what] ? { kind: CHART[id].kind, ...PAGE[what] } : CHART[id];
 const TALE = { name: n => `Came in a crate. Named ${n}`, xray: () => 'X-ray: a break in a back leg', tape: () => 'Leg taped to hold it still', check: () => 'New X-ray: the leg heals', foot: () => 'New foot printed and put on', walk: () => 'First walk on the new foot', wrap: () => 'Soft band, so the foot will not rub', scan: () => 'CT: healed, but too short for the shell', measure: () => 'Measured for wheels', wheels: () => 'Wheels printed and built', ride: () => 'First ride! House turtle now' };
 const TRICK = { twirl: 'the twirl', wheelie: 'the wheelie', donut: 'the donut', back: 'going backward', slide: 'the power slide', wall: 'one wheel up the wall' };
 
