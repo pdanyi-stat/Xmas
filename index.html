@@ -4898,7 +4898,7 @@ const babyHide = k => '#' + new THREE.Color('#c9a65a').lerp(new THREE.Color('#d9
 /** Was the baby at the vet clinic for a bumpy shell? Small bumps never go away again. Only read from the clinic's list. */
 const bumpy = () => TRY !== 'clinic' && (CARE.f.clinic || []).some(q => /^(need|patient) baby .*bumpy$/.test(q[1]));
 /** The baby for the vet clinic, only to look at: nothing here is ever written. null while it can't come. On the trial link an egg that has not hatched yet does not matter. */
-function babyFacts() { const here = EGG.stage === 'baby' && !!EGG.name && !(EGG.born && !EGG.met) && !NITE.on && !MORN.on && !strayed(NEST.key); if (!here && TRY !== 'clinic') return null; return { size: NEST.s, young: YOUNG, was: bumpy(), long: `${(LONG / 2.54).toFixed(1)} inches`, first: `${(4.3 / 2.54).toFixed(1)} inches`, cm: LONG, chart: CARE.g.map(q => [q[0], q[1]]) }; }
+function babyFacts() { const here = !!EGG.name && EGG.stage === 'baby' && (!EGG.born || EGG.met) && !NITE.on && !MORN.on && !strayed(NEST.key); if (!here && TRY !== 'clinic') return null; return { size: NEST.s, young: YOUNG, was: bumpy(), long: `${(LONG / 2.54).toFixed(1)} inches`, first: `${(4.3 / 2.54).toFixed(1)} inches`, cm: LONG, chart: CARE.g.map(q => [q[0], q[1]]) }; }
 /** The baby is there from the start, but out of sight until it hatches. It is one of the animals, with moves of its own. */
 function buildBaby(K) {
   const E = EGG, shades = blobs.length; let [x, z] = NEST.to, yaw = -Math.atan2(z - NEST.z, x - NEST.x);
