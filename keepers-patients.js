@@ -69,10 +69,13 @@ export function clinicPatients(k) {
   /* ── Things to help with ─────────────────────────────────────────── */
   const TOOLS = {}, tray = { G: new THREE.Group(), fill: 0, to: 0 }, tent = new THREE.Group(), egg = new THREE.Group(), drops = [], fog = [];
   let land = null, landOf = '', signT = null, pane = null, stream = null, reading = null;
-  function build() {
+  function* build() {
     Object.assign(K, { cotton: mat('#f3f1ea', { map: c.toTexture(own(128, 128, (g, w) => { g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(150,150,140,${0.05 + 0.13 * rnd()})`; g.fillRect(rnd() * w, rnd() * w, 1 + 5 * rnd(), 1); } }), true), gloss: 0.02, grit: 0.6 }), brace: mat('#3f8fd0', { gloss: 0.35, grit: 0.25, side: THREE.DoubleSide }), bandage: mat('#5bb7c4', { map: c.toTexture(own(256, 128, (g, w, h) => { g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32 + 5, 0); g.lineTo(i * 32 + 37, h); g.lineTo(i * 32 + 32, h); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 0, 0); } for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(0,0,0,${0.03 + 0.09 * rnd()})`; g.fillRect(rnd() * w, rnd() * h, 2, 1); } }), true), gloss: 0.06, grit: 0.35 }), rawEdge: mat('#d9c3a0', { grit: 0.5, side: THREE.DoubleSide }), split: mat('#2a0d08', { gloss: 0.5, side: THREE.DoubleSide }), plaster: null, linen: mat('#bfe0d4', { gloss: 0.04, grit: 0.5 }), tubm: new THREE.MeshBasicMaterial({ color: '#cfe6f2', transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }), rim: mat('#a9cfe4', { gloss: 0.5 }), soak: mat('#63bdd4', { transparent: true, opacity: 0.55, gloss: 2.2, depthWrite: false }), hood: new THREE.MeshBasicMaterial({ color: '#dff2f5', transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }) });
+    yield;
     const art = P.art = paper(256, 256, g => badge(g, 256, 'star')); K.plaster = mat('#fff', { map: art.t, transparent: true, gloss: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    yield;
     P.G.add(tray.G); home(); tools();
+    yield;
     P.shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), soften(0.6)); P.shade.visible = false; P.G.add(P.shade);
   }
   /** The recovery home: a glass-fronted box on the counter, dressed for whoever sleeps in it. */
