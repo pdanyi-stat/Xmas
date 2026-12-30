@@ -4,9 +4,9 @@
 
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
-import { homes as makeHomes } from './giants-homes.js?v=2';
-import { animals as makeAnimals } from './giants-animals.js?v=2';
-import { care as makeCare } from './giants-care.js?v=3';
+import { homes as makeHomes } from './giants-homes.js?v=3';
+import { animals as makeAnimals } from './giants-animals.js?v=4';
+import { care as makeCare } from './giants-care.js?v=4';
 
 /* Sizes in metres; x runs west (smaller is farther from the door), z north to south, y counts from the floor */
 export const D = {
@@ -313,10 +313,10 @@ export function start(c) {
   /* ── Walls to walk into ──────────────────────────────────────────── */
   const solids = c.solids, solid = (x0, x1, z0, z1, o = {}) => { const s = { x0, x1, z0, z1, on: true, ...o }; solids.push(s); return s; }, W2 = D.lock;
   for (const s of [-1, 1]) { const a = q => AX + s * q, zz = (p, q) => [Math.min(a(p), a(q)), Math.max(a(p), a(q))]; solid(D.neck.x0, -8.96, ...zz(D.neck.w, D.neck.w + 0.12)); solid(W2.x1, W2.x1 + 0.3, ...zz(D.neck.w, 2.4)); solid(W2.x0 - 0.3, W2.x1 + 0.3, ...zz(W2.w, 2.4)); solid(H.x1, W2.x0 + 0.05, ...zz(1.1, 1.6)); }
-  solid(H.x1, H.x1 + 0.5, H.n - 1, AX - 1.1); solid(H.x1, H.x1 + 0.5, AX + 1.1, D.nook.z + 1); solid(H.x0 - 1, H.x1, H.n - 1, H.n); solid(H.x0 - 1, H.x0, H.n, H.s); solid(H.x0, D.nook.x0, H.s, H.s + 1); solid(D.nook.x0 - 1, D.nook.x1 + 0.5, D.nook.z, D.nook.z + 1);
+  solid(H.x1, H.x1 + 0.5, H.n - 1, AX - 1.1); solid(H.x1, H.x1 + 0.5, AX + 1.1, D.nook.z + 1); solid(H.x0 - 1, H.x1, H.n - 1, H.n); solid(H.x0 - 1, H.x0, H.n, H.s); { const TT = D.tort, GX = -19.6; solid(H.x0, GX - 0.74, H.s, H.s + 0.45); solid(GX + 0.74, D.nook.x0, H.s, H.s + 0.45); solid(TT.x0 - 1, TT.x0 + 0.4, H.s, TT.s + 1); solid(TT.x1 - 0.4, TT.x1 + 1, H.s + 0.45, TT.s + 1); solid(TT.x0, TT.x1, TT.s - 0.45, TT.s + 1); for (const [x, z, r] of [[-34.1, -8.2, 0.78], [-33.4, -7.8, 0.45], [-28.9, -7.85, 0.5], [-22.6, -7.95, 0.58], [-22, -7.75, 0.36], [-18.7, -8.1, 0.55], [-33.2, -8.5, 0.6], [-29.6, -8.05, 0.55], [-23.3, -8.1, 0.65], [-19.0, -8.7, 0.55]]) solid(x - r * 0.85, x + r * 0.85, z - r * 0.85, z + r * 0.85); } solid(D.nook.x0 - 1, D.nook.x1 + 0.5, D.nook.z, D.nook.z + 1);
   for (const [x, z] of COLUMNS) solid(x - 0.26, x + 0.26, z - 0.26, z + 0.26); for (const [x, z] of BENCHES) solid(x - 0.85, x + 0.85, z - 0.23, z + 0.23, { top: 0.45 }); for (const [x, z] of POTS) solid(x - 0.4, x + 0.4, z - 0.4, z + 0.4); { const I0 = D.isle, r = I0.r + 0.27; solid(I0.x0 + 0.9, I0.x1 - 0.9, AX - r, AX + r, { top: 0.55 }); for (const x of [I0.x0 + 0.3, I0.x1 - 1.1]) solid(x, x + 0.8, AX - r * 0.86, AX + r * 0.86, { top: 0.55 }); }
   const gate = (x, w) => ({ s: solid(x - 0.1, x + 0.1, AX - w, AX + w), x }), outerGate = gate(W2.x1 + 0.06, 0.75), innerGate = gate(W2.x0 - 0.16, 1.2), setGate = (g, shut) => { g.s.on = shut; g.s.x0 = shut ? g.x - 0.1 : 999; g.s.x1 = shut ? g.x + 0.1 : 999.1; };
-  c.nodes.push([-7.4, AX], [-10, AX], [-12.8, AX], [-16.6, AX]); for (const z of [H.n + 1.75, H.s - 1.55]) for (const x of [-17.6, -22, -26.5, -31, -35.4]) c.nodes.push([x, z]); c.nodes.push([-35.8, AX], [-21, AX]);
+  c.nodes.push([-7.4, AX], [-10, AX], [-12.8, AX], [-16.6, AX]); for (const z of [H.n + 1.75, H.s - 1.55]) for (const x of [-17.6, -22, -26.5, -31, -35.4]) c.nodes.push([x, z]); c.nodes.push([-35.8, AX], [-21, AX]); c.nodes.push([-19.6, H.s - 1.0], [-19.6, H.s + 1.7], [-22.5, -9.7], [-26.5, -9.4], [-30, -10.2], [-33.4, -9.6]);
 
   /* ── The way in and out ──────────────────────────────────────────── */
   const I = { away: false, at: 'amph', free: '', seq: null, out: 0, in: 0, green: 0, tint: 1, go: [], on: true, ready: false, n: 0, n0: 0, dusk: null };
@@ -339,6 +339,10 @@ export function start(c) {
   }
   const slide = (k, want, dt) => { const v = clamp(I[k] + (want ? dt / 0.55 : -dt / 0.7), 0, 1); if (v === I[k]) return; if (I[k] === 0) c.sound('swish'); I[k] = v; k === 'in' ? (setInner(v), I.at === 'lock' && setTint(0)) : setOuter(v); };
   /** Before the amphibian room moves: everything here. True when she is in the hall, and that room stands still. */
+  /* Lights out among giants: eyes that shine back out of the dark, as an alligator's really do, and now and then a breath, a splash or a slow scrape from somewhere near */
+  const EYES2 = [], sv = V(), sr = V(); let hush = 9;
+  function spooky(dt) { const n = 1 - day.value, on = n > 0.45 && I.at === 'room'; if (!on && !EYES2.some(m => m.visible)) return; let k = 0; if (on) for (const A of zoo.list) { const croc = A.kind === 'gator', drag = A.kind === 'komodo'; if (!croc && !(drag && A.fierce)) continue; sv.subVectors(A.nose, A.head); sv.y = 0; const len = sv.length() || 1; sv.multiplyScalar(1 / len); sr.set(c.camera.position.x - A.head.x, 0, c.camera.position.z - A.head.z).normalize(); const f = clamp(sv.dot(sr) * 1.6 + 0.75, 0, 1) * S(n, 0.45, 0.9) * (A.want.shut > 0.5 ? 0 : 1); for (const q of [-1, 1]) { let m = EYES2[k++]; if (!m) { m = new THREE.Sprite(new THREE.SpriteMaterial({ map: c.halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); room.add(m); EYES2.push(m); } m.visible = f > 0.02; m.position.set(lerp(A.head.x, A.nose.x, croc ? 0.3 : 0.4) + sv.z * q * (croc ? 0.02 : 0.016) * A.L, FL + lerp(A.head.y, A.nose.y, 0.35) + (croc ? 0.02 : 0.012) * A.L, lerp(A.head.z, A.nose.z, croc ? 0.3 : 0.4) - sv.x * q * (croc ? 0.02 : 0.016) * A.L); m.scale.setScalar((croc ? 0.035 : 0.028) * A.L + 0.02); m.material.color.setRGB(croc ? 1 : 0.75, croc ? 0.28 : 0.85, croc ? 0.1 : 0.3); m.material.opacity = f * (0.75 + 0.25 * Math.sin(time.value * 0.7 + k)); } } for (; k < EYES2.length; k++) EYES2[k].visible = false;
+    if (on && (hush -= dt) < 0) { hush = 13 + 17 * Math.random(); const r = Math.random(); c.sound(r < 0.4 ? 'breath' : r < 0.6 ? 'splash' : r < 0.85 ? 'rustle' : 'hiss', r < 0.4 ? 0.55 : 0.3); } }
   function step(dt) {
     const A = AMPH(); if (A?.stage && !porch.parent) A.stage.add(porch, lock, far); if (!A?.away) return false; time.value += dt; const paused = c.paused(), W0 = D.lock;
     if (!I.ready && (I.at === 'lock' || I.at === 'room')) build();
@@ -350,7 +354,7 @@ export function start(c) {
     else { slide('in', nearX(H.x1, I.in > 0 ? 2.6 : 2.1) && !care?.busy || I.go.length > 0 && I.go[0].x > H.x1, dt); if (player.x > W0.x0 + 0.55 && I.in > 0) { I.at = 'lock'; pass('amph'); } }
     lead(); prints.value = I.ready ? 9.5 * clamp(1 - (I.at === 'room' ? 1 : 0), 0, 1) : I.n0 ? 9 * done() : 0; porchLight(I.away ? 1 : A.day.value ?? 1); if (!I.away) return false;   // the way in is as bright as the room she sees it from
     if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); porch.visible = lock.visible = I.in > 0 || I.tint < 1; far.visible = true; const d = 0.35 + 0.65 * day.value; for (const m of glass.slice(2)) m.color.setScalar(d); } else { porch.visible = lock.visible = far.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
-    lightsStep(dt); view(dt); if (I.ready) { c.viewStep(dt); if (I.at !== 'room' && (care.busy || care.JOB.tool || care.away.length)) care.stop(); if (!paused) { homes.update?.(dt); zoo.update(dt); care.update(dt); } } c.steps(dt); return true;
+    lightsStep(dt); view(dt); if (I.ready) { c.viewStep(dt); if (I.at !== 'room' && (care.busy || care.JOB.tool || care.away.length)) care.stop(); if (!paused) { homes.update?.(dt); zoo.update(dt); care.update(dt); spooky(dt); } } c.steps(dt); return true;
   }
   const done = () => I.n0 ? clamp(1 - (tasks.length + (warm ? warm.length / 12 : 8)) / (I.n0 + 8), 0, 1) : 0;
   /** A tap on a door leads her all the way through. Any touch of her own takes over. */
@@ -365,9 +369,10 @@ export function start(c) {
   function roundIsle() { const Q = D.isle, r = Q.r + 0.27 + player.r, x = clamp(player.x, Q.x0 + Q.r, Q.x1 - Q.r), dx = player.x - x, dz = player.z - AX, d = Math.hypot(dx, dz); if (d < r && d > 0.01) { player.x = x + dx / d * r; player.z = AX + dz / d * r; } }
 
   /* ── Looking ── she leans over the railing or in to the glass by herself, close enough to see whoever lives there */
-  const EYE = { k: 0, one: null, t: 0, look: null, at: V(), from: V(), zoom: 1, fresh: true, lean: 0 }, e1 = V(), e2 = V(); K.EYE = EYE;
+  const EYE = { lift: 0, k: 0, one: null, t: 0, look: null, at: V(), from: V(), zoom: 1, fresh: true, lean: 0 }, e1 = V(), e2 = V(); K.EYE = EYE;
   function view(dt) {
-    c.camera.position.set(player.x, player.y + player.eye, player.z); c.camera.rotation.set(player.pitch, player.yaw, 0); if (!I.ready) return; const K0 = EYE.look, calm = I.at === 'room' && !c.gliding() && !c.held() && Math.hypot(player.vx, player.vz) < 0.12 && !(c.view.on || c.view.k > 0);
+    if (I.ready && I.at === 'room') { const yard = player.z > H.s + 0.3 && player.x < -18; EYE.lift += ((yard ? homes.T.tort.h(player.x, player.z) + 0.02 : 0) - EYE.lift) * (1 - Math.exp(-dt * 8)); if (!c.gliding()) for (const A of zoo.list) if (A.kind === 'tortoise') { const dx = player.x - A.x, dz = player.z - A.z, d = Math.hypot(dx, dz), need = 0.46 * A.L + 0.22; if (d < need && d > 0.01) { player.x += dx / d * (need - d); player.z += dz / d * (need - d); } } } else EYE.lift = 0;
+    c.camera.position.set(player.x, player.y + player.eye + EYE.lift, player.z); c.camera.rotation.set(player.pitch, player.yaw, 0); if (!I.ready) return; const K0 = EYE.look, calm = I.at === 'room' && !c.gliding() && !c.held() && Math.hypot(player.vx, player.vz) < 0.12 && !(c.view.on || c.view.k > 0);
     // leaning out over a low wall when she looks down
     const over = homes.leanAt(player.x, player.z), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), want = over && !c.gliding() ? 0.5 * S(-player.pitch, 0.12, 0.5) * S(fx * over[0] + fz * over[1], 0.3, 0.7) : 0; EYE.lean += (want - EYE.lean) * (1 - Math.exp(-dt * 5)); if (over) EYE.way = over; if (EYE.way) { c.camera.position.x += EYE.way[0] * EYE.lean; c.camera.position.z += EYE.way[1] * EYE.lean; }
     if ((EYE.t -= dt) < 0) EYE.one = null; const L = K0 || (calm && EYE.one ? { at: zoo.centre(EYE.one, e2), half: EYE.one.half } : null), on = L && (K0 || calm && facingAt(L.at) < 0.75) ? 1 : 0; if (on) { if (EYE.fresh) { EYE.at.copy(L.at); EYE.fresh = false; } else EYE.at.lerp(L.at, 1 - Math.exp(-dt * 2.2)); EYE.half = L.half; } EYE.k += (on - EYE.k) * (1 - Math.exp(-dt * (on ? 2.2 : 4.5)));
@@ -378,7 +383,7 @@ export function start(c) {
 
   /* ── The hall's own light switch ── */
   function lightsStep(dt) { const v = day.value, to2 = I.dusk ?? (I.on ? 1 : 0), k = v + (to2 - v) * (1 - Math.exp(-dt * (I.on ? 6 : 4))); day.value = Math.abs(k - to2) < 0.004 ? to2 : k; if (day.value !== v || !I.n++) paintNight(); if (knob) knob.rotation.x += ((I.on ? 0 : -0.7) - knob.rotation.x) * (1 - Math.exp(-dt * 14)); }
-  function paintNight() { const d = day.value, n = 1 - d; moon.value.setRGB(0.5 * n, 0.62 * n, 0.9 * n); orb.color.setRGB(0.09 + 1.7 * d, 0.11 + 1.5 * d, 0.17 + 1.1 * d); lampHalo.opacity = 0.4 * d; sheen.opacity = 0.18 + 0.32 * d; for (const m of K.nightly) m.color.setScalar(0.22 + 0.72 * d); knob?.gold.color.setScalar(0.62 + 0.38 * d); }
+  function paintNight() { const d = day.value, n = 1 - d; moon.value.setRGB(0.4 * n, 0.54 * n, 0.9 * n); orb.color.setRGB(0.09 + 1.7 * d, 0.11 + 1.5 * d, 0.17 + 1.1 * d); lampHalo.opacity = 0.4 * d; sheen.opacity = 0.18 + 0.32 * d; for (const m of K.nightly) m.color.setScalar(0.16 + 0.78 * d); knob?.gold.color.setScalar(0.62 + 0.38 * d); }
   function setLights(on) { I.on = on; c.sound('click'); }
 
   /* ── Taps ── */
@@ -387,7 +392,7 @@ export function start(c) {
   function doorTap(cx, cy) { const A = AMPH(); if (!A?.away || I.away || I.at !== 'amph' || A.I.at !== 'room' || A.care?.JOB?.tool || A.care?.busy) return false; const r = c.ray(), p = r.direction.x < 0 && plane('x', -9); if (!p || Math.abs(p.z - AX) > 0.8 || p.y > FL + 3 || p.y < FL + 0.02) return false; goThrough(toRoom(), player.x < -7 && Math.abs(player.z - AX) < 0.5 ? 1 : 0); return true; }
   function tap(cx, cy) {
     c.aim(cx, cy); if (c.paused()) return; const r = c.ray(), east = r.direction.x > 0; if (I.at === 'lock') { if (I.seq) return; const p = plane('x', east ? D.lock.x1 : D.lock.x0), hit = p && Math.abs(p.z - AX) < 1.2 && p.y < FL + 2.55; if (hit && east) { if (I.free !== 'amph') pass('amph'); return goThrough(toAmph(), 2); } if (hit && I.free === 'room' && p.y > FL + 0.6) return goThrough(toRoom(), 2); if (hit && !east && I.free === 'amph') { pass('room'); return goThrough(toRoom(), 2); } }
-    else if (I.ready) { if (!c.view.on && c.photoTap(cx, cy)) return; if (care.tap(r)) return; const kn = V(SWITCH.x, FL + SWITCH.y, SWITCH.z); if (r.distanceToPoint(kn) < Math.max(0.2, 0.035 * kn.distanceTo(r.origin))) { if (Math.hypot(player.x - SWITCH.x, player.z - SWITCH.z) < 2.6) return setLights(!I.on); return c.stroll({ x: H.x1 - 1.4, z: SWITCH.z, yaw: EAST, pitch: -0.08 }, () => setLights(!I.on)); }
+    else if (I.ready) { if (!c.view.on && c.photoTap(cx, cy)) return; if (!care.busy && !c.view.on) { const GX = -19.6, TT = D.tort, inYard = player.z > H.s + 0.5, g = r.direction.z > 0 && plane('z', H.s + 0.15); if (!inYard && g && Math.abs(g.x - GX) < 0.85 && g.y > FL && g.y < FL + 1.25 && !zoo.touched(r)) return c.stroll({ x: GX, z: H.s + 1.9, yaw: Math.PI, pitch: -0.1 }); if (inYard && !zoo.touched(r)) { const y = r.direction.y < 0 && plane('y', FL + 0.2); if (y && y.z > H.s + 1.1 && y.z < TT.s - 0.8 && y.x > TT.x0 + 0.8 && y.x < TT.x1 - 0.8) return c.stroll({ x: y.x, z: y.z, pitch: -0.12 }); } } if (care.tap(r)) return; const kn = V(SWITCH.x, FL + SWITCH.y, SWITCH.z); if (r.distanceToPoint(kn) < Math.max(0.2, 0.035 * kn.distanceTo(r.origin))) { if (Math.hypot(player.x - SWITCH.x, player.z - SWITCH.z) < 2.6) return setLights(!I.on); return c.stroll({ x: H.x1 - 1.4, z: SWITCH.z, yaw: EAST, pitch: -0.08 }, () => setLights(!I.on)); }
       const p = east && plane('x', H.x1); if (p && Math.abs(p.z - AX) < 1.25 && p.y > FL && p.y < FL + 2.6) return goThrough(toAmph(), Math.abs(player.z - AX) < 0.5 && player.x > H.x1 - 1.9 ? 1 : 0);
       const who = zoo.touched(r); if (who) { const near = zoo.distance(who); if (near < 7.5) { zoo.poke(who); EYE.one = who; EYE.t = 9; EYE.fresh = EYE.k < 0.02; return; } return c.stroll(homes.standFor(who)); } const w = homes.waterTap(r); if (w) { RING.value.set(w.x, w.z, 0, 0); return c.sound('splash'); } const h = homes.homeAt(r); if (h) return c.stroll(h); }
     const p = c.floor(); if (p) c.stroll({ x: p[0], z: p[1], pitch: -0.05 });
