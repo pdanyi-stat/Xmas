@@ -341,7 +341,7 @@ export function guests(k) {
   }
   function feedIguana(dt) {
     const f = I.food, m = bite?.[0]; if (!f) return; f.t += dt; m.visible = true; if (f.t < 0.7) { m.position.copy(f.from).lerp(f.at, S(f.t, 0, 0.7) ** 1.4); m.rotation.set(Math.sin(f.t * 9) * 0.5, f.t * 3, 0); return; }
-    const q = f.t - 0.7; if (q < 1.1) { I.ty = 0; I.tp = -0.55; m.position.copy(f.at); m.rotation.set(0, 2, 0); } else if (q < 3.6) { I.tp = 0.1 + 0.05 * Math.sin(q * 16); if (!f.n) { f.n = 1; c.sound('crunch'); } if (q > 2 && f.n === 1) { f.n = 2; c.sound('crunch'); } m.position.copy(noseI()).y -= 0.012; m.scale.setScalar(Math.max(0.05, 1 - S(q, 1.4, 3.4))); I.bones && (I.mesh.material.userData.u.uJaw.value = 0); } else { m.scale.setScalar(1); I.tp = 0.05; done(0); }
+    const q = f.t - 0.7; if (q < 1.1) { I.ty = 0; I.tp = -0.55; m.position.copy(f.at); m.rotation.set(0, 2, 0); } else if (q < 3.6) { I.tp = 0.1 + 0.05 * Math.sin(q * 16); if (!f.n) { f.n = 1; c.sound('crunch'); } if (q > 2 && f.n === 1) { f.n = 2; c.sound('crunch'); } m.position.copy(noseI()).addScaledVector(I.dir[1], -0.05 * S(q, 1.4, 3.4)).y -= 0.012 + 0.008 * S(q, 1.4, 3.4); m.scale.setScalar(1); m.visible = q < 3.3; I.bones && (I.mesh.material.userData.u.uJaw.value = 0); } else { m.scale.setScalar(1); I.tp = 0.05; done(0); }
   }
   function greet(n) { if (n) { T.blink = 0.26; if (!night() && !T.wait && !T.food && !T.up) { friendly(0, false); PAL.t = Math.max(PAL.t, 8); PAL.wait = 9; if (!PAL.act) showOff(); } } else { I.look = 4; I.bob = night() ? 9 : 0; va.set(player.x, player.y + 1.4, player.z); groups[0].worldToLocal(va).sub(I.P[1]); const f = I.dir[1], y = Math.atan2(va.x, va.z) - Math.atan2(f.x, f.z); I.ty = clamp(Math.atan2(Math.sin(y), Math.cos(y)), -0.9, 0.9); I.tp = 0.22; } }
 
