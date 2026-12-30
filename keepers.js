@@ -10,7 +10,7 @@
 import { vipers } from './keepers-vipers.js?v=7';
 import { cellar } from './keepers-cellar.js?v=10';
 /* The vet clinic is only fetched on its trial link. */
-const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=5')).clinic : null;
+const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=6')).clinic : null;
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
@@ -541,9 +541,9 @@ export function start(c) {
   const upstairs = s => { I.go = [{ x: 31.6, z: s * 4.95, yaw: s < 0 ? 0 : Math.PI, when: () => true, then: () => rise(s) }]; I.walk = null; c.hush(); };
   /** The kitchen's door to the stairs opens by itself close by, or for a tap. */
   function stairDoor(dt) {
-    const near = z => player.z < R.z0 + z && Math.abs(player.x - D4.x) < 0.6 && !inVault(), face = Math.cos(player.yaw) > 0.5, led = I.go[0]?.stairs, v = clamp(I.four + (c.climbing() || led || near(1) && face && !I.go.length ? dt : -dt) / 0.5, 0, 1);
+    const near = z => player.z < R.z0 + z && Math.abs(player.x - D4.x) < 0.6 && !inVault(), face = Math.cos(player.yaw) > 0.5, led = I.go[0]?.stairs, v = clamp(I.four + (c.climbing() || led || near(1) && face && !I.go.length || ward?.rescue ? dt : -dt) / 0.5, 0, 1);
     if (v !== I.four) { if (I.four === 0) c.sound('click'); if (v === 0) c.sound('tap'); I.four = v; fourth.rotation.y = 1.5 * v * v * (3 - 2 * v); }
-    if (near(0.42) && face && !c.gliding() && v > 0.7 && c.held() || led && v > 0.95 && !c.gliding() && near(1)) descend(-1);
+    if (ward?.rescue) return; if (near(0.42) && face && !c.gliding() && v > 0.7 && c.held() || led && v > 0.95 && !c.gliding() && near(1)) descend(-1);
   }
   /** The same kind of door in the amphibian room, on the wall it shares with the way in. */
   const AD = { x: 7.22, w: 0.4, G: null, m: [], k: 0, open: false };
@@ -615,7 +615,7 @@ export function start(c) {
   /** Close to the front the cart finds its own parking place beside the fridge, and she steps up to it. */
   function dock() { const Q = RIDE; Q.phase = 'dock'; Q.t = Q.u = 0; Q.path = line([[Q.x, Q.z], [(Q.x + 0.62) / 2, Math.max(Q.z + 0.3, 5.7)], [0.7, 6.5], [0.7, 7.5]]); c.stroll(c.fridge.view()); }
 
-  const ward = clinic?.({ c, F, stage, go: () => I.go }), inWard = () => !!ward?.inside;
+  const ward = clinic?.({ c, F, stage, go: () => I.go, vipers: () => nest, cellar: () => down, cart: () => RIDE.on }), inWard = () => !!ward?.inside;
 
   /* ── In and out ──────────────────────────────────────────────────── */
   const I = { away: false, at: 'hall', one: 0, two: 0, three: 0, four: 0, was: false, asked: false, go: [], walk: null, turn: 0, tip: 0 }; let clock = 0;
@@ -682,7 +682,7 @@ export function start(c) {
   /** A drag that begins on a valve in the basement turns it instead of her head. */
   const screenOf = p => { const v = p.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
   let pull = null;
-  function grab(cx, cy) { if (inWard()) { if (c.gliding()) return false; c.aim(cx, cy); return !!ward.grab(c.ray(), cx, cy); } pull = null; if (DARK.t < QUIET || c.gliding()) return false; c.aim(cx, cy); if (I.at === 'cellar') { if (!down.grab(c.ray(), cx, cy, screenOf)) return false; pull = down; return true; } if (I.at === 'room' && made && inVault() && nest.made && nest.grab(c.ray())) { pull = nest; return true; } return false; }
+  function grab(cx, cy) { if (inWard() || ward?.rescue) { if (c.gliding()) return false; c.aim(cx, cy); return !!ward.grab(c.ray(), cx, cy); } pull = null; if (DARK.t < QUIET || c.gliding()) return false; c.aim(cx, cy); if (I.at === 'cellar') { if (!down.grab(c.ray(), cx, cy, screenOf)) return false; pull = down; return true; } if (I.at === 'room' && made && inVault() && nest.made && nest.grab(c.ray())) { pull = nest; return true; } return false; }
   const drags = { turn(cx, cy) { if (pull === nest) { c.aim(cx, cy); nest.turnTo(c.ray()); } else pull?.turn(cx, cy); }, drop() { if (pull === nest) nest.release(); else pull?.drop(); pull = null; } };
-  return { grab, STASH, stashOpen, ward, turn: (x, y) => inWard() ? ward.turn(x, y) : drags.turn(x, y), release: () => { ward?.release(); drags.drop(); }, RIDE, onCart, takeOff, holdCart, shelfBoxes, rollOut, loaded, todo: () => step0(), AIM, left, c, nest, down, DARK, AD, amphTap, dive, descend, rise, spare, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
+  return { grab, STASH, stashOpen, ward, turn: (x, y) => inWard() || ward?.rescue ? ward.turn(x, y) : drags.turn(x, y), release: () => { ward?.release(); drags.drop(); }, RIDE, onCart, takeOff, holdCart, shelfBoxes, rollOut, loaded, todo: () => step0(), AIM, left, c, nest, down, DARK, AD, amphTap, dive, descend, rise, spare, step: tick, tap, doorTap, I, J, T, DO, POST, stage, next, build: () => made || build(), get away() { return I.away; }, get mine() { return I.away; }, get busy() { return I.away; }, get scene() { return I.away ? stage : null; }, get ready() { return made; } };
 }
