@@ -42,7 +42,7 @@ export function visits(k) {
   /* ── Things for frogs ────────────────────────────────────────────── */
   let lab = null, treat = null, tongue = null, ring = null, timer = null, glow = null;
   function* build() {
-    const pink = mat('#e58890', { gloss: 1.2 }), amber = mat('#c9792c', { gloss: 0.9 }), bark = mat('#7a5636', { grit: 1.3, gloss: 0.03, side: THREE.DoubleSide }), green = mat('#5d8f3c', { grit: 1.2, gloss: 0.03 }); K.barky = bark; K.mossball = green;
+    const pink = mat('#e58890', { gloss: 1.2 }), amber = mat('#c9792c', { gloss: 0.9 }), bark = mat('#7a5636', { grit: 1.3, gloss: 0.03, side: THREE.DoubleSide }), green = mat('#4c6f2d', { grit: 1.2, gloss: 0.03 }); K.barky = bark; K.mossball = green;
     tool('swab', () => { put(K.white, new THREE.CylinderGeometry(0.0022, 0.0022, 0.15, 8), 0, 0.09, 0); put(K.cotton, new THREE.SphereGeometry(0.0065, 14, 10).scale(1, 1.6, 1), 0, 0.01, 0); }, [0.3, 0.12]);
     // The lab machine: small enough to stand beside the tray
     { const s = paper(560, 380, () => {}), G = new THREE.Group(); G.add(group(() => { soft(K.shell, -0.1, 0.1, 0, 0.15, -0.055, 0.055, 0.014); soft(K.dark, -0.092, 0.092, 0.022, 0.142, 0.05, 0.0575, 0.004); soft(K.mint, -0.1, 0.1, 0.004, 0.014, -0.056, 0.056, 0.004); lathe(K.dark, [[0.001, 0.151], [0.013, 0.151], [0.016, 0.154], [0.016, 0.15]], 0.06, 0, 0, 20); })); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.174, 0.112), new THREE.MeshBasicMaterial({ map: s.t })); m.position.set(0, 0.082, 0.0585); G.add(m); G.rotation.y = -0.32; const O = new THREE.Group(); O.add(G); const T = tool('lab', O, [0.36, -0.1]); lab = { s, m, T, box: G, k: 0, mark: 0, drawn: '' }; }
