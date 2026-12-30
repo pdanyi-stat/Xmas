@@ -5,9 +5,9 @@
    tools from the trolley, and tucks it in. Only what real clinics do for that very illness.
    What is kept: one row in the clinic's own list when an animal is done, "patient <who> done".
    ════════════════════════════════════════════════════════════════════ */
-import { patients as inside } from './clinic-patients.js?v=3';
-import { visits, nextUp, turnOf, dueBack, HALL, WET } from './keepers-visits.js?v=4';
-import { cases, AILS, KIND, ailFor, known } from './keepers-cases.js?v=1';
+import { patients as inside } from './clinic-patients.js?v=4';
+import { visits, nextUp, turnOf, dueBack, HALL, WET } from './keepers-visits.js?v=5';
+import { cases, AILS, KIND, ailFor, known } from './keepers-cases.js?v=2';
 export const CASES = ['gila', 'frog', 'tortoise', 'boa', 'bull'];
 /** Which one is next: they take turns, one on every day in the clinic. */
 export function whoToday(rows) { let last = 0, who = ''; for (const q of rows || []) { const [w, a, b] = String(q?.[1] ?? '').split(' '); if (w === 'patient' && b === 'done' && CASES.includes(a) && q[0] >= last) { last = q[0]; who = a; } } return CASES[(CASES.indexOf(who) + 1) % CASES.length]; }
@@ -183,7 +183,7 @@ export function clinicPatients(k) {
   const pour = (id, text) => use(id, () => V(P.G.position.x + me().tray[0] / 2 + 0.04, P.G.position.y + 0.13, P.G.position.z), { text, time: 3, right: 0.12, at: q => V(P.G.position.x + me().tray[0] / 2 + 0.07 - 0.15 * q, P.G.position.y + 0.24 - 0.06 * q, P.G.position.z), act: (u, G) => { G.rotation.z = 1.5 * S(u, 0, 0.3); const on = u > 0.22 && u < 0.97; stream.visible = on; if (on) { G.localToWorld(wq.set(-0.056, 0.16, 0)); const l = Math.max(0.01, wq.y - P.G.position.y - 0.02 - tray.fill * 0.04); stream.position.set(wq.x - 0.006, wq.y - l / 2, wq.z); stream.scale.set(1 + 0.12 * Math.sin(P.clock * 30), l, 1); if (Math.random() < 0.06) c.sound('splash'); } tray.to = Math.max(tray.to, S(u, 0.2, 0.95)); } });
   const plug = () => ({ kind: 'pull', time: 1.2, near: () => L0(me().tray[0] * 0.12, 0.045, me().tray[1] * 0.42), at: q => L0(me().tray[0] * 0.25, 0.024, me().tray[1] / 2 + 0.01 + 0.09 * q), text: 'Pull the little plug, so the water runs out.', set: q => { tray.plug.userData.q = q; if (q > 0.6) tray.to = Math.max(me().pool || 0, tray.fill - 0.05); }, end: () => { c.sound('splash'); tray.plug.userData.t = 0; tray.to = me().pool || 0; TOOLS.temp.on = false; reading.visible = false; } });
   /** One drop of medicine: for a snake at its mouth, for a frog on its back. Never by name. */
-  const medicine = text => { const s = me().pts?.at(-1), over = s ? [s[0], s[1] + 0.012, s[2]] : [0, 0.095, 0]; return use('med', q => L0(over[0] + 0.06 * (1 - q), over[1] + 0.12, over[2]), { near: () => L0(over[0], over[1], over[2]), time: 1.8, soft: true, text, at: q => L0(over[0] + 0.05 * (1 - q), over[1] + 0.09 - 0.03 * q, over[2]), act: (u, G) => { G.rotation.z = 3 * S(u, 0, 0.4); if (u > 0.7 && !P.wetdrop) { P.wetdrop = true; drip(G.localToWorld(wq.set(0, 0.07, 0)), '#8fd0ea', 0.005); } }, end: () => { P.wetdrop = false; } }); };
+  const medicine = text => C.dropper('med', () => me().pts ? C.lip() : L0(0, 0.092, 0), text);
   const WORK = {
     gila: () => { const { knee, foot } = arm(), on = q => L0(...knee.clone().lerp(foot, q).setY(knee.y + (foot.y - knee.y) * q + 0.05 + UP).toArray()), near = () => on(0.5); return [
       calm('Rest a finger beside it. It feels you, even asleep.', 0.12),
@@ -213,12 +213,12 @@ export function clinicPatients(k) {
       { kind: 'pull', soft: true, time: 1.8, at: q => mid(0.13 + 0.14 * q)(), text: 'All clear! Lift the hood off again.', begin: () => { P.pipe.visible = false; }, set: q => { tent.position.y = TABLE.y + 0.013 + 0.24 * q; }, end: () => { tent.visible = false; } }], duck = () => use('temp', q => V(P.G.position.x + 0.36 - 0.2 * q, P.G.position.y + 0.12 * Math.sin(Math.PI * q) + 0.055 * q, P.G.position.z + 0.12 + 0.03 * q), { stay: true, right: 0.1, time: 1.5, text: 'Is it warm enough? Pull the duck in. It is a thermometer!', at: q => V(P.G.position.x + 0.36 - 0.2 * q, P.G.position.y + 0.07 + 0.12 * Math.sin(Math.PI * q), P.G.position.z + 0.12 + 0.03 * q), end: () => { reading.visible = true; c.chime([784, 988]); } });
   function eggAt(q) { const a = V(P.G.position.x + 0.13, P.G.position.y + 0.052, P.G.position.z + 0.17), b = TOOLS.nest.rest, e = q; return V(lerp(a.x, b.x, e), lerp(a.y, b.y + 0.05, e) + 0.07 * Math.sin(Math.PI * e), lerp(a.z, b.z, e)); }
   X = visits({ me: () => me(), THREE, c, V, K, A, own, mat, paper, lathe, soft, put, limb, group, P, R, TABLE, TOOLS, tool: (...a) => toolOf(...a), use, calm, lidOff, pour, plug, L0, atTable, by, ride, subject, drip, tray, clear, finish: () => finish(), ward, FONT, front, view, hands, The }); Object.assign(WHO, X.WHO);
-  C = cases({ THREE, V, K, P, Q, A, c, X, mat, own, limb, group, lathe, put, soft, tool: (...a) => toolOf(...a), TOOLS, TABLE, ward, use, calm, lidOff, pour, plug, medicine, L0, front, hands, drip, mistHood, duck, snakePart, me: () => me(), The, box: () => egg, eye: () => eye() });
+  C = cases({ THREE, V, K, P, Q, A, c, X, mat, own, limb, group, lathe, put, soft, tool: (...a) => toolOf(...a), TOOLS, TABLE, ward, use, calm, lidOff, pour, plug, medicine, L0, front, hands, drip, mistHood, duck, snakePart, arm: () => arm(), me: () => me(), The, box: () => egg, eye: () => eye() });
   /** The exam light: for what can be seen from outside. */
   const eye = () => { const e = C.eyeAt(); return L0(e.x, e.y + UP, e.z); };
   function lamp() {
     P.step = 'busy'; { const t = TOOLS.pen; t.G.visible = true; t.G.position.copy(t.rest); } const at = q => eye().add(wq.set(0.085 + 0.05 * (1 - q), 0.05 + 0.05 * (1 - q), 0.035));
-    ride('table', () => hands.start([calm(me().still ? `Rest a finger by ${The()}. It is fast asleep.` : `Rest a finger near ${The()}. Nice and calm.`), use('pen', at, { near: eye, stay: true, soft: true, time: 1.8, text: 'Shine the little exam light at its eyes.', at, begin: () => c.sound('click'), act: (q, G) => { G.rotation.z = -1.05; G.rotation.x = 0.35; const s = C.O.shine; s.visible = q > 0.15; s.position.copy(eye()); s.material.opacity = q; } })], view(), () => { P.step = 'scan'; api.seen(); })); by(atTable());
+    ride('table', () => { C.marks(); hands.start([calm(me().still ? `Rest a finger by ${The()}. It is fast asleep.` : `Rest a finger near ${The()}. Nice and calm.`), use('pen', at, { near: eye, stay: true, soft: true, time: 1.8, text: me().shine || 'Shine the little exam light at its eyes.', at, begin: () => c.sound('click'), act: (q, G) => { G.rotation.z = -1.05; G.rotation.x = 0.35; const s = C.O.shine; s.visible = q > 0.15; s.position.copy(eye()).lerp(camera.position, 0.08); s.material.opacity = q * 0.22; } })], view(), () => { P.step = 'scan'; api.seen(); }); }); by(atTable());
   }
   const PICK = { gila: 'tape', tortoise: 'patch' }, KIT = { gila: ['pad', 'splint'], frog: ['jug', 'salt', 'med'], tortoise: ['bottle', 'gauze'], boa: ['hose', 'med'], bull: ['jug', 'temp', 'med'] };
   /** She has found what hurts. */
@@ -235,7 +235,7 @@ export function clinicPatients(k) {
   /** Nobody is ill, and the last patient is back in its own home. */
   function leave() { if (!P.id || P.on) return; P.id = P.step = ''; P.away = false; P.G.visible = false; sign('Recovery home'); }
   /** A new patient: the one that is ill, or else whoever comes next. */
-  const TRY = ['mamba cold', 'timber jam', 'boa eyecap', 'diamond babies', 'python towel', 'tortoise oneegg', 'chicken pebble', 'toad fungus', 'frog pebble', 'boa babies', 'cobra cold', 'gaboon babies', 'armen eyecap'];
+  const TRY = ['mamba cold', 'timber jam', 'boa eyecap', 'diamond babies', 'python towel', 'tortoise oneegg', 'chicken pebble', 'toad fungus', 'frog pebble', 'boa babies', 'cobra cold', 'gaboon babies', 'armen eyecap', 'python mouth', 'boa blister', 'bull mites', 'diamond worms', 'gila clutch', 'gila snacks', 'gila ring', 'tortoise chest', 'tortoise puffy', 'tortoise beak', 'frog roe', 'chicken snacks', 'frog nose', 'toad nose', 'bender sore', 'bender fluff', 'chicken roe', 'leaf nose', 'frog snacks'];
   function fresh(want) { const [ask, ail] = (want || '').split(' '); P.G.visible = true; const ok = a => HALL.includes(a) ? !c.astray?.(WHO[a].key) : X.Z.parts(), o = !ask && k.needs().open(); if (o && ok(o.id)) return choose(o.id, { i: o.i, ail: o.ail }); const id = ask && ok(ask) ? ask : nextUp(rows(), ok); choose(id, { i: turnOf(rows(), id, WHO[id].n || 1), ail: ask ? ail || AILS[id][0] : ailFor(rows(), id) }); }
   /** The blind of the recovery home comes down, and when it goes up the next one is there. */
   function another() { if (P.blind > 0) return; P.blind = 0.001; P.swap = true; c.sound('rustle'); walkTo(atHome()); }
@@ -258,7 +258,7 @@ export function clinicPatients(k) {
   /* ── Taps ────────────────────────────────────────────────────────── */
   const nearRay = (ray, p, r) => ray.distanceSqToPoint(p) < r * r;
   function tap(ray) {
-    if (!P.id) return false; if ((me().wet || me().scan === 'swab') && X.tap(ray)) return true; if (P.step === 'look' && me().scan === 'lamp') { const p = eye(), d = Math.sqrt(ray.distanceSqToPoint(p)); if (d > 0.25) return false; const r = api.judge(d / 0.016); if (r) { C.O.ring.visible = r !== 'no'; C.O.ring.position.copy(p); } return true; } if (P.step === 'pick') for (const t of choices()) if (nearRay(ray, wq.copy(t.G.position).add(wv.set(0, 0.03, 0)), 0.058)) { pick(t); return true; }
+    if (!P.id) return false; if ((me().wet || me().scan === 'swab') && X.tap(ray)) return true; if (P.step === 'look' && me().scan === 'lamp') { const p = eye(), d = Math.min(...(P.marks?.length ? P.marks.map(m => C.here(m)).map(m => L0(m.x, m.y + UP, m.z)) : [p]).map(m => Math.sqrt(ray.distanceSqToPoint(m)))); if (d > 0.25) return false; const r = api.judge(d / (me().span ? 0.02 : 0.016)); if (r) { C.O.ring.visible = r !== 'no'; C.O.ring.position.copy(p); } return true; } if (P.step === 'pick') for (const t of choices()) if (nearRay(ray, wq.copy(t.G.position).add(wv.set(0, 0.03, 0)), 0.058)) { pick(t); return true; }
     if (!nearRay(ray, mid(0.05)(), me().len || P.id === 'gila' ? 0.2 : 0.13)) return false; if (R.path || hands.busy) return true; if (P.step === 'hello') { hello(); return true; }
     if (R.at === 'home') by(atHome(), () => { P.beast.act(); c.sound('tap'); }); else { subject.act(); c.sound('tap'); } return true;
   }
@@ -270,7 +270,7 @@ export function clinicPatients(k) {
   function step(dt, here) {
     if (P.bare && c.whole(P.beast.G)) { P.bare = false; P.beast.G.visible = true; }      // it is seen once its skin is there: the pictures of the halls are folded up while she is back here
     if (!P.id) return blinds(dt); P.clock += dt; const G = P.G, t = P.clock; P.wait -= dt; pane.position.y = pane.userData.y + pane.userData.h * 0.985 * P.glass; P.slide.forEach((s, i) => { s.position.x = HOME.x + 0.012 + subject.out * P.shelf * (i ? 1 : 0.5); });
-    if (P.on && me().len && (me().tubed || me().scan === 'lamp') && P.beast.a) { P.beast.a.t = 9; P.beast.a.gaze.k = P.beast.a.gaze.to = 0; }      // its head stays just where it lies
+    if (P.on) C.step(); if (P.on && me().len && (me().tubed || me().scan === 'lamp') && P.beast.a) { P.beast.a.t = 9; P.beast.a.gaze.k = P.beast.a.gaze.to = 0; }      // its head stays just where it lies
     { const a = P.beast.a, near = me().len && (me().tubed || me().scan === 'lamp' && P.on || P.lid >= 0 || tent.visible || P.step === 'help'); P.hush = clamp((P.hush || 0) + (near ? dt : -dt) / 0.8, 0, 1); if (a?.fit && P.hush) { const f = a.fit.real || a.fit, g = [f[0] * (1 - ease(P.hush)), f[1], f[2]]; g.real = f; a.fit = g; if (a.gaze) { a.gaze.to = 0; a.gaze.k = Math.min(a.gaze.k, 1 - ease(P.hush)); } } }      // under a lid or a hood a snake keeps its head on its coil
     P.beast.at(G.position); P.beast.step(me().still && P.on ? dt * 0.4 : dt, me().still && P.on ? 1 : me().len && P.id !== 'bull' && P.on && !/after|going/.test(P.step) ? 1 : 0.8); if (me().still && P.on || P.lid >= 0 || tent.visible || !TONGUE) { const u = P.beast.a?.u?.uFlick; if (u) u.value = 0; } if (!me().len && P.lids !== (me().still && P.on)) P.beast.shut(P.lids = me().still && P.on);      // a snake has no eyelids: it sleeps with open eyes
     G.updateMatrixWorld(true);
@@ -286,7 +286,7 @@ export function clinicPatients(k) {
     void here;
   }
   /** Her eyes come closer: to the animal at home, and to the table while she chooses. */
-  function focus() { if (!P.id || R.path) return null; { const f = (me().wet || me().scan === 'swab') && X.focus(); if (f) return f; } if (me().scan === 'lamp' && /^(look|found)$/.test(P.step) && R.at === 'table' && player.z > -11.6) { const q = eye(); return { x: q.x, y: q.y, z: q.z, yaw: 0, w: 0.17, h: 0.13, from: atTable(), eye: [q.x + 0.05, q.y + 0.13, q.z + 0.22 / wide()] }; } const s = P.step; if (R.at === 'home' && Math.hypot(player.x - atHome().x, player.z - HOME.z) < 0.3) return homeView(); if (/help|pick|after/.test(s) && player.z > -11.6 && R.at === 'table') { const q = view(atTable, 0.62, 0.42)(), r = s === 'pick' ? 0.2 : 0; q.x += r; q.w += r * 1.3; q.eye[0] += r; return q; } return null; }
+  function focus() { if (!P.id || R.path) return null; { const f = (me().wet || me().scan === 'swab') && X.focus(); if (f) return f; } if (me().scan === 'lamp' && /^(look|found)$/.test(P.step) && R.at === 'table' && player.z > -11.6) { const q = eye(); return { x: q.x, y: q.y, z: q.z, yaw: 0, w: me().span || 0.17, h: (me().span || 0.17) * 0.76, from: atTable(), eye: [q.x + 0.05, q.y + 0.13, q.z + 0.22 / wide()] }; } const s = P.step; if (R.at === 'home' && Math.hypot(player.x - atHome().x, player.z - HOME.z) < 0.3) return homeView(); if (/help|pick|after/.test(s) && player.z > -11.6 && R.at === 'table') { const q = view(atTable, 0.62, 0.42)(), r = s === 'pick' ? 0.2 : 0; q.x += r; q.w += r * 1.3; q.eye[0] += r; return q; } return null; }
   clear.seen = () => api.seen(); clear.judge = d => api.judge(d);
   const api = { P, R, X, WET, another, leave, log: () => rows(), G: P.G, me: () => me(), eye: () => eye(), WHO, subject, build, body, choose, came, went, step, tap, guide, focus, ride, tools: TOOLS, pick, tray, atTable, atHome, HOME, get on() { return P.on; }, get looking() { return P.on && P.step === 'look'; }, get start() { return { mri: 'dv', echo: 'tummy', ct: me()?.flat ? 'slice' : 'shell' }[me().scan]; },
     /** A sharp picture is ready. */

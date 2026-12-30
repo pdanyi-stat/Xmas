@@ -7,8 +7,8 @@
    Rows in the clinic's own list: "need boa 0 quiet", then "need boa 0 found" (by a checkup)
    or "need boa 0 told" (by the watch). "patient boa done" settles it.
    ════════════════════════════════════════════════════════════════════ */
-import { HALL, WET, VISITOR, nextUp, turnOf, dueBack } from './keepers-visits.js?v=4';
-import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=1';
+import { HALL, WET, VISITOR, nextUp, turnOf, dueBack } from './keepers-visits.js?v=5';
+import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=2';
 /** Where each one lives, what the exam light shows, and the news in plain words. */
 export const SIGNS = {
   gila: ['south-4', 'Front leg: it is sore', n => `${n} limps on a front leg.`], frog: ['north-2', 'Tummy: puffed up', n => `${n} is puffed up like a ball.`], tortoise: ['west-1', 'Shell: a small crack', n => `${n} has a small crack in its shell.`],
@@ -17,7 +17,7 @@ export const SIGNS = {
   toad: ['am-crested', 'Foot: holds up one toe', n => `${n} holds up one toe.`], pouch: ['am-marsupial', 'Back: soft little bumps', n => `${n} looks extra round.`] };
 for (const id in KIND) SIGNS[id] ||= [KIND[id][0], 'Seems sleepy', n => `${n} seems sleepy.`];
 /** The same for one trouble: [home, exam line, news]. */
-export const signOf = o => SIGN[o.ail] && !(o.id === 'bender') ? [SIGNS[o.id][0], ...SIGN[o.ail]] : SIGNS[o.id];
+export const signOf = o => SIGN[o.ail] && !(o.id === 'bender' && o.ail === 'fungus') ? [SIGNS[o.id][0], ...SIGN[o.ail]] : SIGNS[o.id];
 const RANK = { quiet: 0, told: 1, found: 2 };
 /** Everybody who is ill and not yet well again, the longest first: { id, i, key, t, state }. */
 export function needs(rows) {
