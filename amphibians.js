@@ -13,7 +13,7 @@ import { care as makeCare } from './amphibian-care.js?v=32';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=32';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=32';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=32';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=33';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
@@ -292,7 +292,7 @@ export function start(c) {
     for (const h of [BED, ...HOMES]) tasks.push(() => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(h.M); g.matrix.elements[13] += FL; room.add(g); g.updateMatrixWorld(true); L.settle(h, g, h === BED ? V(0.6, H, ZC + 0.8) : V(0.25, TOP - SILL - 0.05, -0.3).applyMatrix4(g.matrixWorld), h === BED ? '#2c5a55' : h.murk || '#5c8a8c'); });
     tasks.push(() => { K = makeCare({ THREE, c, room, stage, FL, L, F, HOMES, BED, NOOK, X, ZS, ZN, ZC, A, B, WET, SILL, spun, inward, nightly, EYE, homeAt, SWITCH, put, flush: () => flush('room', room) }); });
     tasks.push(() => { N = makeSigns({ THREE, c, room, FL, SILL, ZC, A, B, X, ZN, spun, inward, night: () => !I.on }, K); });
-    tasks.push(() => G2.move(), () => G2.swim());
+    { const more = () => { if (G2.paint()) tasks.unshift(more); }; more.light = true; tasks.push(() => { G2.prep('iguana'); }, more, () => G2.move(), () => { G2.prep('turtle'); }, more, () => G2.swim()); }
     tasks.push(() => { T3 = makeTadpoles({ THREE, c, room, FL, L, I, EYE, nightly }, K); });
     tasks.push(() => { G3 = makeNight({ THREE, c, room, FL, L, I, ZS, ZN, ZC, A, B, H, WET, BED, day, nightly, homeAt, dark: () => !I.on, lights: (on, quiet) => { I.on = on; quiet || c.sound('click'); }, ripple: (x, z) => RING.value.set(x, z, 0, 0) }, K); });
   }
@@ -391,7 +391,7 @@ ${toned}
   }
   const calmBusy = () => c.busy();
   function step(dt) {
-    time.value += dt; build(); if (I.away) flowStep(dt); if (!I.seq && mist.value > 0) { mist.value = Math.max(0, mist.value - dt * 1.1); fog.visible = mist.value > 0.01; } RING.value.z += dt; const paused = c.paused(), walks = c.gliding();
+    time.value += dt; build(dt); if (I.away) flowStep(dt); if (!I.seq && mist.value > 0) { mist.value = Math.max(0, mist.value - dt * 1.1); fog.visible = mist.value > 0.01; } RING.value.z += dt; const paused = c.paused(), walks = c.gliding();
     if (I.away) { if (!paused) { c.move(dt); aroundStream(); } }
     // Easy to get into: close to a doorway, the way bends gently to its middle
     if (!walks && !paused && dt > 0) for (const z of [Z1 + 0.15, Z2 - 0.15]) if (Math.abs(player.z - z) < 1 && Math.abs(player.x) < 1.35 && Math.abs(player.vz) > 0.3) player.x += clamp(-player.x, -1, 1) * Math.min(1, dt * 3.2) * (1 - Math.abs(player.z - z) * 0.5);
@@ -469,14 +469,17 @@ ${toned}
   const knobAt = V(SWITCH.x, FL + SWITCH.y, ZS - 0.05);
 
   /* ── Getting ready, a little at a time ───────────────────────────── */
-  let warm = null, eye = null;
+  let warm = null, eye = null; const HOLD = { x: 0, z: 0, yaw: 0, pitch: 0, still: 0, waited: 0 };
+  /** Is this a good moment for a heavy step? Yes while the title is up, while she stands and looks at one spot, when she is on her way to the frog doors, or after a wait of three seconds. */
+  function quiet(dt) { if (dt === undefined) return true; const p = c.player, same = p.x === HOLD.x && p.z === HOLD.z && p.yaw === HOLD.yaw && p.pitch === HOLD.pitch; Object.assign(HOLD, { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }); HOLD.still = same ? HOLD.still + dt : 0; HOLD.waited += dt;
+    if (c.paused() || HOLD.still > 0.2 || HOLD.waited > 3 || I.at !== 'hall' || p.z < -1.5 && Math.abs(p.x) < 3) { HOLD.waited = 0; return true; } return false; }
   /** Draws one thing into a single dot, so that its shape and pictures are on the graphics chip before they are needed. */
   function ready(o) {
     const { renderer } = c, back = []; eye ||= c.camera.clone(); eye.layers.set(1); o.layers.enable(1); for (const [q, k, v] of [[o, 'frustumCulled', false], ...(function* () { for (let q = o; q; q = q.parent) yield [q, 'visible', true]; })()]) { back.push([q, k, q[k]]); q[k] = v; }
     renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(stage, eye); renderer.setScissorTest(false); renderer.autoClear = true; for (const [q, k, v] of back.reverse()) q[k] = v; o.layers.disable(1); c.calm();
   }
-  function build() {
-    if (I.ready) return; if (tasks.length) { const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < 6); c.calm(); return; }
+  function build(dt) {
+    if (I.ready) return; if (tasks.length) { if (!tasks[0].light && !quiet(dt)) return; const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < 6 && (tasks[0].light || c.paused())); c.calm(); return; }
     if (!warm) { warm = []; room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
     if (warm.length) { ready(warm.pop()); return; } I.ready = true;
   }
