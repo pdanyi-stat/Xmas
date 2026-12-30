@@ -37,7 +37,7 @@ export function visits(k) {
       again: { hi: n => `Good morning! ${n} is back for a check. How are the eggs?`, end: 'All is well. She sits still, eats well, and keeps her eggs safe and damp in her pouch.' } }) };
   const me = () => WHO[P.id];
   /** How big its tray must be. */
-  function trayOf(id, G) { const w = WHO[id]; G.g.updateMatrixWorld(true); const b = new THREE.Box3(), m = G.B.mesh; if (m.isSkinnedMesh) { m.skeleton.update(); m.computeBoundingBox(); b.copy(m.boundingBox).applyMatrix4(m.matrix); } if (G.B.line?.length) { b.makeEmpty(); for (const p of G.B.line) b.expandByPoint(p); b.expandByScalar(0.05); } const x = Math.max(-b.min.x, b.max.x), z = Math.max(-b.min.z, b.max.z); return w.tray = [Math.max(0.27, x * 2 + 0.06), Math.max(0.27, z * 2 + 0.06)]; }
+  function trayOf(id, G) { const w = WHO[id]; G.g.updateMatrixWorld(true); const b = new THREE.Box3(), m = G.B.mesh; if (m.isSkinnedMesh) { m.skeleton.update(); m.computeBoundingBox(); b.copy(m.boundingBox).applyMatrix4(m.matrix); } if (G.B.line?.length) { b.makeEmpty(); for (const p of G.B.line) b.expandByPoint(p); b.expandByScalar(0.05); } const x = Math.max(-b.min.x, b.max.x), z = Math.max(-b.min.z, b.max.z); return w.tray = [Math.max(0.27, x * 2 + 0.06), Math.max(id === 'leaf' ? 0.43 : 0.27, z * 2 + 0.06)]; }      // the leaf frog's is long, so that a whole tongue fits in front of it
 
   /* ── Things for frogs ────────────────────────────────────────────── */
   let lab = null, treat = null, tongue = null, ring = null, timer = null, glow = null;
@@ -84,8 +84,8 @@ export function visits(k) {
     FILM.tip.copy(m).addScaledVector(full, l / L); FILM.tip.y -= FILM.reach < 1 ? 0.1 * l : 0; tongue.visible = out > 0.01; if (tongue.visible) { tongue.position.copy(m); tongue.lookAt(FILM.tip); const r = B.size * 0.034; tongue.scale.set(r * 1.25, r * 0.7, Math.max(0.001, l)); }
     if (FILM.hit) { treat.visible = u < 0.79; TOOLS.tongs.G.worldToLocal(treat.position.copy(FILM.tip)); } if (FILM.stop && u >= 0.5 && !FILM.froze) { FILM.froze = true; FILM.t = 0.5 * REAL; FILM.rate = 0; const f = FILM.then; FILM.then = null; f?.(); } if (u >= 1) { FILM.on = false; tongue.visible = false; P.beast.hold = null; B.gape = 0; const f = FILM.then; FILM.then = null; f?.(); }
   }
-  /** Where the treat is held: in front of the mouth, a little above. gap: how far, in frog lengths. */
-  const before = gap => { const w = P.beast.mouth(V(0, 0, 0)), f = V(Math.sin(R.yaw), 0, Math.cos(R.yaw)); return w.addScaledVector(f, gap * P.beast.B.size).add(wv.set(0, 0.006, 0)); };
+  /** Where the treat is held: in front of the mouth, and always higher than the rim of the tub, so that she sees it touch. gap: how far, in frog lengths. */
+  const before = gap => { const w = P.beast.mouth(V(0, 0, 0)), f = V(Math.sin(R.yaw), 0, Math.cos(R.yaw)); w.addScaledVector(f, gap * P.beast.B.size); w.y = Math.max(w.y + 0.006, P.G.position.y + tray.h + 0.026); return w; };
   const offer = (gap, text, o = {}) => { let to = null; return use('tongs', q => (to || (to = before(gap))).clone().add(wv.set(0.16 * (1 - q), 0.12 * (1 - q), 0.02 * (1 - q))), { soft: true, stay: true, time: 1.8, text, at: q => (to || (to = before(gap))).clone().add(wv.set(0.05 + 0.16 * (1 - q), 0.045 + 0.12 * (1 - q), 0.02)), begin: () => { treat.visible = true; treat.position.set(0, 0, 0); }, end: () => { FILM.at.copy(to || before(gap)); }, ...o }); };
 
   /* ── Gentle work ─────────────────────────────────────────────────── */

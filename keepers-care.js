@@ -50,8 +50,9 @@ export function care(k) {
   /** Rolls to a place. h: the way it should stand there, or turned right around. */
   function* roll(to, v = 1.15) {
     const pts = way([C.x, C.z], to); if (pts.length > 1) {
-      const curve = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], 0, p[1])), false, 'centripetal'), len = curve.getLength(), p = V(0, 0, 0), q = V(0, 0, 0), y0 = C.y; let s = 0, sp = 0; curve.getTangentAt(0, q); const rev = Math.abs(wrap(Math.atan2(q.x, q.z) - C.h)) > 1.75 ? Math.PI : 0, fast = len > 4 ? v * 1.45 : v;
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], 0, p[1])), false, 'centripetal'), len = curve.getLength(), p = V(0, 0, 0), q = V(0, 0, 0), y0 = C.y; let s = 0, sp = 0; C.way = () => { const l = []; for (let e = s + 0.25; e < Math.min(len, s + 2.6); e += 0.25) { const o = curve.getPointAt(e / len); l.push([o.x, o.z, 0.31]); } if (len - s < 2.6) l.push([to.x, to.z, 0.33]); return l; }; curve.getTangentAt(0, q); const rev = Math.abs(wrap(Math.atan2(q.x, q.z) - C.h)) > 1.75 ? Math.PI : 0, fast = len > 4 ? v * 1.45 : v;
       while (s < len) { const dt = yield; const shut = Math.abs(C.z - D2.z) < 0.85 && (C.z - D2.z) * (to.z - D2.z) < 0 && Q.two < 0.92; C.moving = 1; const left = len - s; sp = shut ? 0 : Math.min(sp + 2.4 * dt, fast, Math.sqrt(3 * left) + 0.05); s = Math.min(len, s + sp * dt); curve.getPointAt(s / len, p); curve.getTangentAt(s / len, q); C.x = p.x; C.z = p.z; let want = Math.atan2(q.x, q.z) + rev; if (len - s < 0.3 && to.h !== undefined) want = near(to.h); C.h += clamp(wrap(want - C.h), -3.4 * dt, 3.4 * dt); const turnd = sp * dt / 0.026; for (const w of C.wheels) w.children[0].rotation.x += turnd; C.y = lerp(C.y, len - s < 0.5 ? to.y ?? 0.5 : Math.min(0.62, Math.max(0.5, y0)), 1 - Math.exp(-dt * 4)); if (Math.floor(s * 5) !== C.click) { C.click = Math.floor(s * 5); if (C.click % 3 === 0) c.sound('rustle'); } carry(); }
+      C.way = null;
     }
     const h = to.h === undefined ? C.h : near(to.h), y = to.y ?? 0.5; while (Math.abs(wrap(h - C.h)) > 0.004 || Math.abs(C.y - y) > 0.001) { const dt = yield; C.h += clamp(wrap(h - C.h), -2.6 * dt, 2.6 * dt); C.y += clamp(y - C.y, -0.55 * dt, 0.55 * dt); carry(); } C.h = h; C.y = y; C.moving = 0; carry();
   }
@@ -112,6 +113,8 @@ export function care(k) {
   C.ride = (from, to, s = null) => { if (C.trip) jobs.push([from, to, s]); else begin([from, to, s]); };
   /** Moves on. In the picture in which a trip ends it gives back who has arrived. */
   C.step = dt => { let end = false; if (C.trip) { if (C.trip.next(dt).done) { C.trip = null; end = C.sub || true; if (end === true) t.speed = 0; C.sub = null; if (jobs.length) begin(jobs.shift()); else { C.task = rest(); C.task.next(); } } } else if (C.task && C.task.next(dt).done) { C.task = null; C.moving = 0; } pose(); if (C.on && !C.sub || (C.trip && !C.sub ? C.lay : SOFT[R.at])) { cloth.position.copy(G.position); cloth.position.y -= 0.003; cloth.rotation.y = R.yaw; } else { cloth.position.set(C.x, F + C.y, C.z); cloth.rotation.y = C.h; } return end; };
+  /** The floor the cart needs now and in the next moment: [x, z, how far to stay away]. Nothing while it is parked. */
+  C.road = () => C.trip || C.task || C.on ? [[C.x, C.z, 0.36], ...(C.way?.() || [])] : [];
   C.door = () => (C.trip || C.task) && C.moving && Math.abs(C.z - D2.z) < 1.3 && Math.abs(C.x - D2.x) < 0.8; pose();
 
   /* ══ What she does herself ═════════════════════════════════════════
