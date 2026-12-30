@@ -6,7 +6,7 @@
    Rows in the clinic's own list: "patient leaf done 2", "patient bender bath 3", "patient leaf back".
    ════════════════════════════════════════════════════════════════════ */
 import { amphibians, FOLK } from './clinic-amphibians.js?v=4';
-import { BACK, HALL, WET, KIND, known, fits } from './keepers-cases.js?v=4';
+import { BACK, HALL, WET, KIND, known, fits } from './keepers-cases.js?v=5';
 import { newcomers } from './clinic-guests.js?v=1';
 export { HALL, WET };
 /** Each amphibian visitor's window, and how many of the kind take turns. */
