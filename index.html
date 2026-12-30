@@ -204,7 +204,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 
 <script type="module" onerror="document.getElementById('msg').textContent='The 3D library could not load. Check the connection and reload the page.'">
 import * as THREE from 'three';
-const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown|night|goodnight|morning|amphibians|friend|clinic|hall)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet, ?try=grown, ?try=night and ?try=goodnight: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups, the baby after many visits, the games in the dark or the goodnight. Such a visit saves nothing on the device.
+const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown|night|goodnight|morning|amphibians|friend|clinic|hall[123]?)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet, ?try=grown, ?try=night and ?try=goodnight: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups, the baby after many visits, the games in the dark or the goodnight. Such a visit saves nothing on the device.
 /* The way to the amphibian room (amphibians.js) is only there on the trial link ?try=amphibians. Everywhere else this stays null and nothing is loaded. */
 let MOP = null, AMPH = null, BACK = null, BIGHALL = null, ROOMKIT = null, climb = null;   // BIGHALL: the Hall of Giants, see giants.js
 const yonder = () => BIGHALL?.away ? BIGHALL : AMPH?.away ? AMPH : null;   // the room behind the doors she is in, if any
@@ -214,7 +214,7 @@ const DUTY = { stale: true };                    // stale: something was saved t
 const SAVES = { shut: false };                   // shut: a save file was just loaded, so nothing of the old visit may be written over it before the page starts again
 const BACKDOOR = { z: -2.98, w: 0.78, h: 2.1 };   // the keepers' door in the east wall (keepers.js): middle, width, height
 const DOORS = true;   // true opens the amphibian room for everyone: it then keeps its own saved key, in save files and live sync too
-const NEWSIGN = DOORS && !TRIAL || /^(amphibians|friend|clinic|hall)$/.test(TRY);   // the Rendezvous doors are tinted glass with a frog, and the welcome with the tour ending is opened from the kiosk
+const NEWSIGN = DOORS && !TRIAL || /^(amphibians|friend|clinic|hall[123]?)$/.test(TRY);   // the Rendezvous doors are tinted glass with a frog, and the welcome with the tour ending is opened from the kiosk
 const GIANTS = true;   // true opens the Hall of Giants for everyone: it then keeps its own saved key (herp-gi), in save files and live sync too
 const KEEP = [...(DOORS ? ['am'] : []), ...(GIANTS ? ['gi'] : []), 'egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound', 'keeper'].map(k => 'herp-' + k);
 /* One game on every device (sync.js). Off until a grown-up turns it on at the records computer; only then is anything loaded or awaited here, and if it fails the game simply opens with what is on this device. */
@@ -5762,7 +5762,7 @@ let titleT = 0, titled = true;
 function begin() {
   if (!titled) return; if (KID.ask) { const n = kidName($('kid').value); if (!n) { $('hello').classList.remove('no'); void $('hello').offsetWidth; $('hello').classList.add('no'); $('kid').focus(); return; } $('kid').blur(); newKeeper(n); }
   titled = false; paused = false; $('title').classList.add('out'); setTimeout(() => $('title').hidden = true, 750); startSound(); for (const id of ['pad', 'fast', 'snd', 'hint']) $(id).hidden = false; canvas.focus({ preventScroll: true });
-  if (/^(amphibians|clinic|hall)$/.test(TRY)) { inside = 1; Object.assign(player, { x: 0, z: -4.1, y: FL, yaw: 0, pitch: -0.05 }); return; }     // straight to the doors in question
+  if (/^(amphibians|clinic|hall[123]?)$/.test(TRY)) { inside = 1; Object.assign(player, { x: 0, z: -4.1, y: FL, yaw: 0, pitch: -0.05 }); return; }     // straight to the doors in question
   Object.assign(player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y, pitch: camera.rotation.x }); goTo('reset');
 }
 $('begin').addEventListener('click', begin);
@@ -8552,7 +8552,7 @@ function bring(name, files, start) {
 }
 addEventListener('online', () => { for (const k in LATE) LATE[k].go(); });
 if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$/.test(f) ? 37 : /guests|life/.test(f) ? 33 : 32}`), m => {
-  AMPH = m.start(ROOMKIT = { west: GIANTS || TRY === 'hall', THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
+  AMPH = m.start(ROOMKIT = { west: GIANTS || /^hall/.test(TRY), THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0,
     shine, walk: P => walkTo(P, true), stroll, floor: floorAt, aim: pick, ray: () => ray.ray, sound: animalSound, hush: () => { looked = true; hideHint(); }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a), say: t => whisper(t, 4), lower: () => { if (VIEW.on) lowerCamera(); }, calm: () => { skip = Math.max(skip, 3); },
@@ -8563,12 +8563,14 @@ if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-ki
     glow: { material: GLOW.m.material, frog: PICTURES[2] }, bell, evening: () => evening() || TRY === 'amphibians', audio: () => SOUND.on && SOUND.ctx?.state === 'running' ? { ctx: SOUND.ctx, out: SOUND.out } : null, trial: TRIAL && TRY !== 'friend', kid: () => KID.name,
     nite: (text, stop) => { const u = NITE.ui, b = u.querySelector('.stop'); u.hidden = !text; document.documentElement.classList.toggle('nite', !!text); if (!text) { b.onclick = () => { if (surely('stop', 'Tap the X once more to stop the goodnight.')) endNite(); canvas.focus({ preventScroll: true }); }; return; } u.querySelector('span').textContent = text; u.querySelector('.next').hidden = true; b.onclick = () => { if (surely('stop', 'Tap the X once more to stop the goodnight.')) stop(); canvas.focus({ preventScroll: true }); }; },
     pipes: PIPES, flow: FLOW, piped: pipedToday, mop: () => MOP,
+    // the one escape clock, for the Hall of Giants: due() when it is time, took() when one has begun, beat() while she plays there, act() for a thing she did
+    clock: { trial: TRIAL ? TRY : '', due: () => NEXT.on && !ending && !ESC.phase.match(/out|found|carry|in/) && !BIG.phase && !HEAVY.phase && NEXT.t >= NEXT.wait && NEXT.n >= NEXT.need, took: () => { NEXT.on = true; freshRound(); NEXT.heavy = NEXT.big = NEXT.cold = undefined; }, beat: dt => { if (NEXT.on && (NEXT.idle += dt) < 60) { NEXT.t += dt; NEXT.now += dt; } }, act: what => act1(what) },
     kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
   // The Hall of Giants behind the west wall of the amphibian room
-  if (ROOMKIT.west) bring('giants', ['giants?v=14', 'giants-homes?v=6', 'giants-animals?v=8', 'giants-care?v=6', 'giants-station?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
+  if (ROOMKIT.west) bring('giants', ['giants?v=15', 'giants-homes?v=6', 'giants-animals?v=9', 'giants-care?v=7', 'giants-escape?v=1', 'giants-station?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
     // a parent's look at the hall starts in front of its doors, as soon as the amphibian room stands
-    if (TRY === 'hall') (function near() { if (AMPH.I.at !== 'hall') return; if (!AMPH.ready) AMPH.prepare(); else if (!titled) { AMPH.enter(); Object.assign(player, { x: -6.4, z: BIGHALL.D.AX, yaw: Math.PI / 2, pitch: -0.02 }); return; } requestAnimationFrame(near); })(); });
+    if (/^hall/.test(TRY)) (function near() { if (AMPH.I.at !== 'hall') return; if (!AMPH.ready) AMPH.prepare(); else if (!titled) { AMPH.enter(); Object.assign(player, { x: -6.4, z: BIGHALL.D.AX, yaw: Math.PI / 2, pitch: -0.02 }); return; } requestAnimationFrame(near); })(); });
 });
 
 /* Water on the floor, and the mop (mop.js), for every room */
