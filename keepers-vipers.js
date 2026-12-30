@@ -50,6 +50,7 @@ export function vipers(k) {
         t1.addScaledVector(side, bx * big).addScaledVector(t3, by * big); if (deep) t1.addScaledVector(t2, -deep); if (z > L) t1.addScaledVector(t2, z - L); else if (z < 0) t1.addScaledVector(t2, z); p.setXYZ(j, t1.x, t1.y, t1.z); const a = b.n; t4.set(0, 0, 0).addScaledVector(side, a[e]).addScaledVector(t3, a[e + 1]).addScaledVector(t2, a[e + 2]); q.setXYZ(j, t4.x, t4.y, t4.z); } p.needsUpdate = q.needsUpdate = true; });
   }
   /** One small step of the hanging chain: weight, the hook, floors and walls. */
+  const bxM = new THREE.Matrix4(), bxW = new THREE.Matrix4(), bxT = V(0, 0, 0);
   function hang(s, dt) {
     const { P, O } = s, seg = s.L / (N - 1), m = s.mid, x = XS[s.home]; for (let i = 0; i < N; i++) { const p = P[i], o = O[i], vx = (p.x - o.x) * 0.975, vy = (p.y - o.y) * 0.975, vz = (p.z - o.z) * 0.95; o.copy(p); const head = i > N - 9 ? (i - N + 9) / 8 : 0; p.x += vx + head * 1.6 * Math.sin(clock * 2.3) * dt * dt; p.y += vy + (-7 + head * 10.5) * dt * dt; p.z += vz + head * 1.2 * Math.sin(clock * 1.7 + 1) * dt * dt; }
     for (let n = 0; n < 16; n++) {
@@ -57,12 +58,12 @@ export function vipers(k) {
       for (let i = 0; i < N - 1; i++) { t1.subVectors(P[i + 1], P[i]); const d = t1.length() || 1e-5, f = (d - seg) / d * 0.5; P[i].addScaledVector(t1, f); P[i + 1].addScaledVector(t1, -f); }
       for (let i = 0; i < N - 3; i++) { t1.subVectors(P[i + 3], P[i]); const d = t1.length() || 1e-5; if (d < seg * 2.45) { const f = (d - seg * 2.45) / d * 0.35; P[i].addScaledVector(t1, f); P[i + 3].addScaledVector(t1, -f); } }
       for (let i = 0; i < N - 9; i++) { t1.subVectors(P[i + 9], P[i]); const d = t1.length() || 1e-5; if (d < seg * 6.6) { const f = (d - seg * 6.6) / d * 0.12; P[i].addScaledVector(t1, f); P[i + 9].addScaledVector(t1, -f); } }
-      for (const p of P) { p.y = Math.max(p.y, F + s.R * 0.88); if (p.z > HOME.z0 - 0.02 && p.y < HF + 0.5) { p.y = Math.max(p.y, HF + s.R * 0.88); p.x = clamp(p.x, x - HOME.w + 0.03, x + HOME.w - 0.03); p.z = Math.min(p.z, HOME.z1 - 0.03); } else if (p.z < BOX.z + BOX.l + 0.02 && p.z > BOX.z - BOX.l - 0.3 && Math.abs(p.x - x) < 0.6 && p.y < BOX.top) { p.y = Math.max(p.y, BOX.y + s.R * 0.88); p.x = clamp(p.x, x - BOX.w + 0.025, x + BOX.w - 0.025); p.z = clamp(p.z, BOX.z - BOX.l + 0.025, BOX.z + BOX.l - 0.025); } }
+      const bx = G.phase === 'rcarry' && G.out?.box?.hold ? G.out.box : null; if (bx) { bxM.copy(bx.D.matrixWorld).invert(); bxW.copy(bx.D.matrixWorld); } for (const p of P) { if (bx) { bxT.copy(p).applyMatrix4(bxM); const a = bx.w / 2 - 0.02, e = bx.d / 2 - 0.02; if (Math.abs(bxT.x) < a + 0.01 && Math.abs(bxT.z) < e + 0.01 && bxT.y < bx.h - 0.03) { bxT.x = clamp(bxT.x, -a, a); bxT.z = clamp(bxT.z, -e, e); bxT.y = Math.max(bxT.y, bx.h * 0.42 + s.R * 0.5); p.copy(bxT.applyMatrix4(bxW)); } } p.y = Math.max(p.y, F + s.R * 0.88); if (p.z > HOME.z0 - 0.02 && p.y < HF + 0.5) { p.y = Math.max(p.y, HF + s.R * 0.88); p.x = clamp(p.x, x - HOME.w + 0.03, x + HOME.w - 0.03); p.z = Math.min(p.z, HOME.z1 - 0.03); } else if (p.z < BOX.z + BOX.l + 0.02 && p.z > BOX.z - BOX.l - 0.3 && Math.abs(p.x - x) < 0.6 && p.y < BOX.top) { p.y = Math.max(p.y, BOX.y + s.R * 0.88); p.x = clamp(p.x, x - BOX.w + 0.025, x + BOX.w - 0.025); p.z = clamp(p.z, BOX.z - BOX.l + 0.025, BOX.z + BOX.l - 0.025); } }
     }
   }
 
   /* ── The room ────────────────────────────────────────────────────── */
-  const T = { homes: [], snakes: [] }; let made = false, clock = 0;
+  const T = { homes: [], snakes: [], boxes: [] }; let made = false, clock = 0;
   const words = (g, t, w, size, weight = 700) => { let q = size; do g.font = `${weight} ${q}px ${FF}`; while (g.measureText(t).width > w && --q > 14); return q; };
   function build() {
     const { x0, x1, z0, z1, h } = B, tan = K.tan ||= mat('#cfa877', { gloss: 0.03 }), bark = K.bark ||= mat('#fff', { map: c.tex.wood }), concrete = K.concrete ||= mat('#fff', { map: k.concrete(), tile: 2.6 }), blob = [];
@@ -299,9 +300,7 @@ export function vipers(k) {
   const SPOTS = {
     boots: { said: 'It curled up by the boots.', at: s => curl(s, 16.56, 0.86, F, 1) },
     bin: { said: 'It hid beside the bin.', at: s => curl(s, 12.27, 1.78, F, -1) },
-    hatch: { said: 'It crept into the food hatch.', ok: () => !waiting().length, at: s => curl(s, HATCH.x, B.z0 + 0.14, HATCH.y, 1) },
-    moss: { said: 'It found the damp moss box. Cozy!', at: s => inBox(s, 14.97, F + 1.84, 4.64) },
-    kitchen: { said: 'It slipped through the open door, into the kitchen!', kitchen: true, at: s => curl(s, 15.3, 0.4, F, 1) },
+    kitchen: { said: 'It slipped through the open door, under the kitchen hatch!', kitchen: true, at: s => curl(s, 15.3, 0.4, F, 1) },
   };
   /** Coiled inside a box on the shelf, with the outer end lying over the front edge. */
   function inBox(s, x, y, z) {
@@ -311,19 +310,22 @@ export function vipers(k) {
   }
   function slipOut() {
     const t = c.trial, day = new Date().toDateString(); if (G.out || !made || G.play.length || !/look|done/.test(G.phase) || /bring|feed|eat/.test(G.phase)) return false;
-    if (t !== 'viperout' && t !== 'viperkitchen') { if (G.outDay === day || Math.random() > 0.12) return false; } G.outDay = day;
-    const l = T.snakes.filter(s => s === T.snakes.find(q => q.home === s.home)), s = l[Math.random() * l.length | 0], room = Object.keys(SPOTS).filter(k => !SPOTS[k].kitchen && (SPOTS[k].ok?.() ?? true)), key = t === 'viperkitchen' || t !== 'viperout' && Math.random() < 0.08 ? 'kitchen' : room[Math.random() * room.length | 0], spot = SPOTS[key];
-    G.i = s.home; G.miss = 0; G.out = { key, kitchen: !!spot.kitchen, t: 0 }; s.sim = false; s.to = null; lay(s, spot.at(s)); s.rest = null; T.homes[s.home].want = 1; go('lost');
+    if (!/^viper(out|box|kitchen)$/.test(t)) { if (G.outDay === day || Math.random() > 0.12) return false; } G.outDay = day;
+    const l = T.snakes.filter(s => s === T.snakes.find(q => q.home === s.home)), s = l[Math.random() * l.length | 0], room = Object.keys(SPOTS).filter(k => !SPOTS[k].kitchen && (SPOTS[k].ok?.() ?? true)), want = new URLSearchParams(location.search).get('spot'), key = SPOTS[want] ? want : t === 'viperkitchen' || t !== 'viperout' && Math.random() < 0.08 ? 'kitchen' : room[Math.random() * room.length | 0], spot = SPOTS[key];
+    const boxes = k.boxes().filter(b => b.where === (spot.kitchen ? 'kitchen' : 'viper') && !b.to), box = boxes.length && (c.trial === 'viperbox' || c.trial !== 'viperout' && c.trial !== 'viperkitchen' && Math.random() < 0.5) ? boxes[Math.random() * boxes.length | 0] : null;
+    G.i = s.home; G.miss = 0; G.out = { key, kitchen: !!spot.kitchen, t: 0, box }; s.sim = false; s.to = null; lay(s, box ? curl(s, B.x0 + 0.5, B.z0 + 0.5, F, 1) : spot.at(s)); s.rest = null; for (const m of s.meshes) m.visible = !box; T.homes[s.home].want = 1; go('lost');
     c.watch(`The ${s.name}'s home is open, and it is not inside! Keepers stay calm. ${spot.kitchen ? 'The door to the kitchen is open too.' : 'It is somewhere in this room.'} Look around!`, 'keeper', 9, -1); return true;
   }
-  function found() { const s = mine(); c.sound(s.kind === 'rattler' ? 'rattle' : 'hiss'); s.lick = 1; G.idle = 0; c.chime([659, 880]); c.say(`Found it! ${SPOTS[G.out.key].said} Now the hook.`); go('rhook'); }
+  function found() { const s = mine(), b = G.out.box; if (b) { const p = b.D.localToWorld(V(0, 0.012, 0)); lay(s, curl(s, p.x, p.z, p.y + b.h * 0.42, 1)); s.rest = null; for (const m of s.meshes) m.visible = true; b.hold = true; G.out.said = `It was inside the ${b.name.toLowerCase()} box!`; } c.sound(s.kind === 'rattler' ? 'rattle' : 'hiss'); s.lick = 1; G.idle = 0; c.chime([659, 880]); c.say(`Found it! ${G.out.said || SPOTS[G.out.key].said} Now the hook.`); go('rhook'); }
   /** The hook goes to it, lifts it by the middle, carries it to the box on the cart and lays it in. */
   function rescue() {
     const s = mine(), mid = () => s.P[N >> 1], top = V(0, 0, 0); let a, b, p0; G.did = true; G.jobs++; G.idle = 0; s.mid = N >> 1; go('rcarry');
-    const hops = [V(XS[G.i], F + 1.3, BOX.z)]; if (G.out.kitchen) hops.unshift(V(doorX, F + 1.3, B.z0 - 0.3), V(doorX, F + 1.3, B.z0 + 0.5));
+    const bx = G.out.box, Y = F + 1.3, hops = [[V(XS[G.i], Y, 3.35), 1.6], [V(XS[G.i], Y, BOX.z), 1.4]], away = V(0, 0, 0); if (G.out.kitchen) hops.unshift([V(doorX, Y, B.z0 - 1.4), 1.4], [V(doorX, Y, B.z0 - 1.3), 0.8], [V(doorX, Y, B.z0 + 0.7), 2.4]); if (G.out.kitchen && !bx) hops.unshift([V(15.2, Y, B.z0 - 1.4), 1.4]); if (bx?.where === 'kitchen') hops.unshift([V(13.45, Y, bx.G.position.z), 1.2], [V(13.9, Y, B.z0 - 1.4), 1.6]);
+    const out = () => { const m = mid(); if (bx) return away.set(0, 0, 1).transformDirection(bx.G.matrixWorld).setY(0).multiplyScalar(0.32); const C = G.out.kitchen ? V(14.1, m.y, -0.6) : V(14.65, m.y, 2.6); away.copy(C).sub(m).setY(0); return away.setLength(Math.min(0.32, away.length())); };
     play([0.25, () => {}, () => { a = held(); H.at = 'hand'; H.from = null; c.sound('tap'); }], [1.3, q => reach(top, a, q), () => { top.copy(mid()).setY(mid().y - s.R + 0.004); }],
-      [1.1, q => { H.p.y = lerp(b.y, Math.max(b.y + 0.3, F + 1.1), S(q, 0, 1)); setHook(); }, () => { b = H.p.clone(); grab(s); c.sound(s.kind === 'rattler' ? 'rattle' : 'hiss'); }],
-      ...hops.map((h, i) => [i === hops.length - 1 ? 1.8 : 1.2, q => { H.p.lerpVectors(p0, h, S(q, 0, 1)); setHook(); if (i === hops.length - 1) lid(S(q, 0.5, 1)); }, () => { p0 = H.p.clone(); }]),
+      [1, q => { if (bx) H.p.y = lerp(b.y, b.y + 0.45, S(q, 0, 1)); else { H.p.copy(b).addScaledVector(away, S(q, 0, 1)); H.p.y = b.y + 0.07 * S(q, 0, 0.4); } setHook(); }, () => { b = H.p.clone(); out(); grab(s); c.sound(s.kind === 'rattler' ? 'rattle' : 'hiss'); }],
+      [1.1, q => { if (bx) H.p.copy(b).addScaledVector(away, S(q, 0, 1)); H.p.y = lerp(b.y + (bx ? 0 : 0.07), Math.max(b.y + (bx ? 0 : 0.35), Y), S(q, 0, 1)); setHook(); }, () => { b = H.p.clone(); }], [0.4, () => {}, () => { if (bx) { bx.hold = false; bx.to = 0; } }],
+      ...hops.map(([h, t], i) => [t, q => { H.p.lerpVectors(p0, h, S(q, 0, 1)); setHook(); if (i === hops.length - 1) lid(S(q, 0.5, 1)); }, () => { p0 = H.p.clone(); }]),
       [0.5, () => {}], [1.1, q => { H.p.y = lerp(F + 1.3, BOX.y + 0.03, S(q, 0, 1)); setHook(); }], [1.1, q => hangUp(q), () => { crawl(s, curl(s, XS[G.i], BOX.z, BOX.y, G.i % 2 ? 1 : -1), 1); H.from = held(); }],
       [0.6, q => { lid(1 - q); }], [0.1, () => {}, () => { c.sound('tap'); go('lock'); if (G.out.kitchen) c.stroll(view(G.i)); }]);
   }
@@ -356,18 +358,24 @@ export function vipers(k) {
     });
     for (const p of T.pops) if (p.visible) { p.t += dt; const h = heart(p.s); p.position.set(h.x, h.y + 0.12 + 0.03 * S(p.t, 0, 0.4), 4.3); p.scale.setScalar(0.11 * (1 + 0.5 * Math.sin(Math.PI * Math.min(1, p.t / 0.4)))); if (!/count/.test(G.phase)) p.visible = false; }
     // The ring shows what is next: at once for a tool, a little later where she has to look for herself
-    T.inside.visible = /lock|clean|back/.test(G.phase); if (G.out && G.phase === 'lost') G.out.t += dt;
-    let to = null, r = 0.3; const P = G.phase, s = mine(); if (G.out && /lost|rhook|rcarry/.test(P)) { if (P === 'rhook') { to = t3.copy(H.p).setY(F + 1.42); r = 0.24; } else if (P === 'lost' && G.idle > 14) { to = heart(s); r = 0.4; } } else if (Math.cos(player.yaw) > 0.4) { const m = still() && P !== 'count' && waiting()[0]; if (m) { to = t3.copy(T.food[m.i].home); to.y += 0.06; to.z += 0.14; r = 0.3; } } else if (P === 'feed') { to = heart(s); r = 0.34; } else if (P === 'look' && G.idle > 6) to = heart(s); else if (P === 'hook') { to = t3.copy(H.p).setY(F + 1.42); r = 0.24; } else if (P === 'aim' && G.ready) { to = t3.copy(heart(s)); to.y += 0.02; r = [0.2, 0.28, 0.4][Math.min(2, G.miss)]; } else if (P === 'lock') { to = t3.set(x, BOX.top - 0.05, BOX.z - BOX.l - 0.04); r = 0.24; } else if (P === 'clean') { const P0 = e0.sheetIs; to = P0 === 'old' ? t3.set(x + e0.f * 0.02, HF + 0.02, 4.5) : P0 === 'none' && !BR.drag && !BR.auto ? t3.set(x, HF + 0.02, 4.5) : e0.water === 'old' && P0 !== 'none' ? t3.copy(e0.dish.position) : null; r = 0.26; } else if (P === 'back') { to = t3.set(x, BOX.top + 0.02, BOX.z - 0.1); r = 0.5; } else if (P === 'done' && G.idle > 1.5) { to = t3.set(x, F + 1.5, 4.2); r = 0.24; } else if (P === 'count' && G.idle > 5) { const q = T.snakes.find(q => !q.count); if (q) to = heart(q); }
+    T.inside.visible = /lock|clean|back/.test(G.phase); if (G.out && G.phase === 'lost') { G.out.t += dt; const b = G.out.box; if (b && b.k > 0.97 && b.to) found(); } if (G.out?.box && /lock|back|home|done/.test(G.phase)) G.out.box.hold = false;
+    let to = null, r = 0.3; const P = G.phase, s = mine(); if (G.out && /lost|rhook|rcarry/.test(P)) { if (P === 'rhook') { to = t3.copy(H.p).setY(F + 1.42); r = 0.24; }  } else if (Math.cos(player.yaw) > 0.4) { const m = still() && P !== 'count' && waiting()[0]; if (m) { to = t3.copy(T.food[m.i].home); to.y += 0.06; to.z += 0.14; r = 0.3; } } else if (P === 'feed') { to = heart(s); r = 0.34; } else if (P === 'look' && G.idle > 6) to = heart(s); else if (P === 'hook') { to = t3.copy(H.p).setY(F + 1.42); r = 0.24; } else if (P === 'aim' && G.ready) { to = t3.copy(heart(s)); to.y += 0.02; r = [0.2, 0.28, 0.4][Math.min(2, G.miss)]; } else if (P === 'lock') { to = t3.set(x, BOX.top - 0.05, BOX.z - BOX.l - 0.04); r = 0.24; } else if (P === 'clean') { const P0 = e0.sheetIs; to = P0 === 'old' ? t3.set(x + e0.f * 0.02, HF + 0.02, 4.5) : P0 === 'none' && !BR.drag && !BR.auto ? t3.set(x, HF + 0.02, 4.5) : e0.water === 'old' && P0 !== 'none' ? t3.copy(e0.dish.position) : null; r = 0.26; } else if (P === 'back') { to = t3.set(x, BOX.top + 0.02, BOX.z - 0.1); r = 0.5; } else if (P === 'done' && G.idle > 1.5) { to = t3.set(x, F + 1.5, 4.2); r = 0.24; } else if (P === 'count' && G.idle > 5) { const q = T.snakes.find(q => !q.count); if (q) to = heart(q); }
     T.ring.visible = !!to && !c.gliding(); if (to) { const u = 0.5 + 0.5 * Math.sin(clock * 3.4); T.ring.position.copy(to); T.ring.scale.setScalar(r * (P === 'aim' ? 1 : 0.92 + 0.16 * u)); T.ring.material.opacity = P === 'aim' ? 0.95 : 0.35 + 0.5 * u; }
     if (G.idle > 12 && T.ring.visible && !G.told) { G.told = true; c.say(P === 'count' ? 'Tap each snake to count it.' : say() + '.'); }
   }
 
+  /** Taps while a snake is out: on the snake once it can be seen, then on the hook (or the snake again). Everything else goes on as usual. */
+  function outHit(ray) {
+    const P = G.phase; if (!G.out || !/lost|rhook|rcarry/.test(P)) return false; if (P === 'rcarry') return true; const s = mine(), near = (p, r) => ray.distanceSqToPoint(p) < r * r;
+    const seen = !(P === 'lost' && G.out.box) && s.P.some((p, i) => i % 5 === 0 && near(p, 0.07)), hook = near(H.p, 0.16) || near(V(XS[G.i] + REST.x, F + 1.4, 4.2), 0.2);
+    if (seen || P === 'rhook' && hook) { if (P === 'lost') found(); else rescue(); return true; } if (P === 'rhook' && !G.out.kitchen) { c.say('Tap the hook. Never use your hands!'); return true; } return false;
+  }
   /* ── Taps ────────────────────────────────────────────────────────── */
   const hit = V(0, 0, 0);
   function tap(ray) {
     const touch = (p, r) => { hit.copy(p); return ray.distanceSqToPoint(hit) < r * r ? hit.distanceTo(ray.origin) : 99; }, P = G.phase, s = mine(), x = XS[G.i], e = T.homes[G.i], here = Math.abs(player.x - x) < 0.35 && Math.abs(player.z - STAND) < 0.5, list = [], add = (p, r, f) => list.push([p, r, f]);
     const snakeAt = q => { let d = 99; for (let i = 0; i < N; i += 5) d = Math.min(d, touch(q.P[i], 0.07)); return d; };
-    if (G.out && /lost|rhook|rcarry/.test(P)) { if (P === 'rcarry') return true; const nearHook = touch(H.p, 0.16) < 99 || touch(at(REST.x, F + 1.4, 4.2), 0.2) < 99; if (snakeAt(s) < 99 || P === 'rhook' && nearHook) { if (P === 'lost') found(); else rescue(); return true; } if (P === 'rhook') { c.say('Tap the hook. Never use your hands!'); return true; } } if (hatchTap(ray)) return true; if (/bring|eat/.test(P)) { if (P === 'bring' && !here) c.stroll(view(G.i)); return true; } if (P === 'feed') { if (snakeAt(s) < 99 || touch(V(x, HF + 0.18, 4.4), 0.33) < 99 || touch(D.box.position, 0.16) < 99) { act(feed); return true; } }
+    if (outHit(ray)) return true; if (hatchTap(ray)) return true; if (/bring|eat/.test(P)) { if (P === 'bring' && !here) c.stroll(view(G.i)); return true; } if (P === 'feed') { if (snakeAt(s) < 99 || touch(V(x, HF + 0.18, 4.4), 0.33) < 99 || touch(D.box.position, 0.16) < 99) { act(feed); return true; } }
     if (P === 'count') { let best = null, d = 99; for (const q of T.snakes) if (!q.count) { const v = snakeAt(q); if (v < d) { d = v; best = q; } } if (best) { count(best); return true; } }
     if (P === 'look') { if (snakeAt(s) < 99 || touch(e.hide.position, 0.1) < 99) { act(DO.look); return true; } }
     else if (P === 'hook') { add(at(REST.x, F + 1.1, 4.2), 0.13, DO.hook); add(at(REST.x, F + 1.4, 4.2), 0.13, DO.hook); add(at(REST.x, F + 1.65, 4.2), 0.13, DO.hook); add(at(0, HF + 0.2, 4.4), 0.3, () => c.say('Take the hook first. Never use your hands!')); }
@@ -378,12 +386,12 @@ export function vipers(k) {
     else if (P === 'done') { add(at(0, F + 1.6, 4.2), 0.3, DO.done); }
     function act(f) { if (here) f(); else c.stroll(view(G.i), f); }
     let best = null, d = 99; for (const [p, r, f] of list) { const v = touch(p, r); if (v < d) { d = v; best = f; } } if (best) { act(best); return true; }
-    if ((P === 'clean' || still() && P !== 'count') && k.stashTap(ray, 'viper')) return true;
+    if ((P === 'clean' || P === 'lost' || still() && P !== 'count') && k.stashTap(ray, 'viper')) return true;
     if (/carry|home/.test(P)) return true;
     // Another home: she walks over, and if nothing has begun yet, that one is cleaned
     for (let i = 0; i < 4; i++) if (i !== G.i && touch(V(XS[i], HF + 0.2, 4.4), 0.27) < 99) { if (/look|done/.test(P) && singles.includes(i)) begin(i); else if (/look|done/.test(P) && i === 1) c.say('Two Armenian vipers live here. Their home is already clean.'); c.stroll(view(/look|done|count/.test(P) ? i : G.i)); return true; }
     if (!here && touch(V(x, HF + 0.2, 4.4), 0.35) < 99) { c.stroll(view(G.i)); return true; }
     return false;
   }
-  return { build, step, tap, leaving, view: () => view(G.i), G, H, T, DO, B, XS, get safe() { return safe(); }, spots: () => SPOTS, get ajar() { return !!G.out?.kitchen && /lost|rhook|rcarry/.test(G.phase); }, outTap: ray => !!G.out?.kitchen && /lost|rhook|rcarry/.test(G.phase) && tap(ray), get made() { return made; }, grab: rubOn, turnTo, release, BR, soil, tip: () => G.phase === 'clean' ? (c.camera.aspect > 1 ? -0.17 : -0.12) : /lock|back/.test(G.phase) ? (c.camera.aspect > 1 ? -0.24 : -0.08) : /carry|home/.test(G.phase) ? (c.camera.aspect > 1 ? -0.13 : -0.05) : 0, arrive() { if (G.phase === 'counted') { G.did = false; G.n = 0; begin(nextHome()); } stock(); if (slipOut()) return; const l = waiting(); if (l.length) c.watch(`Dinner is in the hatch behind you: a box for the ${nameAt(l[0].i)}!`, 'food', 8, -1); }, HATCH, D, name: nameAt, get close() { return D.close && G.phase === 'eat' && Math.abs(player.x - XS[G.i]) < 0.35 ? 1 : G.phase === 'clean' && Math.abs(player.x - XS[G.i]) < 0.35 && Math.abs(player.z - STAND) < 0.4 ? 0.3 : 0; }, wants, waiting, stock, take };
+  return { build, step, tap, leaving, view: () => view(G.i), G, H, T, DO, B, XS, get safe() { return safe(); }, spots: () => SPOTS, found, rescue, mine, get ajar() { return !!G.out?.kitchen && /lost|rhook|rcarry/.test(G.phase); }, outTap: ray => !!G.out?.kitchen && outHit(ray), get made() { return made; }, grab: rubOn, turnTo, release, BR, soil, tip: () => G.phase === 'clean' ? (c.camera.aspect > 1 ? -0.17 : -0.12) : /lock|back/.test(G.phase) ? (c.camera.aspect > 1 ? -0.24 : -0.08) : /carry|home/.test(G.phase) ? (c.camera.aspect > 1 ? -0.13 : -0.05) : 0, arrive() { if (G.phase === 'counted') { G.did = false; G.n = 0; begin(nextHome()); } stock(); if (slipOut()) return; const l = waiting(); if (l.length) c.watch(`Dinner is in the hatch behind you: a box for the ${nameAt(l[0].i)}!`, 'food', 8, -1); }, HATCH, D, name: nameAt, get close() { return D.close && G.phase === 'eat' && Math.abs(player.x - XS[G.i]) < 0.35 ? 1 : G.phase === 'clean' && Math.abs(player.x - XS[G.i]) < 0.35 && Math.abs(player.z - STAND) < 0.4 ? 0.3 : 0; }, wants, waiting, stock, take };
 }
