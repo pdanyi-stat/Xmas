@@ -5,7 +5,7 @@
    Every picture is worked out live from one solid body (clinic-bodies.js, clinic-scans.js).
    Nothing is built before the door is first opened, and only the room she is in is drawn.
    ════════════════════════════════════════════════════════════════════ */
-import { anatomy } from './clinic-bodies.js?v=1';
+import { anatomy } from './clinic-bodies.js?v=2';
 import { scanners } from './clinic-scans.js?v=3';
 import { rescueTurtle } from './clinic-turtle.js?v=7';
 import { printer, PLASTICS } from './keepers-printer.js?v=7';
@@ -14,11 +14,11 @@ import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
 import { imaging } from './keepers-imaging.js?v=8';
 import { steps } from './keepers-steps.js?v=1';
 import { care } from './keepers-care.js?v=7';
-import { clinicPatients } from './keepers-patients.js?v=14';
-import { dueBack, VISITOR } from './keepers-visits.js?v=7';
-import { illness } from './keepers-needs.js?v=6';
+import { clinicPatients } from './keepers-patients.js?v=15';
+import { dueBack, VISITOR } from './keepers-visits.js?v=8';
+import { illness } from './keepers-needs.js?v=7';
 import { book } from './keepers-book.js?v=1';
-import { records } from './keepers-records.js?v=6';
+import { records } from './keepers-records.js?v=7';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   const { THREE, player, camera } = c, { box, soft, lathe, put, limb, apart } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils, TAU = Math.PI * 2, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', ease = k => k * k * (3 - 2 * k);
@@ -312,17 +312,17 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   /** The window of the animal that is due says so, and while it is here its place there is empty. */
   const GONE = { t: 0, key: '' }; let held = [], day = +new URLSearchParams(location.search).get('day');
   const NEED = illness({ c, on: () => (c.trial === 'clinic' ? day > 16 && day < 20 : c.visits && !c.trial) && tale0().day > 3, trial: c.trial === 'clinic' && ({ 17: { id: 'gila', wait: 1e9 }, 18: { id: 'leaf', wait: 20 } }[day] || {}), visiting: () => !!ill?.P.on, inWard: () => made && inside() });
-  const watched = A => { if (!c.amph()?.away) return false; const p = V(0, 0, 0).setFromMatrixPosition(A.group.matrixWorld), x = p.x - player.x, z = p.z - player.z; return -x * Math.sin(player.yaw) - z * Math.cos(player.yaw) > 0.1 * Math.hypot(x, z); };      // nobody vanishes before her eyes
+  const watched = A => { if (!c.amph()?.away) return false; const p = V(0, 0, 0).setFromMatrixPosition(A.group?.matrixWorld || A.P.M), x = p.x - player.x, z = p.z - player.z; return -x * Math.sin(player.yaw) - z * Math.cos(player.yaw) > 0.1 * Math.hypot(x, z); };      // nobody vanishes before her eyes
   function windows(dt) {
     if ((GONE.t -= dt) > 0) return; GONE.t = 0.7; const m = c.amph()?.care; if (c.trial !== 'clinic' && !c.visits) return; let id = ''; const out = new Set(); const p = ill?.P; if (made && p?.step === 'done' && p.away && NEED.live && NEED.S.play > 300 || made && p?.step === 'done' && p.away && p.again === 'check') ill.leave(); if (made && p?.id) {      // as long as it can be seen in the clinic, its place at home is empty
-      const w = ill.WHO[p.id]; out.add(`${w.key} ${p.i || 0}`); } for (const o of NEED.all) if (o.state === 'found') out.add(o.who); c.atVet?.([...out].filter(q => !/^am-/.test(q)));
-    if (!m?.vetSigns) return; m.needs = NEED; if (!(m.busy || m.VET?.on)) for (const A of m.ALL) if (!!A.gone !== out.has(A.id) && !watched(A)) A.gone = out.has(A.id); held = m.ALL.filter(A => A.gone).map(A => A.id); if (tale0().day > 3) { const due = dueBack(NEED.rows()), o = NEED.all.find(q => q.state === 'told'); id = due ? `${VISITOR[due.id][0]} ${due.i}` : o && /^am-/.test(o.who) ? o.who : ''; }
+      const w = ill.WHO[p.id]; out.add(`${w.key} ${p.i || 0}`); } for (const o of NEED.all) if (o.state === 'found') out.add(o.who); c.atVet?.([...out].filter(q => !/^(am|gu)-/.test(q)));
+    if (!m?.vetSigns) return; m.needs = NEED; if (!(m.busy || m.VET?.on)) for (const A of [...m.ALL, ...m.EXTRA]) if (!!A.gone !== out.has(A.id) && !watched(A)) A.gone = out.has(A.id); held = [...m.ALL, ...m.EXTRA].filter(A => A.gone).map(A => A.id); if (tale0().day > 3) { const due = dueBack(NEED.rows()), o = NEED.all.find(q => q.state === 'told'); id = due ? `${VISITOR[due.id][0]} ${due.i}` : o && /^(am|gu)-/.test(o.who) ? o.who : ''; }
     const signs = {}; if (id) signs[id.split(' ')[0]] = 'Vet visit today'; for (const q of held) signs[q.split(' ')[0]] = 'At the vet today'; const key = JSON.stringify(signs); if (key === GONE.key && m === GONE.m) return; GONE.key = key; GONE.m = m; m.vetSigns(signs);
   }
   function hall(dt, here) {
     windows(dt); NEED.step(dt);
     REST.t = made && (here || c.amph()?.away || c.giants?.()?.away) && !stairs?.on ? REST.t + dt : 0; if (REST.t > 2.5 && !REST.on) rest(); else if (made && !REST.t) REST.on = false;
-    if (!H.on) { if (H.busy || (H.wait -= dt) > 0 || !c.route) return; H.wait = 1; if (tale0().day < 4) return; H.busy = true; import('./house-turtle.js?v=7').then(m => { H.made = JSON.stringify(tale0().made.cart); H.on = m.houseTurtle({ c, F, rooms, made: () => tale0().made.cart, colors: PLASTICS, name: () => tale0().name || 'The turtle', rows: () => c.clinicRows?.() || [], note: t => c.clinicNote?.(t), lit: () => made, others: () => made && inside() ? hands.C.road() : [] }); }).catch(() => { H.busy = false; H.wait = 20; }); return; }
+    if (!H.on) { if (H.busy || (H.wait -= dt) > 0 || !c.route) return; H.wait = 1; if (tale0().day < 4) return; H.busy = true; import('./house-turtle.js?v=8').then(m => { H.made = JSON.stringify(tale0().made.cart); H.on = m.houseTurtle({ c, F, rooms, made: () => tale0().made.cart, colors: PLASTICS, name: () => tale0().name || 'The turtle', rows: () => c.clinicRows?.() || [], note: t => c.clinicNote?.(t), lit: () => made, others: () => made && inside() ? hands.C.road() : [] }); }).catch(() => { H.busy = false; H.wait = 20; }); return; }
     if (H.made !== JSON.stringify(tale0().made.cart)) { H.made = JSON.stringify(tale0().made.cart); H.on.dress(); } if (made && !stairs?.on) together(dt); const at = zone(here); if (!stairs && tale0().day > 3) stairs = steps({ THREE, c, F, K: surfaces() || K, box, soft, put, group, gates, pack: apart, paper, soften, stage, house: () => H.on, name: () => tale0().name || 'The turtle', note: t => c.clinicNote?.(t), rows: () => c.clinicRows?.() || [], say, hands: () => hands, ready: () => build(), inWard: inside, led: () => !!go()[0]?.stairs, calmNow: on => { const G = cellar?.()?.G; return !(c.busy() || cart?.() || G && (G.trip?.size || G.br?.some(b => !b) || G.main === 0) || !on && (go().length || sick() && ill.R.path)); } }); stairs?.step(dt, at); H.on.step(dt, at);
   }
   /** There is only one turtle. In the clinic it is either the patient on the table, in its pen or on the little cart, or the one that rolls along with her. */

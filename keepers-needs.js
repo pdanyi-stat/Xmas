@@ -7,8 +7,8 @@
    Rows in the clinic's own list: "need boa 0 quiet", then "need boa 0 found" (by a checkup)
    or "need boa 0 told" (by the watch). "patient boa done" settles it.
    ════════════════════════════════════════════════════════════════════ */
-import { HALL, WET, VISITOR, GIANTS, nextUp, turnOf, dueBack, giantNext } from './keepers-visits.js?v=7';
-import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=3';
+import { HALL, WET, VISITOR, GIANTS, nextUp, turnOf, dueBack, giantNext } from './keepers-visits.js?v=8';
+import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=4';
 /** Where each one lives, what the exam light shows, and the news in plain words. */
 export const SIGNS = {
   gila: ['south-4', 'Front leg: it is sore', n => `${n} limps on a front leg.`], frog: ['north-2', 'Tummy: puffed up', n => `${n} is puffed up like a ball.`], tortoise: ['west-1', 'Shell: a small crack', n => `${n} has a small crack in its shell.`],
@@ -31,7 +31,7 @@ export function illness({ c, on, trial, visiting, inWard }) {
   const rows = () => { const l = c.clinicRows?.() || []; return trial ? l.filter(q => q[0] >= from) : l; };
   const all = () => { const l = rows(), sig = l.length + '|' + (l.at(-1)?.[0] || 0); if (sig !== S.sig) { S.sig = sig; S.list = needs(l); } return S.list; }, open = () => on() ? all()[0] || null : null, find = who => on() && all().find(q => q.who === who) || null;
   const note = (o, state) => { c.clinicNote?.(`need ${o.id} ${o.i} ${state} ${o.ail}`); c.list?.(); };
-  const name = o => { const n = c.named?.({ k: o.key, i: o.i, c: '' }); return n || 'The ' + ({ leaf: 'leaf frog', toad: 'crested toad', pouch: 'marsupial frog' }[o.id] || KIND[o.id][1].replace(/^(Spider|Tomato|Eastern|Mountain|Bullsnake|King|Black|Blunt|Timber|Diamondback|Lesser|Stubfoot|Green)/, q => q.toLowerCase())); }, news = o => signOf(o)[2](name(o));
+  const name = o => { const n = c.named?.({ k: o.key, i: o.i, c: '' }); return n || 'The ' + ({ leaf: 'leaf frog', toad: 'crested toad', pouch: 'marsupial frog' }[o.id] || KIND[o.id][1].replace(/^(Spider|Tomato|Eastern|Mountain|Bullsnake|King|Black|Blunt|Timber|Diamondback|Lesser|Stubfoot|Green|Pig|Softshell)/, q => q.toLowerCase())); }, news = o => signOf(o)[2](name(o));
   /** Somebody falls ill: in turns, never one that waits for its medicine. id: this very one. */
   function begin(id) { const l = rows(), who = id || nextUp(l, a => (HALL.includes(a) || WET.includes(a) && !!c.amph?.()) && !c.unwell?.(`${SIGNS[a][0]} ${turnOf(l, a, VISITOR[a]?.[1] || 1)}`)), o = { id: who, i: turnOf(l, who, VISITOR[who]?.[1] || 1), ail: ailFor(l, who) }; if (who) note(o, 'quiet'); }
   /** A giant needs the vet: the watch says it, and the wagon waits in its hall. False while the watch is busy. */
