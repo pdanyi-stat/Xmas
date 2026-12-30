@@ -7,17 +7,21 @@
    Rows in the clinic's own list: "need boa 0 quiet", then "need boa 0 found" (by a checkup)
    or "need boa 0 told" (by the watch). "patient boa done" settles it.
    ════════════════════════════════════════════════════════════════════ */
-import { HALL, WET, VISITOR, nextUp, turnOf, dueBack } from './keepers-visits.js?v=3';
+import { HALL, WET, VISITOR, nextUp, turnOf, dueBack } from './keepers-visits.js?v=4';
+import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=1';
 /** Where each one lives, what the exam light shows, and the news in plain words. */
 export const SIGNS = {
   gila: ['south-4', 'Front leg: it is sore', n => `${n} limps on a front leg.`], frog: ['north-2', 'Tummy: puffed up', n => `${n} is puffed up like a ball.`], tortoise: ['west-1', 'Shell: a small crack', n => `${n} has a small crack in its shell.`],
   boa: ['east-1', 'Breathing: it wheezes', n => `${n} wheezes when it breathes.`], bull: ['south-1', 'Tummy: one firm bump', n => `${n} keeps pushing and turning.`],
   bender: ['am-eastern', 'Skin: it feels itchy', n => `${n} keeps rubbing its skin on the rocks.`], leaf: ['am-leaf', 'Tongue: misses food', n => `${n} aims at its food and misses.`], chicken: ['am-chicken', 'Legs: small, weak hops', n => `${n} hops less than before.`],
   toad: ['am-crested', 'Foot: holds up one toe', n => `${n} holds up one toe.`], pouch: ['am-marsupial', 'Back: soft little bumps', n => `${n} looks extra round.`] };
+for (const id in KIND) SIGNS[id] ||= [KIND[id][0], 'Seems sleepy', n => `${n} seems sleepy.`];
+/** The same for one trouble: [home, exam line, news]. */
+export const signOf = o => SIGN[o.ail] && !(o.id === 'bender') ? [SIGNS[o.id][0], ...SIGN[o.ail]] : SIGNS[o.id];
 const RANK = { quiet: 0, told: 1, found: 2 };
 /** Everybody who is ill and not yet well again, the longest first: { id, i, key, t, state }. */
 export function needs(rows) {
-  const open = new Map(); for (const q of [...rows || []].sort((a, b) => a[0] - b[0])) { const [w, id, a, b] = String(q?.[1] ?? '').split(' '); if (!SIGNS[id]) continue; if (w === 'patient' && a === 'done') open.delete(id); else if (w === 'need' && b in RANK) { const o = open.get(id); if (!o) open.set(id, { id, i: +a || 0, key: SIGNS[id][0], who: `${SIGNS[id][0]} ${+a || 0}`, t: q[0], state: b }); else if (RANK[b] > RANK[o.state]) o.state = b; } }
+  const open = new Map(); for (const q of [...rows || []].sort((a, b) => a[0] - b[0])) { const [w, id, a, b, ail] = String(q?.[1] ?? '').split(' '); if (!SIGNS[id]) continue; if (w === 'patient' && a === 'done') open.delete(id); else if (w === 'need' && b in RANK) { const o = open.get(id); if (!o) open.set(id, { id, i: +a || 0, ail: known(id, ail), key: SIGNS[id][0], who: `${SIGNS[id][0]} ${+a || 0}`, t: q[0], state: b }); else if (RANK[b] > RANK[o.state]) o.state = b; } }
   return [...open.values()];
 }
 const dayOf = t => new Date(t).setHours(0, 0, 0, 0), WAIT = 600;      // seconds of play until the watch tells
@@ -26,10 +30,10 @@ export function illness({ c, on, trial, visiting, inWard }) {
   /** On a trial link only what happened since the page opened counts. */
   const rows = () => { const l = c.clinicRows?.() || []; return trial ? l.filter(q => q[0] >= from) : l; };
   const all = () => { const l = rows(), sig = l.length + '|' + (l.at(-1)?.[0] || 0); if (sig !== S.sig) { S.sig = sig; S.list = needs(l); } return S.list; }, open = () => on() ? all()[0] || null : null, find = who => on() && all().find(q => q.who === who) || null;
-  const note = (o, state) => { c.clinicNote?.(`need ${o.id} ${o.i} ${state}`); c.list?.(); };
-  const name = o => { const n = c.named?.({ k: o.key, i: o.i, c: '' }); return n || 'The ' + { gila: 'Gila monster', frog: 'tomato frog', tortoise: 'spider tortoise', boa: 'Jamaican boa', bull: 'bullsnake', bender: 'eastern hellbender', leaf: 'leaf frog', chicken: 'mountain chicken', toad: 'crested toad', pouch: 'marsupial frog' }[o.id]; }, news = o => SIGNS[o.id][2](name(o));
+  const note = (o, state) => { c.clinicNote?.(`need ${o.id} ${o.i} ${state} ${o.ail}`); c.list?.(); };
+  const name = o => { const n = c.named?.({ k: o.key, i: o.i, c: '' }); return n || 'The ' + ({ leaf: 'leaf frog', toad: 'crested toad', pouch: 'marsupial frog' }[o.id] || KIND[o.id][1].replace(/^(Spider|Tomato|Eastern|Mountain|Bullsnake|King|Black|Blunt|Timber|Diamondback)/, q => q.toLowerCase())); }, news = o => signOf(o)[2](name(o));
   /** Somebody falls ill: in turns, never one that waits for its medicine. id: this very one. */
-  function begin(id) { const l = rows(), who = id || nextUp(l, a => (HALL.includes(a) || WET.includes(a) && !!c.amph?.()) && !c.unwell?.(`${SIGNS[a][0]} ${turnOf(l, a, VISITOR[a]?.[1] || 1)}`)), o = { id: who, i: turnOf(l, who, VISITOR[who]?.[1] || 1) }; if (who) note(o, 'quiet'); }
+  function begin(id) { const l = rows(), who = id || nextUp(l, a => (HALL.includes(a) || WET.includes(a) && !!c.amph?.()) && !c.unwell?.(`${SIGNS[a][0]} ${turnOf(l, a, VISITOR[a]?.[1] || 1)}`)), o = { id: who, i: turnOf(l, who, VISITOR[who]?.[1] || 1), ail: ailFor(l, who) }; if (who) note(o, 'quiet'); }
   /** The watch says it. */
   function tell(o) { if (!c.news?.(`${news(o)} Time for the vet clinic!`, 'needs', 9)) return; S.told = Date.now(); note(o, 'told'); }
   function step(dt) {
@@ -43,7 +47,7 @@ export function illness({ c, on, trial, visiting, inWard }) {
   }
   return { S, step, rows, open, begin, name, get live() { return on(); }, get all() { return on() ? all() : []; },
     /** What a checkup sees: null for one that is well, or { line, news }. */
-    sign(who) { const o = find(who); return o && o.state !== 'found' ? { line: SIGNS[o.id][1], news: `${news(o)} It goes to the vet clinic now!`.replace(/It goes/, /pouch|bull/.test(o.id) ? 'She goes' : 'It goes') } : null; },
+    sign(who) { const o = find(who); return o && o.state !== 'found' ? { line: signOf(o)[1], news: `${news(o)} It goes to the vet clinic now!`.replace(/It goes/, isHer(o.ail) ? 'She goes' : 'It goes') } : null; },
     /** The checkup is done, and she found it. */
     found(who) { const o = find(who); if (o) note(o, 'found'); },
     /** For the checklist: since when it seems sleepy, or 0. */

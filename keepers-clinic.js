@@ -11,14 +11,14 @@ import { rescueTurtle } from './clinic-turtle.js?v=7';
 import { printer, PLASTICS } from './keepers-printer.js?v=7';
 import { pen } from './keepers-pen.js?v=3';
 import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
-import { imaging } from './keepers-imaging.js?v=7';
+import { imaging } from './keepers-imaging.js?v=8';
 import { steps } from './keepers-steps.js?v=1';
 import { care } from './keepers-care.js?v=7';
-import { clinicPatients } from './keepers-patients.js?v=10';
-import { dueBack, VISITOR } from './keepers-visits.js?v=3';
-import { illness } from './keepers-needs.js?v=2';
+import { clinicPatients } from './keepers-patients.js?v=11';
+import { dueBack, VISITOR } from './keepers-visits.js?v=4';
+import { illness } from './keepers-needs.js?v=3';
 import { book } from './keepers-book.js?v=1';
-import { records } from './keepers-records.js?v=2';
+import { records } from './keepers-records.js?v=3';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   const { THREE, player, camera } = c, { box, soft, lathe, put, limb, apart } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils, TAU = Math.PI * 2, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', ease = k => k * k * (3 - 2 * k);
@@ -311,7 +311,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   const neck = (x, z) => giants() && x < -8.8 && x > -14.8 && Math.abs(z + 15.85) < 0.55, rooms = { hall: { scene: () => c.scene, day: () => 1 }, keep: { scene: () => stage, day: () => 1 }, amph: { scene: () => c.amph().stage, day: () => c.amph().day.value, free: (x, z, r) => neck(x, z) || c.amph().free(x, z, r) }, giants: { scene: () => giants().stage, day: () => giants().day.value, free: (x, z, r) => neck(x, z) || giants().free(x, z, r) } };
   /** The window of the animal that is due says so, and while it is here its place there is empty. */
   const GONE = { t: 0, key: '' }; let held = [], day = +new URLSearchParams(location.search).get('day');
-  const NEED = illness({ c, on: () => (c.trial === 'clinic' ? day > 16 : c.visits && !c.trial) && tale0().day > 3, trial: c.trial === 'clinic' && ({ 17: { id: 'gila', wait: 1e9 }, 18: { id: 'leaf', wait: 20 } }[day] || {}), visiting: () => !!ill?.P.on, inWard: () => made && inside() });
+  const NEED = illness({ c, on: () => (c.trial === 'clinic' ? day > 16 && day < 20 : c.visits && !c.trial) && tale0().day > 3, trial: c.trial === 'clinic' && ({ 17: { id: 'gila', wait: 1e9 }, 18: { id: 'leaf', wait: 20 } }[day] || {}), visiting: () => !!ill?.P.on, inWard: () => made && inside() });
   const watched = A => { if (!c.amph()?.away) return false; const p = V(0, 0, 0).setFromMatrixPosition(A.group.matrixWorld), x = p.x - player.x, z = p.z - player.z; return -x * Math.sin(player.yaw) - z * Math.cos(player.yaw) > 0.1 * Math.hypot(x, z); };      // nobody vanishes before her eyes
   function windows(dt) {
     if ((GONE.t -= dt) > 0) return; GONE.t = 0.7; const m = c.amph()?.care; if (c.trial !== 'clinic' && !c.visits) return; let id = ''; const out = new Set(); const p = ill?.P; if (made && p?.step === 'done' && p.away && NEED.live && NEED.S.play > 300 || made && p?.step === 'done' && p.away && p.again === 'check') ill.leave(); if (made && p?.id) {      // as long as it can be seen in the clinic, its place at home is empty
