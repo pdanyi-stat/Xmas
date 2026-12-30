@@ -31,9 +31,9 @@ export function illness({ c, on, trial, visiting, inWard }) {
   const rows = () => { const l = c.clinicRows?.() || []; return trial ? l.filter(q => q[0] >= from) : l; };
   const all = () => { const l = rows(), sig = l.length + '|' + (l.at(-1)?.[0] || 0); if (sig !== S.sig) { S.sig = sig; S.list = needs(l); } return S.list; }, open = () => on() ? all()[0] || null : null, find = who => on() && all().find(q => q.who === who) || null;
   const note = (o, state) => { c.clinicNote?.(`need ${o.id} ${o.i} ${state} ${o.ail}`); c.list?.(); };
-  const name = o => { const n = c.named?.({ k: o.key, i: o.i, c: '' }); return n || 'The ' + ({ leaf: 'leaf frog', toad: 'crested toad', pouch: 'marsupial frog' }[o.id] || KIND[o.id][1].replace(/^(Spider|Tomato|Eastern|Mountain|Bullsnake|King|Black|Blunt|Timber|Diamondback|Lesser|Stubfoot|Green|Pig|Softshell)/, q => q.toLowerCase())); }, news = o => signOf(o)[2](name(o));
+  const name = o => { const n = c.named?.({ k: o.key, i: o.i, c: '' }); return n || 'The ' + ({ leaf: 'leaf frog', toad: 'crested toad', pouch: 'marsupial frog' }[o.id] || KIND[o.id][1].replace(/^(Baby|Spider|Tomato|Eastern|Mountain|Bullsnake|King|Black|Blunt|Timber|Diamondback|Lesser|Stubfoot|Green|Pig|Softshell)/, q => q.toLowerCase())); }, news = o => signOf(o)[2](name(o));
   /** Somebody falls ill: in turns, never one that waits for its medicine. id: this very one. */
-  function begin(id) { const l = rows(), who = id || nextUp(l, a => (HALL.includes(a) || WET.includes(a) && !!c.amph?.()) && !c.unwell?.(`${SIGNS[a][0]} ${turnOf(l, a, VISITOR[a]?.[1] || 1)}`)), o = { id: who, i: turnOf(l, who, VISITOR[who]?.[1] || 1), ail: ailFor(l, who) }; if (who) note(o, 'quiet'); }
+  function begin(id) { const l = rows(), who = id || nextUp(l, a => (a !== 'baby' || !!c.baby?.()) && (HALL.includes(a) || WET.includes(a) && !!c.amph?.()) && !c.unwell?.(`${SIGNS[a][0]} ${turnOf(l, a, VISITOR[a]?.[1] || 1)}`)), o = { id: who, i: turnOf(l, who, VISITOR[who]?.[1] || 1), ail: ailFor(l, who) }; if (who) note(o, 'quiet'); }
   /** A giant needs the vet: the watch says it, and the wagon waits in its hall. False while the watch is busy. */
   function giant(id) { if (!c.news?.(`${GIANTS[id][1]} The vet wagon waits in the Hall of Giants!`, 'needs', 9)) return false; c.clinicNote?.(`wagon ${id} call`); return true; }
   /** The watch says it. */
