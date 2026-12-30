@@ -4,7 +4,7 @@
 
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
-import { homes as makeHomes } from './giants-homes.js?v=4';
+import { homes as makeHomes } from './giants-homes.js?v=5';
 import { animals as makeAnimals } from './giants-animals.js?v=7';
 import { care as makeCare } from './giants-care.js?v=6';
 
@@ -52,7 +52,7 @@ export function start(c) {
     for (const v of [0, 512, 1024]) for (const [w, k] of [[4.5, '#6a5a48'], [2.4, '#cba86f']]) { g.fillStyle = k; g.fillRect(v - w / 2, 0, w, 1024); g.fillRect(0, v - w / 2, 1024, w); } }), true);
   const WELL = { x0: -37.6, x1: -15.6, w: 2.2, y1: 6.75, top: 8.1 }, WC = (WELL.x0 + WELL.x1) / 2, WL = (WELL.x1 - WELL.x0) / 2;
   const SHINE = { name: 'shine', light: `{ vec3 v = normalize(vP - cameraPosition), R = vec3(v.x, -v.y, v.z); float f = .05 + .95 * pow(1. - R.y, 5.); vec2 q = vP.xz + R.xz / max(R.y, .04) * ${WELL.y1.toFixed(2)} - vec2(${WC.toFixed(2)}, ${AX.toFixed(2)}); float soft = .5 + 2.2 * (1. - R.y); vec2 e = smoothstep(vec2(soft), vec2(-soft), abs(q) - vec2(${WL.toFixed(2)}, ${WELL.w}));
-      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5 + vec3(.5, .48, .44) * f * .5 * uD); }` };
+      outgoingLight += (vec3(.86, .97, 1.05) * e.x * e.y * mix(.12, 1., uD) * f * 1.5${c.shine ? '' : ' + vec3(.5, .48, .44) * f * .5 * uD'}); }` };
   const NET = `{ vec2 q = vP.xz * .55 + vP.y * .3; float n = texture2D(uRip, q + uT * vec2(.021, .013)).x + texture2D(uRip, q * 1.7 - uT * vec2(.017, .024)).y - 1.; outgoingLight *= 1. + (pow(max(0., 1. - abs(n) * 5.), 3.) * .55 - .08) * mix(.35, 1., uD); }`;
   const foliage = { ...c.cloth, side: THREE.DoubleSide, alphaTest: 0.28, alphaToCoverage: true };
   const kinds = { plain: [null], wall: [fine, 1.6], stone: [tex.stone, 1.6], wood: [tex.wood, 1.3], rock: [tex.rock, 1.3], sand: [tex.sand, 1.1], pebble: [tex.pebble, 0.9], litter: [tex.litter, 1], terrazzo: [slabs, 2, {}, SHINE], wetrock: [tex.rock, 1.1, {}, { name: 'net', light: NET }], wetsand: [tex.sand, 0.9, {}, { name: 'net', light: NET }], frieze: [tex.frieze, 0], bark: [tex.wood, 0.5], leaf: [null, 0, foliage] };
@@ -97,7 +97,7 @@ export function start(c) {
     for (const [k, z] of [['position', 3], ['color', 3], ['night', 3], ['uv', 2]]) { const a = new Float32Array(n * z); let o = 0; for (const g of list) { const s = g.attributes[k]?.array, I = g.index?.array, m = I ? I.length : g.attributes.position.count; if (s) for (let i = 0; i < m; i++) { const j = (I ? I[i] : i) * z; for (let q = 0; q < z; q++) a[o + i * z + q] = s[j + q]; } o += m * z; } out.setAttribute(k, new THREE.BufferAttribute(a, z)); }
     for (const g of list) g.dispose(); out.computeBoundingSphere(); return out;
   }
-  function flush(which, home) { for (const [key, list] of heap) { const [z, kind] = key.split('|'); if (which && z !== which) continue; heap.delete(key); const air = z === 'lock' || z === 'porch' || z.startsWith('door'), m = mats[kind + air] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]), mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (home || (parts[z] ||= (g => (room.add(g), g))(new THREE.Group()))).add(mesh); } }
+  function flush(which, home) { for (const [key, list] of heap) { const [z, kind] = key.split('|'); if (which && z !== which) continue; heap.delete(key); const air = z === 'lock' || z === 'porch' || z.startsWith('door'), m = mats[kind + air] ||= paint(kinds[kind][0], air ? lamp : day, air ? wash : moon, kinds[kind][2], kinds[kind][3]); if (!m.userData.key) { if (kind === 'terrazzo' && !air) c.shine?.(m, { x0: H.x0, x1: H.x1, z0: H.n, z1: H.s, floor: FL, h: H.h, isle: [D.isle.x0, D.isle.x1, D.AX - D.isle.r, D.AX + D.isle.r], over: [0.1, 0.6], deep: 5, root: stage, k: 0.8 }); } const mesh = new THREE.Mesh(join(list), m); mesh.matrixAutoUpdate = false; (home || (parts[z] ||= (g => (room.add(g), g))(new THREE.Group()))).add(mesh); } }
 
   /* ── Shape kit ── */
   const cuts = (a, b, step, more = []) => { const n = Math.max(1, Math.round((b - a) / step)), l = Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); for (const m of more) if (m > a && m < b && !l.some(v => Math.abs(v - m) < 0.004)) l.push(m); return l.sort((p, q) => p - q); };
