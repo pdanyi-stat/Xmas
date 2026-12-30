@@ -314,7 +314,7 @@ export function animals(K, homes) {
   /** The last word on rock and glass: whatever moved it (walking, a meal, a checkup or a visit), no part of the body is left inside anything solid. */
   function stay(A) { if (!A.stood) { A.stood = true; for (let i = 0; i < 40; i++) stay1(A); return; } stay1(A); }
   function stay1(A) {
-    const q = A.home; if (!q?.sd || A.ride || A.away || A.route || A.lifted || (A.path && A.path[0][2] !== null) || K.out?.E?.list?.some(o => o.A === A && o.k !== 'home')) return; if (A.x < q.x0 - 0.6 || A.x > q.x1 + 0.6 || A.z < q.z0 - 0.6 || A.z > q.z1 + 0.6) return;
+    const q = A.home; if (!q?.sd || A.ride || A.away || A.route || A.lifted || (A.path && A.path[0][2] !== null) || K.out?.E?.list?.some(o => o.A === A && o.k !== 'home')) return; if (A.x < q.x0 - 0.6 || A.x > q.x1 + 0.6 || A.z < q.z0 - 0.6 || A.z > q.z1 + 0.6) return; if (q.gate && Math.abs(A.x - q.gate[0]) < 0.45 && Math.abs(A.z - q.gate[1]) < 1.3) return;
     const soft = A.hold ? 0.45 : 1, out = (x, z, r0) => { const r = r0 * soft, [d, gx, gz] = q.sd(x, z), m = Math.min(r - d, d < 0 ? (A.hold ? 0.035 : 9) : 0.025); return d < r ? [gx * m, gz * m] : null; };
     if (A.kind === 'tortoise') { let big = null, bl = 0; for (const [x, z, r] of [[A.x, A.z, 0.36 * A.L], ...(A.posed ? [[A.head.x, A.head.z, 0.07 * A.L], [(A.x + A.head.x) / 2, (A.z + A.head.z) / 2, 0.08 * A.L]] : [])]) { const m = out(x, z, r), l = m ? Math.hypot(m[0], m[1]) : 0; if (l > bl) { bl = l; big = m; } } if (big) { A.x += big[0]; A.z += big[1]; } return; }
     const r0 = A.radius, hx = Math.sin(A.yaw), hz = Math.cos(A.yaw), n = A.path.length, lg = A.legs || [];
