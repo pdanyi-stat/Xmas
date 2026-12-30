@@ -3665,8 +3665,11 @@ async function mixClips(tuneReady) {
     [[0, 900, 1650, 0.2, 0.08], [0.3, 950, 1750, 0.2, 0.09], [0.6, 1000, 1900, 0.24, 0.08]],                            // rising whoops
     Array.from({ length: 11 }, (_, i) => [i * 0.08, 3300 - i * 45, 3050 - i * 45, 0.055, 0.05 * Math.sin((i + 1) / 12 * Math.PI)]),   // trill
     [[0, 610, 560, 0.34, 0.1], [0.55, 600, 545, 0.3, 0.09], [0.95, 600, 540, 0.42, 0.09]],                              // soft coos
-    [[0, 1180, 1200, 0.1, 0.07], [0.17, 2050, 2350, 0.16, 0.08]],                                                       // tree frog
-    Array.from({ length: 13 }, (_, i) => [i * 0.042, 480, 430, 0.03, 0.09 * Math.sin((i + 1) / 14 * Math.PI), 0, 'triangle']) ];   // croak
+    [[0, 1180, 1200, 0.1, 0.07], [0.17, 2050, 2350, 0.16, 0.08]],                                                       // tree frog (index 4; used as an alt croak)
+    Array.from({ length: 7 }, (_, i) => [i * 0.11, 1600 - i * 25, 1500 - i * 25, 0.045, 0.06 * (1 - i / 10), (i % 2 ? -0.3 : 0.3), 'triangle']),   // gecko tick-tick
+    [[0, 820, 760, 0.3, 0.08, -0.3], [0.42, 760, 700, 0.32, 0.08, 0], [0.86, 700, 640, 0.38, 0.08, 0.3]],                // small bird, three soft hoots down
+    Array.from({ length: 11 }, (_, i) => [i * 0.03, 2800 + Math.sin(i * 1.3) * 90, 2700 + Math.sin(i * 1.3) * 90, 0.025, 0.04 * (1 - i / 14)]),   // short cicada-like burst
+    Array.from({ length: 13 }, (_, i) => [i * 0.042, 480, 430, 0.03, 0.09 * Math.sin((i + 1) / 14 * Math.PI), 0, 'triangle']) ];   // croak (kept last; croak() uses calls.at(-1))
   return { loop, basement, kitchen, calls: await Promise.all(calls.map(list => { const d = desk(3); for (const [t, ...n] of list) d.note(t + 0.02, ...n); return d.c.startRendering(); })) };
 }
 async function startSound() {
@@ -3699,14 +3702,77 @@ function nextCall() {
     const c = SOUND.ctx; if (SOUND.on && SOUND.mix > 0.5 && c.state === 'running') { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (all.length - (SING.phase ? 1 : 0)) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.wild); s.start(); }
     nextCall(); }, 3000 + Math.random() * 5500);
 }
-/** A quick, quiet hiss, rattle or splash when an animal is tapped, and the small noises of the switch, the flashlight and the snow. */
-const noises = {};
+/* A quick, quiet hiss, rattle or splash when an animal is tapped, and the small noises of the switch, the flashlight and the snow. Each kind caches 2-3 shaped-noise variants synthesized once, so the ear does not hear the same sample over and over. */
+const noises = {}, VARIANTS = { hiss: 3, rattle: 2, splash: 2, breath: 2, crunch: 2, rustle: 2, click: 3, tap: 2, crunchWet: 2 };
+function makeNoise(kind, n) {
+  const c = SOUND.ctx, R = 24000, TAU = 6.283185;
+  if (kind === 'hiss') {
+    // Air escaping through a nearly-closed glottis: broadband noise with a filter that slowly opens, 0.55-0.9 s
+    const dur = 0.55 + n * 0.12, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; const cut = 0.2 + 0.28 * (1 - Math.exp(-t * (3 + n))); lo += (x - lo) * cut; d[i] = (x - lo) * Math.sin(Math.PI * t) ** (0.55 + n * 0.18) * 0.058; }
+    return b;
+  }
+  if (kind === 'rattle') {
+    // Broadband noise amplitude-modulated at ~48 Hz with a short crescendo and a tail, 1.0-1.3 s
+    const dur = 1 + n * 0.3, len = dur * R | 0, b = c.createBuffer(1, len, R), buzzHz = 46 + n * 6, d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.4; const amp = Math.min(1, t * 5) * Math.min(1, (1 - t) * 3); const buzz = 0.6 + 0.4 * Math.sin(TAU * buzzHz * t * dur); d[i] = (x - lo) * amp * buzz * 0.07; }
+    return b;
+  }
+  if (kind === 'splash') {
+    // A short wideband burst (the entry) then a brief low rumble (settled water) and a scatter of tiny drops
+    const dur = 0.5 + n * 0.12, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * (0.1 + 0.28 * Math.exp(-t * 14)); const burst = Math.exp(-t * 11) * 0.2; const drops = 0.025 * Math.max(0, Math.sin(t * (85 + n * 10))) ** 2 * Math.exp(-t * 2.5); d[i] = lo * (burst + drops); }
+    return b;
+  }
+  if (kind === 'breath') {
+    // A real breath: a soft inhale, a brief pause, then a longer exhale
+    const dur = 1.1 + n * 0.3, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.2; const inh = t < 0.35 ? Math.sin(Math.PI * t / 0.35) ** 1.4 * 0.07 : 0; const exh = t > 0.42 && t < 0.98 ? Math.sin(Math.PI * (t - 0.42) / 0.56) ** 1.1 * 0.09 : 0; d[i] = lo * (inh + exh); }
+    return b;
+  }
+  if (kind === 'crunch' || kind === 'crunchWet') {
+    // Four little bites in sequence; wet variant has more low-end
+    const dur = 0.72 + n * 0.14, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0), hits = [0, 0.19, 0.38, 0.58], wet = kind === 'crunchWet'; let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len * dur, x = Math.random() * 2 - 1; lo += (x - lo) * (wet ? 0.18 : 0.3); let a = 0; for (const h of hits) { const d0 = t - h - n * 0.015; if (d0 > 0 && d0 < 0.1) a += Math.exp(-d0 * (wet ? 28 : 42)) * (wet ? 0.22 : 0.18); } d[i] = lo * a; }
+    return b;
+  }
+  if (kind === 'rustle') {
+    // Dry leaves: high-passed noise with a stuttering envelope
+    const dur = 0.85 + n * 0.25, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.24; const env = Math.max(0, Math.sin(t * (14 + n * 6))) ** 3 * Math.sin(Math.PI * t) * 0.06; d[i] = (x - lo) * env; }
+    return b;
+  }
+  if (kind === 'click') {
+    // Three distinct click timbres: hard latch, soft tap on glass, muted thunk
+    const [dur, decay, tone, mix] = [[0.05, 140, 1100, 0.18], [0.06, 85, 520, 0.14], [0.08, 55, 230, 0.12]][n % 3];
+    const len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len * dur, x = Math.random() * 2 - 1; lo += (x - lo) * 0.35; d[i] = Math.exp(-t * decay) * (mix * Math.sin(t * TAU * tone) + 0.14 * lo); }
+    return b;
+  }
+  if (kind === 'tap') {
+    // A tap on glass: very short, with a bright ping
+    const dur = 0.08, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) { const t = i / len * dur; d[i] = Math.exp(-t * 70) * (0.16 * Math.sin(t * TAU * (780 + n * 220)) + 0.03 * (Math.random() * 2 - 1)); }
+    return b;
+  }
+  // Fall-through: single-variant simple envelope, unchanged in character
+  const table = { chirp: [0.16, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.16)) * Math.sin(t * TAU * (3300 + 1500 * t))],
+    whoop: [0.42, t => 0.16 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.8 * Math.sin(TAU * (300 * t + 480 * t * t))],
+    clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))],
+    scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)],
+    beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))],
+    buzz: [0.55, t => 0.05 * Math.sign(Math.sin(t * 980)) * (t < 0.2 || t > 0.3 && t < 0.5 ? 1 : 0) * Math.min(1, (t % 0.3) * 40)],
+    swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))],
+    whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))] }[kind] || [0.05, () => 0];
+  const [len0, f0] = table, lenB = len0 * R | 0, b = c.createBuffer(1, lenB, R), d = b.getChannelData(0), bass = kind === 'beat'; let lo = 0;
+  for (let i = 0; i < lenB; i++) { const x = Math.random() * 2 - 1; lo += (x - lo) * 0.22; d[i] = (bass ? lo : x - lo) * f0(i / R); }
+  return b;
+}
 function animalSound(kind, rate = 0) {
   const c = SOUND.ctx; if (!kind || !SOUND.on || !SOUND.clips || c?.state !== 'running') return;
-  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = rate || 0.7 + Math.random() * 0.1; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
-  if (!noises[kind]) { const R = 24000, [len, f] = { hiss: [0.7, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 0.7], rattle: [1.2, t => 0.075 * Math.min(1, t * 12) * Math.min(1, (1.2 - t) * 3) * Math.max(0, Math.sin(t * 300)) ** 2], splash: [0.45, t => 0.16 * Math.exp(-t * 9) * Math.min(1, t * 60)],
-    breath: [1, t => 0.11 * Math.sin(Math.PI * t) ** 2], click: [0.05, t => 0.3 * Math.exp(-t * 130)], tap: [0.08, t => 0.16 * Math.exp(-t * 70) * Math.sin(t * 900)], chirp: [0.16, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.16)) * Math.sin(t * 6.283 * (3300 + 1500 * t))], whoop: [0.42, t => 0.16 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.8 * Math.sin(6.283 * (300 * t + 480 * t * t))], rustle: [0.9, t => 0.045 * Math.max(0, Math.sin(t * 16)) ** 3], clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))], scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)], beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))], buzz: [0.55, t => 0.05 * Math.sign(Math.sin(t * 980)) * (t < 0.2 || t > 0.3 && t < 0.5 ? 1 : 0) * Math.min(1, (t % 0.3) * 40)], swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))], whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))], crunch: [0.8, t => 0.13 * Math.max(0, Math.sin(t * 23)) * (1 - t / 0.8)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (['splash', 'crunch', 'breath', 'beat'].includes(kind) ? low : x - low) * f(i / R); } }
-  const s = c.createBufferSource(); s.buffer = noises[kind]; s.playbackRate.value = 0.93 + Math.random() * 0.14; s.connect(SOUND.out); s.start();
+  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(), calls = SOUND.clips.calls; s.buffer = calls[Math.random() < 0.3 ? 4 : calls.length - 1]; s.playbackRate.value = rate || 0.7 + Math.random() * 0.14; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
+  if (!noises[kind]) noises[kind] = Array.from({ length: VARIANTS[kind] || 1 }, (_, i) => makeNoise(kind, i));
+  const list = noises[kind], s = c.createBufferSource(); s.buffer = list[Math.random() * list.length | 0]; s.playbackRate.value = 0.9 + Math.random() * 0.2; s.connect(SOUND.out); s.start();
 }
 function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
 $('snd').addEventListener('click', () => {
