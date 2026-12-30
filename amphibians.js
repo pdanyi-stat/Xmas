@@ -480,8 +480,9 @@ ${toned}
   }
   function build(dt) {
     if (I.ready) return; if (tasks.length) { if (!tasks[0].light && !quiet(dt)) return; const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < 6 && (tasks[0].light || c.paused())); c.calm(); return; }
-    if (!warm) { warm = []; room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
-    if (warm.length) { ready(warm.pop()); return; } I.ready = true;
+    if (!warm) { warm = []; for (const g of [lock, far, c.footprint]) g?.traverse?.(o => { if (o.isMesh || o.isPoints) warm.push([o, g]); }); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
+    /* the airlock and its doors move into this scene at the switch-over, so they are drawn here once too and put straight back */
+    if (warm.length) { const q = warm.pop(); if (q.isObject3D) ready(q); else { const [o, g] = q, home = g.parent, i = home ? home.children.indexOf(g) : 0; if (home !== stage) stage.add(g); ready(o); if (home && home !== stage) { home.add(g); home.children.splice(i, 0, home.children.pop()); } else if (!home) stage.remove(g); } return; } I.ready = true;
   }
   buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0); if (TOUR.room) TOUR.room.visible = false;
   /** The other way in and out, by the basement stairs: no airlock, just the switch-over. */
