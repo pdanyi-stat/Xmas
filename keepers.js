@@ -9,8 +9,8 @@
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=10';
 import { cellar } from './keepers-cellar.js?v=10';
-/* The vet clinic is only fetched on its trial link. */
-const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=6')).clinic : null;
+/* The vet clinic. Without it, on a bad connection, the other rooms still open. */
+const clinic = (await import('./keepers-clinic.js?v=7').catch(() => null))?.clinic || null;
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
@@ -616,7 +616,7 @@ export function start(c) {
   /** Close to the front the cart finds its own parking place beside the fridge, and she steps up to it. */
   function dock() { const Q = RIDE; Q.phase = 'dock'; Q.t = Q.u = 0; Q.path = line([[Q.x, Q.z], [(Q.x + 0.62) / 2, Math.max(Q.z + 0.3, 5.7)], [0.7, 6.5], [0.7, 7.5]]); c.stroll(c.fridge.view()); }
 
-  const ward = clinic?.({ c, F, stage, go: () => I.go, vipers: () => nest, cellar: () => down, cart: () => RIDE.on }), inWard = () => !!ward?.inside;
+  const ward = clinic?.({ c, F, stage, go: () => I.go, vipers: () => nest, cellar: () => down, cart: () => RIDE.on, warm: (...a) => warm(...a) }), inWard = () => !!ward?.inside;
 
   /* ── In and out ──────────────────────────────────────────────────── */
   const I = { away: false, at: 'hall', one: 0, two: 0, three: 0, four: 0, was: false, asked: false, go: [], walk: null, turn: 0, tip: 0 }; let clock = 0;
@@ -627,7 +627,7 @@ export function start(c) {
     do { const o = L.pop(), back = [[o, 'frustumCulled', o.frustumCulled]]; o.frustumCulled = false; o.layers.enable(1); let top = o; for (let q = o; q; q = q.parent) { top = q; if (!q.visible) { back.push([q, 'visible', false]); q.visible = true; } } r.render(top === stage ? stage : root, eye);   /* the passage still stands in the hall's scene: drawn alone it gets the surfaces it will have in this one */ for (const [q, k, v] of back.reverse()) q[k] = v; o.layers.disable(1); } while (L.length && performance.now() - t < ms);
     r.setScissorTest(false); r.autoClear = true; c.calm(); return !L.length; }
   /** The viper room is built ahead while she stands still in the kitchen, and warmed after that, so that its door opens at once. */
-  function ahead(dt) { const p = player, same = p.x === HOLD.x && p.z === HOLD.z && p.yaw === HOLD.yaw && p.pitch === HOLD.pitch; Object.assign(HOLD, { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }); HOLD.still = same ? HOLD.still + dt : 0; if (!made || I.at !== 'room' || inWard() || inVault() || !warm(room)) return; if (!nest.made) { if (HOLD.still > 0.3 && !I.go.length && !c.gliding()) nest.build(); } else warm(vault); }
+  function ahead(dt) { const p = player, same = p.x === HOLD.x && p.z === HOLD.z && p.yaw === HOLD.yaw && p.pitch === HOLD.pitch; Object.assign(HOLD, { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }); HOLD.still = same ? HOLD.still + dt : 0; if (!made || I.at !== 'room' || inWard() || inVault() || !warm(room)) return; if (!nest.made) { if (HOLD.still > 0.3 && !I.go.length && !c.gliding()) nest.build(); } else if (warm(vault) && ward && (HOLD.still > 0.3 || ward.made)) ward.ahead(); }
   function swing(which, want, dt) { const v = clamp(I[which] + (want ? dt / 0.6 : -dt / 0.6), 0, 1); if (v === I[which]) return; if (I[which] === 0) { c.sound('click'); I['way' + which] = I.at === (which === 'one' ? 'hall' : 'out') || I.at === 'in' && which === 'two' ? 1 : -1; } const way = I['way' + which] || 1; if (v === 0) c.sound('tap'); I[which] = v; const k = v * v * (3 - 2 * v); if (which === 'one') { first.rotation.y = 1.5 * k * way; setBar(bar1, X0 + 0.06, v < 0.6); lock.visible = I.away || v > 0; } else { second.rotation.y = 1.56 * k * way; setBar(bar2, X1 - 0.02, v < 0.6); } }
   function cross(away) { if (I.away === away) return; I.away = away; (away ? stage : c.scene).add(gate, lock, c.footprint); lock.visible = true; if (away) { c.lower(); c.drop(); sun.value = c.evening() ? 0.12 : 1; if (!made) build(); else if (!J.now && J.i === 0) next(!c.meals().some(m => !m.done)); T.sky.material.color.set(c.evening() ? '#1a2440' : '#ffffff'); } else if (RIDE.on) c.scene.add(T.cart); else if (made && loaded().length) { c.ferry(); shelfBoxes(); c.watch('The meals are on their way to the food fridge, by the tools.', 'food', 6, -1); } c.calm(); }
   const near = (x, far) => Math.abs(player.z - ZD) < 0.75 && Math.abs(player.x - x) < far;
