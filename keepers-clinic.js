@@ -8,9 +8,9 @@
 import { anatomy } from './clinic-bodies.js?v=1';
 import { scanners } from './clinic-scans.js?v=3';
 import { rescueTurtle } from './clinic-turtle.js?v=7';
-import { printer, PLASTICS } from './keepers-printer.js?v=6';
+import { printer, PLASTICS } from './keepers-printer.js?v=7';
 import { pen } from './keepers-pen.js?v=3';
-import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=6';
+import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
 import { imaging } from './keepers-imaging.js?v=7';
 import { steps } from './keepers-steps.js?v=1';
 import { care } from './keepers-care.js?v=6';
@@ -235,7 +235,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   function lookFor(uv) { const X = XR, [a, b] = spotAt(X.view); if (X.shake) return say('This one is blurry. Take a new X-ray.'); const d = Math.min(...[[a, b], ...(body('hurt').userData.pins.spots || []).map(q => spotAt(X.view, q))].map(q => Math.hypot((uv[0] - q[0]) * 0.82 / 0.9, uv[1] - q[1]))); if (sick()) { const r = ill.judge(d / 0.1); if (r === 'yes' || r === 'show') { const f = X.found; X.found = true; mark(); X.found = f; } return; } if (d < 0.13) { if (!X.found) { X.found = true; c.chime([523, 659, 784, 1047]); const s = tale.at(); X.used = false; if (s === 'check') say('Look, the bone is closing! It is almost as strong as new.', 5); else say('You found it! This bone is broken, and the foot was too hurt to save. We can help with both.', 6); X.pause = s === 'check' ? 4 : 5; tale.done(s === 'check' ? 'check' : 'xray'); } mark(); } else if (!X.found) { X.miss = 1; c.sound('tap'); say(X.view === 'dv' ? 'That part looks fine. Compare the back legs.' : 'That part looks fine. Look low, near the tail end.'); } }
   const TAPES = ['#5bb7c4', '#f08a5d', '#8bbf5a', '#c58ad6'];
   const rolls = () => T.rolls.forEach(r => { r.G.visible = true; r.k = 0; });
-  function tapeUp(color) { if (hands.busy || R.turn) return; if (R.at === 'table' && tale.at() === 'wrap') { T.rolls.forEach(r => { r.G.visible = false; }); hands.bandOn(color, tale.atTable, () => tale.pick(color)); return; } if (tale.at() !== 'tape' && !turtle.gear.tape.visible) return; if (R.at !== 'table') return ride('table', () => tapeUp(color)); T.rolls.forEach(r => { r.G.visible = false; }); hands.unhug(); hands.tapeOn(color, tale.atTable, () => tale.pick(color)); }
+  function tapeUp(color) { if (hands.busy || R.turn || R.path) return; if (tale.at() === 'wrap') { if (R.at !== 'table') { walkTo(tale.atTable()); return ride('table', () => tapeUp(color)); } T.rolls.forEach(r => { r.G.visible = false; }); hands.bandOn(color, tale.atTable, () => tale.pick(color)); return; } if (tale.at() !== 'tape' && !turtle.gear.tape.visible) return; if (R.at !== 'table') return ride('table', () => tapeUp(color)); T.rolls.forEach(r => { r.G.visible = false; }); hands.unhug(); hands.tapeOn(color, tale.atTable, () => tale.pick(color)); }
 
   /* ── Doors, walking, taps ────────────────────────────────────────── */
   const solids = c.solids, solid = (x0, x1, z0, z1) => { const s = { x0, x1, z0, z1, on: true }; solids.push(s); return s; }, shut = (b, D, closed) => { b.on = closed; b.x0 = closed ? D.x - D.w : 999; b.x1 = closed ? D.x + D.w : 999.1; };
