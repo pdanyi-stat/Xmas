@@ -63,5 +63,20 @@ export function inside(THREE, A) {
       B.add(tube([h, h.clone().lerp(e, 0.6), e, e.clone().lerp(f, 0.6), f], q => (front ? 5.4 : 7) * u * (1 - 0.52 * q), 20, 14), 'flesh'); if (front) B.bone([h, P(s * w * 0.55, 21, z(t) + 1), P(s * w * 0.42, 27, z(t))], q => (1.1 + 1.1 * q) * u, { seg: 10, rad: 9, flat: 0.5 }); else { B.bone([h, P(s * 9, 20, z(t) + 1), P(s * 5, 24, z(t))], 1.8 * u, { seg: 8, rad: 9 }); B.bone([h, P(s * 7, 9, z(t) + 5), P(s * 3, 6, z(t) + 8)], 1.1 * u, { seg: 8, rad: 8 }); B.bone([h, P(s * 8, 9, z(t) - 4), P(s * 4, 6, z(t) - 7)], 1.3 * u, { seg: 8, rad: 8 }); } });
     if (!ear && !cloudy) pin.view = [0, 14 * u, z(0.655) * u, 40 * u]; return Object.assign(B, { k: 5.4 * u });
   }
-  return { leg, gator };
+
+  /** A lizard lying straight, seen from above: Gray's monitor with legs, or the scheltopusik without. eggs: how many soft-shelled eggs lie in a row. */
+  function lizard({ L = 150, legs = 1, eggs = 0 } = {}) {
+    seed = 9; const B = new Body(), pin = B.pins, u = L / 150, P = (x, y, z) => V(x * u, y * u, z * u), y0 = 7, z = t => (t - 0.55) * 150;
+    const W = legs ? t => t < 0.45 ? lerp(0.5, 4.6, S(t, 0, 0.45)) : t < 0.8 ? 5.6 - 1.4 * S(t, 0.72, 0.8) : t < 0.88 ? lerp(4.2, 2.6, S(t, 0.8, 0.86)) : lerp(3.4, 1.0, S(t, 0.88, 1)) : t => t < 0.35 ? lerp(0.5, 3.4, S(t, 0, 0.35)) : t < 0.92 ? 3.6 : lerp(3.4, 1.2, S(t, 0.92, 1));
+    B.add(tube(Array.from({ length: 60 }, (_, i) => P(0, y0, z(i / 59))), t => W(t) * u, 120, 22, 0.75), 'flesh');
+    spine(B, Array.from({ length: 48 }, (_, i) => P(0, y0 + 0.6, z(lerp(0.02, 0.89, i / 47)))), legs ? 70 : 110, 0.9 * u, { wing: 1.1, crest: 0.7, slim: t => 0.25 + 0.75 * Math.pow(t, 0.7) });
+    const r0 = legs ? 0.5 : 0.3, r1 = legs ? 0.79 : 0.9, nr = legs ? 18 : 34; for (let i = 0; i < nr; i++) { const t = lerp(r0, r1, i / (nr - 1)), w = W(t); mirror(s => B.bone([P(s * 0.8, y0 + 0.8, z(t)), P(s * w * 0.8, y0 + 0.6, z(t) - 0.8), P(s * w * 0.92, y0 - 0.6, z(t) - 1.6), P(s * w * 0.5, y0 - 1.6, z(t) - 2)], 0.32 * u, { seg: 8, rad: 6, wall: 1 })); }
+    // the head: a narrow skull, eyes, and for the scheltopusik tiny ear holes
+    { const t0 = legs ? 0.885 : 0.925, zz = d => z(t0) + d, hl = legs ? 14 : 8, hw = legs ? 3.2 : 2.6; mirror(s => { B.bone([P(s * hw, y0, zz(0)), P(s * hw * 0.85, y0 + 0.3, zz(hl * 0.4)), P(s * hw * 0.4, y0 + 0.2, zz(hl * 0.85)), P(0, y0, zz(hl))], 0.5 * u, { seg: 14, rad: 7, wall: 0.8 }); B.add(ball(s * hw * 0.62 * u, (y0 + 1) * u, zz(hl * 0.42) * u, 1.1 * u, 1.0 * u, 1.3 * u, { n: 10, m: 8 }), 'eye'); if (!legs) B.add(ball(s * hw * 0.95 * u, y0 * u, zz(hl * 0.08) * u, 0.4 * u, 0.4 * u, 0.4 * u, { n: 8, m: 6 }), 'air'); }); }
+    if (legs) for (const [t, front] of [[0.79, 1], [0.47, 0]]) mirror(s => { const w = W(t), h = P(s * w * 0.6, y0, z(t)), e = P(s * (w + 6), y0 + 1, z(t) + (front ? -4 : 4)), f = P(s * (w + 10), y0 - 3, z(t) + (front ? 4 : -3)); B.bone([h, h.clone().lerp(e, 0.5), e], long(0.9 * u), { seg: 12, rad: 8 }); B.bone([e, e.clone().lerp(f, 0.5), f], long(0.7 * u), { seg: 10, rad: 7 }); for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.35 + (front ? 0.3 : -0.3) * s, D = V(Math.sin(a) * s, 0, Math.cos(a) * (front ? 1 : -1)); B.bone([f, f.clone().addScaledVector(D, 2.6 * u), f.clone().addScaledVector(D, 4.4 * u)], long(0.28 * u), { seg: 6, rad: 6, wall: 1 }); } B.add(tube([h, e, f], q => 2.2 * u * (1 - 0.4 * q), 12, 10), 'flesh'); });
+    // the eggs: smooth ovals with a thin, leathery shell, in a row along the belly
+    pin.spots = []; const z0 = legs ? 0.52 : 0.5, z1 = legs ? 0.74 : 0.74; for (let i = 0; i < eggs; i++) { const t = lerp(z0, z1, eggs > 1 ? i / (eggs - 1) : 0.5), x = (legs ? (i % 2 ? 1 : -1) * 1.9 : (i % 2 ? 0.4 : -0.4)) + (rnd() - 0.5) * 0.3, p = [x * u, (y0 - 1) * u, z(t) * u], rx = (legs ? 1.9 : 1.9) * u, rz = (legs ? 3.1 : 2.6) * u; B.add(ball(...p, rx, rx * 0.9, rz, { n: 24, m: 16 }), 'egg'); B.add(ball(...p, rx * 0.88, rx * 0.8, rz * 0.92, { n: 20, m: 14 }), 'yolk'); pin.spots.push(p); }
+    pin.view = [0, y0 * u, z(legs ? 0.64 : 0.62) * u, (legs ? 30 : 21) * u]; return Object.assign(B, { k: 2.2 * u });
+  }
+  return { leg, gator, lizard };
 }

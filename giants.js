@@ -8,7 +8,7 @@ import { homes as makeHomes } from './giants-homes.js?v=9';
 import { animals as makeAnimals } from './giants-animals.js?v=13';
 import { care as makeCare } from './giants-care.js?v=14';
 import { ways, loose } from './giants-escape.js?v=2';
-import { vetWagon } from './giants-vet.js?v=6';
+import { vetWagon } from './giants-vet.js?v=7';
 
 /* Sizes in metres; x runs west (smaller is farther from the door), z north to south, y counts from the floor */
 export const D = {
