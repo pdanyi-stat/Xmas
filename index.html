@@ -215,7 +215,8 @@ const SAVES = { shut: false };                   // shut: a save file was just l
 const BACKDOOR = { z: -2.98, w: 0.78, h: 2.1 };   // the keepers' door in the east wall (keepers.js): middle, width, height
 const DOORS = true;   // true opens the amphibian room for everyone: it then keeps its own saved key, in save files and live sync too
 const NEWSIGN = DOORS && !TRIAL || /^(amphibians|friend|clinic|hall)$/.test(TRY);   // the Rendezvous doors are tinted glass with a frog, and the welcome with the tour ending is opened from the kiosk
-const KEEP = [...(DOORS ? ['am'] : []), 'egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound', 'keeper'].map(k => 'herp-' + k);
+const GIANTS = true;   // true opens the Hall of Giants for everyone: it then keeps its own saved key (herp-gi), in save files and live sync too
+const KEEP = [...(DOORS ? ['am'] : []), ...(GIANTS ? ['gi'] : []), 'egg', 'names', 'baby', 'copy', 'hats', 'list', 'vet', 'care', 'log', 'photos', 'facts', 'escape', 'acts', 'spots', 'night', 'steps', 'hat', 'sound', 'keeper'].map(k => 'herp-' + k);
 /* One game on every device (sync.js). Off until a grown-up turns it on at the records computer; only then is anything loaded or awaited here, and if it fails the game simply opens with what is on this device. */
 let SYNC = null; const linkUp = () => import('./sync.js').then(m => m.start({ KEEP, SAVES, holds, stamp: t => stamp(t), keepCopy: d => keepCopy(d), putGame: d => putGame(d), gameNow: () => gameNow(), busy: () => !veil2.hidden || !!ESC.phase && ESC.phase !== 'safe' || !!BIG.phase || !!HEAVY.phase || !!HAUL.phase || !!AMPH?.busy || !!BACK?.busy || !!BIGHALL?.busy }));
 try { if (!TRIAL && localStorage.getItem('herp-sync')) { SYNC = await Promise.race([linkUp(), new Promise(f => setTimeout(f, 4000, null))]); await SYNC?.opening(); } } catch { /* this visit stays on the device */ }
@@ -7762,6 +7763,7 @@ async function keepCopy(d) {
 }
 /** Put a game in place of the one that is here, all of it or nothing. */
 function putGame(d) {
+  if (GIANTS && d['herp-gi'] === undefined && localStorage.getItem('herp-gi') !== null) d = { ...d, 'herp-gi': localStorage.getItem('herp-gi') };   // an older save file knows nothing of the Hall of Giants either
   if (DOORS && d['herp-am'] === undefined && localStorage.getItem('herp-am') !== null) d = { ...d, 'herp-am': localStorage.getItem('herp-am') };   // an older save file knows nothing of the amphibian room: what is here stays
   const old = gameNow(), write = g => { for (const k of KEEP) localStorage.removeItem(k); for (const k of KEEP) if (g[k] !== undefined) localStorage.setItem(k, g[k]); };
   SAVES.shut = true; try { write(d); localStorage.removeItem('herp-new'); if (JSON.stringify(gameNow()) !== JSON.stringify(Object.fromEntries(KEEP.filter(k => d[k] !== undefined).map(k => [k, d[k]])))) throw 0; return true; } catch { write(old); SAVES.shut = false; return false; }
@@ -8416,7 +8418,7 @@ function bring(name, files, start) {
 }
 addEventListener('online', () => { for (const k in LATE) LATE[k].go(); });
 if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$|guests/.test(f) ? 33 : 32}`), m => {
-  AMPH = m.start(ROOMKIT = { west: TRY === 'hall', THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
+  AMPH = m.start(ROOMKIT = { west: GIANTS || TRY === 'hall', THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0,
     walk: P => walkTo(P, true), stroll, floor: floorAt, aim: pick, ray: () => ray.ray, sound: animalSound, hush: () => { looked = true; hideHint(); }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a), say: t => whisper(t, 4), lower: () => { if (VIEW.on) lowerCamera(); }, calm: () => { skip = Math.max(skip, 3); },
@@ -8430,7 +8432,7 @@ if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-ki
     kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
   // The Hall of Giants behind the west wall of the amphibian room
-  if (ROOMKIT.west) bring('giants', ['giants?v=4', 'giants-homes?v=2', 'giants-animals?v=2', 'giants-care?v=3', 'giants-station?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
+  if (ROOMKIT.west) bring('giants', ['giants?v=6', 'giants-homes?v=3', 'giants-animals?v=4', 'giants-care?v=4', 'giants-station?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
     // a parent's look at the hall starts in front of its doors, as soon as the amphibian room stands
     if (TRY === 'hall') (function near() { if (AMPH.I.at !== 'hall') return; if (!AMPH.ready) AMPH.prepare(); else if (!titled) { AMPH.enter(); Object.assign(player, { x: -6.4, z: BIGHALL.D.AX, yaw: Math.PI / 2, pitch: -0.02 }); return; } requestAnimationFrame(near); })(); });
 });
