@@ -10,7 +10,7 @@
 import { vipers } from './keepers-vipers.js?v=7';
 import { cellar } from './keepers-cellar.js?v=10';
 /* The vet clinic is only fetched on its trial link. */
-const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=3')).clinic : null;
+const clinic = new URLSearchParams(location.search).get('try') === 'clinic' ? (await import('./keepers-clinic.js?v=4')).clinic : null;
 export function start(c) {
   const { THREE, FL, player, camera, tex } = c, { box, soft, lathe, put, apart, limb } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), gate = new THREE.Group(), lock = new THREE.Group(), room = new THREE.Group(), vault = new THREE.Group(), deep = new THREE.Group(); stage.background = new THREE.Color('#0b0c0d'); stage.add(room, vault, deep); deep.visible = false; c.scene.add(gate, lock); lock.visible = false;
