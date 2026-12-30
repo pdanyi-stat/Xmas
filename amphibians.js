@@ -9,11 +9,11 @@ import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
 import { folk as makeFolk } from './amphibian-folk.js?v=33';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=34';
-import { care as makeCare } from './amphibian-care.js?v=41';
+import { care as makeCare } from './amphibian-care.js?v=42';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=32';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=32';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=34';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=35';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
@@ -502,5 +502,5 @@ ${toned}
   const shutAll = () => { I.seq = null; I.go = []; I.free = ''; I.out = I.in = 0; setOuter(0); setInner(0); setLamp(0); };
   function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; far.visible = true; room.visible = true; return true; }
   function leave() { cross(false); shutAll(); I.at = 'hall'; EYE.k = 0; EYE.h = null; if (c.camera.zoom !== 1) { c.camera.zoom = 1; c.camera.updateProjectionMatrix(); } }
-  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, prepare: may => build(undefined, may), get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, guestsOf: o => makeGuests({ THREE, c, tex, sheen, canvas, ...o }), prepare: may => build(undefined, may), get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }
