@@ -41,7 +41,7 @@ export function records({ c, rows }) {
   const fresh = () => read().all.filter(v => v.t >= from && !typed.has(v.t));
   const lines = v => { const C = chartOf(v.id, v.ail); return v.what === 'bath' ? [`BATH    ${v.n} of 5`, `AFTER   ${C.bath || 'clean and calm'}`] : v.what === 'back' ? [`CHECK   ${C.scan}`, `FOUND   ${C.back || 'all is well'}`] : [`WHY     ${C.why}`, `TEST    ${C.scan}`, `FOUND   ${C.saw}`, `HELP    ${C.help}`, `NEXT    ${C.next}`]; }, brief = v => { const C = chartOf(v.id, v.ail); return v.what === 'bath' ? `bath ${v.n} of 5` : v.what === 'back' ? C.back || 'all is well' : C.saw; };
   /** The little screen on the desk. */
-  function draw() { if (!S.map) return; const R = read(), n = fresh().length, m = R.all.length + R.turtle.l.length, sig = n + '|' + m; if (sig === S.sig) return; S.sig = sig; c.tube(S.map, 'MEDICAL RECORDS', n, m); }
+  function draw() { if (!S.map) return; const R = read(), n = fresh().length, m = R.all.length + R.turtle.l.length, sig = n + '|' + m; if (sig === S.sig) return; S.sig = sig; c.tube(S.map, 'MEDICAL RECORDS', n, m, true); }
   async function terminal(T) {
     const { line, live, nap, stamp } = T, L = 'ABCDEFGHIJKLMNOPQRSTUVW';
     const start = title => { T.clear(); line(title, 'hot'); };
