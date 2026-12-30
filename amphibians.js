@@ -9,7 +9,7 @@ import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
 import { folk as makeFolk } from './amphibian-folk.js?v=33';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=34';
-import { care as makeCare } from './amphibian-care.js?v=33';
+import { care as makeCare } from './amphibian-care.js?v=34';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=32';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=32';
@@ -488,7 +488,7 @@ ${toned}
   function build(dt) {
     if (I.ready) { gone = dt === undefined || sought() ? 0 : gone + dt; if (gone > 2.5) rest(); return; } if (dt !== undefined && !sought()) return; const shut = I.at === 'lock' || dt === undefined, most = shut ? 24 : 6;   // behind closed doors there is time for more
     if (tasks.length) { if (!tasks[0].light && !quiet(dt)) return; const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < most && (tasks[0].light || shut)); c.calm(); return; }
-    if (!warm) { warm = []; for (const g of [lock, far, c.footprint]) g?.traverse?.(o => { if (o.isMesh || o.isPoints) warm.push([o, g]); }); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
+    if (!warm) { c.slim?.(room); warm = []; for (const g of [lock, far, c.footprint]) g?.traverse?.(o => { if (o.isMesh || o.isPoints) warm.push([o, g]); }); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
     /* the airlock and its doors move into this scene at the switch-over, so they are drawn here once too and put straight back */
     const t1 = performance.now(); while (warm.length) { const q = warm.pop(); if (q.isObject3D) ready(q); else { const [o, g] = q, home = g.parent, i = home ? home.children.indexOf(g) : 0; if (home !== stage) stage.add(g); ready(o); if (home && home !== stage) { home.add(g); home.children.splice(i, 0, home.children.pop()); } else if (!home) stage.remove(g); } if (warm.length && performance.now() - t1 > most) return; } I.ready = true;
   }
