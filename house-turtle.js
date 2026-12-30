@@ -14,7 +14,7 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others }) {
   const dark = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.46).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: c.halo, color: '#0a0806', transparent: true, opacity: 0.6, depthWrite: false })); dark.visible = false; c.scene.add(dark);
   /* The halls are dim, and it carries no lamp: its colors glow a little by themselves. */
   function lift() { G.traverse(o => { const m = o.material; if (m?.isMeshStandardMaterial && !m.userData.lit) { m.userData.lit = true; m.emissive.set(m.map ? '#ffffff' : m.color); m.emissiveMap = m.map; m.emissiveIntensity = 0.34; m.needsUpdate = true; } }); }
-  function dress() { const [style, color] = made() || ['flower', 3]; t.wear('cart', style, colors[color]?.[1] || '#4aa8ea'); t.gear.cart.visible = true; t.gear.foot.visible = t.gear.tape.visible = false; t.G.traverse(o => { o.castShadow = false; }); lift(); }
+  function dress() { const [style, ...l] = made() || ['flower', 3]; t.wear('cart', style, l.map(i => colors[i]?.[1] || '#4aa8ea')); t.gear.cart.visible = true; t.gear.foot.visible = t.gear.tape.visible = false; t.G.traverse(o => { o.castShadow = false; }); lift(); }
   dress();
   const ZD = -2.98, spotsAll = c.nodes, p = G.position, away = () => Math.hypot(player.x - p.x, player.z - p.z), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   /* Where it may go. Hall: everything before the front doors. Keepers' side: the passage, the kitchen and the clinic, but not the opening to the stairs. */

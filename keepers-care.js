@@ -163,7 +163,7 @@ export function care(k) {
   /* ══ The careful work ══════════════════════════════════════════════ */
   const wide = () => Math.min(1, camera.aspect * 1.12), world = (o, x, y, z) => { o.updateWorldMatrix(true, false); return o.localToWorld(V(x, y, z)); }, name = () => k.name(), pt = (x, y, z) => () => V(x, y, z), stump = () => turtle.pad.position;
   /** Leaning in over a place. */
-  const over1 = (id, from, dx, dy, dz, w = 0.36, h = 0.27, up = 0.055) => () => { const p = G.position; if (step()?.near) { const q = step().near(), s = dz > 0 ? 1 : -1; return { x: q.x, y: q.y, z: q.z, yaw: from().yaw, w: 0.23, h: 0.18, from: from(), eye: [q.x + 0.05 * s, q.y + 0.15 / wide() ** 0.8, q.z + 0.27 * s / wide()], slow: true }; } return { x: p.x, y: p.y + up, z: p.z, yaw: from().yaw, w, h, from: from(), eye: [p.x + dx, p.y + dy / wide() ** 0.8, p.z + dz / wide()], slow: true }; };
+  const over1 = (id, from, dx, dy, dz, w = 0.36, h = 0.27, up = 0.055) => () => { const p = G.position; if (step()?.over) return step().over(); if (step()?.near) { const q = step().near(), s = dz > 0 ? 1 : -1; return { x: q.x, y: q.y, z: q.z, yaw: from().yaw, w: 0.23, h: 0.18, from: from(), eye: [q.x + 0.05 * s, q.y + 0.15 / wide() ** 0.8, q.z + 0.27 * s / wide()], slow: true }; } return { x: p.x, y: p.y + up, z: p.z, yaw: from().yaw, w, h, from: from(), eye: [p.x + dx, p.y + dy / wide() ** 0.8, p.z + dz / wide()], slow: true }; };
   const cushion = new THREE.Group(); cushion.add(k.pack(() => { put(K.cushion, new THREE.TorusGeometry(0.062, 0.021, 14, 44).rotateX(Math.PI / 2).scale(1, 0.75, 1.12), 0, 0.0155, 0); put(K.pad, new THREE.TorusGeometry(0.062, 0.0215, 8, 44, 0.16).rotateX(Math.PI / 2).scale(1, 0.77, 1.12), 0, 0.0155, 0); })); cushion.visible = false; k.ward.add(cushion);
   const nub = () => { const p = stump(); return world(turtle.body, p.x * 0.92, p.y - 0.5, p.z * 0.9); };
   /** Set down on a table or a bed: a calm moment, then the soft strap. */
@@ -190,12 +190,15 @@ export function care(k) {
       { kind: 'pull', soft: true, time: 2.2, at: q => roll1(1 - q), text: () => `All done! Roll ${name()} back onto its feet.`, set: q => { t.flip = 1 - q; t.worry = 0.4 * Math.sin(Math.PI * q); }, sound: 'tap' }],
     over1('', from, -0.02, 0.25, -0.4, 0.36, 0.27, 0.06), () => { t.flip = t.worry = t.rise = 0; cushion.visible = false; then(); });
   }
-  /** The wheels: rolled in from behind, then the strap over the shell. */
-  function fitCart(from, put1, then) {
+  /** The wheels: old ones off first, then the new set comes over from the mat, is rolled in from behind, and the strap goes over the shell. move: how a set gets from the mat to the turtle (see the printer). */
+  function fitCart(from, move, then) {
     const g = turtle.gear, p0 = G.position.clone(), { a, b, h } = turtle.size; cushion.position.set(p0.x, p0.y - 0.002, p0.z); cushion.visible = true; t.rise = 0.9; const F1 = turtle.form, strap = v => { const x = lerp(b * 0.8, -b * 0.8, v); return world(g.cart, x, F1.dome(x, -a * 0.56) + 0.6, -a * 0.56); };
     start([{ kind: 'hold', time: 1.5, at: () => world(G, 0, h + 1.6, 0), text: () => `Rest a finger on ${name()} first.`, end: () => turtle.act('nod') },
       g.foot.visible && { kind: 'pull', soft: true, time: 1.8, near: nub, at: footAt(q => V(3.4 * q, 0.4 * q, -5.5 * q), V(0, -0.8, 0)), text: 'Slide the old foot off. It helped a lot!', begin: () => { turtle.claspCut.value = -1; }, set: q => { t.footOff.set(3.4 * q, 0.4 * q, -5.5 * q); }, end: () => { t.footOff.set(0, 0, 0); g.foot.visible = false; turtle.claspCut.value = 2; turtle.act('stretch'); } },
-      { kind: 'pull', soft: true, time: 2.6, at: q => world(G, 1.12 * b, 4.6, -a * 0.62 - 9 * (1 - q)), text: () => `Roll the wheels in behind ${name()}, nice and slow.`, begin: () => { put1(); g.cart.visible = true; turtle.webCut.value = -1; }, set: q => { t.cartOff.set(0, 0, -9 * (1 - q)); }, end: () => { t.cartOff.set(0, 0, 0); turtle.act('tilt'); } },
+      g.cart.visible && { kind: 'pull', soft: true, time: 1.8, at: q => strap(1 - q), text: 'First the old wheels come off. Open the soft strap.', set: q => { turtle.webCut.value = q ? 1 - q : 2; }, sound: 'rustle', end: () => { turtle.webCut.value = -1; } },
+      g.cart.visible && { kind: 'pull', soft: true, time: 2.2, at: q => world(G, 1.12 * b, 4.6, -a * 0.62 - 9 * q), text: 'Roll the old wheels back.', set: q => { t.cartOff.set(0, 0, -9 * q); }, end: () => { turtle.act('stretch'); } },
+      { kind: 'pull', time: 2, at: move.at, over: move.view, text: 'Bring the new wheels over.', begin: () => { move.begin(); turtle.webCut.value = 2; g.cart.visible = true; }, set: move.set, end: () => { move.end(); } },
+      { kind: 'pull', soft: true, time: 2.6, at: q => world(G, 1.12 * b, 4.6, -a * 0.62 - 9 * (1 - q)), text: () => `Roll the wheels in behind ${name()}, nice and slow.`, begin: () => { turtle.webCut.value = -1; }, set: q => { t.cartOff.set(0, 0, -9 * (1 - q)); }, end: () => { t.cartOff.set(0, 0, 0); turtle.act('tilt'); } },
       { kind: 'pull', soft: true, time: 2, at: strap, text: 'Slide the soft strap over the shell.', begin: () => {}, set: q => { turtle.webCut.value = q; }, sound: 'rustle', end: () => { turtle.webCut.value = 2; } },
       { kind: 'hold', time: 1.4, at: () => world(G, 0, h + 1.6, a * 0.3), text: 'Hold gently. Does everything feel right?', end: () => turtle.act('giggle') }],
     over1('', from, -0.04, 0.27, -0.44, 0.44, 0.32, 0.05), () => { t.rise = 0; cushion.visible = false; then(); });
