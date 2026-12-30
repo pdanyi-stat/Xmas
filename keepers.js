@@ -447,7 +447,7 @@ export function start(c) {
   }
   /** What a tap on each thing does. True when it was of use. */
   const DO = {
-    fridge() { const f = T.fridge; if (!J.r || J.got) { f.to = f.to ? 0 : 1; f.t = 0; c.sound('swish'); return true; } if (f.to && f.t < 0.5) return true; f.to = 1; f.t = 0; f.quick = true; if (J.r.kind === 'snake') T.sizes(J.r); c.sound('swish'); J.got = J.carry = true; J.hands = -0.55; J.from = V(R.x1 - 0.42, F + 0.86, -5.63); T.carry.visible = true; for (const [G] of PLACE[J.r.kind]()) { G.visible = true; G.scale.setScalar(1); } T.carry.position.copy(J.from); check(); drawCard(); return true; },
+    fridge() { const f = T.fridge; if (!J.r || J.got) { f.to = f.to ? 0 : 1; f.t = 0; c.sound('fridge'); return true; } if (f.to && f.t < 0.5) return true; f.to = 1; f.t = 0; f.quick = true; if (J.r.kind === 'snake') T.sizes(J.r); c.sound('fridge'); J.got = J.carry = true; J.hands = -0.55; J.from = V(R.x1 - 0.42, F + 0.86, -5.63); T.carry.visible = true; for (const [G] of PLACE[J.r.kind]()) { G.visible = true; G.scale.setScalar(1); } T.carry.position.copy(J.from); check(); drawCard(); return true; },
     /** What she carries comes to stand in its place on the table. */
     table() { if (!J.carry) return false; if (J.hands < 1) return true; J.carry = false; T.carry.visible = false; c.sound('tap'); for (const [G, at] of PLACE[J.r.kind]()) { G.rotation.y = 0; fly(G, at, 0.5, 0.08); } check(); drawCard(); return true; },
     chop() { if (J.r?.kind !== 'salad' || !DONE.fetch() || J.cuts >= 4 || T.chop.t < 0.55) return false; T.chop.t = 0; J.cuts++; return true; },
@@ -529,7 +529,7 @@ export function start(c) {
   function flight({ x, zw, s, up, d0, d1, yaw, pitch, f, then }) {
     let d = d0, n = 0, dim = false; const dir = Math.sign(d1 - d0), high = up > 0 ? down.rise : under, ease = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k; I.go = []; I.walk = null; c.hush(); player.vx = player.vz = 0;
     const move = dt => { const left = Math.abs(d1 - d), v = f ? PACE * Math.min(1, 0.35 + Math.abs(d - d0) * 2.5) : PACE * Math.min(1, 0.3 + left * 1.6), k = 1 - Math.exp(-dt * 6); d += dir * Math.min(left, v * dt); player.x += (x - player.x) * k; player.z = zw + s * d; player.y = F + up * high(d); player.yaw = ease(player.yaw, yaw, k); player.pitch += (pitch - player.pitch) * k; player.vx = player.vz = 0;
-      const m = Math.floor(high(d) / 0.18 + 0.45); if (m !== n) { n = m; if (Math.abs(d - d0) > 0.1) c.sound('tap'); } if (f && !dim && left < 0.34 * PACE) { dim = true; dark(f); } if (Math.abs(d1 - d) < 0.004 && !f) { c.climb(null); player.y = F; then?.(); } };
+      const m = Math.floor(high(d) / 0.18 + 0.45); if (m !== n) { n = m; if (Math.abs(d - d0) > 0.1) c.sound('footfall'); } if (f && !dim && left < 0.34 * PACE) { dim = true; dark(f); } if (Math.abs(d1 - d) < 0.004 && !f) { c.climb(null); player.y = F; then?.(); } };
     c.climb(move); move(0);
   }
   const place = P => { Object.assign(player, { x: P.x, z: P.z, yaw: P.yaw, pitch: P.pitch ?? -0.05, vx: 0, vz: 0 }); c.halt(); };
