@@ -4,7 +4,7 @@
 
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
-import { homes as makeHomes } from './giants-homes.js?v=5';
+import { homes as makeHomes } from './giants-homes.js?v=6';
 import { animals as makeAnimals } from './giants-animals.js?v=7';
 import { care as makeCare } from './giants-care.js?v=6';
 
@@ -113,7 +113,7 @@ export function start(c) {
   const tube = (kind, pts, r, tint, o = {}, seg = 16, rad = 7) => add(kind, c.limb(pts, typeof r === 'number' ? () => r : r, seg, rad), tint, o);
   const rock = (x, y, z, a, b, d, k, tint, ry = 0, o = {}, seg = 18, kind = 'rock') => { const g = c.rock(a, b, d, k, seg); g.rotateY(ry); g.translate(x, y, z); add(kind, g, tint, o); };
   const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), rnd = dice(1187);
-  const sprout = (kind, x, y, z, yaw, tilt, size, tint, o, wide = 1) => { const g = LEAF[kind].clone(); g.applyMatrix4(m4.compose(V(x, y, z), qt.setFromEuler(eu.set(tilt, yaw, 0, 'YXZ')), V(size * wide, size, size))); add('leaf', g, tint, { uv: true, ...o }); };
+  const sprout = (kind, x, y, z, yaw, tilt, size, tint, o, wide = 1) => { const g = LEAF[kind].clone(); g.applyMatrix4(m4.compose(V(x, y, z), qt.setFromEuler(eu.set(tilt, yaw, 0, 'YXZ')), V(size * wide, size, size))); if (z < H.n) { const Y = D.yards, c0 = x > D.gray.x0 ? null : Y.x.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a), a = (c0 === null ? D.gray.x0 : c0 - Y.w / 2) + 0.1, b = (c0 === null ? D.gray.x1 : c0 + Y.w / 2) - 0.1, p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, clamp(p.getX(i), a, b), p.getY(i), Math.max(p.getZ(i), Y.n + 0.05)); } add('leaf', g, tint, { uv: true, ...o }); };
   function bush(kind, x, y, z, n, size, lo, hi, tint = '#ffffff', o = {}, wide = 1) { const a0 = rnd() * 6; for (let i = 0; i < n; i++) { const t = C(tint).multiplyScalar(0.75 + 0.45 * rnd()), a = a0 + i * 2.39996; sprout(kind, x + Math.sin(a) * 0.05, y, z + Math.cos(a) * 0.05, a, lo + (hi - lo) * i / Math.max(1, n - 1) + (rnd() - 0.5) * 0.2, size * (0.8 + rnd() * 0.35), t, o, wide); } }
   /* Walls. A side is a letter; (u, y, out) on it: u along the wall, out towards the room */
   const H = D.hall, SIDES = { n: { p: (u, y, o) => [u, y, H.n + o], n: [0, 0, 1], ry: 0 }, s: { p: (u, y, o) => [u, y, H.s - o], n: [0, 0, -1], ry: Math.PI }, e: { p: (u, y, o) => [H.x1 - o, y, u], n: [-1, 0, 0], ry: -Math.PI / 2 }, w: { p: (u, y, o) => [H.x0 + o, y, u], n: [1, 0, 0], ry: Math.PI / 2 } };
