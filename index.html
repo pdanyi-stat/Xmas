@@ -8637,7 +8637,7 @@ function bring(name, files, start) {
     if (m) { L.done = true; try { start(m); } catch (e) { console.error(name, e); } } else { L.n++; L.timer = setTimeout(L.go, Math.min(30, 1.5 * 1.7 ** L.n) * 1000); } L.busy = false; }; L.go();
 }
 addEventListener('online', () => { for (const k in LATE) LATE[k].go(); });
-if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$/.test(f) ? 41 : /life|care/.test(f) ? 34 : /guests|folk|care/.test(f) ? 33 : 32}`), m => {
+if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$/.test(f) ? 42 : /care/.test(f) ? 35 : /life/.test(f) ? 34 : /guests|folk|care/.test(f) ? 33 : 32}`), m => {
   AMPH = m.start(ROOMKIT = { west: GIANTS || /^(hall|wagon)/.test(TRY), THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0,
@@ -8654,7 +8654,7 @@ if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-ki
     kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
   // The Hall of Giants behind the west wall of the amphibian room
-  if (ROOMKIT.west) bring('giants', ['giants?v=18', 'giants-homes?v=6', 'giants-animals?v=10', 'giants-care?v=8', 'giants-escape?v=1', 'giants-inside?v=1', 'giants-vet?v=1', 'giants-station?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
+  if (ROOMKIT.west) bring('giants', ['giants?v=19', 'giants-homes?v=6', 'giants-animals?v=10', 'giants-care?v=8', 'giants-escape?v=2', 'giants-inside?v=1', 'giants-vet?v=1', 'giants-station?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH }); links = null;
     // a parent's look at the hall starts in front of its doors, as soon as the amphibian room stands
     if (/^(hall|wagon)/.test(TRY)) (function near() { if (AMPH.I.at !== 'hall') return; if (!AMPH.ready) AMPH.prepare(true); else if (!titled) { AMPH.enter(); Object.assign(player, { x: -6.4, z: BIGHALL.D.AX, yaw: Math.PI / 2, pitch: -0.02 }); return; } requestAnimationFrame(near); })(); });
 });

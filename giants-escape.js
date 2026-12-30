@@ -2,7 +2,7 @@
    Tortoises park in silly places and follow the red ball and a bit of squash home. An alligator naps in a puddle; the keeper stays back
    and lays a trail of meat, and the last piece on the long pole brings it up its ramp. The dragons always stay behind glass.
    Nothing of this is saved. */
-const OPEN = false;   // true once Plaulu has said yes: then these happen on the normal page too, on the one escape clock
+const OPEN = true;   // open for everyone (Plaulu, 2026-12-30): these happen on the normal page too, on the one escape clock
 const TRYS = { hall1: 'tort', hall2: 'china', hall3: 'gator' };
 
 /** Before the animals are made: the ground outside their homes, the two ramps, and where the water ends. */
