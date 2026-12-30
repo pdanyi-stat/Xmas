@@ -1,0 +1,61 @@
+/* ════════════════════════════════════════════════════════════════════
+   STUCK ON THE STEPS
+   A rare little rescue. Wheels and steps don't mix: once in a while the house turtle rolls after
+   her when she goes down to the basement, and hangs on the first step until she is back. It is
+   never hurt. She calms it, frees its wheels, turns it round, brings it up, tries the wheels, and
+   closes the little gate that keeps it off the steps from then on.
+   What is kept: one row in the clinic's own list, "stairs rescued".
+   ════════════════════════════════════════════════════════════════════ */
+export function steps(k) {
+  const { THREE, c, F, K, box, soft, put, group, gates, house, name, note, say, hands, calmNow, soften } = k, { clamp, lerp } = THREE.MathUtils, { player, camera } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), ease = q => q * q * (3 - 2 * q);
+  // The way down begins behind the kitchen wall: each step is 28 cm deep and 18 cm high
+  const X = 12.98, Z0 = -6.48, WALL = -6.4, HANG = { z: Z0 - 0.41, y: -0.085, tip: 0.5 }, SHELF = { z: Z0 - 0.5, y: -0.2 }, TOP = { z: -6.02, y: 0 }, STAND = { x: X, z: -5.42, yaw: 0, pitch: -0.7 };
+  const S = { on: false, plan: false, told: 0, done: !!k.rows().some(q => q[1] === 'stairs rescued'), last: -1, p: V(X, F + HANG.y, HANG.z), yaw: Math.PI, tip: HANG.tip, roll: 0.1, spin: 0, open: 0, shutBy: 1, t: 0, wait: 0 }, force = c.trial === 'clinic' && +new URLSearchParams(location.search).get('day') === 11;
+  let gate = null, shade = null;
+  /** The little gate at the top of the steps. It opens by itself for her, whichever way she comes. */
+  function build() {
+    if (gate) return; gate = new THREE.Group(); gate.position.set(X + 0.41, F, WALL + 0.055); const G = k.pack(() => { for (const y of [0.05, 0.4]) soft(K.white, -0.8, -0.02, y, y + 0.035, -0.014, 0.014, 0.005); for (let i = 0; i < 9; i++) soft(K.white, -0.785 + i * 0.092, -0.767 + i * 0.092, 0.08, 0.405, -0.008, 0.008, 0.004); soft(K.mint, -0.6, -0.22, 0.17, 0.33, 0.009, 0.015, 0.004); put(K.orange, new THREE.SphereGeometry(0.019, 16, 12), -0.755, 0.455, 0); put(K.steel, new THREE.CylinderGeometry(0.01, 0.01, 0.44, 12), 0, 0.22, 0); }); gate.add(G); gates.add(gate);
+    const p = k.paper(320, 134, g => { g.fillStyle = '#eafaf6'; g.beginPath(); g.roundRect(3, 3, 314, 128, 26); g.fill(); g.fillStyle = '#1f6e59'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 54px Fredoka, "IBM Plex Sans", sans-serif'; g.fillText('No wheels', 160, 46); g.fillText('on steps!', 160, 96); }), m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.15), new THREE.MeshBasicMaterial({ map: p.t, transparent: true })); m.position.set(-0.41, 0.25, 0.0165); gate.add(m);
+    shade = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.38).rotateX(-Math.PI / 2), soften(0.6)); shade.visible = false; gates.add(shade); swing(0);
+  }
+  function swing(open) { S.open = open; gate.rotation.y = 1.72 * ease(open); }
+  if (S.done) build();
+  const near = () => Math.abs(player.x - X) < 1 && player.z < -4 && player.z > -9 && player.x > 12;
+  function place() { const h = house(), G = h.G; h.S.held = true; h.S.at = 'keep'; if (G.parent !== k.stage) h.into('keep'); G.visible = true; G.position.copy(S.p); h.S.yaw = S.yaw; h.t.face(S.yaw); G.rotation.order = 'YXZ'; G.rotation.x = S.tip; G.rotation.z = S.roll; shade.visible = S.tip < 0.1; shade.position.set(S.p.x, S.p.y + 0.005, S.p.z); }
+  function begin() {
+    const h = house(); build(); Object.assign(S, { on: true, plan: false, t: 0, wait: 0, yaw: Math.PI, tip: HANG.tip, roll: 0.1, spin: 7 }); S.p.set(X, F + HANG.y, HANG.z); h.t.T.calm = true; h.t.T.sleep = 0; h.S.nap = 0; swing(1); place(); c.sound('tap'); setTimeout(() => S.on && c.sound('rattle'), 350); say(`Clatter! What was that? ${name()} tried to come down after you!`, 6);
+  }
+  function finish() { const h = house(); S.on = false; S.done = true; S.last = Date.now(); note('stairs rescued'); h.t.T.calm = false; h.G.rotation.set(0, S.yaw, 0); shade.visible = false; h.S.held = false; h.put(S.p.x, S.p.z, S.yaw); h.S.trail = [[player.x, player.z]]; h.S.out = true; h.t.act('dance'); c.chime([523, 659, 784, 1047]); say(`Not a scratch! From now on the little gate keeps ${name()} safe. It opens by itself for you.`, 8); }
+  const rear = (up = 0) => V(S.p.x, S.p.y + 0.12 + up, S.p.z + 0.12);
+  const view = () => { const w = Math.min(1, camera.aspect * 1.1), s = hands().H.list?.[hands().H.i], up = s?.high || 0; return { x: X, y: F - 0.06 + up * 0.13, z: lerp(-6.8, -6.1, up), yaw: 0, w: 0.8, h: 0.5, from: STAND, eye: [X + 0.04, F + 0.84 / w ** 0.6, lerp(-6.0, -5.3, up) + (1 / w - 1) * 0.35] }; };
+  /** The way up, over the edge of one step after the other. */
+  const way = q => { const z = lerp(SHELF.z, TOP.z, q), y = lerp(SHELF.y, TOP.y, clamp(q * 1.9, 0, 1)) + 0.075 * Math.sin(Math.PI * clamp(q * 1.35, 0, 1)); return V(X, F + y, z); };
+  function help() {
+    const h = house(), T = h.t.T, wheel = s => h.G.localToWorld(h.t.HUB(s)); hands().start([
+      { kind: 'hold', time: 1.8, at: () => V(X + 0.2, F + 0.02, Z0 + 0.03), text: () => `It is only a bit scared. Rest a finger beside ${name()}.`, sound: 0, end: () => { S.spin = 0; c.sound('tap'); h.t.act('tilt'); } },
+      { kind: 'pull', soft: true, time: 1.7, at: q => V(X, F + HANG.y + 0.14 + 0.13 * q, HANG.z + 0.13), text: 'A wheel hangs on the step. Lift the back end, slowly.', set: q => { S.tip = lerp(HANG.tip, 0, q); S.roll = lerp(0.1, 0, q); S.p.y = F + lerp(HANG.y, HANG.y + 0.075, q); S.p.z = lerp(HANG.z, SHELF.z, q); }, end: () => { S.t = 0; S.drop = true; } },
+      { kind: 'twist', turns: 0.9, at: () => V(X, F + SHELF.y + 0.1, SHELF.z), text: 'Now turn it around, so that it looks up at you.', begin: () => { S.p.y = F + SHELF.y; c.sound('tap'); }, set: q => { S.yaw = Math.PI * (1 - q); S.p.y = F + SHELF.y + 0.02 * Math.sin(Math.PI * q); }, end: () => h.t.act('wiggle') },
+      { kind: 'pull', soft: true, time: 2.6, at: q => way(q).add(V(0, 0.1, 0)), text: 'Bring it up, over the edge and onto the floor.', set: q => { S.p.copy(way(q)); S.tip = -0.3 * Math.sin(Math.PI * clamp(q * 1.5, 0, 1)); }, end: () => { S.tip = 0; c.sound('tap'); } },
+      { kind: 'flick', high: 1, at: () => wheel(1), text: 'Safe! Give its wheel a spin. Does it still run?', spin: a => { S.turn = (S.turn || 0) + a; T.speed = 0; h.t.gear.cart.children.forEach(q => { if (q.position.x > 1 && q.position.z < 0) q.rotation.x += a; }); if (S.turn > 1.6) { S.turn = 0; c.sound('tap'); } }, end: () => { c.chime([659, 784, 988]); h.t.act('proud'); } },
+      { kind: 'pull', high: 0.6, time: 1.6, at: q => { const a = 1.72 * (1 - q); return V(X + 0.41 - 0.755 * Math.cos(a), F + 0.455, WALL + 0.055 + 0.755 * Math.sin(a)); }, text: 'Good wheels! Now close the little gate.', set: q => { gate.rotation.y = 1.72 * (1 - q); }, end: () => { S.open = 0; S.shutBy = 0; } },
+    ], view, finish);
+  }
+  /** Every picture. where: the place she is in ('keep', 'stairs' and so on). */
+  function step(dt, where) {
+    const h = house(); if (gate && !S.on) { const want = near() && (c.climbing() || Math.cos(player.yaw) > 0.5 && player.z < -5.2 || player.z < WALL || k.led()) ? 1 : 0, v = clamp(S.open + (want ? dt : -dt) / 0.45, 0, 1); if (v !== S.open) { if (!S.open || !v) c.sound('click'); swing(v); } }
+    if (!h) return; if (where === 'off') { if (S.on) stop(); S.plan = false; return; }
+    // Down in the basement: does it try to follow this time?
+    if (where === 'stairs' && S.was === 'keep' && player.x < 14) { const today = new Date().toDateString() === new Date(k.rows().filter(q => q[1] === 'stairs rescued').at(-1)?.[0] ?? 0).toDateString(); S.plan = h.S.at === 'keep' && h.S.out && !h.S.stay && !h.S.held && (force && !S.done || !today && Math.random() < (S.done ? 0.02 : 0.25)); }
+    S.was = where; if (S.plan && player.x > 28) { if (!calmNow()) S.plan = false; else { h.S.gone = true; k.ready(); } } if (!S.plan && !S.on) h.S.gone = false;
+    if (S.plan && where !== 'stairs' && where !== 'keep') { S.plan = false; return; }
+    if (S.plan && where === 'keep' && h.S.gone) { S.wait += dt; if (c.climbing() || c.gliding() || player.z < -5.7) S.wait = 0; if (S.wait > 0.5) { S.wait = 0; h.S.gone = false; if (calmNow()) begin(); else S.plan = false; } }
+    if (!S.on) return; if (!calmNow(true)) return stop(); S.t += dt; const H = hands(); if (S.spin) { h.t.T.speed = S.spin * (0.6 + 0.4 * Math.sin(S.t * 9)); S.roll = 0.1 + 0.02 * Math.sin(S.t * 11); if (!h.t.T.act && Math.random() < dt / 5) h.t.act('sniff'); } else h.t.T.speed = 0;
+    h.t.T.hasLook = true; h.t.T.look.set(player.x, player.y + player.eye, player.z); h.t.step(dt); place(); if (where === 'keep' && player.z > -6.6 && !k.inWard()) { H.H.step(dt); H.card.show(c.paused?.() || c.gliding() && !H.busy ? null : guide()); }
+  }
+  /** Something else needs her: it is simply back on the floor. */
+  function stop() { const h = house(); S.on = false; hands().stop(); hands().card.show(null); shade.visible = false; h.G.rotation.set(0, 0, 0); h.t.T.calm = false; h.S.held = false; h.put(X, -5.8, 0); h.S.lost = true; swing(0); }
+  function guide() { const n = name(), H = hands(), is = (text, w, f) => ({ head: 'Stuck on the steps', text, go: w && [w, f, true] }); if (H.busy) return H.here() ? { ...is(H.H.text), steps: 6, n: H.H.i } : is(`${n} is waiting on the steps.`, 'Go back', () => c.stroll(STAND)); return is(`${n} is stuck on the basement steps! It isn\u2019t hurt.`, 'Help it up', () => { c.stroll(STAND, help); }); }
+  /** A tap on the open doorway while it hangs there: she comes to help instead of walking down. */
+  function tap(ray) { if (!S.on) return false; const t = (WALL - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t - F; if (!(ray.direction.z < 0 && t > 0 && Math.abs(x - X) < 0.55 && y > -0.6 && y < 2.2)) return false; if (!hands().busy) c.stroll(STAND, help); return true; }
+  return { S, step, tap, view: () => hands().busy && hands().here() ? view() : null, begin, help, guide, STAND, get on() { return S.on; }, get gate() { return gate; } };
+}
