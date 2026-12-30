@@ -92,7 +92,7 @@ export function patients(THREE, A) {
     // Soft parts
     pin.heart = P(0, 0.075, 0.035); B.add(ball(...pin.heart, 0.62, 0.55, 0.7), 'heart', { part: 1 }); B.add(ball(pin.heart[0], pin.heart[1], pin.heart[2] - 0.1, 0.3, 0.3, 0.34, { n: 9, m: 6 }), 'blood', { part: 1 }); mirror(s => B.add(ball(...P(s * 0.058, 0.125, -0.012), 0.032 * u, 0.027 * u, 0.056 * u), 'lung')); mirror(s => B.add(ball(...P(s * 0.05, 0.07, 0.005), 0.042 * u, 0.026 * u, 0.04 * u, { n: 14, m: 9 }), 'liver')); B.add(ball(...P(0.055, 0.075, -0.05), 0.032 * u, 0.026 * u, 0.042 * u, { n: 12, m: 8 }), 'gut'); for (let i = 0; i < 5; i++) B.add(ball(...P(-0.05 + 0.024 * i, 0.07 + 0.014 * (i % 2), -0.075 - 0.012 * (i % 3)), 0.018 * u, 0.016 * u, 0.022 * u, { n: 10, m: 7 }), 'gut'); mirror(s => B.add(ball(...P(s * 0.026, 0.14, -0.085), 0.012 * u, 0.011 * u, 0.03 * u, { n: 10, m: 7 }), 'kidney'));
     pin.hurt = P(-0.055, 0.075, -0.045); if (water) { B.add(ball(...pin.hurt, 0.062 * u * water, 0.045 * u * water, 0.07 * u * water, { n: 22, m: 15, f: p => { p.y += 0.06 * Math.sin(p.x * 3) * water; } }), null, { kind: 1, w: [-0.03, 0.75, -0.5, 0] }); mirror(s => B.add(ball(...P(s * 0.135, 0.08, -0.03), 0.02 * u * water, 0.045 * u, 0.08 * u, { n: 14, m: 9 }), null, { kind: 1, w: [-0.02, 0.6, -0.4, 0] })); }
-    pin.echo = { heart: { at: pin.heart, half: 3.6 }, tummy: { at: pin.hurt, half: 3.6 } }; return Object.assign(B, { k: 0.8 });
+    pin.echo = { heart: { at: pin.heart, half: 3.6 }, tummy: { at: pin.hurt, half: 3.6 } }; pin.hurt = P(-0.055, 0.075, 0.006); return Object.assign(B, { k: 0.8 });
   }
 
   /* ── A little tortoise with a cracked shell ──────────────────────── */
