@@ -219,7 +219,7 @@ export function clinicPatients(k) {
   /** Nobody is ill, and the last patient is back in its own home. */
   function leave() { if (!P.id || P.on) return; P.id = P.step = ''; P.away = false; P.G.visible = false; sign('Recovery home'); }
   /** A new patient: the one that is ill, or else whoever comes next. */
-  function fresh(ask) { P.G.visible = true; const ok = a => HALL.includes(a) || X.Z.parts(), o = !ask && k.needs().open(); if (o && ok(o.id)) return choose(o.id, { i: o.i }); const id = ask && ok(ask) ? ask : nextUp(rows(), ok); choose(id, { i: turnOf(rows(), id, WHO[id].n || 1) }); }
+  function fresh(ask) { P.G.visible = true; const ok = a => HALL.includes(a) ? !c.astray?.(WHO[a].key) : X.Z.parts(), o = !ask && k.needs().open(); if (o && ok(o.id)) return choose(o.id, { i: o.i }); const id = ask && ok(ask) ? ask : nextUp(rows(), ok); choose(id, { i: turnOf(rows(), id, WHO[id].n || 1) }); }
   /** The blind of the recovery home comes down, and when it goes up the next one is there. */
   function another() { if (P.blind > 0) return; P.blind = 0.001; P.swap = true; c.sound('rustle'); walkTo(atHome()); }
   const went = () => { if (P.step === 'done') P.away = true; };
