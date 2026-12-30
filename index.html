@@ -324,7 +324,7 @@ function toTexture(c, srgb, repeat = true) {
 const STILL = { of: new WeakMap(), relief: [], n: 0, on: !new URLSearchParams(location.search).has('keepall') };
 function sentOnce(t) {
   const c = t.image, left = STILL.of.get(c) || STILL.of.set(c, new Set()).get(c); left.add(t); c.left = left;   // the ones that have not reached the chip yet
-  t.onUpdate = () => { c.sent = true; left.delete(t); if (STILL.on && !left.size) folding(c); }; t.dispose = () => { if (c.width || c.blob && running) { left.add(t); THREE.Texture.prototype.dispose.call(t); } }; return t;
+  t.onUpdate = () => { if (!c.width) { if (c.blob && !t.back) { t.back = true; unfold(c).then(() => { t.back = false; t.dispose(); t.needsUpdate = true; }, () => { t.back = false; }); } return; }   /* somebody wears it while it is folded up: it comes back for them */ c.sent = true; left.delete(t); if (STILL.on && !left.size) folding(c); }; t.dispose = () => { if (c.width || c.blob && running) { left.add(t); THREE.Texture.prototype.dispose.call(t); } }; return t;
 }
 /** Let go of the page's copy: with a compressed one kept outside the page, one picture at a time, so that it can come back later. */
 const FOLD = { list: [], on: false };
