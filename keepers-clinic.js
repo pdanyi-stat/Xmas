@@ -13,12 +13,12 @@ import { pen } from './keepers-pen.js?v=3';
 import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
 import { imaging } from './keepers-imaging.js?v=7';
 import { steps } from './keepers-steps.js?v=1';
-import { care } from './keepers-care.js?v=6';
-import { clinicPatients } from './keepers-patients.js?v=9';
-import { dueBack, VISITOR } from './keepers-visits.js?v=2';
-import { illness } from './keepers-needs.js?v=1';
+import { care } from './keepers-care.js?v=7';
+import { clinicPatients } from './keepers-patients.js?v=10';
+import { dueBack, VISITOR } from './keepers-visits.js?v=3';
+import { illness } from './keepers-needs.js?v=2';
 import { book } from './keepers-book.js?v=1';
-import { records } from './keepers-records.js?v=1';
+import { records } from './keepers-records.js?v=2';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   const { THREE, player, camera } = c, { box, soft, lathe, put, limb, apart } = c.kit, V = (x, y, z) => new THREE.Vector3(x, y, z), { clamp, smoothstep: S, lerp } = THREE.MathUtils, TAU = Math.PI * 2, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', ease = k => k * k * (3 - 2 * k);
@@ -322,7 +322,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   function hall(dt, here) {
     windows(dt); NEED.step(dt);
     REST.t = made && (here || c.amph()?.away || c.giants?.()?.away) && !stairs?.on ? REST.t + dt : 0; if (REST.t > 2.5 && !REST.on) rest(); else if (made && !REST.t) REST.on = false;
-    if (!H.on) { if (H.busy || (H.wait -= dt) > 0 || !c.route) return; H.wait = 1; if (tale0().day < 4) return; H.busy = true; import('./house-turtle.js?v=6').then(m => { H.made = JSON.stringify(tale0().made.cart); H.on = m.houseTurtle({ c, F, rooms, made: () => tale0().made.cart, colors: PLASTICS, name: () => tale0().name || 'The turtle', rows: () => c.clinicRows?.() || [], note: t => c.clinicNote?.(t), lit: () => made, others: () => made && inside() ? hands.C.road() : [] }); }).catch(() => { H.busy = false; H.wait = 20; }); return; }
+    if (!H.on) { if (H.busy || (H.wait -= dt) > 0 || !c.route) return; H.wait = 1; if (tale0().day < 4) return; H.busy = true; import('./house-turtle.js?v=7').then(m => { H.made = JSON.stringify(tale0().made.cart); H.on = m.houseTurtle({ c, F, rooms, made: () => tale0().made.cart, colors: PLASTICS, name: () => tale0().name || 'The turtle', rows: () => c.clinicRows?.() || [], note: t => c.clinicNote?.(t), lit: () => made, others: () => made && inside() ? hands.C.road() : [] }); }).catch(() => { H.busy = false; H.wait = 20; }); return; }
     if (H.made !== JSON.stringify(tale0().made.cart)) { H.made = JSON.stringify(tale0().made.cart); H.on.dress(); } if (made && !stairs?.on) together(dt); const at = zone(here); if (!stairs && tale0().day > 3) stairs = steps({ THREE, c, F, K: surfaces() || K, box, soft, put, group, gates, pack: apart, paper, soften, stage, house: () => H.on, name: () => tale0().name || 'The turtle', note: t => c.clinicNote?.(t), rows: () => c.clinicRows?.() || [], say, hands: () => hands, ready: () => build(), inWard: inside, led: () => !!go()[0]?.stairs, calmNow: on => { const G = cellar?.()?.G; return !(c.busy() || cart?.() || G && (G.trip?.size || G.br?.some(b => !b) || G.main === 0) || !on && (go().length || sick() && ill.R.path)); } }); stairs?.step(dt, at); H.on.step(dt, at);
   }
   /** There is only one turtle. In the clinic it is either the patient on the table, in its pen or on the little cart, or the one that rolls along with her. */
