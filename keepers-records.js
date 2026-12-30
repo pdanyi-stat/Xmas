@@ -5,9 +5,9 @@
    new is saved: every page is read from the clinic's own list. A visit of today is typed in,
    key by key, the first time she opens the computer after it.
    ════════════════════════════════════════════════════════════════════ */
-import { SIGNS, signOf, needs } from './keepers-needs.js?v=8';
+import { SIGNS, signOf, needs } from './keepers-needs.js?v=9';
 import { KIND, PAGE } from './keepers-cases.js?v=5';
-import { dueBack, GIANTS, waiting } from './keepers-visits.js?v=9';
+import { dueBack, GIANTS, waiting } from './keepers-visits.js?v=10';
 /** What the page of a visit says. A later ailment of the same kind goes in as 'boa eyecap'; its row then ends with that word. */
 export const CHART = {
   gila: { kind: 'Gila monster', why: 'limped on a front leg', scan: 'X-ray', saw: 'two thin arm bones broken', help: 'soft wrap and a splint', next: 'the splint stays on for months' },
@@ -22,7 +22,8 @@ export const CHART = {
   pouch: { kind: 'Marsupial frog', why: 'round, with bumps on her back', scan: 'ultrasound', saw: 'eggs in her pouch. Not ill at all!', help: 'a damp, quiet home', next: 'a look at the eggs later', back: 'the eggs are doing well' } };
 for (const id in KIND) CHART[id] ||= { kind: KIND[id][1] };
 const WAGON = { limp: ['X-ray', 'a swollen wrist, nothing broken', 'cool wrap and rest', 'short walks for some weeks'], ball: ['tiny camera', 'a rubber ball in the stomach', 'sleepy medicine, then the ball came out', 'only balls too big to swallow'], joint: ['X-ray', 'a swollen elbow, good bones', 'medicine and a soft bed', 'soft ground to lie on'], nail: ['a close look at the foot', 'one toenail grown too long', 'washed, filed short, a soft boot', 'the boot stays on for two days'], stones: ['CT', 'smooth stones in the stomach', 'nothing! They belong there', 'a new checkup next year'],
-  knees: ['X-ray', 'worn, rough knees', 'medicine and a warmer rock', 'the same medicine, again and again'], ear: ['CT', 'germs in one ear', 'medicine inside its meat', 'a treat like this every day until it is clear'], eye: ['ultrasound of the eye', 'a cloudy lens', 'an eye doctor took it out while it slept', 'eye drops for two weeks'], beak: ['a close look at the mouth', 'a beak grown too long', 'a gentle trim', 'tough plants to bite, and a check every few months'] };
+  knees: ['X-ray', 'worn, rough knees', 'medicine and a warmer rock', 'the same medicine, again and again'], ear: ['CT', 'germs in one ear', 'medicine inside its meat', 'a treat like this every day until it is clear'], eye: ['ultrasound of the eye', 'a cloudy lens', 'an eye doctor took it out while it slept', 'eye drops for two weeks'], beak: ['a close look at the mouth', 'a beak grown too long', 'a gentle trim', 'tough plants to bite, and a check every few months'],
+  eggs: ['X-ray from above', 'nine eggs in a row, no illness', 'a hollow log in its yard to lay them in', 'the keepers watch for eggs'], lay: ['X-ray through the hatch', 'about eight eggs, no illness', 'a flat stone to hide under', 'it guards its eggs itself, so leave it be'] };
 CHART.wagon = { kind: 'Giants, at the vet wagon' };
 export const chartOf = (id, what = '') => id === 'wagon' ? { kind: GIANTS[what][0], why: GIANTS[what][2], scan: WAGON[what][0], saw: WAGON[what][1], help: WAGON[what][2], next: WAGON[what][3] } : !(id === 'bender' && what === 'fungus') && PAGE[what] ? { kind: CHART[id].kind, ...PAGE[what] } : CHART[id];
 const TALE = { name: n => `Came in a crate. Named ${n}`, xray: () => 'X-ray: a break in a back leg', tape: () => 'Leg taped to hold it still', check: () => 'New X-ray: the leg heals', foot: () => 'New foot printed and put on', walk: () => 'First walk on the new foot', wrap: () => 'Soft band, so the foot will not rub', scan: () => 'CT: healed, but too short for the shell', measure: () => 'Measured for wheels', wheels: () => 'Wheels printed and built', ride: () => 'First ride! House turtle now' };
