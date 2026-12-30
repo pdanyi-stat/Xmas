@@ -109,7 +109,7 @@ export function care(K) {
   /** It stands still for the keeper, and still looks around, breathes and blinks. The fierce one lets everybody know what it thinks of this. */
   function calm(A) { if (A.gape > 0.9) A.gape = 0; let cry = 1.2 + R(); A.hold = dt => { const W = A.want; A.speed = 0; if (slow(A)) { A.finch = 0; Object.assign(W, { stand: 1, out: A.pet ? 1 : 0.9, high: A.pet || A.tall ? 1 : 0.35, down: A.dip || 0, look: A.dip ? null : A.see || eyes(), jaw: A.gape || 0, shut: A.pet ? 0.45 : 0 }); return; }
     Object.assign(W, { lie: A.fierce ? 0 : 0.85, look: A.see || (A.fierce ? eyes() : null), jaw: A.gape || 0, tilt: A.nod || 0, shut: 0, turn: 0, puff: A.fierce ? 0.8 : 0, lash: A.fierce ? 0.9 : 0.1, fast: A.fierce }); if (A.fierce && !A.see) { cry -= dt; if (cry < 0) { c.sound('hiss', 0.7); cry = 5 + 4 * R(); } W.jaw = Math.max(W.jaw, cry > 4.4 ? 0.35 : 0); } }; }
-  function release(A) { A.hold = null; A.gape = A.dip = A.nod = 0; A.tall = false; A.see = null; A.pet = false; A.called = false; if (!slow(A)) zoo.rest(A, 14 + 14 * R()); else { A.goal = null; A.mood = 'rest'; A.wait = 6; } }
+  function release(A) { A.hold = null; A.gape = A.dip = A.nod = 0; A.tall = false; A.see = null; A.pet = false; A.called = false; if (TUB.A === A && TUB.phase && TUB.phase !== 'out' && TUB.phase !== 'go') { tubOut(A); return; } if (!slow(A)) zoo.rest(A, 14 + 14 * R()); else { A.goal = null; A.mood = 'rest'; A.wait = 6; } }
   function* walk(A, x, z, o = {}) { let ok = null; A.hold = null; zoo.send(A, x, z, k => { ok = !!k; }, { max: 16, ...o }); Object.assign(A.goal, { keep: o.keep, hurry: o.hurry }); let t = 0; while (ok === null && A.goal && t < (o.max ?? 16) + 2) { t += JOB.dt; o.each?.(t); yield; } return ok; }
 
   /* ── Coming to the keeper ── */
@@ -137,6 +137,7 @@ export function care(K) {
   function* present(A, ball = true, at = null) {
     const p = A.den; JOB.A = A; A.called = true; A.gape = 0; JOB.undo.push(() => { release(A); poleBack(); if (slow(A)) homeward(A); }); if (K.night() && A.want.shut) A.want.shut = 0;
     if (slow(A)) { yield* ring(A); calm(A); yield* wait(0.5, () => lookAt(A)); return; }
+    if (p.kind === 'case') { yield* tubIn(A); calm(A); yield* wait(0.4, () => lookAt(A)); poleBack(); HATCH.want = false; return; }
     const [[sx, sz], dir] = PLATE[p.kind](p), y = ground(p, sx, sz), L = A.L, high = Math.max(0.1, 0.16 * L), end = V(sx + dir * (p.kind === 'ko' && dir < 0 ? 0.1 : 0.17) * L, 0, sz), tip = V(end.x + dir * 0.3 * L, FL + y + high, sz); if (p.kind === 'ko' || p.kind === 'gator') tip.x = clamp(tip.x, p.q.x0 + 0.1, p.q.x1 - 0.1);
     lookAt(A); if (p.kind === 'gray') { const n = A.route.len; let best = 0, low = 1e9; for (let u = 0; u < 1; u += 0.004) { const q = A.route.at(u * n), d = Math.hypot(q.x - end.x, q.z - end.z) + Math.max(0, q.y - y - 0.2) * 9; if (d < low) { low = d; best = u; } } if (ball) yield* poleTo(p, 0.9, tip); const far = ((best - A.u) % 1 + 1) % 1 * n; if (far > 2.4 && !onScreen(A)) { A.u = ((best - 2.2 / n) % 1 + 1) % 1; A.trail(i => { const q = A.route.at(((A.u * n - i * 0.055) % n + n) % n); return [q.x, q.z, q.y, q.r]; }); } A.mood = 'walk'; A.to = best * n; const pace = A.pace; A.pace = 0.55; let t = 0; while (A.mood === 'walk' && t < 26) { t += JOB.dt; lookAt(A, 1.3); yield; } A.pace = pace; }
     else { // to a place behind the line first, then straight along it, and at the end the whole body eases square onto it
@@ -145,6 +146,32 @@ export function care(K) {
       if (ball) yield* poleTo(p, 0.5, tip); if (!there()) yield* lead(A, E, yaw, pace, each); calm(A); yield* wait(0.8, each); }
     calm(A); yield* wait(0.5, () => lookAt(A)); if (ball) { c.sound('click'); poleBack(); if (p.hatch) HATCH.want = false; }
   }
+
+  /* ── The scheltopusik's tub ── it is weighed as the first room weighs its long, small animals: a white tub on a little scale comes in through the hatch,
+     it crawls in and curls up, and afterwards it crawls out and the tub goes again. Its window has no plate. */
+  const TUB = { G: null, x: 0, z: 0, y: 0, A: null, phase: '', t: 0, inside: false, way: null };
+  const tubH = (x, z) => { const d = Math.hypot(x - TUB.x, z - TUB.z), g = TUB.y; if (d > 0.4) return null; if (d < 0.168) return g + 0.046; if (d < 0.226) return g + lerp(0.046, 0.142, S(d, 0.168, 0.222)); return g + 0.142 * (1 - S(d, 0.226, 0.4)); };
+  function tubMesh() { const { turned, soft, box: bx } = Q.kit; return made(add => { add(soft(0.5, 0.028, 0.5, 0.01, 0, 0.014, 0, 2), '#c9d1d3', 0, 1.2); add(bx(0.13, 0.019, 0.004, 0, 0.014, 0.251), '#1d2224'); add(bx(0.1, 0.012, 0.002, 0, 0.014, 0.2535), '#ff5a46', 1.1); add(turned([[0.001, 0.028], [0.17, 0.028], [0.205, 0.12], [0.222, 0.138], [0.226, 0.144], [0.218, 0.143], [0.2, 0.129], [0.166, 0.046], [0.001, 0.046]], 40), '#f4f6f2', 0, 0.6); }, Q.mat, room); }
+  /** The tub on its way, through the open hatch, tipped on its side while it passes. back: the other way. */
+  function tubWay(p) { const [o, n] = p.hatch, top = FL + TUB.y + 0.4; return new THREE.CatmullRomCurve3([o.clone().addScaledVector(n, 0.7), o.clone().addScaledVector(n, 0.15), o.clone().addScaledVector(n, -0.3), V(TUB.x + n.x * 0.25, top, TUB.z + n.z * 0.25), V(TUB.x, FL + TUB.y + 0.08, TUB.z), V(TUB.x, FL + TUB.y, TUB.z)]); }
+  function tubAt(p, u) { const [, n] = p.hatch, G = TUB.G; TUB.way.getPointAt(clamp(u, 0, 1), G.position); const tip = 1.35 * (1 - S(u, 0.45, 0.8)) * S(u, -0.1, 0.12); G.quaternion.setFromAxisAngle(V(n.z, 0, -n.x), tip); G.visible = u > 0.02; }
+  /** Straight to each point in turn, at its own pace, the body after it. */
+  function* crawl(A, pts, pace, each) { A.goal = null; A.mood = 'walk'; A.hold = () => { Object.assign(A.want, { lie: 0, look: null, jaw: 0, tilt: 0, shut: 0, puff: 0, turn: 0, lash: 0.1 }); }; for (const [x, z] of pts) { let t = 0; while (t++ < 600) { const d = Math.hypot(x - A.x, z - A.z); if (d < 0.004) break; A.yaw = Math.atan2(x - A.x, z - A.z); A.speed = pace; A.go(Math.min(d, pace * JOB.dt)); each?.(); yield; } } A.speed = 0; }
+  const coil = (u) => { const out = []; let a = Math.atan2(u.x, u.z); out.push([TUB.x + u.x * 0.2, TUB.z + u.z * 0.2]); const turns = 1.9; for (let i = 1; i <= 60; i++) { const k = i / 60, r = lerp(0.162, 0.068, k), b = a + 0.5 + turns * TAU * k; out.push([TUB.x + Math.sin(b) * r, TUB.z + Math.cos(b) * r]); } return out; };
+  function* tubIn(A) {
+    const p = A.den, q = p.q, [sx, sz] = q.scale; TUB.A = A; TUB.x = sx; TUB.z = sz; let g = -9; for (let i = 0; i < 9; i++) g = Math.max(g, q.h(sx + Math.sin(i * 0.7) * 0.25 * (i > 0), sz + Math.cos(i * 0.7) * 0.25 * (i > 0))); TUB.y = g; TUB.G ||= tubMesh(); TUB.way = tubWay(p); TUB.phase = 'in';
+    HATCH.p = p; HATCH.want = true; look(V(sx, FL + g + 0.2, sz), 0.9); c.sound('swish'); yield* wait(2.2, u => tubAt(p, S(u, 0, 1))); tubAt(p, 1); c.sound('tap'); q.tub = tubH; TUB.phase = 'down';
+    const ux = A.x - sx, uz = A.z - sz, l = Math.hypot(ux, uz) || 1, u = { x: ux / l, z: uz / l }; let E = { x: sx + u.x * 0.46, z: sz + u.z * 0.46 }; if (!q.free(E.x, E.z, 0.05)) { u.x = -1; u.z = 0; E = { x: sx - 0.46, z: sz }; }
+    const each = () => { const m = zoo.centre(A, V()); look(m.lerp(V(sx, FL + g + 0.1, sz), 0.6), 0.75); };
+    yield* poleTo(p, 0.9, V(E.x + u.x * 0.25, FL + g + 0.16, E.z + u.z * 0.25)); yield* lead(A, E, Math.atan2(-u.x, -u.z), 0.3, each); calm(A); yield* poleTo(p, 0.6, V(sx, FL + g + 0.24, sz));
+    yield* crawl(A, coil(u), 0.2, each); TUB.inside = true; c.sound('rustle', 0.4); calm(A); yield* wait(0.6, each);
+  }
+  /** Out again, over the rim, and once its tail is clear the tub goes back the way it came. */
+  function tubOut(A) { const p = A.den, q = p.q; if (!TUB.inside) { TUB.phase = 'go'; TUB.t = 0; q.tub = null; return; } TUB.inside = false; TUB.phase = 'out'; TUB.t = 0;
+    const w = { x: q.cx - TUB.x, z: (q.z0 + q.z1) / 2 - TUB.z }, l = Math.hypot(w.x, w.z) || 1, pts = [[TUB.x + w.x / l * 0.3, TUB.z + w.z / l * 0.3], [TUB.x + w.x / l * 0.75, TUB.z + w.z / l * 0.75]], go = crawl(A, pts, 0.16); A.hold = () => {}; TUB.way2 = go; }
+  function tubStep(dt) { if (!TUB.phase || TUB.phase === 'in' || TUB.phase === 'down') return; const A = TUB.A, p = A?.den; TUB.t += dt;
+    if (TUB.phase === 'out') { if (TUB.way2) { const r = TUB.way2.next(); if (!r.done) { A.hold?.(dt); return; } TUB.way2 = null; A.hold = null; zoo.rest(A, 14 + 14 * R()); } if (TUB.t > 2.5 + A.L / 0.16) { TUB.phase = 'go'; TUB.t = 0; p.q.tub = null; HATCH.p = p; HATCH.want = true; } return; }
+    if (TUB.phase === 'go') { tubAt(p, 1 - S(TUB.t / 2, 0, 1)); if (TUB.t > 2) { TUB.G.visible = false; TUB.phase = ''; TUB.A = null; HATCH.want = false; } } }
   const box3 = new THREE.Sphere(), fr = new THREE.Frustum(); function onScreen(A) { fr.setFromProjectionMatrix(mm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); box3.center.set(A.pos.x, A.pos.y + FL, A.pos.z); box3.radius = A.L * 0.6; return fr.intersectsSphere(box3); }
 
   /* The gate, the bell and the steel scale in the floor */
@@ -298,7 +325,7 @@ export function care(K) {
   function* checkup(p, T, A) {
     const H2 = VET.half?.A === A && now() - VET.half.t < 12e5 && VET.half.f === (ST.q[A.id] || '') ? VET.half : null; VET.half = null; if (!H2) fallsIll(A); Object.assign(VET, { A, ask: null, t: 0, rec: H2 ? H2.rec : readings(A), lines: [], quit: false }); T.busy = true; T.in = 1; for (const v of VETS) { v.done = !!H2?.done.includes(v.id); v.k = v.done ? 1 : 0; v.busy = false; v.in2 = null; v.G.visible = false; } let kept = [];
     JOB.undo.push(() => { const done = VETS.filter(v => v.done).map(v => v.id); if (VET.on && done.length && done.length < 5) VET.half = { A, t: now(), f: ST.q[A.id] || '', rec: VET.rec, done, lines: kept }; VET.on = VET.open = false; LCD.visible = false; READ.on = false; for (const v of VETS) { v.G.visible = false; v.in2 = null; } GLOW.visible = false; TAPE = drop(TAPE); if (p.weigh !== undefined) { delete p.weigh; drawAir(p); } c.note.close(true); });
-    if (!TOLD['p' + p.kind]) { TOLD['p' + p.kind] = 1; c.say(slow(A) ? 'Too heavy to lift! Ring the bell, and it walks out onto the scale.' : p.kind === 'case' ? 'It follows the red ball onto its little scale.' : 'Too big to lift! It follows the red ball onto its own scale.'); }
+    if (!TOLD['p' + p.kind]) { TOLD['p' + p.kind] = 1; c.say(slow(A) ? 'Too heavy to lift! Ring the bell, and it walks out onto the scale.' : p.kind === 'case' ? 'A tub on a little scale goes in. It crawls in and curls up.' : 'Too big to lift! It follows the red ball onto its own scale.'); }
     VET.open = true; yield* present(A); VET.on = true; c.note.open(who1(A)); for (const l of H2?.lines || []) jot(...l); if (!VETS[0].done) { VETS[0].done = true; yield* weighIn(p, A); } kept = VET.lines.slice(); let left = VETS.filter(v => !v.done).length;
     while (left && !VET.quit) { yield; if (!VET.ask) continue; const v = VET.ask; VET.ask = null; v.busy = true; yield* useVet(v, A); LCD.visible = false; v.busy = false; v.in2 = null; v.done = true; v.k = 0; v.p0.copy(v.G.position); v.q0.copy(v.G.quaternion); v.s0 = v.G.scale.x; HATCH.want = false; kept = VET.lines.slice(); left--; lookAt(A); }
     if (p.weigh !== undefined) { delete p.weigh; drawAir(p); } const leave = () => { VET.on = VET.open = false; c.note.close(); release(A); if (slow(A)) homeward(A); T.busy = false; T.in = 1; };
@@ -432,7 +459,7 @@ export function care(K) {
   }
 
   /* ── Every moment ── */
-  let tick = 0; function update(dt) { jobStep(dt); dinersStep(); hatchStep(dt); poleStep(dt); gateStep(dt); bitsStep(dt); canStep(dt); pilesStep(dt); puddleStep(dt); airStep(dt); toolsStep(dt); N.update(dt, K.day.value); if ((tick -= dt) < 0 || clip) { const t = clip; clip = false; tick = 20; inCanNow = inCan(); if (!JOB.run || t) { heaps(); const w = jobs().find(q => q.what === 'wipe' && !q.done)?.p || null; if (w !== SMEAR.p && !(JOB.run && JOB.tool === 'wipe')) SMEAR.show(w); drawClip(); } } }
+  let tick = 0; function update(dt) { jobStep(dt); tubStep(dt); dinersStep(); hatchStep(dt); poleStep(dt); gateStep(dt); bitsStep(dt); canStep(dt); pilesStep(dt); puddleStep(dt); airStep(dt); toolsStep(dt); N.update(dt, K.day.value); if ((tick -= dt) < 0 || clip) { const t = clip; clip = false; tick = 20; inCanNow = inCan(); if (!JOB.run || t) { heaps(); const w = jobs().find(q => q.what === 'wipe' && !q.done)?.p || null; if (w !== SMEAR.p && !(JOB.run && JOB.tool === 'wipe')) SMEAR.show(w); drawClip(); } } }
   function meet(z) { zoo = z; for (const p of PLACES) for (const id in p.body) { const A = zoo.byId(id); if (!A) continue; [A.kg, A.cm] = p.body[id]; A.den = p; p.list.push(A); ALL.push(A); } clip = true; redraw(); }
   c.solids.push({ x0: D.nook.x0 - 0.2, x1: D.nook.x1 + 0.2, z0: Q.WALL - 0.66, z1: Q.WALL + 0.2, on: true });
   const kit = { wait, go, home, aimTool, facing, lead, bend, present, ring, walk, look, lookAt, calm, release, topOf, flank, eye, mouth, fwd, mine, seg, jaws: null, sparkle, puff, glow, poleTo, poleBack, POLE, standAt, homeward, up, kindly, Cap, HATCH, GATE, GX, perform(gen, p) { if (JOB.tool) put(); Object.assign(JOB, { p, undo: [], spot: [player.x, player.z], A: null, idle: 0 }); JOB.run = gen; } };
