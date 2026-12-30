@@ -331,8 +331,8 @@ export function start(c) {
   function pass(to2) { I.seq = { to: to2, t: 0, shut: false }; I.free = ''; c.sound('swish'); }
   function updatePass(dt) {
     const q = I.seq, inn = q.to === 'room', back = inn ? 'out' : 'in'; if (I[back] > 0) { if (inn) setOuter(I.out = Math.max(0, I.out - dt / 0.5)); else setInner(I.in = Math.max(0, I.in - dt / 0.5)); if (I[back] > 0) return void (inn && (mist.value = 0.35 * (1 - I.out), fog.visible = true)); }
-    const was = q.t, past = v => was < v && q.t >= v; if (!q.shut) { q.shut = true; if (inn) cross(true); else setTint(1); c.sound(inn ? 'hiss' : 'click'); if (!I.n0) I.n0 = tasks.length; }
-    if (inn && !I.ready && q.t > 0.9) { q.t = 0.9; return; } q.t += dt;            // the light stays red until the hall is ready; the footprints show how far it is
+    const was = q.t, past = v => was < v && q.t >= v; if (!q.shut) { q.shut = true; if (inn) { cross(true); AMPH().rest?.(); } else setTint(1); c.sound(inn ? 'hiss' : 'click'); if (!I.n0) I.n0 = tasks.length; }
+    if (inn && !I.ready && q.t > 0.9) { q.t = 0.9; return; } if (!inn && !AMPH().ready) { AMPH().prepare(); if (q.t > 0.9) { q.t = 0.9; return; } } q.t += dt;            // the light stays red until the hall is ready; the footprints show how far it is
     if (inn) { mist.value = Math.max(S(q.t, 0, 0.3) * (1 - 0.35 * S(q.t, 1.2, 1.6)), 0.35 * (1 - S(q.t, 0, 0.5))); fog.visible = true; setLamp(S(q.t, 0.8, 1.35)); if (past(0.7)) c.sound('hiss'); if (past(1.1)) c.sound('breath'); setTint(1 - S(q.t, 1, 1.6)); if (q.t > 1.6 || q.t > 1.55 && c.still()) { I.free = 'room'; c.sound('swish'); } }
     else { setLamp(S(q.t, 0.35, 0.85)); if (past(0.8)) c.sound('click'); if (q.t > 1) { cross(false); I.free = 'amph'; c.sound('swish'); } }
     if (I.free) { I.seq = null; shine(); }
@@ -345,7 +345,7 @@ export function start(c) {
     if (on && (hush -= dt) < 0) { hush = 13 + 17 * Math.random(); const r = Math.random(); c.sound(r < 0.4 ? 'breath' : r < 0.6 ? 'splash' : r < 0.85 ? 'rustle' : 'hiss', r < 0.4 ? 0.55 : 0.3); } }
   function step(dt) {
     const A = AMPH(); if (A?.stage && !porch.parent) A.stage.add(porch, lock, far); if (!A?.away) return false; if (!I.away && (!fore || fore.length) && A.I?.ready) { const k = player.x + player.z * 7 + player.yaw * 13; idle = k === idleAt ? idle + dt : 0; idleAt = k; if (idle > 0.25 || player.x < -5.5) pre(A.stage); } time.value += dt; const paused = c.paused(), W0 = D.lock;
-    if (!I.ready && (I.at === 'lock' || I.at === 'room')) build();
+    if (!I.ready && (I.at === 'lock' || I.at === 'room')) build(); if (I.at === 'amph') { if (I.ready && (gone += dt) > 2.5) rest(); } else gone = 0;
     if (!I.seq && mist.value > 0) { mist.value = Math.max(0, mist.value - dt * 1.1); fog.visible = mist.value > 0.01; } RING.value.z += dt; if (I.away && !paused) { c.move(dt); roundIsle(); }
     if (!c.gliding() && !paused && dt > 0) for (const x of [W0.x1 + 0.3, W0.x0 - 0.15]) if (Math.abs(player.x - x) < 1 && Math.abs(player.z - AX) < 1.3 && Math.abs(player.vx) > 0.3) player.z += clamp(AX - player.z, -1, 1) * Math.min(1, dt * 3.2) * (1 - Math.abs(player.x - x) * 0.5);
     const west = Math.sin(player.yaw) > 0.3, east = Math.sin(player.yaw) < -0.3;
@@ -405,10 +405,16 @@ export function start(c) {
   const GUESTS = () => [lock, far, porch, c.footprint].filter(g => g?.isObject3D), each = (g, f) => g.traverse(o => { if (o.isMesh || o.isPoints) f(o); });
   function guest([o, g]) { const home = g.parent, i = home ? home.children.indexOf(g) : 0; if (home !== stage) stage.add(g); ready(o); if (home === stage) return; if (!home) return void stage.remove(g); home.add(g); home.children.splice(i, 0, home.children.pop()); }
   let fore = null, idle = 0, idleAt = 0; function pre(sc) { if (!fore) { fore = []; for (const g of GUESTS()) if (g.parent === sc) each(g, o => fore.push(o)); } if (fore.length) ready(fore.pop(), sc); }
+  /** Out of sight: the pictures and shapes that only this room uses leave the graphics chip. Nothing is thrown away: they are sent there again, behind closed doors, before she comes back. */
+  function rest() {
+    if (!I.ready) return; const keep = new Set(), of = (root, f) => root?.traverse(o => { if (o.geometry) f(o.geometry); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) f(m[k]); if (m.uniforms) for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) f(t); } } });
+    for (const r of [c.scene, AMPH()?.stage, lock, far, porch]) of(r, q => keep.add(q)); of(room, q => { if (!keep.has(q) && !q.isRenderTargetTexture) { keep.add(q); q.dispose(); } }); warm = null; I.ready = false; I.rested = (I.rested || 0) + 1;
+  }
+  let gone = 0;
   /** A task may be a plain step or a generator, which goes on a little every time. */
   function build() {
     if (I.ready) return; const t = performance.now(); if (!I.n0) I.n0 = tasks.length; while ((tool || tasks.length) && performance.now() - t < 11) { if (tool) { if (tool.next().done) tool = null; } else { const r = tasks.shift()(); if (r?.next) tool = r; } } c.calm(); if (tool || tasks.length) return;
-    if (!warm) { warm = []; for (const g of GUESTS()) each(g, o => warm.push([o, g])); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); } if (warm.length) { for (let i = 0; i < 2 && warm.length; i++) { const q = warm.pop(); q.isObject3D ? ready(q) : guest(q); } return; } I.ready = true;
+    if (!warm) { warm = []; for (const g of GUESTS()) each(g, o => warm.push([o, g])); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); } { const t1 = performance.now(); while (warm.length && performance.now() - t1 < 18) { const q = warm.pop(); q.isObject3D ? ready(q) : guest(q); } if (warm.length) return; } I.ready = true;
   }
   buildPorch(); buildLock(); buildMist(); plan(); setOuter(0); setInner(0); setTint(1); setLamp(0);
   return { step, tap, doorTap, prepare: build, get ready() { return I.ready; }, setLights, I, D, K, day, stage, room, lock, goThrough, toRoom, toAmph, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && care?.busy); }, get scene() { return I.away ? stage : null; }, get care() { return care; }, get animals() { return zoo; }, get homes() { return homes; }, wet: () => I.ready ? { group: room, y: FL + 0.022 } : null, free: (x, z, r) => x > H.x0 + r && x < H.x1 - 0.3 - r && z > H.n + 0.3 + r && z < H.s - 0.3 - r && !c.solids.some(s => s.on !== false && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r), setDay(v) { day.value = v; paintNight(); }, EYE, cross, setTint };
