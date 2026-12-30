@@ -215,9 +215,11 @@ export function clinicPatients(k) {
   function rest() { const w = me(); P.step = 'going'; clearAway(); walkTo(atHome()); ride('home', () => { note(P.again === 'bath' ? `patient ${P.id} bath ${P.nth}` : `patient ${P.id} ${P.again ? 'back' : 'done'}${me().wet ? ' ' + P.i : ''}`); P.last = P.id; P.step = 'done'; P.on = false; P.beast.nap(w.still ? 0.35 : 0); c.chime([523, 659, 784, 1047]); sign(w.name, true); k.fresh(null); if (me().pool) tray.to = me().pool; }); }
 
   /** A new day, or she came into the clinic. */
-  let calls = 0; function came() { if (!k.free() || P.on || !calls++ && trial && day === 5) return; if (P.id && P.step === 'done' && !P.away) return; const first = !P.id && calls < 2; P.away = false; const ask = first && trial && day > 5 && day !== 11 ? [...CASES, '', ...WET][day - 6] : ''; if (!MORE) return choose(whoToday(rows())); const due = !ask && X.Z.parts() && dueBack(rows()); if (due) choose(due.id, due); else fresh(ask); }
-  /** A new patient. */
-  function fresh(ask) { const ok = a => HALL.includes(a) || X.Z.parts(), id = ask && ok(ask) ? ask : nextUp(rows(), ok); choose(id, { i: turnOf(rows(), id, WHO[id].n || 1) }); }
+  let calls = 0; function came(next) { if (!k.free() || P.on || !calls++ && trial && day === 5) return; if (P.id && P.step === 'done' && !P.away) return; const first = !P.id && calls < 2; P.away = false; const ask = first && trial && day > 5 && day !== 11 ? [...CASES, '', ...WET][day - 6] : ''; if (!MORE) return choose(whoToday(rows())); const N = k.needs(), o = N.open(), due = !ask && X.Z.parts() && dueBack(rows()); if (due && !(o && o.state !== 'quiet')) choose(due.id, due); else if (ask || o || next || !N.live) fresh(ask); else leave(); }
+  /** Nobody is ill, and the last patient is back in its own home. */
+  function leave() { if (!P.id || P.on) return; P.id = P.step = ''; P.away = false; P.G.visible = false; sign('Recovery home'); }
+  /** A new patient: the one that is ill, or else whoever comes next. */
+  function fresh(ask) { P.G.visible = true; const ok = a => HALL.includes(a) || X.Z.parts(), o = !ask && k.needs().open(); if (o && ok(o.id)) return choose(o.id, { i: o.i }); const id = ask && ok(ask) ? ask : nextUp(rows(), ok); choose(id, { i: turnOf(rows(), id, WHO[id].n || 1) }); }
   /** The blind of the recovery home comes down, and when it goes up the next one is there. */
   function another() { if (P.blind > 0) return; P.blind = 0.001; P.swap = true; c.sound('rustle'); walkTo(atHome()); }
   const went = () => { if (P.step === 'done') P.away = true; };
@@ -233,7 +235,7 @@ export function clinicPatients(k) {
     if (s === 'found') return P.again === 'bath' ? is('First the bath. Then a quiet day in its own cool pool.', 'Start the bath', help) : P.again ? is(w.again.found, 'Hooray!', () => { k.img().quiet(); XR.close = false; finish(); }) : is(w.found, w.her ? 'Take care of her' : 'Help it'.replace('it', P.id === 'bull' ? 'her' : 'it'), help);
     if (s === 'pick') return is(P.id === 'gila' ? 'Pick a color to wrap it all up. Tap a roll.' : 'Which picture should the patch have? Tap one.', ...(far(atTable()) ? ['Show me', () => walkTo(atTable())] : []));
     if (s === 'after') return P.again ? is(P.again === 'bath' || !w.again.scan ? w.again.end : `${The(true)} is well again, and ready to go home.`, P.again === 'bath' ? 'Off to bed' : 'Say goodbye', rest) : is(w.end, 'Off to bed', rest);
-    if (s === 'done' && P.again) return is(P.again === 'bath' ? `${The(true)} rests now. Another animal is waiting for you!` : `${The(true)} goes back to its own home today. Another animal is waiting for you!`.replace('its', w.her ? 'her' : 'its'), 'Next patient', another); if (s === 'done') return is(`${The()[0].toUpperCase() + The().slice(1)} rests here now. ${MORE && rows().filter(q => String(q[1]).startsWith(`patient ${P.id} done`)).length < 2 ? 'A new picture hangs in the scan room! ' : ''}Tomorrow another animal needs you.`, 'Next day', k.sleep); return null;
+    if (s === 'done' && P.again) return is(P.again === 'bath' ? `${The(true)} rests now. Another animal is waiting for you!` : `${The(true)} goes back to its own home today. Another animal is waiting for you!`.replace('its', w.her ? 'her' : 'its'), 'Next patient', another); if (s === 'done') return is(`${The()[0].toUpperCase() + The().slice(1)} rests here now. ${MORE && rows().filter(q => String(q[1]).startsWith(`patient ${P.id} done`)).length < 2 ? 'A new picture hangs in the scan room! ' : ''}${k.needs().live ? 'Do you want to stay and see one more?' : 'Tomorrow another animal needs you.'}`, ...(k.needs().live ? ['Next patient', another] : ['Next day', k.sleep])); return null;
   }
   /* ── Taps ────────────────────────────────────────────────────────── */
   const nearRay = (ray, p, r) => ray.distanceSqToPoint(p) < r * r;
@@ -244,8 +246,11 @@ export function clinicPatients(k) {
   }
 
   /* ── Every picture ───────────────────────────────────────────────── */
+  function blinds(dt) {
+    if (P.blind > 0) { P.blind += dt / 1.1; if (P.blind >= 1 && P.swap) { P.swap = false; fresh(''); } if (P.blind >= 2.3) P.blind = 0; const q = P.blind < 1 ? P.blind : P.blind < 1.3 ? 1 : 2.3 - P.blind; shutter.scale.y = Math.max(0.01, ease(clamp(q, 0, 1))); } shutter.visible = P.blind > 0;
+  }
   function step(dt, here) {
-    if (!P.id) return; P.clock += dt; const G = P.G, t = P.clock; P.wait -= dt; pane.position.y = pane.userData.y + pane.userData.h * 0.985 * P.glass; P.slide.forEach((s, i) => { s.position.x = HOME.x + 0.012 + subject.out * P.shelf * (i ? 1 : 0.5); });
+    if (!P.id) return blinds(dt); P.clock += dt; const G = P.G, t = P.clock; P.wait -= dt; pane.position.y = pane.userData.y + pane.userData.h * 0.985 * P.glass; P.slide.forEach((s, i) => { s.position.x = HOME.x + 0.012 + subject.out * P.shelf * (i ? 1 : 0.5); });
     P.beast.at(G.position); P.beast.step(me().still && P.on ? dt * 0.4 : dt, me().still && P.on ? 1 : P.id === 'boa' && P.on && !/after|going/.test(P.step) ? 1 : 0.8); if (me().still && P.on || P.lid >= 0 || tent.visible || !TONGUE) { const u = P.beast.a?.u?.uFlick; if (u) u.value = 0; } if (P.lids !== (me().still && P.on)) P.beast.shut(P.lids = me().still && P.on); G.updateMatrixWorld(true);
     tray.top.position.y = 0.004 + tray.h; P.shade.position.y = 0.0112; chainUp(dt);
     tray.lid.visible = P.lid >= 0; if (P.lid >= 0) { P.far = clamp(P.far + (P.gone ? dt : -dt) / 0.7, 0, 1); if (P.gone && P.far === 1) { P.lid = -1; P.gone = false; tray.lid.visible = false; } tray.lid.position.y = tray.h + 0.16 * (1 - P.lid) + 0.55 * ease(P.far); }
@@ -255,13 +260,13 @@ export function clinicPatients(k) {
     if (reading.visible) { const g = TOOLS.temp.G; g.rotation.y = -0.7 + 0.4 * Math.sin(t * 0.5); g.position.y += 0.003 * Math.sin(t * 2.1); reading.position.copy(g.position).add(wv.set(0, 0.15, 0)); }
     { const on = P.mist || fog[0].visible; P.fog = clamp((P.fog || 0) + (P.mist ? dt : -dt) / 1.4, 0, 1); if (on) fog.forEach((q, i) => { const r = (t * 0.16 + i / 16) % 1, a = i * 2.4 + t * 0.25, m = 0.17 * Math.sqrt((i * 0.618) % 1); q.visible = P.fog > 0; q.position.set(tent.position.x + Math.cos(a) * m + 0.05 * (1 - r), TABLE.y + 0.03 + 0.14 * r, tent.position.z + Math.sin(a) * m); q.scale.setScalar(0.12 + 0.1 * r); q.material.opacity = 0.38 * P.fog * Math.sin(Math.PI * r); }); }
     X.step(dt);
-    if (P.blind > 0) { P.blind += dt / 1.1; if (P.blind >= 1 && P.swap) { P.swap = false; fresh(''); } if (P.blind >= 2.3) P.blind = 0; const q = P.blind < 1 ? P.blind : P.blind < 1.3 ? 1 : 2.3 - P.blind; shutter.scale.y = Math.max(0.01, ease(clamp(q, 0, 1))); } shutter.visible = P.blind > 0;
+    blinds(dt);
     void here;
   }
   /** Her eyes come closer: to the animal at home, and to the table while she chooses. */
   function focus() { if (!P.id || R.path) return null; { const f = me().wet && X.focus(); if (f) return f; } const s = P.step; if (R.at === 'home' && Math.hypot(player.x - atHome().x, player.z - HOME.z) < 0.3) return homeView(); if (/help|pick|after/.test(s) && player.z > -11.6 && R.at === 'table') { const q = view(atTable, 0.62, 0.42)(), r = s === 'pick' ? 0.2 : 0; q.x += r; q.w += r * 1.3; q.eye[0] += r; return q; } return null; }
   clear.seen = () => api.seen(); clear.judge = d => api.judge(d);
-  const api = { P, R, X, WET, another, log: () => rows(), G: P.G, WHO, subject, build, body, choose, came, went, step, tap, guide, focus, ride, tools: TOOLS, pick, tray, atTable, atHome, HOME, get on() { return P.on; }, get looking() { return P.on && P.step === 'look'; }, get start() { return { mri: 'dv', echo: 'tummy', ct: 'shell' }[me().scan]; },
+  const api = { P, R, X, WET, another, leave, log: () => rows(), G: P.G, WHO, subject, build, body, choose, came, went, step, tap, guide, focus, ride, tools: TOOLS, pick, tray, atTable, atHome, HOME, get on() { return P.on; }, get looking() { return P.on && P.step === 'look'; }, get start() { return { mri: 'dv', echo: 'tummy', ct: 'shell' }[me().scan]; },
     /** A sharp picture is ready. */
     seen(sharp = true) { if (!P.on || !sharp || !/^(hello|scan|look|run|film)$/.test(P.step)) return false; if (P.again) { P.step = 'found'; XR.found = true; c.chime([523, 659, 784, 1047]); return true; } P.step = 'look'; P.miss = 0; if (/xray|ct|mri/.test(me().scan) && !T.big && !T.told) { T.told = true; c.say('Spread two fingers on a picture to make it bigger.', 6); } return true; },
     /** d: how far her tap was from the hurt place, as a share of what counts as near. 'show' when it is time to light it up. */

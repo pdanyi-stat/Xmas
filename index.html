@@ -3605,7 +3605,7 @@ function updateGlide(dt) {
    plays Jingle Bells (1857). Indoors, a soft loop of air, leaves, crickets and drips, with a bird or frog calling now and then. Everything is
    mixed once when the walk begins; after that only finished clips are played.
    ════════════════════════════════════════════════════════════════════ */
-const SOUND = { on: true, ctx: null, out: null, wild: null, tune: null, clips: null, mix: -1 };
+const SOUND = { on: true, ctx: null, out: null, wild: null, tune: null, base: null, cook: null, clips: null, mix: '' };
 try { SOUND.on = localStorage.getItem('herp-sound') !== 'off'; } catch { /* storage is blocked; start with sound on */ }
 async function mixClips(tuneReady) {
   const R = 24000, LOOP = 24, FADE = 3, TAU = Math.PI * 2, any = (a, b) => a + Math.random() * (b - a);
@@ -3635,43 +3635,144 @@ async function mixClips(tuneReady) {
   for (let i = 0; i < 30; i++) { const f = any(700, 1500); note(any(0, LOOP + FADE - 0.5), f, f * 1.5, 0.05, any(0.008, 0.026), any(-0.8, 0.8)); }
   const raw = await c.startRendering(), loop = new AudioBuffer({ numberOfChannels: 2, length: LOOP * R, sampleRate: R });
   for (let k = 0; k < 2; k++) { const a = raw.getChannelData(k), b = loop.getChannelData(k), n = FADE * R, end = LOOP * R; for (let i = 0; i < end; i++) { const w = i < n ? i / n : 1; b[i] = w < 1 ? a[i] * Math.sqrt(w) + a[end + i] * Math.sqrt(1 - w) : a[i]; } }   // the end melts into the beginning
+  // A quiet ambient for a windowless room: render LOOP seconds with a FADE crossfade tail, 24kHz mono source doubled to stereo
+  const bed = async build => {
+    const d = desk(LOOP + FADE); build(d.c); const out = await d.c.startRendering(), b2 = new AudioBuffer({ numberOfChannels: 2, length: LOOP * R, sampleRate: R });
+    for (let k = 0; k < 2; k++) { const a = out.getChannelData(k), b = b2.getChannelData(k), n = FADE * R, end = LOOP * R; for (let i = 0; i < end; i++) { const w = i < n ? i / n : 1; b[i] = w < 1 ? a[i] * Math.sqrt(w) + a[end + i] * Math.sqrt(1 - w) : a[i]; } }
+    return b2; };
+  // Basement: a hollow low drone (HVAC, water pipes) with a drip every few seconds
+  const basement = await bed(x => {
+    const a = x.createBufferSource(); a.buffer = fill(x, 7, () => Math.random() * 2 - 1); a.loop = true; a.start();
+    for (const [f, q, amp, sway, rate] of [[55, 0.7, 0.19, 0.045, 0.05], [170, 0.5, 0.04, 0.012, 0.09]]) {
+      const b = x.createBiquadFilter(), g = x.createGain(), l = x.createOscillator(), e = x.createGain();
+      b.type = 'lowpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = amp; l.frequency.value = rate; e.gain.value = sway; l.connect(e).connect(g.gain); l.start(); a.connect(b).connect(g).connect(x.destination); }
+    const pipe = x.createOscillator(), pg = x.createGain(); pipe.type = 'sine'; pipe.frequency.value = 62; pg.gain.value = 0.015; pipe.connect(pg).connect(x.destination); pipe.start();
+    for (let t = 0.7; t < LOOP + FADE - 0.6; t += 3 + Math.random() * 3) {
+      const o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.22);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.045, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0003, t + 0.28); o.connect(g).connect(x.destination); o.start(t); o.stop(t + 0.3); } });
+  // Kitchen: fridge compressor hum with a faint vent and a very faint fluorescent buzz
+  const kitchen = await bed(x => {
+    for (const [f, amp] of [[118, 0.07], [237, 0.014], [354, 0.004]]) {
+      const o = x.createOscillator(), g = x.createGain(), l = x.createOscillator(), e = x.createGain();
+      o.type = 'sine'; o.frequency.value = f; g.gain.value = amp; l.frequency.value = 0.07; e.gain.value = amp * 0.35; l.connect(e).connect(g.gain); o.connect(g).connect(x.destination); o.start(); l.start(); }
+    const a = x.createBufferSource(); a.buffer = fill(x, 7, () => Math.random() * 2 - 1); a.loop = true; a.start();
+    for (const [type, f, q, amp] of [['lowpass', 320, 0.4, 0.03], ['bandpass', 2600, 0.6, 0.004]]) {
+      const b = x.createBiquadFilter(), g = x.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = amp; a.connect(b).connect(g).connect(x.destination); }
+    const buz = x.createOscillator(), bg = x.createGain(); buz.type = 'triangle'; buz.frequency.value = 120; bg.gain.value = 0.004; buz.connect(bg).connect(x.destination); buz.start(); });
   // Calls, each a few notes: [start, pitch from, pitch to, length, loudness]
   const calls = [
     [[0, 2650, 2500, 0.26, 0.09], [0.36, 2120, 2040, 0.42, 0.1]],                                                       // two-note whistle
     [[0, 900, 1650, 0.2, 0.08], [0.3, 950, 1750, 0.2, 0.09], [0.6, 1000, 1900, 0.24, 0.08]],                            // rising whoops
     Array.from({ length: 11 }, (_, i) => [i * 0.08, 3300 - i * 45, 3050 - i * 45, 0.055, 0.05 * Math.sin((i + 1) / 12 * Math.PI)]),   // trill
     [[0, 610, 560, 0.34, 0.1], [0.55, 600, 545, 0.3, 0.09], [0.95, 600, 540, 0.42, 0.09]],                              // soft coos
-    [[0, 1180, 1200, 0.1, 0.07], [0.17, 2050, 2350, 0.16, 0.08]],                                                       // tree frog
-    Array.from({ length: 13 }, (_, i) => [i * 0.042, 480, 430, 0.03, 0.09 * Math.sin((i + 1) / 14 * Math.PI), 0, 'triangle']) ];   // croak
-  return { loop, calls: await Promise.all(calls.map(list => { const d = desk(3); for (const [t, ...n] of list) d.note(t + 0.02, ...n); return d.c.startRendering(); })) };
+    [[0, 1180, 1200, 0.1, 0.07], [0.17, 2050, 2350, 0.16, 0.08]],                                                       // tree frog (index 4; used as an alt croak)
+    Array.from({ length: 7 }, (_, i) => [i * 0.11, 1600 - i * 25, 1500 - i * 25, 0.045, 0.06 * (1 - i / 10), (i % 2 ? -0.3 : 0.3), 'triangle']),   // gecko tick-tick
+    [[0, 820, 760, 0.3, 0.08, -0.3], [0.42, 760, 700, 0.32, 0.08, 0], [0.86, 700, 640, 0.38, 0.08, 0.3]],                // small bird, three soft hoots down
+    Array.from({ length: 11 }, (_, i) => [i * 0.03, 2800 + Math.sin(i * 1.3) * 90, 2700 + Math.sin(i * 1.3) * 90, 0.025, 0.04 * (1 - i / 14)]),   // short cicada-like burst
+    Array.from({ length: 13 }, (_, i) => [i * 0.042, 480, 430, 0.03, 0.09 * Math.sin((i + 1) / 14 * Math.PI), 0, 'triangle']) ];   // croak (kept last; croak() uses calls.at(-1))
+  return { loop, basement, kitchen, calls: await Promise.all(calls.map(list => { const d = desk(3); for (const [t, ...n] of list) d.note(t + 0.02, ...n); return d.c.startRendering(); })) };
 }
 async function startSound() {
   if (SOUND.ctx || !SOUND.on || !window.AudioContext) return;
   const c = SOUND.ctx = new AudioContext({ latencyHint: 'playback' }), bus = to => { const g = c.createGain(); g.gain.value = 0; g.connect(to); return g; }, play = (b, to) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(to); s.start(); };
-  SOUND.out = bus(c.destination); SOUND.wild = bus(SOUND.out); SOUND.tune = bus(SOUND.out); c.resume(); setLevel(0.6);
+  SOUND.out = bus(c.destination); SOUND.wild = bus(SOUND.out); SOUND.tune = bus(SOUND.out); SOUND.base = bus(SOUND.out); SOUND.cook = bus(SOUND.out); c.resume(); setLevel(0.6);
   try { SOUND.clips = await mixClips(b => play(b, SOUND.tune)); } catch { $('snd').hidden = true; return; }                // no sound support: carry on quietly
-  play(SOUND.clips.loop, SOUND.wild); nextCall();
+  play(SOUND.clips.loop, SOUND.wild); play(SOUND.clips.basement, SOUND.base); play(SOUND.clips.kitchen, SOUND.cook); nextCall();
 }
 /** Everything together: silent when muted. */
 function setLevel(ease = 0.8) { if (SOUND.out) SOUND.out.gain.setTargetAtTime(SOUND.on ? 2.1 : 0, SOUND.ctx.currentTime, ease); }
-/** The tune fades out through the front doors as the rainforest fades in. */
+/** The tune fades out through the front doors as the rainforest fades in; the basement and kitchen have ambients of their own. */
 function blendSound() {
-  if (!SOUND.out) return; const k = THREE.MathUtils.smoothstep(DOOR.z - player.z, 0, 3); if (Math.abs(k - SOUND.mix) < 0.02 && (k === SOUND.mix || k % 1)) return;
-  SOUND.mix = k; const t = SOUND.ctx.currentTime; SOUND.wild.gain.setTargetAtTime(Math.sin(k * Math.PI / 2) * (NITE.on ? 0.4 : 1), t, 0.5); SOUND.tune.gain.setTargetAtTime(k === 1 || NITE.on ? 0 : 0.6 * Math.cos(k * Math.PI / 2), t, 0.5);
+  if (!SOUND.out) return;
+  const inBase = BACK?.away && BACK.I?.at === 'cellar';
+  const inCook = BACK?.away && !inBase;
+  const inHall = !BACK?.away && !AMPH?.away && !BIGHALL?.away;
+  const k = inHall ? THREE.MathUtils.smoothstep(DOOR.z - player.z, 0, 3) : 1;
+  const tag = (inBase ? 'B' : inCook ? 'K' : inHall ? 'H' : 'F') + (NITE.on ? 'n' : 'd') + (k * 100 | 0);
+  if (tag === SOUND.mix) return;
+  SOUND.mix = tag;
+  const t = SOUND.ctx.currentTime, soft = NITE.on ? 0.4 : 1;
+  SOUND.wild.gain.setTargetAtTime(inBase || inCook ? 0 : Math.sin(k * Math.PI / 2) * soft, t, 0.5);
+  SOUND.tune.gain.setTargetAtTime(inHall && !NITE.on ? 0.6 * Math.cos(k * Math.PI / 2) : 0, t, 0.5);
+  SOUND.base.gain.setTargetAtTime(inBase ? 0.55 * soft : 0, t, 0.5);
+  SOUND.cook.gain.setTargetAtTime(inCook ? 0.5 * soft : 0, t, 0.5);
 }
 function nextCall() {
   setTimeout(() => {
     const c = SOUND.ctx; if (SOUND.on && SOUND.mix > 0.5 && c.state === 'running') { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (all.length - (SING.phase ? 1 : 0)) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.wild); s.start(); }
     nextCall(); }, 3000 + Math.random() * 5500);
 }
-/** A quick, quiet hiss, rattle or splash when an animal is tapped, and the small noises of the switch, the flashlight and the snow. */
-const noises = {};
+/* A quick, quiet hiss, rattle or splash when an animal is tapped, and the small noises of the switch, the flashlight and the snow. Each kind caches 2-3 shaped-noise variants synthesized once, so the ear does not hear the same sample over and over. */
+const noises = {}, VARIANTS = { hiss: 3, rattle: 2, splash: 2, breath: 2, crunch: 2, rustle: 2, click: 3, tap: 2, crunchWet: 2 };
+function makeNoise(kind, n) {
+  const c = SOUND.ctx, R = 24000, TAU = 6.283185;
+  if (kind === 'hiss') {
+    // Air escaping through a nearly-closed glottis: broadband noise with a filter that slowly opens, 0.55-0.9 s
+    const dur = 0.55 + n * 0.12, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; const cut = 0.2 + 0.28 * (1 - Math.exp(-t * (3 + n))); lo += (x - lo) * cut; d[i] = (x - lo) * Math.sin(Math.PI * t) ** (0.55 + n * 0.18) * 0.058; }
+    return b;
+  }
+  if (kind === 'rattle') {
+    // Broadband noise amplitude-modulated at ~48 Hz with a short crescendo and a tail, 1.0-1.3 s
+    const dur = 1 + n * 0.3, len = dur * R | 0, b = c.createBuffer(1, len, R), buzzHz = 46 + n * 6, d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.4; const amp = Math.min(1, t * 5) * Math.min(1, (1 - t) * 3); const buzz = 0.6 + 0.4 * Math.sin(TAU * buzzHz * t * dur); d[i] = (x - lo) * amp * buzz * 0.07; }
+    return b;
+  }
+  if (kind === 'splash') {
+    // A short wideband burst (the entry) then a brief low rumble (settled water) and a scatter of tiny drops
+    const dur = 0.5 + n * 0.12, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * (0.1 + 0.28 * Math.exp(-t * 14)); const burst = Math.exp(-t * 11) * 0.2; const drops = 0.025 * Math.max(0, Math.sin(t * (85 + n * 10))) ** 2 * Math.exp(-t * 2.5); d[i] = lo * (burst + drops); }
+    return b;
+  }
+  if (kind === 'breath') {
+    // A real breath: a soft inhale, a brief pause, then a longer exhale
+    const dur = 1.1 + n * 0.3, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.2; const inh = t < 0.35 ? Math.sin(Math.PI * t / 0.35) ** 1.4 * 0.07 : 0; const exh = t > 0.42 && t < 0.98 ? Math.sin(Math.PI * (t - 0.42) / 0.56) ** 1.1 * 0.09 : 0; d[i] = lo * (inh + exh); }
+    return b;
+  }
+  if (kind === 'crunch' || kind === 'crunchWet') {
+    // Four little bites in sequence; wet variant has more low-end
+    const dur = 0.72 + n * 0.14, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0), hits = [0, 0.19, 0.38, 0.58], wet = kind === 'crunchWet'; let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len * dur, x = Math.random() * 2 - 1; lo += (x - lo) * (wet ? 0.18 : 0.3); let a = 0; for (const h of hits) { const d0 = t - h - n * 0.015; if (d0 > 0 && d0 < 0.1) a += Math.exp(-d0 * (wet ? 28 : 42)) * (wet ? 0.22 : 0.18); } d[i] = lo * a; }
+    return b;
+  }
+  if (kind === 'rustle') {
+    // Dry leaves: high-passed noise with a stuttering envelope
+    const dur = 0.85 + n * 0.25, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.24; const env = Math.max(0, Math.sin(t * (14 + n * 6))) ** 3 * Math.sin(Math.PI * t) * 0.06; d[i] = (x - lo) * env; }
+    return b;
+  }
+  if (kind === 'click') {
+    // Three distinct click timbres: hard latch, soft tap on glass, muted thunk
+    const [dur, decay, tone, mix] = [[0.05, 140, 1100, 0.18], [0.06, 85, 520, 0.14], [0.08, 55, 230, 0.12]][n % 3];
+    const len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
+    for (let i = 0; i < len; i++) { const t = i / len * dur, x = Math.random() * 2 - 1; lo += (x - lo) * 0.35; d[i] = Math.exp(-t * decay) * (mix * Math.sin(t * TAU * tone) + 0.14 * lo); }
+    return b;
+  }
+  if (kind === 'tap') {
+    // A tap on glass: very short, with a bright ping
+    const dur = 0.08, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) { const t = i / len * dur; d[i] = Math.exp(-t * 70) * (0.16 * Math.sin(t * TAU * (780 + n * 220)) + 0.03 * (Math.random() * 2 - 1)); }
+    return b;
+  }
+  // Fall-through: single-variant simple envelope, unchanged in character
+  const table = { chirp: [0.16, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.16)) * Math.sin(t * TAU * (3300 + 1500 * t))],
+    whoop: [0.42, t => 0.16 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.8 * Math.sin(TAU * (300 * t + 480 * t * t))],
+    clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))],
+    scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)],
+    beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))],
+    buzz: [0.55, t => 0.05 * Math.sign(Math.sin(t * 980)) * (t < 0.2 || t > 0.3 && t < 0.5 ? 1 : 0) * Math.min(1, (t % 0.3) * 40)],
+    swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))],
+    whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))] }[kind] || [0.05, () => 0];
+  const [len0, f0] = table, lenB = len0 * R | 0, b = c.createBuffer(1, lenB, R), d = b.getChannelData(0), bass = kind === 'beat'; let lo = 0;
+  for (let i = 0; i < lenB; i++) { const x = Math.random() * 2 - 1; lo += (x - lo) * 0.22; d[i] = (bass ? lo : x - lo) * f0(i / R); }
+  return b;
+}
 function animalSound(kind, rate = 0) {
   const c = SOUND.ctx; if (!kind || !SOUND.on || !SOUND.clips || c?.state !== 'running') return;
-  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(); s.buffer = SOUND.clips.calls.at(-1); s.playbackRate.value = rate || 0.7 + Math.random() * 0.1; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
-  if (!noises[kind]) { const R = 24000, [len, f] = { hiss: [0.7, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.7)) ** 0.7], rattle: [1.2, t => 0.075 * Math.min(1, t * 12) * Math.min(1, (1.2 - t) * 3) * Math.max(0, Math.sin(t * 300)) ** 2], splash: [0.45, t => 0.16 * Math.exp(-t * 9) * Math.min(1, t * 60)],
-    breath: [1, t => 0.11 * Math.sin(Math.PI * t) ** 2], click: [0.05, t => 0.3 * Math.exp(-t * 130)], tap: [0.08, t => 0.16 * Math.exp(-t * 70) * Math.sin(t * 900)], chirp: [0.16, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.16)) * Math.sin(t * 6.283 * (3300 + 1500 * t))], whoop: [0.42, t => 0.16 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.8 * Math.sin(6.283 * (300 * t + 480 * t * t))], rustle: [0.9, t => 0.045 * Math.max(0, Math.sin(t * 16)) ** 3], clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))], scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)], beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))], buzz: [0.55, t => 0.05 * Math.sign(Math.sin(t * 980)) * (t < 0.2 || t > 0.3 && t < 0.5 ? 1 : 0) * Math.min(1, (t % 0.3) * 40)], swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))], whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))], crunch: [0.8, t => 0.13 * Math.max(0, Math.sin(t * 23)) * (1 - t / 0.8)] }[kind], b = noises[kind] = c.createBuffer(1, len * R, R), d = b.getChannelData(0); let low = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; low += (x - low) * 0.22; d[i] = (['splash', 'crunch', 'breath', 'beat'].includes(kind) ? low : x - low) * f(i / R); } }
-  const s = c.createBufferSource(); s.buffer = noises[kind]; s.playbackRate.value = 0.93 + Math.random() * 0.14; s.connect(SOUND.out); s.start();
+  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(), calls = SOUND.clips.calls; s.buffer = calls[Math.random() < 0.3 ? 4 : calls.length - 1]; s.playbackRate.value = rate || 0.7 + Math.random() * 0.14; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
+  if (!noises[kind]) noises[kind] = Array.from({ length: VARIANTS[kind] || 1 }, (_, i) => makeNoise(kind, i));
+  const list = noises[kind], s = c.createBufferSource(); s.buffer = list[Math.random() * list.length | 0]; s.playbackRate.value = 0.9 + Math.random() * 0.2; s.connect(SOUND.out); s.start();
 }
 function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
 $('snd').addEventListener('click', () => {
@@ -4330,7 +4431,7 @@ RUNAWAYS['east-2'] = ['snake', 'blunt-nosed viper'];
 for (const k in RUNAWAYS) { const [kind, who] = RUNAWAYS[k]; RUNAWAYS[k] = { kind, who, it: /s$/.test(who) ? 'them' : 'it' }; }
 Object.assign(RUNAWAYS['east-2'], { wet: true });                 // one of the two at the waterfall, dripping wet; the other stays at home
 RUNAWAYS.baby = { kind: 'tortoise', who: 'baby tortoise', it: 'it', home: 'west-1', baby: true };      // once it has hatched and has its name. It is the very same baby that comes back, and nothing about it is saved here
-const mayRun = k => !(MORN.on && (k === 'baby' || k === NEST.key)) && (k !== 'baby' || EGG.stage === 'baby' && !!EGG.name && !(EGG.born && !EGG.met));
+const mayRun = k => !ANIMALS.some(a => a.key === k && a.vet) && !(MORN.on && (k === 'baby' || k === NEST.key)) && (k !== 'baby' || EGG.stage === 'baby' && !!EGG.name && !(EGG.born && !EGG.met));
 /** The ones that are out, or were: everyone in the window, one of the two at the waterfall, or only the baby. */
 const leavers = (all = ANIMALS) => { if (ESC.R?.baby) return [EGG.a]; const list = all.filter(a => a.key === ESC.home && !a.baby); return ESC.only == null ? list : [list[ESC.only]]; };
 const outIs = () => ESC.R.baby ? -1 : ESC.only ?? (whoIn(ESC.home).filter(w => w.i >= 0).length < 2 ? 0 : -2);
@@ -4538,6 +4639,13 @@ function layTracks(kind, c, len) {
 function setHome(key, gone) {
   const list = leavers(), stay = ANIMALS.filter(a => a.key === key && !a.baby && !list.includes(a)), m = new THREE.Matrix4(), p = V(0, 0, 0); if (gone) ESC.slots = []; if (ESC.R.baby) { EGG.shade.visible = !gone; showBaby(!gone); return; } for (const a of list) { a.gone = gone; for (const o of a.meshes) o.visible = !gone; }
   blobs.forEach((b, i) => { p.setFromMatrixPosition(b); if (list.some(a => a.spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.22 && Math.abs(q.y - p.y) < 0.4)) && !(gone && stay.some(a => a.spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.2)))) { TANK_SHADOWS.setMatrixAt(i, gone ? m.makeScale(0, 0, 0) : b); if (gone) ESC.slots.push(i); } }); TANK_SHADOWS.instanceMatrix.needsUpdate = true;
+}
+/** Whoever is in the vet clinic is not in its window. list: like ['south-4 0']. It leaves and comes back only while she looks elsewhere. */
+function atVet(list) {
+  if (VET.on || NITE.on || JOB.e || ESC.phase && ESC.phase !== 'safe' || !TANK_SHADOWS) return; const M = new THREE.Matrix4().makeScale(0, 0, 0), p = V(0, 0, 0), near = (a, r, h) => a.spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < h);
+  for (const key of new Set([...list.map(q => q.split(' ')[0]), ...ANIMALS.filter(a => a.vet).map(a => a.key)])) { if (!SPECIES[key]) continue; const all = whoIn(key); for (const { a, i } of all) {
+    const on = list.includes(key + ' ' + i); if (i < 0 || !!a.vet === on || on && a.gone || JOB.dishes[key]?.walk || JOB.eggs[key]?.stage || !outOfSight(a)) continue; a.vet = a.gone = on; for (const o of a.meshes) o.visible = !on;
+    blobs.forEach((b, j) => { p.setFromMatrixPosition(b); if (near(a, 0.22, 0.4) && !all.some(w => w.a !== a && !w.a.gone && w.i >= 0 && near(w.a, 0.2, 9))) TANK_SHADOWS.setMatrixAt(j, on ? M : b); }); TANK_SHADOWS.instanceMatrix.needsUpdate = true; DUTY.stale = true; paintNames(key); } }
 }
 /** The safe spot: the same animals again, resting on the open floor nearest their hatch. Kept out of sight until she brings them back. */
 function makeNest(e) {
@@ -5660,6 +5768,7 @@ function takeTool(i) {
 function useTool(key) {
   const J = JOB, i = J.tool, a = AIR.list.find(a => a.key === key), who = called(key), e = EXHIBITS.find(e => e.id === key); if (i < 0 || J.e) return; J.idle = 0; J.want = null;
   if (ESC.home === key && ESC.phase && ESC.phase !== 'safe') { if (ESC.R.baby || ESC.only != null) { poke(key); whisper(missing()); } else if (key === NEST.key && EGG.stage === 'baby') { poke(key); whisper(`Only ${EGG.name || 'the baby'} is home! Whose tracks are those?`); } else whisper(missing()); return; }
+  if (i < CARE0 && whoIn(key).every(w => w.a.vet)) { whisper(`${Cap(hers(key, whoIn(key)[0]))} is at the vet clinic today.`); return; }
   if (key === 'west-2' && HEAVY.phase && heavyLeft().length) { watch('Somebody is missing here! Look for tracks in the snow.', 'tracks', 6); return; }
   if (key === NEST.key && eggBusy()) { whisper('Shh! Let\u2019s watch the egg first.'); return; }
   if (J.dishes[key]?.walk?.shed) { watch('Let it finish shedding first. Watch!', 'shed', 5, -1); return; }
@@ -5826,11 +5935,11 @@ function rescued(key, w) {
 }
 /** Draw one board on the shared picture, if anything on it has changed. */
 function paintNames(key) {
-  if (!TAGS.map) return; const who = whoIn(key), names = who.map(w => nameOf(key, w)), sig = JSON.stringify(names); if (TAGS.sig[key] === sig) return; TAGS.sig[key] = sig;
+  if (!TAGS.map) return; const who = whoIn(key), names = who.map(w => nameOf(key, w)), away = who.findIndex(w => w.a.vet), sig = JSON.stringify(names) + (away < 0 ? '' : away); if (TAGS.sig[key] === sig) return; TAGS.sig[key] = sig;
   const { W, H } = TAGS, i = CELLS.indexOf(key), g = TAGS.map.image.getContext('2d'), F = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif', fit = (t, x, y, w, f, k = 600) => { do g.font = `${k} ${f}px ${F}`; while (g.measureText(t).width > w && --f > 14); g.fillText(t, x, y); };
   g.save(); g.translate(i % 4 * W, (i >> 2) * H); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = '#fbf1d8'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#2f6a5b'; g.fillRect(0, 0, W, 58); g.fillStyle = '#c8683f'; for (let x = 16; x < W + 16; x += 32) { g.beginPath(); g.arc(x, 58, 15, 0, Math.PI); g.fill(); }      // roof tiles, like the building's
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fbf4e2'; fit(who.length > 1 ? 'Our names' : 'My name is', W / 2, 31, 300, 40); for (const x of [38, W - 38]) { g.save(); g.translate(x, 31); g.scale(170, -170); g.fillStyle = '#8fc7b0'; g.beginPath(); turtleShape().getPoints().forEach(p => g.lineTo(p.x, p.y)); g.fill(); g.restore(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fbf4e2'; fit(away >= 0 ? who.length > 1 ? `${names[away] || 'One'} is at the vet` : 'At the vet today' : who.length > 1 ? 'Our names' : 'My name is', W / 2, 31, 300, 40); for (const x of [38, W - 38]) { g.save(); g.translate(x, 31); g.scale(170, -170); g.fillStyle = '#8fc7b0'; g.beginPath(); turtleShape().getPoints().forEach(p => g.lineTo(p.x, p.y)); g.fill(); g.restore(); }
   if (names.every(n => !n)) { g.fillStyle = '#b4532a'; fit(who.length > 1 ? 'Name us!' : 'Name me!', W / 2, 158, W - 80, 88); }
   else if (who.length === 1) { g.fillStyle = '#26303a'; fit(names[0], W / 2, 166, W - 56, 118); }
   else {
@@ -6714,10 +6823,10 @@ function toVet(key, e) {
 const ROOM = 2;                                 // how far she may step from where a checkup began, in m
 function startVet(e) {
   const V = VET, w = V.w; if (!w || w.a.gone) { JOB.want = null; return; } const key = e.id, id = whoId(key, w), visit = (todaysList(), LIST.due.find(q => q[0] === id && !((looks().get(id) || 0) >= q[2]))); Object.assign(JOB, { e, want: null, legs: [] }); Object.assign(V, { on: true, e, t: 0, run: null, done: [], lines: [], off: 0, rest: 0, end: 0, at: [player.x, player.z], body: null });
-  const H = V.half; V.half = null; if (H && H.id === id && Date.now() - H.t < 12e5 && H.now.f === (V.n[id] || '')) {     // back again soon: go on where the checkup stopped
+  V.need = BACK?.ward?.need?.sign(id) || null; const H = V.half; V.half = null; if (H && H.id === id && Date.now() - H.t < 12e5 && H.now.f === (V.n[id] || '')) {     // back again soon: go on where the checkup stopped
     V.now = H.now; V.done = H.done; plansWeight(); animalSound('rustle'); openNote(V.now.n); for (const [t, bad] of H.lines) jot(t, bad); return; }
-  if (!V.n[id] && (TRY === 'vet' ? Object.keys(V.n).length < 3 && Date.now() - (V.well[id] || 0) > 216e5 : fallsIll(key, w))) { fallIll(key, w, reasonFor(key, w)); saveVet(); }
-  V.now = { t: Date.now(), k: key, i: w.i, n: nameOf(key, w) || (whoIn(key).length > 1 ? w.says : called(key)), ...readings(key, w), f: V.n[id] || '', ...(V.n[id] && V.why[id] ? { y: V.why[id] } : {}), ...(!V.n[id] && moodOf(w.a) ? { z: moodOf(w.a) } : {}), ...(visit ? { v: visit[1] } : {}) }; plansWeight(); animalSound('rustle'); openNote(V.now.n); if (visit) jot(SIGNS[visit[1]]); if (!V.told) { V.told = true; whisper('Tap a tool to start the checkup.', 6); }
+  if (!V.n[id] && !V.need && (TRY === 'vet' ? Object.keys(V.n).length < 3 && Date.now() - (V.well[id] || 0) > 216e5 : fallsIll(key, w))) { fallIll(key, w, reasonFor(key, w)); saveVet(); }
+  V.now = { t: Date.now(), k: key, i: w.i, n: nameOf(key, w) || (whoIn(key).length > 1 ? w.says : called(key)), ...readings(key, w), f: !V.need && V.n[id] || '', ...(!V.need && V.n[id] && V.why[id] ? { y: V.why[id] } : {}), ...(!V.n[id] && !V.need && moodOf(w.a) ? { z: moodOf(w.a) } : {}), ...(visit ? { v: visit[1] } : {}) }; plansWeight(); animalSound('rustle'); openNote(V.now.n); if (visit) jot(SIGNS[visit[1]]); if (!V.told) { V.told = true; whisper('Tap a tool to start the checkup.', 6); }
 }
 /** The tools still to use, and where each one waits above the open bag. */
 const vetLeft = () => [0, 1, 2, 3, 4].filter(i => !VET.done.includes(i) && VET.run?.i !== i);
@@ -7051,14 +7160,15 @@ function checkup(dt) {
   if (R.i === 1) { if (V.strip.geometry.index && V.body.long) { V.strip.visible = u > 0.1 && u < R.stay + 0.25; V.strip.geometry.setDrawRange(0, Math.floor(V.strips * ease(u, 0.1, R.stay - 0.5)) * 6); if (past(0.1) || past(0.9) || past(1.6)) animalSound('scratch'); } else if (past(0.7)) animalSound('click'); if (past(R.stay - 0.45)) write((V.body.long ? 'Length: ' : V.w.a.slow || V.w.t ? 'Shell: ' : 'Length: ') + inches(rec.l, '')); }
   if (R.i === 2) { const { like } = airOf(rec.k); V.dot.visible = on && u > 0.3; if (V.dot.visible) V.dot.position.copy(V.dotAt); if (on) lcd(u < 0.6 ? '--' : rec.c.toFixed(1) + ' C'); if (past(0.6)) chime([1568]); if (past(1)) write(`Warmth: ${rec.c} \u00b0C`, rec.c < like[0] - 0.7 || rec.c > like[1] + 0.7); }
   if (R.i === 3) { const gap = 60 / rec.b, n = u < 0.25 ? 0 : 1 + Math.floor((u - 0.25) / gap); if (on && n > V.beats) { V.beats = n; V.thump = 0; animalSound('beat'); } V.thump += dt; if (on) lcd(V.beats < 2 && R.stay > 2.6 || u < 1 ? '\u2665' : '\u2665 ' + (rec.b + (u < R.stay - 0.7 ? [0, 1, 0, -1][V.beats % 4] : 0))); if (past(R.stay - 0.7)) write(`Heart: ${rec.b} a minute${rec.f === 'pep' || rec.o ? ', slow' : ''}`, rec.f === 'pep'); }
-  if (R.i === 4) { V.beam.visible = on; if (past(0.3)) { const a = V.w.a, t = V.w.t; if (t) { t.move = t.v ? 'snorkel' : 'nods'; t.t = 0; t.rung = 9; } else if (!a.baby && kindOfLook(V.w) === 'snake' && looksLike(rec, V.w).some(t => /^Tongue/.test(t))) act(a, 'taste'); else if (!a.baby) act(a, a.frog ? 'hideeyes' in MOVES && a.moves.includes('hideeyes') ? 'hideeyes' : a.moves[0] : a.moves.find(m => /look|gaze|yes|tilt/.test(m)) || a.moves[0]); } if (past(1.2)) { const [a, b] = looksLike(rec, V.w); write(a, !!rec.f); R.more = b; } if (past(1.95)) jot(R.more); }
-  if (R.t >= R.last.t1) { V.w.a?.u?.uCarry.value.set(0, 0, 0); noDangle(V.w.a); V.w.a?.u?.uRide.value.set(0, 0, 0, 0); V.jack.visible = false; animalSound('click'); V.done.push(R.i); V.run = null; V.rest = 0; V.lcd.visible = V.strip.visible = V.beam.visible = V.dot.visible = false; if (V.done.length === 5) { jot(rec.f ? `Needs ${FIX[rec.f].need}` : rec.v === 'again' ? 'All better now!' : 'All healthy!', !!rec.f); if (rec.y || rec.o) setTimeout(() => { if (V.now === rec) jot(rec.o ? rec.o > 1 ? 'Chilly from the snow.' : 'Cool from the trip.' : WHY[rec.y][0]); }, 700); if (rec.z) setTimeout(() => { if (V.now === rec) jot(rec.z === 'full' ? 'Nice full tummy!' : `Extra ${rec.z} today!`); }, rec.o ? 1700 : 700); } }
+  if (R.i === 4) { V.beam.visible = on; if (past(0.3)) { const a = V.w.a, t = V.w.t; if (t) { t.move = t.v ? 'snorkel' : 'nods'; t.t = 0; t.rung = 9; } else if (!a.baby && kindOfLook(V.w) === 'snake' && looksLike(rec, V.w).some(t => /^Tongue/.test(t))) act(a, 'taste'); else if (!a.baby) act(a, a.frog ? 'hideeyes' in MOVES && a.moves.includes('hideeyes') ? 'hideeyes' : a.moves[0] : a.moves.find(m => /look|gaze|yes|tilt/.test(m)) || a.moves[0]); } if (past(1.2)) { const [a, b] = V.need ? [V.need.line, LOOKS[kindOfLook(V.w)][0]] : looksLike(rec, V.w); write(a, !!(rec.f || V.need)); R.more = b; } if (past(1.95)) jot(R.more); }
+  if (R.t >= R.last.t1) { V.w.a?.u?.uCarry.value.set(0, 0, 0); noDangle(V.w.a); V.w.a?.u?.uRide.value.set(0, 0, 0, 0); V.jack.visible = false; animalSound('click'); V.done.push(R.i); V.run = null; V.rest = 0; V.lcd.visible = V.strip.visible = V.beam.visible = V.dot.visible = false; if (V.done.length === 5) { jot(V.need ? 'Needs the vet clinic!' : rec.f ? `Needs ${FIX[rec.f].need}` : rec.v === 'again' ? 'All better now!' : 'All healthy!', !!(rec.f || V.need)); if (rec.y || rec.o) setTimeout(() => { if (V.now === rec) jot(rec.o ? rec.o > 1 ? 'Chilly from the snow.' : 'Cool from the trip.' : WHY[rec.y][0]); }, 700); if (rec.z) setTimeout(() => { if (V.now === rec) jot(rec.z === 'full' ? 'Nice full tummy!' : `Extra ${rec.z} today!`); }, rec.o ? 1700 : 700); } }
 }
 
 function vetOff() { const V = VET; if (!V.on) return; if (V.w?.a) V.w.a.still = false; V.planner = null; if (V.plan?.lift) setDown(V.plan.lift); noDangle(V.w?.a); V.w?.a?.u?.uRide.value.set(0, 0, 0, 0); V.jack.visible = false; V.w?.a?.u?.uCarry.value.set(0, 0, 0); V.on = false; V.k = 0; V.run = null; V.plan = null; V.lid.rotation.x = 0; TOOLS[BAG].G.scale.setScalar(1); for (const { G } of V.bag) G.visible = false; for (const m of [V.lcd, V.strip, V.beam, V.dot]) m.visible = false; if (V.e) swingHatch(V.e, 0); if (titled || ending) closeNote(true); }
 /** The end of a checkup: the note goes to the computer, and the news is told in one line. */
 function healthNews() {
-  const V = VET, q = V.now, w = V.w; V.p.push(q); saveVet(); LOG.job(q.k, 5); worked('checkup ' + q.k + q.i); chime(q.f ? [659, 587, 659] : [523, 659, 784]); closeNote(); drawTerm(); if (q.f) LITTER.call = null; const off = q.k === 'island' ? 0 : wrongBy(airOf(q.k), 0);
+  const V = VET, q = V.now, w = V.w; V.p.push(q); saveVet(); LOG.job(q.k, 5); worked('checkup ' + q.k + q.i); chime(q.f || V.need ? [659, 587, 659] : [523, 659, 784]); closeNote(); drawTerm(); if (q.f) LITTER.call = null; const off = q.k === 'island' ? 0 : wrongBy(airOf(q.k), 0);
+  if (V.need) { watch(V.need.news, 'needs', 9); V.need = null; BACK.ward.need.found(whoId(q.k, w)); return; }
   watch(q.f ? `${Cap(hers(q.k, w))} needs ${FIX[q.f].need}. Look in the locker under the tools!` : q.o ? `${Cap(hers(q.k, w))} is healthy, just ${q.o > 1 ? 'chilly from the snow' : 'cool from being out'}. A warm window will fix that!` : off ? `${Cap(hers(q.k, w))} is healthy, but the air is too ${off < 0 ? 'cool' : 'warm'}!` : V.p.length === 1 && !V.r.length ? `${Cap(hers(q.k, w))} is healthy! Save the note at the computer by the front door.` : `${Cap(hers(q.k, w))} is healthy!`, q.f ? 'needs' : 'healthy', 8);
 }
 /** Where the bag's tools are: waiting in a row above it, or on their way through the hatch. Runs after the camera has moved. */
@@ -7339,7 +7449,10 @@ function whoIsDue(d, dawn) {
     for (const w of one) { const id = whoId(k, w), q = L.due.find(q => q[0] === id); if (VET.n[id] && why !== 'trip' || at(id) >= t || q && (q[2] >= t || q[1] === 'trip' && at(id) < q[2])) continue; if (why !== 'trip' && (L.due.filter(q => !/well|grow|trip/.test(q[1]) && at(q[0]) < q[2]).length > 3 || !q && L.due.filter(q => at(q[0]) < q[2]).length > 7)) continue;
       if (q) { q[1] = why; if (at(id) >= dawn) { q[2] = t; L.seen = L.seen.filter(m => m !== 'vet ' + id); } } else L.due.push([id, why, t]); more = true; } }
   for (const id of [0, 1, 2, 3, 4, 5, 6].map(i => 'island ' + i).concat([0, 1, 2].map(i => 'west-2 ' + i), 'east-2 0', 'east-2 1')) { const t = CARE.c[id]?.[0], q = L.due.find(q => q[0] === id); if (!t || Date.now() - t > 2592e5 || at(id) >= t || !q && !CARE.c[id][2] && !/^east/.test(id) || q && (q[2] >= t || q[1] === 'trip' && at(id) < q[2])) continue; if (q) { q[1] = 'trip'; if (at(id) >= dawn) { q[2] = t; L.seen = L.seen.filter(m => m !== 'vet ' + id); } } else L.due.push([id, 'trip', t]); more = true; }   // after the big escape: whoever is on the list already, and those that were in the snow
-  if (more) saveList(); return L.due.filter(q => find(q[0])).map(([id, why, t]) => ({ id, why, w: find(id), key: id.split(' ')[0], done: at(id) >= t }));
+  const N = BACK?.ward?.need; for (const o of N?.all || []) if (VITAL[o.key] && o.state !== 'found' && at(o.who) < o.t && find(o.who)) {      // ill enough for the vet clinic, and nobody has looked yet
+    const q = L.due.find(q => q[0] === o.who); if (q?.[1] === 'cold' && q[2] === o.t) continue; if (q) { q[1] = 'cold'; q[2] = o.t; L.seen = L.seen.filter(m => m !== 'vet ' + o.who); } else L.due.push([o.who, 'cold', o.t]); more = true; }
+  for (const q of L.due) if (q[1] === 'cold' && at(q[0]) < q[2] && N?.was(q[0], q[2])) { q[1] = 'again'; more = true; }
+  if (more) saveList(); return L.due.filter(q => find(q[0]) && !(find(q[0]).a.vet && at(q[0]) < q[2])).map(([id, why, t]) => ({ id, why, w: find(id), key: id.split(' ')[0], done: at(id) >= t }));
 }
 /** Old skins of the sheds she missed since the list was last opened, three at most. Today's is still on: she can watch it come off. One that was already picked up, here or on another device, stays gone. */
 function layShed(was, d, now) {
@@ -8325,7 +8438,7 @@ function lullaby(dt) { const N = NITE, was = N.tune, L = N.song === 'sleep' ? LU
 
 /** Everything as before. She may stop at any moment, or stay a little longer when it is over. */
 function endNite() {
-  const N = NITE; if (!N.on) return; if (!veil2.hidden) closeCard(); upAgain(); N.on = false; N.phase = ''; N.slept = {}; N.want = ''; if (N.runs) NEXT.on = true; N.ui.hidden = true; $('sleepy').classList.remove('on'); setTimeout(() => { if (!NITE.on) $('sleepy').hidden = true; }, 900); document.documentElement.classList.remove('nite'); watchOff(); SOUND.mix = -1; blendSound(); N.said = true; for (const a of ANIMALS) if (a.move === 'bed') a.t = 9;
+  const N = NITE; if (!N.on) return; if (!veil2.hidden) closeCard(); upAgain(); N.on = false; N.phase = ''; N.slept = {}; N.want = ''; if (N.runs) NEXT.on = true; N.ui.hidden = true; $('sleepy').classList.remove('on'); setTimeout(() => { if (!NITE.on) $('sleepy').hidden = true; }, 900); document.documentElement.classList.remove('nite'); watchOff(); SOUND.mix = ''; blendSound(); N.said = true; for (const a of ANIMALS) if (a.move === 'bed') a.t = 9;
 }
 function updateNite(dt) {
   const N = NITE, lit = evening(); if (!N.lamp) return; updateMorn(dt); const inn = player.z < DOOR.z, core = N.core.material.color; core.set(lit || N.on ? '#ffd98a' : '#8a8172');
@@ -8658,7 +8771,7 @@ function bring(name, files, start) {
     if (m) { L.done = true; try { start(m); } catch (e) { console.error(name, e); } } else { L.n++; L.timer = setTimeout(L.go, Math.min(30, 1.5 * 1.7 ** L.n) * 1000); } L.busy = false; }; L.go();
 }
 addEventListener('online', () => { for (const k in LATE) LATE[k].go(); });
-if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$/.test(f) ? 44 : /care/.test(f) ? 37 : /life/.test(f) ? 34 : /guests|folk|care/.test(f) ? 33 : 32}`), m => {
+if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$/.test(f) ? 45 : /care/.test(f) ? 38 : /life/.test(f) ? 34 : /guests|folk|care/.test(f) ? 33 : 32}`), m => {
   AMPH = m.start(ROOMKIT = { west: GIANTS || /^(hall|wagon)/.test(TRY), THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0,
@@ -8694,12 +8807,13 @@ bring('mop', ['./mop.js?v=2'], m => { MOP = HERP.MOP = m.mops({ THREE, player, c
   const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), today = () => { const done = madeOn(new Date().toDateString()), all = careFor(day()), of = k => all.find(q => q[0] === k)?.[1], food = of('food') || of('egg'), more = all.filter(q => q[0] === 'greens')[1]?.[1], l = [mealFor(of('greens')), ...(more ? [mealFor(more)] : []), mealFor(of('mouse'), true), mealFor(food)]; for (const m of l) m.done = done.includes(m.key); return l; };
   // A plain closed door stands in the frame until the real one is here
   const shut = new THREE.Group(), leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, BACKDOOR.h - 0.02, BACKDOOR.w - 0.016), new THREE.MeshStandardMaterial({ color: '#7f868c', emissive: '#34393d', roughness: 0.6 })); leaf.position.set(9.06, FL + BACKDOOR.h / 2, BACKDOOR.z); shut.add(leaf); scene.add(shut);
-  bring('keepers', ['./keepers.js?v=40', './keepers-vipers.js?v=11', './keepers-cellar.js?v=10', './keepers-clinic.js?v=17', './keepers-care.js?v=6', './keepers-patients.js?v=6', './keepers-visits.js?v=2', './keepers-book.js?v=1', './clinic-amphibians.js?v=1', './clinic-patients.js?v=2', './keepers-imaging.js?v=7', './keepers-printer.js?v=6', './clinic-maker.js?v=3', './keepers-story.js?v=6', './keepers-pen.js?v=3', './keepers-steps.js?v=1', './clinic-bodies.js?v=1', './clinic-scans.js?v=3', './clinic-turtle.js?v=7'], m => { BACK = m.start({ claim, live, whole, THREE, FL, scene, camera, renderer, player, solids, nodes: NODES, toTexture, halo: haloTex, footprint: footprint.m, tex: { wood: T_WOOD.map, litter: T_LITTER.map }, kit: { box, soft, lathe, put, limb: limbGeo, apart, snake: { geo: snakeGeo, skin: snakeSkin, face: faceOf, girth, wide: headWide, high: headHigh, mold, hide, eyeball, forked, rolled } }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a),
+  bring('keepers', ['./keepers.js?v=41', './keepers-vipers.js?v=11', './keepers-cellar.js?v=10', './keepers-clinic.js?v=18', './keepers-care.js?v=6', './keepers-patients.js?v=7', './keepers-visits.js?v=2', './keepers-needs.js?v=1', './keepers-book.js?v=1', './clinic-amphibians.js?v=1', './clinic-patients.js?v=2', './keepers-imaging.js?v=7', './keepers-printer.js?v=6', './clinic-maker.js?v=3', './keepers-story.js?v=6', './keepers-pen.js?v=3', './keepers-steps.js?v=1', './clinic-bodies.js?v=1', './clinic-scans.js?v=3', './clinic-turtle.js?v=7'], m => { BACK = m.start({ claim, live, whole, THREE, FL, scene, camera, renderer, player, solids, nodes: NODES, toTexture, halo: haloTex, footprint: footprint.m, tex: { wood: T_WOOD.map, litter: T_LITTER.map }, kit: { box, soft, lathe, put, limb: limbGeo, apart, snake: { geo: snakeGeo, skin: snakeSkin, face: faceOf, girth, wide: headWide, high: headHigh, mold, hide, eyeball, forked, rolled } }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a),
       trial: TRY, paused: () => paused || titled, busy: () => !!(NITE.on || VET.on || ending || MORN.on && MORN.step !== 'sleep' || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase || LITTER.load.length || LITTER.held), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0, amph: () => AMPH, giants: () => BIGHALL, climb: f => { climb = f; glide = null; if (f) release(); }, climbing: () => !!climb, flow: FLOW, pipes: PIPES, filterAge, dusky: () => !LIGHTS.on, dim: k => { if (NITE.on || MORN.on) k = 0; if (Math.abs(k - DIM.k) < 0.004) return; DIM.k = k; DIM.el.style.opacity = k; DIM.el.hidden = k < 0.004; if (LIGHTS.on && !NITE.on) dimHalls(k * 0.8); }, fixed: id => { DUTY.stale = true; const w = AMPH?.care; if (id === 'filter') w?.cleared?.(); }, halt: () => { glide = null; release(); player.y = groundAt(player.x, player.z); }, walk: P => walkTo(P, true), stroll, aim: pick, ray: () => ray.ray, sound: animalSound, chime, say, evening, hush: () => { looked = true; hideHint(); }, lower: () => { if (VIEW.on) lowerCamera(); }, calm: () => { skip = Math.max(skip, 3); },
       viewStep: dt => { clock.value += dt; if (VIEW.on) lowerCamera(); VIEW.k = Math.max(0, VIEW.k - dt / 0.28); if (camera.zoom !== 1) { camera.zoom = 1; camera.updateProjectionMatrix(); } }, drop: () => { JOB.tool = -1; JOB.want = null; }, hand: i => { if (JOB.tool < 0) JOB.tool = i; },
       meals: today, extra: () => { const w = meals(); if (w.length > 5) return null; const now = Date.now(), had = key => w.some(m => m.key === key) || (CARE.f[key] || []).some(q => /^(mouse|greens|egg)/.test(q[1]) && now - q[0] < 432e5) || key === 'island' && (CARE.f.kitchen || []).some(q => /^fed island/.test(q[1]) && now - q[0] < 432e5), l = ['west-1', 'west-2', 'island', 'south-4', ...SNAKES].filter(k => !had(k)), k = l[Math.random() * l.length | 0]; return k ? mealFor(k, SNAKES.includes(k) && (k !== 'south-1' || Math.random() < 0.5)) : null; },
-      route, indoor: DOOR.z, guest, clinicRows: () => CARE.f.clinic || [], named: p => inPhoto(p), visits: true, clinicNote: t => { const l = CARE.f.clinic || [], done = l.filter(q => /^patient /.test(q[1])); let at = Date.now(); while (l.some(q => q[0] === at)) at++;   // every row its own time: live sync tells them apart by it
-        const old = new Set(done.slice(0, Math.max(0, done.length - 150))); CARE.f.clinic = [...l.filter(q => !old.has(q)), [at, t, 1, 1]]; saveCare(); },
+      atVet, news: (t, face, sec) => { if (!WATCH.el.hidden) return false; watch(t, face, sec); return true; }, list: () => { DUTY.stale = true; }, unwell: id => !!(VET.n[id] || AMPH?.care?.ST.q[id]),
+      route, indoor: DOOR.z, guest, clinicRows: () => CARE.f.clinic || [], named: p => inPhoto(p), visits: true, clinicNote: t => { const l = CARE.f.clinic || [], done = l.filter(q => /^(patient|need) /.test(q[1])); let at = Date.now(); while (l.some(q => q[0] === at)) at++;   // every row its own time: live sync tells them apart by it
+        const old = new Set(done.slice(0, Math.max(0, done.length - 200))); CARE.f.clinic = [...l.filter(q => !old.has(q)), [at, t, 1, 1]]; saveCare(); },
       askTurtle: (was, then) => { CARDS.vetname = { name: 'A rescue turtle!', sub: 'What will you name it?', html: `<form id="vetform" autocomplete="off"><input id="vetname" class="petname" maxlength="14" aria-label="The turtle\u2019s name" placeholder="Type a name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done"><p style="margin:14px 0 8px;text-align:center">Or pick one of these:</p><div class="names">${['Pumpkin', 'Rusty', 'Maple', 'Clementine', 'Biscuit', 'Rosie'].map(n => `<button type="button" class="plain" data-vet="${n}">${n}</button>`).join('')}</div><button class="go" style="width:100%;min-height:62px;font-size:23px" disabled>That\u2019s its name!</button></form>` }; openCard('vetname'); const f = $('vetform'), i = $('vetname'); if (!f) return; const now = () => i.value.replace(/[<>&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14), see = () => { f.querySelector('.go').disabled = !now(); for (const b of f.querySelectorAll('[data-vet]')) b.setAttribute('aria-pressed', b.dataset.vet === now()); }; i.value = was || ''; see(); i.addEventListener('input', see); f.addEventListener('click', e => { const n = e.target.dataset?.vet; if (n) { i.value = n; see(); } }); f.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); const n = now(); if (!n) return; i.blur(); closeCard(); then(n[0].toUpperCase() + n.slice(1)); }); },
       rows: () => CARE.f.kitchen || [], kitchen: t => { (CARE.f.kitchen ||= []).push([Date.now(), t, 1, 1]); CARE.f.kitchen = CARE.f.kitchen.slice(-300); saveCare(); },
       log: (r, g) => { let t = Date.now(); while (CARE.f.kitchen?.some(q => q[0] === t)) t++; (CARE.f.kitchen ||= []).push([t, `${r.key} ${r.kind} ${Math.round(g)}`, 1, 1]); CARE.f.kitchen = CARE.f.kitchen.slice(-300); LARDER.cart.add(t); saveCare(); },
