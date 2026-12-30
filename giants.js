@@ -4,9 +4,9 @@
 
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
-import { homes as makeHomes } from './giants-homes.js?v=8';
-import { animals as makeAnimals } from './giants-animals.js?v=12';
-import { care as makeCare } from './giants-care.js?v=12';
+import { homes as makeHomes } from './giants-homes.js?v=9';
+import { animals as makeAnimals } from './giants-animals.js?v=13';
+import { care as makeCare } from './giants-care.js?v=13';
 import { ways, loose } from './giants-escape.js?v=2';
 import { vetWagon } from './giants-vet.js?v=3';
 
@@ -60,7 +60,7 @@ export function start(c) {
   const kinds = { plain: [null], wall: [fine, 1.6], stone: [tex.stone, 1.6], wood: [tex.wood, 1.3], rock: [tex.rock, 1.3], sand: [tex.sand, 1.1], pebble: [tex.pebble, 0.9], litter: [tex.litter, 1], terrazzo: [slabs, 2, {}, SHINE], wetrock: [tex.rock, 1.1, {}, { name: 'net', light: NET }], wetsand: [tex.sand, 0.9, {}, { name: 'net', light: NET }], frieze: [tex.frieze, 0], bark: [tex.wood, 0.5], leaf: [null, 0, foliage] };
 
   /* ── Shapes ── collected by kind and by place, lit once, and joined */
-  const heap = new Map(), parts = {}, mats = {}; let zone = 'hall';
+  const heap = new Map(), parts = {}, mats = {}; let zone = 'hall', solidHook = null;
   const HUE = { wood: [1.95, 2.5, 3], bark: [1.75, 2.75, 4.2], sand: [0.86, 1.1, 1.52] };      // the pictures of wood and sand are warm already
   const seen = V(), nn = V(), to = V(), facing = q => { to.copy(q).sub(seen); const l = to.length(); to.divideScalar(l); return [nn.dot(to), l]; };
   /* The light of each place: a base, and lamps [spot, strength, reach, day colour, night colour]. */
@@ -83,6 +83,7 @@ export function start(c) {
   let shade = []; const blocked = (p, q) => { for (const [x0, x1, y0, y1, z0, z1] of shade) { let a = 0.02, b = 0.98; for (const [o, d, l, h] of [[p.x, q.x - p.x, x0, x1], [p.y, q.y - p.y, y0, y1], [p.z, q.z - p.z, z0, z1]]) { if (Math.abs(d) < 1e-6) { if (o < l || o > h) { a = 2; break; } continue; } let t = (l - o) / d, u = (h - o) / d; if (t > u) [t, u] = [u, t]; a = Math.max(a, t); b = Math.min(b, u); if (a > b) break; } if (a <= b) return true; } return false; };
   /** Adds a shape. tint: a colour, or (x, y, z, nx, ny, nz) → colour. o.uv: it brings its own picture places. */
   function add(kind, g, tint = '#ffffff', o = {}) {
+    solidHook?.(kind, g, o.into || zone);
     const p = g.attributes.position, n = g.attributes.normal, N = p.count, col = new Float32Array(N * 3), dim = new Float32Array(N * 3), flat = typeof tint !== 'function' && C(tint), tile = kinds[kind][1], uv = tile && !o.uv ? new Float32Array(N * 2) : null, t = C('#fff');
     for (let i = 0; i < N; i++) {
       seen.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); if (flat) t.copy(flat); else { const q = tint(seen.x, seen.y, seen.z, nn.x, nn.y, nn.z); q.isColor ? t.copy(q) : t.set(q); } const e = light(o);
@@ -148,7 +149,7 @@ export function start(c) {
   const deco = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }; kinds.medal = [seal(g => { g.save(); g.translate(-78, -44); g.scale(158, 158); dragon(g); g.restore(); }), 0, deco]; kinds.medalT = [seal(turtleSide, '#6a4a2c', '#c2a878'), 0, deco];
   const decal = (kind, w, h, x, y, z, ry, rx = 0, [u0, v0, du, dv] = [0, 0, 1, 1], o = {}, tint = '#ffffff') => { const g = new THREE.PlaneGeometry(w, h, 3, 3), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u0 + u.getX(i) * du, v0 + u.getY(i) * dv); g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); add(kind, g, tint, { uv: true, ...o }); };
 
-  const K = { THREE, c, D, V, C, S, lerp, clamp, TAU, FL, AX, tex, LEAF, rnd, dice, noise, fbm, canvas, own, day, moon, time, room, stage, kinds, parts, add, sheet, box, spin, tube, rock, sprout, bush, slab, trim, arcade, outline, archY, decal, cuts, mesh3, flush, paint, SIDES, LIT, spot, CREAM, PALE, SAGE, WHITE, STEEL, BRONZE, GOLD, RED, FRAME, NET, FF, dragon, seal, turtleSide, foliage, zone: z => { zone = z; }, shade: s => { shade = s; }, night: () => !I.on, nightly: [], get care() { return care; }, get animals() { return zoo; }, get homes() { return homes; }, get I() { return I; } };
+  const K = { THREE, c, D, V, C, S, lerp, clamp, TAU, FL, AX, tex, LEAF, rnd, dice, noise, fbm, canvas, own, day, moon, time, room, stage, kinds, parts, add, sheet, box, spin, tube, rock, sprout, bush, slab, trim, arcade, outline, archY, decal, cuts, mesh3, flush, paint, SIDES, LIT, spot, CREAM, PALE, SAGE, WHITE, STEEL, BRONZE, GOLD, RED, FRAME, NET, FF, dragon, seal, turtleSide, foliage, zone: z => { zone = z; }, hook: f => { solidHook = f; }, shade: s => { shade = s; }, night: () => !I.on, nightly: [], get care() { return care; }, get animals() { return zoo; }, get homes() { return homes; }, get I() { return I; } };
   let zoo = null, care = null, homes = null, out = null, visit = null;
 
   /* ── The pass-through ────────────────────────────────────────────── */
