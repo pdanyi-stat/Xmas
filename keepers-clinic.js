@@ -8,9 +8,9 @@
 import { anatomy } from './clinic-bodies.js?v=1';
 import { scanners } from './clinic-scans.js?v=3';
 import { rescueTurtle } from './clinic-turtle.js?v=7';
-import { printer, PLASTICS } from './keepers-printer.js?v=6';
+import { printer, PLASTICS } from './keepers-printer.js?v=7';
 import { pen } from './keepers-pen.js?v=3';
-import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=6';
+import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
 import { imaging } from './keepers-imaging.js?v=7';
 import { steps } from './keepers-steps.js?v=1';
 import { care } from './keepers-care.js?v=6';
