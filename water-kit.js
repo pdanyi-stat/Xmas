@@ -86,11 +86,18 @@ export function waterKit(THREE, renderer, time) {
       }
 #include <emissivemap_fragment>`); });
   };
+  /** Several baked ponds side by side in one picture, for one drawing that covers them all. Returns what W.glsl.uniforms takes, and uv(i, x, z): where pond i's spot lies in it
+      (give that to every corner of the water as a number pair, and call wetRippleUv(uv, xz, n) in place of wetRipple). The ponds must share reach and deep. */
+  W.atlas = list => { const w = list.reduce((a, S) => a + S.w + 2, 0), h = Math.max(...list.map(S => S.h)) + 2, px = new Uint8Array(w * h * 4), at = []; let ox = 1;
+    for (const S of list) { const d = S.tex.image.data; for (let j = 0; j < S.h; j++) px.set(d.subarray(j * S.w * 4, (j + 1) * S.w * 4), ((j + 1) * w + ox) * 4); at.push(ox); ox += S.w + 2; S.tex.dispose(); }
+    const tex = new THREE.DataTexture(px, w, h, THREE.RGBAFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; for (const S of list) S.tex = tex;
+    return { tex, box: V4(0, 0, 1, 1), reach: list[0].reach, deep: list[0].deep, w, h, uv: (i, x, z) => { const S = list[i], r = S.rect; return [(at[i] + Math.min(S.w - 0.5, Math.max(0.5, (x - r.x) / (r.y - r.x) * S.w))) / w, (1 + Math.min(S.h - 0.5, Math.max(0.5, (r.w - z) / (r.w - r.z) * S.h))) / h]; } }; };
   /** The same for a hand-written water shader. Put wet.glsl.head before main(), give it wet.glsl.uniforms(S, noise, o), set wetLift when the water stands higher or lower than at the bake, then call wetRipple(xz, n) where the
       surface's tilt n is still being made, and wetEdge(xz, colour, alpha, lit) once colour and alpha are known. lit: the colour of white in this light. */
   W.glsl = { head: SHORE.replace(' varying vec3 vWetP;', '') + ` vec4 wetSh; vec2 wetNn; float wetLap, wetLift = 0.;
-    void wetRipple(vec2 xz, inout vec2 n) { wetSh = texture2D(uShore, (xz - uShoreBox.xy) * uShoreBox.zw); wetNn = texture2D(uShN, xz * 1.9 + uShT * vec2(.021, .013)).xy; float dist = wetSh.g * uShoreK.x;
+    void wetRippleUv(vec2 uv, vec2 xz, inout vec2 n) { wetSh = texture2D(uShore, uv); wetNn = texture2D(uShN, xz * 1.9 + uShT * vec2(.021, .013)).xy; float dist = wetSh.g * uShoreK.x;
       wetLap = .5 + .5 * sin(uShT * 1.15 + wetNn.x * 6.283 + xz.x * 1.7 - xz.y * 1.1); n += (wetSh.ba * 2. - 1.) * sin(dist * 64. - uShT * 2.7 + wetNn.x * 4.) * exp(-dist * 8.) * smoothstep(0., .03, dist) * uShoreK.w * .3; }
+    void wetRipple(vec2 xz, inout vec2 n) { wetRippleUv((xz - uShoreBox.xy) * uShoreBox.zw, xz, n); }
     void wetEdge(vec2 xz, inout vec3 c, inout float a, vec3 lit) { float dep = wetSh.r * uShoreK.y + wetLift, still = 1. - smoothstep(.012, .05, abs(wetLift)), edge = wetSh.g * uShoreK.x - .006 - .022 * wetLap * (.4 + wetNn.y);
       float foam = (1. - smoothstep(0., .03, edge)) * smoothstep(.25, .75, wetNn.y + .35 * wetLap) * uShoreK.z * still, glint = (1. - smoothstep(.0, .012, abs(edge - .004))) * .5 * uShoreK.z * still;
       a *= smoothstep(0., .03, dep); c = mix(c, uShoreC * lit, clamp(foam + glint, 0., 1.)); a = max(a, clamp(foam * .5 + glint * .6, 0., .8) * smoothstep(-.004, .004, dep + .003)); }`,
