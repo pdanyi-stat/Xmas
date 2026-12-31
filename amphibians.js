@@ -9,7 +9,7 @@ import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
 import { folk as makeFolk } from './amphibian-folk.js?v=33';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=35';
-import { care as makeCare } from './amphibian-care.js?v=47';
+import { care as makeCare } from './amphibian-care.js?v=48';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=32';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=32';
@@ -508,8 +508,12 @@ ${toned}
   }
   /** Is she on her way in? Then the room is loaded, and only then: with every room in memory at once the tablet's browser gives up. */
   const sought = () => I.at !== 'hall' || I.go.length > 0 || player.z < -3.9 && Math.abs(player.x) < 1.7 && Math.cos(player.yaw) > 0.3; let gone = 0;
-  function build(dt, may) {
-    if (I.ready) { gone = dt === undefined || sought() ? 0 : gone + dt; if (gone > 2.5) rest(); return; } if (dt !== undefined && !sought()) return; const shut = I.at === 'lock' || dt === undefined, most = shut ? 24 : 6;   // behind closed doors there is time for more
+  /** While she is in the basement: the room's own pieces are made in the page, a big one when she stands still or every gap seconds, so that only the graphics chip is left for the stairs. Nothing goes on the chip here: that waits for claim(), as always. */
+  const AH = { x: 0, z: 0, yaw: 0, pitch: 0, still: 0, t: 0 };
+  function ahead(dt, gap = 2) { if (I.ready || !tasks.length) return; const p = c.player, same = p.x === AH.x && p.z === AH.z && p.yaw === AH.yaw && p.pitch === AH.pitch; Object.assign(AH, { x: p.x, z: p.z, yaw: p.yaw, pitch: p.pitch }); AH.still = same ? AH.still + dt : 0; AH.t += dt;
+    if (!tasks[0].light) { if (AH.still < 0.25 && AH.t < gap) return; AH.t = 0; } const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < (AH.still > 0.25 ? 30 : 5) && tasks[0].light); if (!tasks.length) c.slim?.(room); c.calm(); }
+  function build(dt, may, ms) {
+    if (I.ready) { gone = dt === undefined || sought() ? 0 : gone + dt; if (gone > 2.5) rest(); return; } if (dt !== undefined && !sought()) return; const shut = I.at === 'lock' || dt === undefined, most = ms || (shut ? 24 : 6);   // behind closed doors there is time for more
     if (tasks.length) { if (!tasks[0].light && !quiet(dt)) return; const t = performance.now(); do tasks.shift()(); while (tasks.length && performance.now() - t < most && (tasks[0].light || shut)); c.calm(); return; }
     if (c.live() && !may && !(I.away && I.seq?.to !== 'hall') || !c.claim('frogs')) return;   // onto the graphics chip only once the room she comes from has left it
     if (!warm) { c.slim?.(room); warm = []; for (const g of [lock, far, c.footprint]) g?.traverse?.(o => { if (o.isMesh || o.isPoints) warm.push([o, g]); }); room.traverse(o => { if (o.isMesh || o.isPoints) warm.push(o); }); paintNight(); }
@@ -521,5 +525,5 @@ ${toned}
   const shutAll = () => { I.seq = null; I.go = []; I.free = ''; I.out = I.in = 0; setOuter(0); setInner(0); setLamp(0); };
   function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; far.visible = true; room.visible = true; return true; }
   function leave() { cross(false); shutAll(); I.at = 'hall'; EYE.k = 0; EYE.h = null; if (c.camera.zoom !== 1) { c.camera.zoom = 1; c.camera.updateProjectionMatrix(); } }
-  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, guestsOf: o => makeGuests({ THREE, c, tex, sheen, canvas, ...o }), prepare: may => build(undefined, may), get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, guestsOf: o => makeGuests({ THREE, c, tex, sheen, canvas, ...o }), prepare: (may, ms) => build(undefined, may, ms), ahead, waiting: () => tasks.length > 0, get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }

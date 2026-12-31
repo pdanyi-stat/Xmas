@@ -7,19 +7,19 @@
    ════════════════════════════════════════════════════════════════════ */
 import { anatomy } from './clinic-bodies.js?v=2';
 import { scanners } from './clinic-scans.js?v=3';
-import { rescueTurtle } from './clinic-turtle.js?v=10';
-import { printer, PLASTICS } from './keepers-printer.js?v=8';
-import { pen } from './keepers-pen.js?v=3';
+import { rescueTurtle } from './clinic-turtle.js?v=11';
+import { printer, PLASTICS } from './keepers-printer.js?v=9';
+import { pen } from './keepers-pen.js?v=4';
 import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=7';
 import { imaging } from './keepers-imaging.js?v=8';
-import { steps } from './keepers-steps.js?v=2';
-import { care } from './keepers-care.js?v=8';
+import { steps } from './keepers-steps.js?v=3';
+import { care } from './keepers-care.js?v=9';
 import { clinicPatients } from './keepers-patients.js?v=19';
 import { dueBack, VISITOR } from './keepers-visits.js?v=11';
 import { illness } from './keepers-needs.js?v=10';
 import { book } from './keepers-book.js?v=1';
 import { records } from './keepers-records.js?v=10';
-import { hatchery } from './keepers-hatch.js?v=2';
+import { hatchery } from './keepers-hatch.js?v=3';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 /** The door in the scan room's east wall, to the incubator room (keepers-hatch.js). */
 const HD = { x: 19.05, z: -14.08, w: 0.43, h: 2.1 };
@@ -259,7 +259,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
     JAM.length = 0; const jam = (D, q, v) => { if (!ht?.G.visible || ht.S.at !== 'keep' || ht.S.held) return false; const p = ht.G.position, hx = D.x - D.w, a0 = 1.55 * ease(q), a = 1.55 * ease(v), l = D.w * 2, near = w => { const ux = Math.cos(w), uz = -Math.sin(w), t = clamp((p.x - hx) * ux + (p.z - D.z) * uz, 0, l); return Math.hypot(p.x - hx - ux * t, p.z - D.z - uz * t); }; if (near(a) > 0.24 || near(a) > near(a0) + 1e-4) return false; JAM.push([hx + Math.cos(a0) * D.w, D.z - Math.sin(a0) * D.w, 0.42]); return true; };
     const open1 = (want1 || by(DOOR, 'one')) && (Q.one > 0 || ready(14)); if (want1 && !open1 && Q.one === 0) { if ((T.wait = (T.wait || 0) - dt) <= 0) { T.wait = 4.5; c.say('The vets are getting the clinic ready for you. One moment!'); } } else T.wait = 0.15; for (const [k, want, D, b, G, s] of [['one', open1, DOOR, bar1, door1, 1], ['two', want2 || by(D2, 'two'), D2, bar2, door2, 1]]) { if (!G) continue; let v = clamp(Q[k] + (want ? dt : -dt) / 0.55, 0, 1); if (v !== Q[k] && jam(D, Q[k], v)) v = Q[k]; if (v !== Q[k]) { if (Q[k] === 0) c.sound('click'); if (v === 0) c.sound('tap'); Q[k] = v; G.rotation.y = s * 1.55 * ease(v); } shut(b, D, Q[k] < 0.6); }
   }
-  const enter = () => [{ x: DOOR.x, z: -5.72, yaw: 0, clinic: true, when: () => true }, { x: DOOR.x, z: -7.02, yaw: 0, clinic: true, when: () => Q.one > 0.9 }, { ...hello(), when: () => true }], leave = () => [{ x: DOOR.x, z: -7.02, yaw: Math.PI, clinic: true, when: () => true }, { x: DOOR.x, z: -5.5, yaw: Math.PI, clinic: true, when: () => Q.one > 0.9 }], toScans = () => [{ x: D2.x, z: -10.85, yaw: 0, scans: true, when: () => true }, { x: D2.x, z: -12.55, yaw: 0, scans: true, when: () => Q.two > 0.9 }, { x: 16.5, z: -13.35, yaw: 0, pitch: -0.05, when: () => true }], toWard = (end = { x: 16.2, z: -8.6, yaw: 0, pitch: -0.1 }) => [{ x: D2.x, z: -12.55, yaw: Math.PI, scans: true, when: () => true }, { x: D2.x, z: -10.85, yaw: Math.PI, scans: true, when: () => Q.two > 0.9 }, { ...end, when: () => true }];
+  const enter = () => [{ x: DOOR.x, z: -5.72, yaw: 0, clinic: true, when: () => true }, { x: DOOR.x, z: -7.02, yaw: 0, clinic: true, when: () => Q.one > 0.9 }, { ...hello(), when: () => true, get clinic() { return player.z > -8; } }], leave = () => [{ x: DOOR.x, z: -7.02, yaw: Math.PI, clinic: true, when: () => true }, { x: DOOR.x, z: -5.5, yaw: Math.PI, clinic: true, when: () => Q.one > 0.9 }], toScans = () => [{ x: D2.x, z: -10.85, yaw: 0, scans: true, when: () => true }, { x: D2.x, z: -12.55, yaw: 0, scans: true, when: () => Q.two > 0.9 }, { x: 16.5, z: -13.35, yaw: 0, pitch: -0.05, when: () => true }], toWard = (end = { x: 16.2, z: -8.6, yaw: 0, pitch: -0.1 }) => [{ x: D2.x, z: -12.55, yaw: Math.PI, scans: true, when: () => true }, { x: D2.x, z: -10.85, yaw: Math.PI, scans: true, when: () => Q.two > 0.9 }, { ...end, when: () => true }];
   const hello = () => ({ x: 17.7, z: -9.05, yaw: -0.1, pitch: -0.52 });
   const beside = () => { const p = T.G.position; return R.at === 'pen' ? { x: clamp(p.x, PEN.x0 + 0.25, 18.5), z: PEN.z1 + 0.52, yaw: 0, pitch: -0.86 } : null; };
   const doorHit = (ray, D) => { const t = (D.z - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t - F; return t > 0 && Math.abs(x - D.x) < D.w + 0.1 && y > 0 && y < D.h + 0.35 ? t : 0; };
@@ -319,7 +319,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   /* The house turtle in the halls. It is fetched and built only when the story is finished. */
   let stairs = null; const H = { on: null, busy: false, wait: 0 }, tale0 = () => tale ? tale.S : H.rows ||= skipTo(readStory(c.clinicRows?.()), c);
   const giants = () => c.giants?.(), zone = here => { if (c.dusky()) return 'off'; const { x, z } = player; if (here) return z > c.indoor - 0.9 ? 'out' : 'hall'; if (giants()?.away) return giants().free ? 'giants' : 'off'; if (c.amph()?.away) return c.climbing() ? 'stairs' : 'amph'; if (x > 28 || c.climbing() && x < 14 && z < -6.2 || x < 14 && z < -6.49) return 'stairs'; return z > 0.6 && x > 12 && vipers?.()?.made && /carry|home|clean|lock|back/.test(vipers().G.phase) ? 'vault' : 'keep'; };
-  const neck = (x, z) => giants() && x < -8.8 && x > -14.8 && Math.abs(z + 15.85) < 0.55, rooms = { hall: { scene: () => c.scene, day: () => 1 }, keep: { scene: () => stage, day: () => 1 }, amph: { scene: () => c.amph().stage, day: () => c.amph().day.value, free: (x, z, r) => neck(x, z) || c.amph().free(x, z, r) }, giants: { scene: () => giants().stage, day: () => giants().day.value, free: (x, z, r) => neck(x, z) || giants().free(x, z, r) } };
+  const neck = (x, z) => giants() && x < -8.8 && x > -14.8 && Math.abs(z + 15.85) < 0.55, rooms = { hall: { scene: () => c.scene, day: () => 1 }, keep: { scene: () => stage, day: () => 1 }, amph: { scene: () => c.amph().stage, day: () => c.amph().day.value, free: (x, z, r) => neck(x, z) || c.amph().free(x, z, r) }, giants: { scene: () => giants().stage, day: () => giants().day.value, free: (x, z, r) => neck(x, z) || giants().free(x, z, r), lift: (x, z) => giants()?.lift?.(x, z) || 0 } };
   /** The window of the animal that is due says so, and while it is here its place there is empty. */
   const GONE = { t: 0, key: '' }; let held = [], day = +new URLSearchParams(location.search).get('day');
   const NEED = illness({ c, on: () => (c.trial === 'clinic' ? day > 16 && day < 20 : c.visits && !c.trial) && tale0().day > 3, trial: c.trial === 'clinic' && ({ 17: { id: 'gila', wait: 1e9 }, 18: { id: 'leaf', wait: 20 } }[day] || {}), visiting: () => !!ill?.P.on, inWard: () => made && inside() });
@@ -333,7 +333,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   function hall(dt, here) {
     windows(dt); NEED.step(dt); hatch.tell(dt);
     REST.t = made && (here || c.amph()?.away || c.giants?.()?.away) && !stairs?.on ? REST.t + dt : 0; if (REST.t > 2.5 && !REST.on) rest(); else if (made && !REST.t) REST.on = false;
-    if (!H.on) { if (H.busy || (H.wait -= dt) > 0 || !c.route) return; H.wait = 1; if (tale0().day < 4) return; H.busy = true; import('./house-turtle.js?v=17').then(m => { H.made = JSON.stringify(tale0().made.cart); H.on = m.houseTurtle({ c, F, rooms, made: () => tale0().made.cart, colors: PLASTICS, name: () => tale0().name || 'The turtle', rows: () => c.clinicRows?.() || [], note: t => c.clinicNote?.(t), lit: () => made, leaf: (x, z) => [[DOOR, 'one'], [D2, 'two']].some(([D, k]) => { if (Math.abs(z - D.z) > 1.2 || Math.abs(x - D.x) > 1.5) return false; const a = 1.55 * ease(Q[k]), hx = D.x - D.w, ux = Math.cos(a), uz = -Math.sin(a), t = clamp((x - hx) * ux + (z - D.z) * uz, 0, D.w * 2); return Math.hypot(x - hx - ux * t, z - D.z - uz * t) < 0.2; }), others: () => [...JAM, ...(made && inside() ? hands.C.road() : []), ...(H.on?.S.at === 'giants' && giants()?.keepAway?.(H.on) || [])] }); }).catch(() => { H.busy = false; H.wait = 20; }); return; }
+    if (!H.on) { if (H.busy || (H.wait -= dt) > 0 || !c.route) return; H.wait = 1; if (tale0().day < 4) return; H.busy = true; import('./house-turtle.js?v=18').then(m => { H.made = JSON.stringify(tale0().made.cart); H.on = m.houseTurtle({ c, F, rooms, made: () => tale0().made.cart, colors: PLASTICS, name: () => tale0().name || 'The turtle', rows: () => c.clinicRows?.() || [], note: t => c.clinicNote?.(t), lit: () => made, leaf: (x, z) => [[DOOR, 'one'], [D2, 'two']].some(([D, k]) => { if (Math.abs(z - D.z) > 1.2 || Math.abs(x - D.x) > 1.5) return false; const a = 1.55 * ease(Q[k]), hx = D.x - D.w, ux = Math.cos(a), uz = -Math.sin(a), t = clamp((x - hx) * ux + (z - D.z) * uz, 0, D.w * 2); return Math.hypot(x - hx - ux * t, z - D.z - uz * t) < 0.2; }), others: () => [...JAM, ...(made && inside() ? hands.C.road() : []), ...(H.on?.S.at === 'giants' && giants()?.keepAway?.(H.on) || [])] }); }).catch(() => { H.busy = false; H.wait = 20; }); return; }
     if (H.made !== JSON.stringify(tale0().made.cart)) { H.made = JSON.stringify(tale0().made.cart); H.on.dress(); } if (made && !stairs?.on) together(dt); const at = zone(here); if (!stairs && tale0().day > 3) stairs = steps({ THREE, c, F, K: surfaces() || K, box, soft, put, group, gates, pack: apart, paper, soften, stage, house: () => H.on, name: () => tale0().name || 'The turtle', note: t => c.clinicNote?.(t), rows: () => c.clinicRows?.() || [], say, hands: () => hands, ready: () => build(), inWard: inside, led: () => !!go()[0]?.stairs, calmNow: on => { const G = cellar?.()?.G; return !(c.busy() || cart?.() || G && (G.trip?.size || G.br?.some(b => !b) || G.main === 0) || !on && (go().length || sick() && ill.R.path)); } }); stairs?.step(dt, at); H.on.step(dt, at);
   }
   /** There is only one turtle. In the clinic it is either the patient on the table, in its pen or on the little cart, or the one that rolls along with her. */
