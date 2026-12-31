@@ -21,6 +21,12 @@
    13 Saint Louis Zoo animal pages (spider tortoise lays one egg; which snakes bear live young), as used on the approved ailments page.
    14 Electroretinography, ocular ultrasonography, and phacoemulsification of bilateral cataracts in two juvenile loggerhead sea turtles. Animals 2023. PMC10383404; Colitz CMH et al. Phacoemulsification in an adult Savannah monitor lizard. Vet Ophthalmol 2002;5:207. doi:10.1046/j.1463-5224.2002.00233.x
    15 Exotics advanced imaging. Royal Veterinary College, Clinical Connections. rvc.ac.uk/clinical-connections/exotics-advanced-imaging (an air-filled ear space filled with soft tissue on one side; shown there in a rabbit, the sign is the same)
+   16 Radiographic diagnosis of metabolic bone disease in captive mountain chicken frogs. Zoo Biol. doi:10.1002/zoo.20322 (folding breaks in nearly all thigh and shin bones)
+   17 Radiographs and CT of the Euphrates softshell turtle. Vet Res Forum 2016;7:117. PMC4959339 (toe bones, three claws, ribs that reach past the bony disc)
+   18 Ultrasound of pregnancy in boas. Animals 2021;11:3069. PMC8614324
+   Used for the bodies only: University of Illinois Wildlife Medical Clinic, Turtle radiography; Distler et al., growth of the tortoise shell, Salamandra 2015;
+   19 Ultrasound of the eastern hellbender. J Zoo Wildl Med 2025 (blood of amphibians is as bright as the heart muscle; a thin dark rim of fluid around the heart)
+   20 Digimorph, Pseudopus (Ophisaurus) apodus, CT of a whole animal: bony plates in the skin from head to tail
    ════════════════════════════════════════════════════════════════════ */
 /** name: the trouble in the menu. one: what was wrong. two: how the picture shows it. Each [for her, in vet words]. nowhere: no one spot to ring. */
 export const NOTES = {
@@ -39,25 +45,25 @@ export const NOTES = {
   egg: { name: 'A stuck egg', src: [1, 8],
     one: ['She had laid her eggs, but she still pushed and turned. One last egg was stuck inside. Medicine and a warm bath helped it come out.', 'A retained egg after laying (dystocia, or egg binding). First treated with warmth, fluids and medication; an operation only if that fails.'],
     two: ['Follow the long backbone with all its ribs. Near the tail end lies one smooth oval shape. That is the egg.', 'Snake eggs have thin, leathery shells with little calcium. On a radiograph an egg is a soft oval shadow, not a bright ring like a tortoise egg.'] },
-  bones: { name: 'Thin, soft bones', src: [1, 10],
+  bones: { name: 'Thin, soft bones', src: [1, 10, 16],
     one: ['It hopped less than before. Its leg bones were thin and soft. It needed more calcium, and a lamp with light like sunshine.', 'Nutritional metabolic bone disease: too little calcium, vitamin D3 or UVB light, so the body takes calcium out of its own bones.'],
-    two: ['Strong bones look bright white, with a thick edge. These leg bones look gray and thin, almost like the muscle around them.', 'Radiographs show low bone density and thin cortices: bone looks nearly as faint as soft tissue. Bad cases have bent bones or folding fractures.'] },
+    two: ['Strong bones look bright white, with a thick edge. These leg bones look gray and thin, almost like the muscle around them. One thigh bone has a little fold in it.', 'Radiographs show low bone density and thin cortices: bone looks nearly as faint as soft tissue. One thigh bone (femur) has a folding fracture, the usual sign of this in frogs.'] },
   toe: { name: 'A tiny break in a toe', src: [1, 12],
-    one: ['It held up one toe and would not step on it. A tiny bone in that toe had a break. With rest, it healed all by itself.', 'A small, stable fracture of a toe bone (phalanx). Rest is the whole treatment. A later X-ray checks that new bone has bridged the break.'],
-    two: ['Look at the long toes of the back feet, one at a time. Each little bone should be a whole white stick. One has a dark line across it.', 'A thin dark line across one phalanx, with the pieces still in line. On the follow-up film new bone (callus) crosses the line.'] },
+    one: ['It held up one toe and would not step on it. A tiny bone in that toe had a break. With rest, it healed all by itself.', 'A small, stable fracture of the long bone at the base of one toe (metatarsal). Rest is the whole treatment. A later X-ray checks that new bone has bridged the break.'],
+    two: ['Look at the long toes of the back feet, one at a time. Each little bone should be a whole white stick. One has a dark line across it.', 'A thin dark line across one metatarsal, with the pieces still in line. On the follow-up film new bone (callus) crosses the line.'] },
   eggs: { name: 'Eggs in her pouch (not ill)', src: [8],
     one: ['She looked extra round, with bumps on her back. They were eggs! This frog carries her eggs in a pouch on her back. She was not ill at all.', 'Normal brooding in a marsupial frog (Gastrotheca): the eggs develop inside a pouch of skin on the back. No treatment, only quiet and moisture.'],
     two: ['On the ultrasound each egg is a small round ball. They sit in a row just under the skin of her back, not deep in her tummy.', 'Several round structures of equal size just under the skin of the back, outside the body cavity. Their place tells pouch eggs from eggs still in the ovary.'] },
   bones1: { name: 'First X-ray (not ill)', src: [1],
     one: ['The baby tortoise was not ill. It was old enough for its very first X-ray, to see how its bones grow.', 'A first (baseline) radiograph of a healthy young tortoise. It is kept to compare with later ones, for bone density and shell growth.'],
-    two: ['Find the long line down the middle. That is the backbone. It is joined to the shell, so a tortoise can never crawl out of its shell.', 'The backbone and ribs are fused with the bony plates of the upper shell. In a young tortoise the bones are thin and the gaps between plates are normal.'] },
+    two: ['Find the long line down the middle. That is the backbone. It is joined to the shell, so a tortoise can never crawl out of its shell.', 'The backbone and ribs are fused with the bony plates of the upper shell. In a young tortoise the plates are thin, and the gaps between them, crossed only by the ribs, are normal.'] },
   cold: { name: 'A wet lung', src: [2, 3],
     one: ['It breathed with a rattle, with its mouth open. Parts of its long lung were wet inside. Warm mist and medicine helped, for many weeks.', 'Pneumonia. Fluid pools in the one long lung because snakes cannot cough well. Treatment is long: medication, mist and a warmer home.'],
     two: ['On a CT, air is black. A healthy lung is a black tube with a thin wall. Wet spots look gray and fill part of the tube.', 'CT shows gray, soft-tissue areas and thicker walls inside the air-filled lung. For finding and following snake pneumonia it is better than radiographs.'] },
   jam: { name: 'A blocked tummy', src: [8],
     one: ['Its tummy was very full, and no droppings came. Old, dry droppings were stuck near the tail end. A warm bath and a drink got things moving.', 'Constipation (impaction of the last part of the gut), often from too little water, warmth or exercise. Treated with warm soaks and fluids.'],
     two: ['Near the tail, the X-ray shows a row of firm lumps. They are brighter than the soft tummy around them, and they sit right where the gut ends.', 'Dense, sharply edged material packed in the last part of the gut, more opaque than normal soft tissue.'] },
-  babies: { name: 'Babies inside (not ill)', src: [7, 13],
+  babies: { name: 'Babies inside (not ill)', src: [7, 13, 18],
     one: ['She looked very round. Inside were babies! This kind of snake does not lay eggs. Her young are born alive. She was not ill at all.', 'Pregnancy in a live-bearing (viviparous) snake. The young grow inside the mother and are born alive.'],
     two: ['Each baby is curled up in its own little bubble. Look closely: something tiny flickers. That is a heart beating.', 'Ultrasound shows sacs with curled-up young and a beating heart. The heartbeat is how vets know the young are alive.'] },
   towel: { name: 'A swallowed towel', src: [8],
@@ -81,7 +87,7 @@ export const NOTES = {
   nest: { name: 'Eggs inside (not ill)', src: [1],
     one: ['She dug holes and looked wide. A whole bunch of eggs was inside. Not ill at all! She needed loose, deep soil to dig in.', 'A female ready to lay. Without a good place to dig, reptiles may hold their eggs. So the help is the right nest.'],
     two: ['Count them! Each egg is a round shape with a thin bright edge. They fill the back half of her tummy.', 'Several round shapes of equal size with thin mineralised walls: a normal female with eggs. Vets check their number, size and shape.'] },
-  tilt: { name: 'A heavy lung', src: [4, 2],
+  tilt: { name: 'A heavy lung', src: [4, 2, 17],
     one: ['It swam with one side low. One lung was gray and heavy inside, so that side sank. Medicine, warmth and clean water helped.', 'Pneumonia of one lung. A turtle floats level with the air in its lungs, so a lung with fluid in it makes the turtle tilt.'],
     two: ['On the CT, air is black. One lung is black and full of air. The other is gray: it holds less air, so it floats less.', 'CT shows one lung with soft-tissue density and less air. Uneven air in the two lungs explains the crooked swimming.'] },
   oneegg: { name: 'An egg inside (not ill)', src: [1, 13],
@@ -120,9 +126,9 @@ export const NOTES = {
   'w:eggs': { name: 'Eggs inside (not ill)', src: [1],
     one: ['Gray\u2019s monitor dug a lot and looked rounder. Inside were nine eggs in a row. No illness! It got a hollow log to lay them in.', 'A female carrying eggs, with normal digging before laying. A fitting place to lay is all she needs.'],
     two: ['Lizard eggs have soft shells, like leather. So they look like a row of soft ovals, not like hard white rings.', 'Several oval shapes of equal size with very thin walls: a normal female lizard with eggs.'] },
-  'w:lay': { name: 'Eggs inside (not ill)', src: [1],
+  'w:lay': { name: 'Eggs inside (not ill)', src: [1, 20],
     one: ['The scheltopusik looked rounder and pushed under things. Inside were about eight eggs. No illness! It got a flat stone to hide under.', 'A female carrying eggs. This legless lizard guards her own clutch, so she is given a hiding place and left alone.'],
-    two: ['It looks like a snake, but it is a lizard without legs. Its eggs show as a row of soft ovals in the back half of its body.', 'Several oval shapes of equal size with very thin walls, in the back part of the body cavity: a normal female with eggs.']  },
+    two: ['It looks like a snake, but it is a lizard without legs. Its skin is full of tiny bony plates, like armor. The eggs show as two rows of soft ovals.', 'Several oval shapes of equal size with very thin walls, in the back part of the body cavity, seen through the bony plates of the skin (osteoderms): a normal female with eggs.']  },
   'w:ear': { name: 'Germs in one ear', src: [15, 8],
     one: ['The big alligator kept rolling its head in the water. One ear had germs in it. Medicine hidden in its meat cleared it up.', 'A middle ear infection on one side. Treated with a course of medication by mouth, and checked until the ear is clear again.'],
     two: ['Ears are full of air, and air looks dark. One ear is dark and clear. The other is gray inside: something fills it.', 'The air-filled middle ear is filled with soft-tissue grey on one side, while the other side stays dark. Comparing left with right is how it is found.'] },
@@ -137,8 +143,8 @@ export const KINDS = { wagon: {
   knees: { scan: 'xray', body: (q, sick) => q.leg({ kind: 'komodo', sore: sick ? 0.45 : 0, worn: sick ? 1 : 0 }) },
   ball: { scan: 'xray', up: true, body: (q, sick) => q.gator({ toy: sick ? 1 : 0 }) },
   stones: { scan: 'ct', flat: true, body: (q, sick) => q.gator({ L: 150, stones: sick ? 9 : 0, slim: 0.9 }) },
-  ear: { scan: 'xray', up: true, say: 'Head picture', body: (q, sick) => q.gator({ ear: sick ? 1 : 0 }) },
-  eye: { scan: 'xray', up: true, say: 'Eye picture', body: (q, sick) => q.gator({ L: 150, cloudy: sick ? 1 : 0, slim: 0.9 }) },
+  ear: { scan: 'xray', up: true, say: 'Head picture', body: (q, sick) => q.gator({ ear: sick ? 1 : -1 }) },
+  eye: { scan: 'echo', say: 'Eye ultrasound', body: (q, sick) => q.eye({ cloudy: sick ? 1 : 0 }) },
   eggs: { scan: 'xray', up: true, body: (q, sick) => q.lizard({ L: 150, eggs: sick ? 9 : 0 }) },
   lay: { scan: 'xray', up: true, body: (q, sick) => q.lizard({ L: 110, legs: 0, eggs: sick ? 8 : 0 }) } } };
 
