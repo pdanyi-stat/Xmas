@@ -9,7 +9,7 @@
    With a shell brush in her hand, a tap brushes its shell instead (see THE BRUSH).
    ════════════════════════════════════════════════════════════════════ */
 import { anatomy } from './clinic-bodies.js?v=2';
-import { rescueTurtle } from './clinic-turtle.js?v=8';
+import { rescueTurtle } from './clinic-turtle.js?v=9';
 export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows = () => [], note }) {
   const { THREE, player, camera, solids } = c, { clamp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), turn = (a, b, q) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * q, R = 0.17;
   // A little larger than life, to be found on a wide floor
