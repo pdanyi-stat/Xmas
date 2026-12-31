@@ -6,7 +6,7 @@
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
 import { homes as makeHomes } from './giants-homes.js?v=10';
 import { animals as makeAnimals } from './giants-animals.js?v=22';
-import { care as makeCare } from './giants-care.js?v=17';
+import { care as makeCare } from './giants-care.js?v=18';
 import { ways, loose } from './giants-escape.js?v=2';
 import { vetWagon } from './giants-vet.js?v=11';
 
