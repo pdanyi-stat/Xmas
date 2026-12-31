@@ -14,7 +14,7 @@
    Rules kept: it rests on what is under it, it never passes through a wall while carried, it is never drawn in two places.
    ════════════════════════════════════════════════════════════════════ */
 export function props(k) {
-  const { THREE, c, F, V, mat, paper, player } = k, { put, limb, apart } = c.kit, { clamp, lerp, smoothstep: S } = THREE.MathUtils, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif';
+  const { THREE, c, F, V, mat, paper, player, cart } = k, { put, limb, apart } = c.kit, { clamp, lerp, smoothstep: S } = THREE.MathUtils, FF = 'Fredoka, "IBM Plex Sans", system-ui, sans-serif';
   const camera = c.camera, PAINT = mat('#ffffff', { vertexColors: true, gloss: 0.34, grit: 0 }), CLOTH = mat('#ffffff', { vertexColors: true, gloss: 0.05, grit: 0.28 }), METAL = mat('#ffffff', { vertexColors: true, gloss: 0.95, grit: 0 }), ROUGH = mat('#ffffff', { vertexColors: true, gloss: 0, grit: 0.75 });
   const shade = new THREE.MeshBasicMaterial({ map: c.halo, color: '#000', transparent: true, opacity: 0.42, depthWrite: false });
   const col = new THREE.Color();
@@ -186,6 +186,26 @@ export function props(k) {
   /** It stands in its place: the peg is taken, its shadow lies under it only on a floor or a shelf. */
   function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs; p.state = 'rest'; p.G.scale.setScalar(1); p.far = undefined; }
   const fitsPeg = (def, g) => g.kind === 'hook' || def.hook ? g.kind === 'hook' && !!def.hook : g.kind === 'bracket' ? !!def.bracket : g.kind === 'nail' ? !!def.wall : !def.bracket && !def.wall && !!(def.hangs || def.peg);
+  /** The food cart comes through: its outline is a middle (cx, cz), a way ahead (fx, fz) and half its length and width. A thing standing on the floor there slides off along the nearest side of it, no further than `most`, and with `go` it really does.
+      False when one of them has nowhere to slide to: then the cart must stop. */
+  const FEET = 0.8;   // of a thing's r: how near the cart may come to its middle
+  const gap = (o, x, z) => { const a = x - o.cx, b = z - o.cz, u = Math.abs(a * o.fx + b * o.fz) - o.hl, v = Math.abs(b * o.fx - a * o.fz) - o.w; return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v); };
+  function shove(o, where, most, go = false) {
+    const R = ROOMS[where]; if (!R?.floor) return true;
+    for (const p of LIST) {
+      if (p.where !== where || p === held) continue; const q = p.state === 'rest' ? p.rest : p.to; if (!q || q.peg !== undefined || q.top !== undefined) continue; const r = p.def.r + 0.01; if (gap(o, q.x, q.z) >= r - 1e-6) continue; if (p.fixed || p.state !== 'rest') return false;
+      const a = q.x - o.cx, b = q.z - o.cz, u = a * o.fx + b * o.fz, v = b * o.fx - a * o.fz, [x0, x1, z0, z1] = R.floor, k = p.def.r * FEET;
+      const to = [[1, v], [-1, v], [u, 1, 1], [u, -1, 1]].map(([s, t, side]) => side ? [u, t * (o.w + r)] : [s * (o.hl + r), v]).map(([s, t]) => [o.cx + o.fx * s - o.fz * t, o.cz + o.fz * s + o.fx * t, Math.hypot(s - u, t - v)]).filter(([x, z, d]) => d <= most && x > x0 + k && x < x1 - k && z > z0 + k && z < z1 - k && c.free(x, z, k) && R.keep(x, z, p.def.r) && !near(x, z, k, p)).sort((m, n) => m[2] - n[2])[0];
+      if (!to) return false; if (go) { p.G.position.x += to[0] - p.rest.x; p.G.position.z += to[1] - p.rest.z; p.rest.x = to[0]; p.rest.z = to[1]; if (!(p.slide > 0)) p.slide = 0.1; if (clock - (nudge.t || -9) > 1.4) { nudge.t = clock; c.sound('swish'); } }
+    } return true;
+  }
+  /** The cart is about to roll by itself over these outlines: a thing standing in its way slides to the nearest free spot beside them first, and never through the cart itself (the first outline). */
+  function clearWay(outs, where) {
+    const R = ROOMS[where]; if (!R?.floor) return;
+    for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed || p.rest.peg !== undefined || p.rest.top !== undefined) continue; const r = p.def.r + 0.03, k = p.def.r * FEET, [x0, x1, z0, z1] = R.floor; if (outs.every(o => gap(o, p.rest.x, p.rest.z) >= r)) continue;
+      let best = null, d = 9; for (let x = x0 + k; x < x1 - k; x += 0.08) for (let z = z0 + k; z < z1 - k; z += 0.08) { const m = Math.hypot(x - p.rest.x, z - p.rest.z); if (m >= d || !c.free(x, z, k) || !R.keep(x, z, p.def.r) || near(x, z, k, p) || Math.hypot(x - player.x, z - player.z) < player.r + k || outs.some(o => gap(o, x, z) < r) || [0.25, 0.5, 0.75].some(t => gap(outs[0], p.rest.x + (x - p.rest.x) * t, p.rest.z + (z - p.rest.z) * t) < p.def.r)) continue; d = m; best = [x, z]; }
+      if (best) { p.rest.x = best[0]; p.rest.z = best[1]; p.slide = 1.4; p.soft = true; c.sound('swish'); } }
+  }
   const near = (x, z, r, me) => LIST.some(q => q !== me && q.state === 'rest' && q.rest.peg === undefined && Math.hypot(q.rest.x - x, q.rest.z - z) < r + q.def.r * 0.85);
   /** A place for the thing in her hand under this tap: a free peg that suits it, a shelf or counter, or the floor. */
   function placeAt(ray, p) {
@@ -193,7 +213,7 @@ export function props(k) {
     R.pegs.forEach((g, i) => { if (g.by && g.by !== p || !fitsPeg(D, g)) return; hit.set(g.x, g.y - (D.hangs ? 0.3 : 0.08), g.z); const q = ray.distanceSqToPoint(hit), m = hit.distanceTo(ray.origin); if (q < (D.hangs ? 0.1 : 0.05) && m - 3 < d) { d = m - 3; best = { peg: i }; } });
     if (D.pegOnly || D.hangs) return best || (D.hangs ? { no: D.hook ? 'That hangs on the hooks. Tap a free pair of hooks.' : 'That hangs on a peg. Tap a free peg.' } : null);
     if (!D.floorOnly) R.tops.forEach((t, i) => { const u = (t.y - ray.origin.y) / ray.direction.y; if (u <= 0 || u > d + 3) return; const x = ray.origin.x + ray.direction.x * u, z = ray.origin.z + ray.direction.z * u, m = 0.03; if (x < t.x0 - m || x > t.x1 + m || z < t.z0 - m || z > t.z1 + m) return; const r = Math.min(D.r * 0.7, (t.x1 - t.x0) / 2 - 0.005, (t.z1 - t.z0) / 2 - 0.005), X = clamp(x, t.x0 + r, t.x1 - r), Z = clamp(z, t.z0 + r, t.z1 - r); if (near(X, Z, D.r * 0.85, p)) return; if (u - 1 < d) { d = u - 1; best = { top: i, x: X, z: Z }; } });
-    const u = (F - ray.origin.y) / ray.direction.y; if (u > 0 && u < d && R.floor) { const [x0, x1, z0, z1] = R.floor, x = ray.origin.x + ray.direction.x * u, z = ray.origin.z + ray.direction.z * u, r = D.r; if (x > x0 && x < x1 && z > z0 && z < z1) { const X = clamp(x, x0 + r + 0.03, x1 - r - 0.03), Z = clamp(z, z0 + r + 0.03, z1 - r - 0.03); if (c.free(X, Z, r + 0.02) && R.keep(X, Z, r) && !near(X, Z, r, p)) best = { x: X, z: Z }; else if (!best) best = { no: 'No room for it there.' }; } }
+    const u = (F - ray.origin.y) / ray.direction.y; if (u > 0 && u < d && R.floor) { const [x0, x1, z0, z1] = R.floor, x = ray.origin.x + ray.direction.x * u, z = ray.origin.z + ray.direction.z * u, r = D.r; if (x > x0 && x < x1 && z > z0 && z < z1) { const X = clamp(x, x0 + r + 0.03, x1 - r - 0.03), Z = clamp(z, z0 + r + 0.03, z1 - r - 0.03); if (c.free(X, Z, r + 0.02) && R.keep(X, Z, r) && !near(X, Z, r, p) && !(cart?.(X, Z) < r + 0.02)) best = { x: X, z: Z }; else if (!best) best = { no: 'No room for it there.' }; } }
     return best;
   }
   /** Where she stands to reach a spot: a step short of it on her side, wherever the floor is free. */
@@ -286,12 +306,12 @@ export function props(k) {
   function nudge(p, R) {
     const dx = p.rest.x - player.x, dz = p.rest.z - player.z, d = Math.hypot(dx, dz), need = player.r * 0.8 + p.def.r * 0.75; if (d >= need) return;
     const a0 = d > 0.02 ? Math.atan2(dx, dz) : player.yaw + Math.PI, [x0, x1, z0, z1] = R.floor, r = p.def.r * 0.75;
-    for (const q of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) { const X = player.x + Math.sin(a0 + q) * (need + 0.012), Z = player.z + Math.cos(a0 + q) * (need + 0.012); if (X < x0 + r || X > x1 - r || Z < z0 + r || Z > z1 - r || !c.free(X, Z, r) || !R.keep(X, Z, p.def.r) || near(X, Z, p.def.r * 0.8, p)) continue;
+    for (const q of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) { const X = player.x + Math.sin(a0 + q) * (need + 0.012), Z = player.z + Math.cos(a0 + q) * (need + 0.012); if (X < x0 + r || X > x1 - r || Z < z0 + r || Z > z1 - r || !c.free(X, Z, r) || !R.keep(X, Z, p.def.r) || near(X, Z, p.def.r * 0.8, p) || cart?.(X, Z) < p.def.r + 0.01) continue;
       p.rest.x = X; p.rest.z = Z; p.slide = 0.5; if (clock - (nudge.t || -9) > 1.4) { nudge.t = clock; c.sound('swish'); } return; }
   }
   function step(dt, where) {
     clock += dt; if (held && held.where !== where) back(held, true);
-    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * 14); p.G.position.x += (p.rest.x - p.G.position.x) * f; p.G.position.z += (p.rest.z - p.G.position.z) * f; if (p.slide <= 0) p.G.position.set(p.rest.x, p.G.position.y, p.rest.z); } }
+    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * (p.soft ? 5 : 14)); p.G.position.x += (p.rest.x - p.G.position.x) * f; p.G.position.z += (p.rest.z - p.G.position.z) * f; if (p.slide <= 0) { p.soft = false; p.G.position.set(p.rest.x, p.G.position.y, p.rest.z); } } }
     for (const p of LIST) { if (p.state === 'rest') continue;
       if (p.where !== where) { if (p.state === 'down') settle(p, p.to); continue; }
       if (p.state === 'lift') { p.t = Math.min(1, p.t + dt / 0.55); const e = S(p.t, 0, 1); handAt(p, H); p.G.position.lerpVectors(p.a.pos, H.pos, e); p.G.position.y += 0.06 * Math.sin(Math.PI * e); p.G.quaternion.slerpQuaternions(p.a.rot, H.rot, e); if (p.t >= 1) p.state = 'held'; }
@@ -301,5 +321,5 @@ export function props(k) {
         p.G.position.lerpVectors(p.a.pos, T2.pos, e); if (peg) { const g = ROOMS[p.where].pegs[p.to.peg], out = 0.1 * Math.sin(Math.PI * Math.min(1, e * 1.15)); p.G.position.x += Math.sin(g.yaw) * out; p.G.position.z += Math.cos(g.yaw) * out; p.G.position.y += 0.03 * Math.sin(Math.PI * e); } else p.G.position.y += 0.05 * Math.sin(Math.PI * e) * (1 - e); p.G.quaternion.slerpQuaternions(p.a.rot, T2.rot, e); if (p.t >= 1) { settle(p, p.to); c.sound(peg || p.def.hangs ? 'rustle' : 'tap'); } }
     }
   }
-  return { room, put: put1, tap, step, back: () => { if (held) back(held, true); }, get held() { return held; }, LIST, ROOMS, KINDS, SOLIDS, HOLD, DBG: { seen, clear, NEAR }, probe: p => { p.G.updateWorldMatrix(true, false); const a = p.G.getWorldPosition(V()), q = p.G.getWorldQuaternion(new THREE.Quaternion()); return seen(SOLIDS[p.where], p, a, q, NEAR) && clear(SOLIDS[p.where], p, a, q, NEAR); }, seat, boxOf, placeAt, PAINT, CLOTH, METAL, ROUGH, tools: { P, bx, rb, lat, cyl, tube, loft, pic, label, words } };
+  return { shove, clearWay, gap, room, put: put1, tap, step, back: () => { if (held) back(held, true); }, get held() { return held; }, LIST, ROOMS, KINDS, SOLIDS, HOLD, probe: p => { p.G.updateWorldMatrix(true, false); const a = p.G.getWorldPosition(V()), q = p.G.getWorldQuaternion(new THREE.Quaternion()); return seen(SOLIDS[p.where], p, a, q, NEAR) && clear(SOLIDS[p.where], p, a, q, NEAR); }, seat, boxOf, placeAt, PAINT, CLOTH, METAL, ROUGH, tools: { P, bx, rb, lat, cyl, tube, loft, pic, label, words } };
 }
