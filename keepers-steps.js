@@ -9,7 +9,7 @@
 export function steps(k) {
   const { THREE, c, F, K, box, soft, put, group, gates, house, name, note, say, hands, calmNow, soften } = k, { clamp, lerp } = THREE.MathUtils, { player, camera } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), ease = q => q * q * (3 - 2 * q);
   // The way down begins behind the kitchen wall. The first tread lies 2 cm below the floor and ends at EDGE; the next one is 18 cm lower and 28 cm deep
-  const X = 12.98, Z0 = -6.48, WALL = -6.4, EDGE = -6.76, WHEEL = 1.9, HANG = { z: EDGE + 0.006, tip: 0.6 }, TOP = { z: -6.02, y: 0 }, STAND = { x: X, z: -5.42, yaw: 0, pitch: -0.7 };
+  const X = 12.98, Z0 = -6.56, WALL = -6.4, EDGE = -6.84, WHEEL = 1.9, HANG = { z: EDGE + 0.006, tip: 0.6 }, TOP = { z: -6.02, y: 0 }, STAND = { x: X, z: -5.42, yaw: 0, pitch: -0.7 };
   const S = { at: HANG.z, on: false, plan: false, told: 0, done: !!k.rows().some(q => q[1] === 'stairs rescued'), last: -1, p: V(X, F, HANG.z), yaw: Math.PI, tip: HANG.tip, roll: 0, spin: 0, open: 0, t: 0, wait: 0 }, force = c.trial === 'clinic' && +new URLSearchParams(location.search).get('day') === 11;
   let gate = null, shade = null;
   /** The little gate at the top of the steps. It opens by itself for her, whichever way she comes. */
@@ -24,7 +24,7 @@ export function steps(k) {
   const near = () => Math.abs(player.x - X) < 1 && player.z < -4 && player.z > -9 && player.x > 12;
   function place() { const h = house(), G = h.G; h.S.held = true; h.S.at = 'keep'; if (G.parent !== k.stage) h.into('keep'); G.visible = true; G.position.copy(S.p); h.S.yaw = S.yaw; h.t.face(S.yaw); G.rotation.order = 'YXZ'; G.rotation.x = S.tip; G.rotation.z = S.roll; shade.visible = S.tip < 0.1; shade.position.set(S.p.x, S.p.y + 0.005, S.p.z); }
   /* It rolls on its two wheels. s: where they stand, tip: how far its nose points down. The rest follows from that, so the wheels never leave the stone or sink into it. */
-  const rung = z => { const q = Z0 - z, r = WHEEL * house().G.scale.x; return q <= 0 ? 0 : q < Math.sqrt(r * r - (r - 0.02) ** 2) ? Math.sqrt(r * r - q * q) - r : -0.02; };
+  const rung = z => { const q = Z0 - z, r = WHEEL * house().G.scale.x; return q <= 0 ? 0 : q < Math.sqrt(r * r - (r - 0.02) ** 2) ? Math.sqrt(r * r - q * q) - r : z < EDGE + 0.04 ? -0.0165 : -0.02; };
   function roll(s, tip) { const k = house().G.scale.x, hub = house().t.HUB(1), y = hub.y * Math.cos(tip) - hub.z * Math.sin(tip), z = hub.y * Math.sin(tip) + hub.z * Math.cos(tip); S.at = s; S.tip = tip; S.p.set(X, F + rung(s) + (WHEEL - y) * k, s + z * k); }
   const flat = () => TOP.z - house().t.HUB(1).z * house().G.scale.x;
   /** Back up over the edge: its belly slides on the edge first, then the front comes up, over the edge and over the sill. */
