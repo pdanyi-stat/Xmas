@@ -5,10 +5,10 @@
    tools from the trolley, and tucks it in. Only what real clinics do for that very illness.
    What is kept: one row in the clinic's own list when an animal is done, "patient <who> done".
    ════════════════════════════════════════════════════════════════════ */
-import { patients as inside } from './clinic-patients.js?v=4';
-import { visits, nextUp, turnOf, dueBack, giantNext, waiting, GIANTS, HALL, WET } from './keepers-visits.js?v=11';
+import { patients as inside } from './clinic-patients.js?v=5';
+import { visits, nextUp, turnOf, dueBack, giantNext, waiting, GIANTS, HALL, WET } from './keepers-visits.js?v=12';
 import { PAGES } from './keepers-book.js?v=1';
-import { cases, AILS, KIND, ailFor, known } from './keepers-cases.js?v=6';
+import { cases, AILS, KIND, ailFor, known } from './keepers-cases.js?v=7';
 export const CASES = ['gila', 'frog', 'tortoise', 'boa', 'bull'];
 /** Which one is next: they take turns, one on every day in the clinic. */
 export function whoToday(rows) { let last = 0, who = ''; for (const q of rows || []) { const [w, a, b] = String(q?.[1] ?? '').split(' '); if (w === 'patient' && b === 'done' && CASES.includes(a) && q[0] >= last) { last = q[0]; who = a; } } return CASES[(CASES.indexOf(who) + 1) % CASES.length]; }

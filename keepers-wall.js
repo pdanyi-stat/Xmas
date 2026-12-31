@@ -11,10 +11,10 @@
    and says it once more in a vet's words (scan-notes.js; the sources are listed there).
    While it is open the game stands still, and only one body is kept in memory.
    ════════════════════════════════════════════════════════════════════ */
-import { readCharts, chartOf } from './keepers-records.js?v=10';
-import { KIND, known } from './keepers-cases.js?v=6';
-import { GIANTS } from './keepers-visits.js?v=11';
-import { NOTES, KINDS, noteFor } from './scan-notes.js?v=1';
+import { readCharts, chartOf } from './keepers-records.js?v=11';
+import { KIND, known } from './keepers-cases.js?v=7';
+import { GIANTS } from './keepers-visits.js?v=12';
+import { NOTES, KINDS, noteFor } from './scan-notes.js?v=2';
 
 const SCAN = { xray: ['X-RAY', 'X-ray'], ct: ['CT', 'CT'], mri: ['MRI', 'MRI'], echo: ['ECHO', 'Ultrasound'] };
 const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -258,7 +258,7 @@ export function scanWall(k) {
 
   /* ── Choosing ────────────────────────────────────────────────────── */
   async function choose(e, quiet) {
-    if (!e) return; if (e.who === 'wagon' && e.scan && !G.giants) { try { const m = await import('./giants-inside.js?v=3'); G.giants = m.inside(THREE, k.A()); } catch { e = { ...e, scan: '' }; } if (!W.on) return; }
+    if (!e) return; if (e.who === 'wagon' && e.scan && !G.giants) { try { const m = await import('./giants-inside.js?v=4'); G.giants = m.inside(THREE, k.A()); } catch { e = { ...e, scan: '' }; } if (!W.on) return; }
     rid(P.geo); rid(P.well); P.geo = P.well = null; G.mapOf = ''; W.cur = e; W.well = false; W.step = 0; W.vet = false;
     P.kind = e.scan; P.wide = WIDE[e.scan] || 1.3; P.d = 0; P.v = 0; P.turn = [0.6, 0.35]; P.t = 0; P.stale = true; Object.assign(Z, { x: 0.5, y: 0.5, k: 1, vx: 0, vy: 0, to: null });
     if (e.scan) { try { body(); P.modes = modesOf(e); P.mode = P.modes[0]?.[0] || ''; if (e.scan === 'ct' && !flatOf(e) && !longOf(e) && e.who !== 'wagon') P.mode = 'slice'; if (e.scan === 'echo') { P.mode = P.modes.find(m => m[0] === 'tummy')?.[0] || P.mode; const l = ends(); P.d = clamp(0.75, ...l.d); } if (e.scan !== 'xray' && hurtOf(body()) && !e.back) aimAtHurt(); } catch (err) { console.warn('scan wall', err); W.cur = e = { ...e, scan: '' }; P.kind = ''; } }

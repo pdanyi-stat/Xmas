@@ -54,7 +54,7 @@ export function vetWagon(K, zoo, care, homes, I) {
   const RING = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 11; g.shadowColor = '#fff'; g.shadowBlur = 8; g.beginPath(); g.arc(64, 64, 46, 0, 7); g.stroke(); const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: '#ff9a1a', transparent: true, depthTest: false, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 10; room.add(m); return m; })();
 
   /* ── The screen ── */
-  let lab = null; async function open() { const [a, b, d] = await Promise.all([import('./clinic-bodies.js?v=2'), import('./clinic-scans.js?v=3'), import('./giants-inside.js?v=3')]); if (!X.on) return; const A = a.anatomy(THREE), seams = A.seams; A.seams = () => ({ scute: [], bony: [] }); const sc = b.scanners(THREE, c.renderer, A); A.seams = seams; lab = { sc, make: d.inside(THREE, A) }; }
+  let lab = null; async function open() { const [a, b, d] = await Promise.all([import('./clinic-bodies.js?v=3'), import('./clinic-scans.js?v=4'), import('./giants-inside.js?v=4')]); if (!X.on) return; const A = a.anatomy(THREE), seams = A.seams; A.seams = () => ({ scute: [], bony: [] }); const sc = b.scanners(THREE, c.renderer, A); A.seams = seams; lab = { sc, make: d.inside(THREE, A) }; }
   /* Zoom ── the same feel as the clinic's screens: what is under the two fingers stays under them, up to six times. While the fingers move the old picture is
      stretched; a moment later that part is made again, sharp. Z: the middle she looks at, in parts of the whole picture, and how many times. */
   const Z = { x: 0.5, y: 0.5, k: 1 }, PT = { x: 0.5, y: 0.5, k: 1, wait: 0 }; let render = null;
