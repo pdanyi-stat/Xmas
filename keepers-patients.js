@@ -192,7 +192,7 @@ export function clinicPatients(k) {
   const WORK = {
     gila: () => { const { knee, foot } = arm(), on = q => L0(...knee.clone().lerp(foot, q).setY(knee.y + (foot.y - knee.y) * q + 0.05 + UP).toArray()), near = () => on(0.5); return [
       calm('Rest a finger beside it. It feels you, even asleep.', 0.12),
-      use('pad', on, { near, at: on, soft: true, time: 2.4, text: 'Roll the soft pad around the sore arm.', act: (u, G) => { G.rotation.y = u * 14; reveal(P.wear.pad, u); }, end: () => reveal(P.wear.pad, 1) }),
+      use('pad', q => on(q).add(wq.set(0, 0.034, 0)), { near, at: on, soft: true, time: 2.4, text: 'Roll the soft pad around the sore arm.', act: (u, G) => { G.rotation.y = u * 14; reveal(P.wear.pad, u); }, end: () => reveal(P.wear.pad, 1) }),
       { kind: 'pull', soft: true, time: 1.8, near, at: q => on(0.45).add(wv.set(0, 0.09 * (1 - q), 0)), text: 'Lower the splint. It is stiff, so the bones can\u2019t move.', begin: () => { TOOLS.splint.G.visible = false; P.wear.splint.visible = true; }, set: q => P.wear.splint.position.set(0, 0.09 * (1 - q), 0) }]; },
     gila2: i => { const { knee, foot } = arm(), on = q => L0(...knee.clone().lerp(foot, q).setY(knee.y + (foot.y - knee.y) * q + 0.06 + UP).toArray()), near = () => on(0.5); return [
       use('tape' + i, on, { near, at: on, soft: true, time: 2.8, text: 'Wrap it all up, round and round.', act: (u, G) => { G.rotation.y = u * 20; reveal(P.wear.tape, u); }, end: () => reveal(P.wear.tape, 1) }), { kind: 'hold', time: 1.8, near, at: () => on(0.5).add(wv.set(0.02, -0.05, 0.09)), text: 'Hold it for a moment, so the wrap sticks.' }]; },
