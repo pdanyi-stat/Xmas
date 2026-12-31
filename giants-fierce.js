@@ -25,7 +25,7 @@ export function fierceWays({ K, c, player, H, R, S, clamp, steer, eyeAt, lane, t
   /** Turning at the pad's corner its body would sweep over the plate: it edges off instead, no faster than it walks. */
   const clearPad = (A, dt) => { const P = A.home.scale; if (!P) return; const [px, pz, a, b] = P, e = 0.08, ix = a + e - Math.abs(A.x - px), iz = b + e - Math.abs(A.z - pz); if (ix <= 0 || iz <= 0) return; const k = Math.min(Math.min(ix, iz), 0.9 * A.speed * dt + 0.003); if (ix < iz) A.x += Math.sign(A.x - px || 1) * k; else A.z -= k; };
   /** Pressed close, but the glass holds: no part of it reaches nearer than a few centimetres. */
-  const offGlass = A => { let z = A.nose.z; for (const p of A.P) z = Math.max(z, p.z); const over = z - (A.home.z1 + 0.12); if (over > 0) A.z -= over; };
+  const offGlass = A => { if (!A.mesh.visible && !A.hold) return; let z = A.nose.z; for (const p of A.P) z = Math.max(z, p.z); const over = z - (A.home.z1 + 0.12); if (over > 0) A.z -= over; };
   function walk(A, x0, z0, pace, near, dt, keen) { let [x, z] = offPad(A, x0, z0);  const d = Math.hypot(x - A.x, z - A.z), go = d > near; A.speed += ((go ? pace * (d > 1.4 || keen ? 1 : 0.65) * (keen ? Math.min(1, 0.35 + d) : 1) : 0) - A.speed) * (1 - Math.exp(-dt * (keen ? 5 : 3))); if (A.speed > 0.01) { steer(A, x, z, dt); A.go(A.speed * dt); clearPad(A, dt); offGlass(A); } return go; }
   function begin(A, act) { const F = A.F; F.act = act; F.t = 0; F.said = 0; F.step = 0; F.next = 12 + 9 * R(); if (act === 'charge') { F.last = F.clock; Object.assign(A, { mood: 'charge', act: 'off', age: 0, stare: 0, said: false, ...lane(A) }); } if (act === 'bump') { F.still = 0; } }
   /** One step of the fierce one while she is at its glass (front) or just after. Returns true when it took the step. */
@@ -55,5 +55,5 @@ export function fierceWays({ K, c, player, H, R, S, clamp, steer, eyeAt, lane, t
   /** She backed away: one last hiss with the mouth wide, and it turns away to the back of its yard. */
   function finish(A) { const F = A.F; F.act = 'cool'; F.t = 0; F.said = 0; A.gape = 1.4; c.sound('growl', 0.9); }
   function cool(A, dt) { const F = A.F, W = A.want, q = A.home; F.t += dt; W.look = null; W.keen = false; W.puff = F.t < 1.4 ? 1 : 0.2; W.jaw = F.t < 1.2 ? 0.55 : 0.03; W.lash = 0.4; if (F.t < 1.4) { A.speed = Math.max(0, A.speed - 3 * dt); return true; } const x = F.cx ??= q.x0 + 0.9 + R() * (q.x1 - q.x0 - 1.8); if (!walk(A, x, q.z0 + 1.1, A.pace * 0.6, 0.4, dt) || F.t > 14) { F.act = null; F.cx = null; A.mood = 'rest'; A.wait = 10 + 10 * R(); W.lie = 1; return false; } return true; }
-  return { step, roll, begin };
+  return { clearPad, step, roll, begin };
 }
