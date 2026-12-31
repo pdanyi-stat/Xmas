@@ -204,6 +204,30 @@ export function care(k) {
       { kind: 'hold', time: 1.4, at: () => world(G, 0, h + 1.6, a * 0.3), text: 'Hold gently. Does everything feel right?', end: () => turtle.act('giggle') }],
     over1('', from, -0.04, 0.27, -0.44, 0.44, 0.32, 0.05), () => { t.rise = 0; cushion.visible = false; then(); });
   }
+  /* The way the wheels roll from behind the turtle to their place for the night at the side of the table: straight back first, then round in one curve, always along their own wheels. q 0 to 1; gives where they are and how far they have turned. */
+  const awayTo = B => { G.updateWorldMatrix(true, false); const T0 = G.worldToLocal(V(B.spot.x, G.position.y, B.spot.z)), dx = -T0.x, dz = -(T0.z + 9), ph = 2 * Math.atan2(dx, dz), r = dz / Math.sin(ph); return q => { const f = clamp((q - 0.3) / 0.7, 0, 1) * ph; return q < 0.3 ? [0, -9 * q / 0.3, 0] : [-r + r * Math.cos(f), -9 - r * Math.sin(f), f]; }; },
+    cartAt = ([x, z, f]) => { t.cartOff.set(x, 0, z); turtle.gear.cart.rotation.y = f; }, wheelAt = ([x, z, f]) => { const lx = 1.12 * turtle.size.b, lz = -turtle.size.a * 0.62; return world(G, x + lx * Math.cos(f) + lz * Math.sin(f), 4.6, z - lx * Math.sin(f) + lz * Math.cos(f)); };
+  /** Bedtime on the exam table: wheels off and parked, the little foot on, the cozy wrap over the shell. B: what keepers-story.js made for it. */
+  function bedtime(from, B, then) {
+    const g = turtle.gear, p0 = G.position.clone(), { a, b, h } = turtle.size, F1 = turtle.form, strap = v => { const x = lerp(b * 0.8, -b * 0.8, v); return world(g.cart, x, F1.dome(x, -a * 0.56) + 0.6, -a * 0.56); }, foot = B.foot && !g.foot.visible, way = awayTo(B); cushion.position.set(p0.x, p0.y - 0.002, p0.z); cushion.visible = true; t.rise = 0.9;
+    start([{ kind: 'hold', time: 1.3, at: () => world(G, 0, h + 1.6, 0), text: () => `Bedtime, ${name()}. Rest a finger on the shell first.`, end: () => turtle.act('yawn') },
+      g.cart.visible && { kind: 'pull', soft: true, time: 1.8, at: q => strap(1 - q), text: 'Open the soft strap.', set: q => { turtle.webCut.value = q ? 1 - q : 2; }, sound: 'rustle', end: () => { turtle.webCut.value = -1; } },
+      g.cart.visible && { kind: 'pull', soft: true, time: 3.4, at: q => wheelAt(way(q)), text: 'Roll the wheels away to the side. They wait there until morning.', set: q => cartAt(way(q)), end: () => { cartAt(way(1)); B.park(); g.cart.rotation.y = 0; turtle.act('stretch'); } },
+      foot && { kind: 'pull', soft: true, time: 1.8, near: nub, at: footAt(q => V(3.4 * (1 - q), 0.4 * (1 - q), -5.5 * (1 - q)), V(0, -0.8, 0)), text: 'Slide the little foot on for the night.', begin: () => { g.foot.visible = true; turtle.claspCut.value = -1; t.footOff.set(3.4, 0.4, -5.5); }, set: q => { t.footOff.set(3.4 * (1 - q), 0.4 * (1 - q), -5.5 * (1 - q)); }, end: () => { t.footOff.set(0, 0, 0); turtle.claspCut.value = 2; turtle.act('tilt'); } },
+      { kind: 'pull', time: 2, at: q => B.at(q), text: 'Bring the cozy wrap over.', set: q => B.bring(q), end: () => B.bring(1) },
+      { kind: 'pull', soft: true, time: 2.4, at: q => world(turtle.body, b * 0.15, lerp(B.high, h * 0.6, q), lerp(0, a * 0.2, q)), text: 'Tuck it in, all the way round.', set: q => B.tuck(q), sound: 'rustle', end: () => { B.tuck(1); turtle.act('giggle'); } }],
+    over1('', from, -0.04, 0.27, -0.44, 0.44, 0.32, 0.05), () => { t.rise = 0; cushion.visible = false; then(); });
+  }
+  /** And in the morning, or when she wakes it: the wrap comes off and is folded away, the wheels roll back in. */
+  function morning(from, B, then) {
+    const g = turtle.gear, p0 = G.position.clone(), { a, b, h } = turtle.size, F1 = turtle.form, strap = v => { const x = lerp(b * 0.8, -b * 0.8, v); return world(g.cart, x, F1.dome(x, -a * 0.56) + 0.6, -a * 0.56); }, way = awayTo(B); cushion.position.set(p0.x, p0.y - 0.002, p0.z); cushion.visible = true; t.rise = 0.9;
+    start([{ kind: 'pull', soft: true, time: 2.2, at: q => world(turtle.body, b * 0.15, lerp(h * 0.6, B.high, q), lerp(a * 0.2, 0, q)), text: 'Lift the cozy wrap off.', set: q => B.tuck(1 - q), sound: 'rustle', end: () => B.tuck(0) },
+      { kind: 'pull', time: 2, at: q => B.at(1 - q), text: 'Fold it and lay it back.', set: q => B.bring(1 - q), end: () => { B.bring(0); turtle.act('stretch'); } },
+      B.foot && g.foot.visible && { kind: 'pull', soft: true, time: 1.8, near: nub, at: footAt(q => V(3.4 * q, 0.4 * q, -5.5 * q), V(0, -0.8, 0)), text: 'Slide the little foot off.', begin: () => { turtle.claspCut.value = -1; }, set: q => { t.footOff.set(3.4 * q, 0.4 * q, -5.5 * q); }, end: () => { t.footOff.set(0, 0, 0); g.foot.visible = false; turtle.claspCut.value = 2; } },
+      { kind: 'pull', soft: true, time: 3.6, at: q => wheelAt(way(1 - q)), text: () => `Roll the wheels back in behind ${name()}, nice and slow.`, begin: () => { cartAt(way(1)); B.unpark(); turtle.webCut.value = -1; }, set: q => cartAt(way(1 - q)), end: () => { cartAt([0, 0, 0]); turtle.act('tilt'); } },
+      { kind: 'pull', soft: true, time: 2, at: strap, text: 'Slide the soft strap over the shell.', set: q => { turtle.webCut.value = q; }, sound: 'rustle', end: () => { turtle.webCut.value = 2; turtle.act('giggle'); } }],
+    over1('', from, -0.04, 0.27, -0.44, 0.44, 0.32, 0.05), () => { t.rise = 0; cushion.visible = false; then(); });
+  }
   const dark = document.createElement('div'); dark.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 60%,rgba(18,26,58,.9),#070b1c)'; document.body.append(dark);
-  return { night: v => { dark.style.opacity = v; }, settle, unhug, tapeOn, bandOn, fitFoot, fitCart, C, H, card, start, stop() { H.list = null; }, get busy() { return !!H.list; }, here, N };
+  return { night: v => { dark.style.opacity = v; }, settle, unhug, tapeOn, bandOn, fitFoot, fitCart, bedtime, morning, C, H, card, start, stop() { H.list = null; }, get busy() { return !!H.list; }, here, N };
 }
