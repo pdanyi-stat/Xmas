@@ -243,7 +243,7 @@ try { const s = JSON.parse(localStorage.getItem('herp-care')) || {}, nums = (a, 
 const saveCare = () => { DUTY.stale = true; try { remember('herp-care', JSON.stringify(CARE)); } catch { /* not remembered */ } };
 /** Meals the computer has not typed in yet, oldest first, the newest six at most. The same thing given to several turtles is one line. q[3]: how many of a meal are typed already. */
 function freshMeals() {
-  const all = []; for (const q of CARE.f.sheds || []) if (!q[4]) all.push({ id: q[1].slice(5), q, n: 1 }); for (const id in CARE.f) if (id !== 'sheds') for (const q of CARE.f[id]) { const n = (q[2] || 1) - (q[3] || 0); if (n > 0) all.push({ id, q, n }); }
+  const all = []; for (const q of CARE.f.sheds || []) if (!q[4]) all.push({ id: q[1].slice(5), q, n: 1 }); for (const id in CARE.f) if (id !== 'sheds' && (id.startsWith('island') || SPECIES[id.split(' ')[0]])) for (const q of CARE.f[id]) {   /* only the hall's animals: the can, kitchen, clinic, nursery and bed rows are not meals */ const n = (q[2] || 1) - (q[3] || 0); if (n > 0) all.push({ id, q, n }); }
   const list = []; for (const m of all.sort((a, b) => a.q[0] - b.q[0])) { const pool = m.id.startsWith('island'), g = list.find(g => g.what === m.q[1] && Math.abs(g.t - m.q[0]) < 18e5 && (g.id === m.id || pool && g.id.startsWith('island'))); if (g) { g.n += m.n; g.of.push(m.q); if (g.id !== m.id) g.id = 'island'; } else list.push({ id: m.id, what: m.q[1], t: m.q[0], n: m.n, of: [m.q] }); }
   for (const g of list.splice(0, Math.max(0, list.length - 6))) typedMeal(g); return list;
 }
@@ -8276,7 +8276,7 @@ function termOpen() {
     line('KEEPER RECORDS', 'hot'); line(); await nap(450); let i = 0;
     if (meals.length) {                                                    // what was given to eat and drink since the last time
       const slow = meals.length + notes.length > 3 ? 0.45 : 0.8; await type('FOOD AND CARE', 'hot', slow);
-      for (const g of meals) { if (!live()) return; const [key, n] = g.id.split(' '), w = n === undefined ? null : whoIn(key).find(w => w.i === +n); await type(/^shed/.test(g.what) ? dayOf(g.t) : stamp(g.t), 'dim', slow * 0.6); await type(`${w ? nameOf(key, w) || (w.i < 0 ? 'The baby' : w.says) : called(key)}: ${mealLine(g.what)}${g.n > 1 ? ` x ${g.n}` : ''}`, '', slow); if (!live()) return; typedMeal(g); saveCare(); }
+      for (const g of meals) { if (!live()) return; const [key, n] = g.id.split(' '); let say; try { const w = n === undefined ? null : whoIn(key).find(w => w.i === +n); say = `${w ? nameOf(key, w) || (w.i < 0 ? 'The baby' : w.says) : called(key)}: ${mealLine(g.what)}${g.n > 1 ? ` x ${g.n}` : ''}`; } catch { continue; }   /* a row it cannot read never stops the computer */ await type(/^shed/.test(g.what) ? dayOf(g.t) : stamp(g.t), 'dim', slow * 0.6); await type(say, '', slow); if (!live()) return; typedMeal(g); saveCare(); }
       drawTerm(); line();
     }
     if (hats.length) {                                                     // hats she took a picture of
