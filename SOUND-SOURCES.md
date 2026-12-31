@@ -75,3 +75,14 @@ Every recording in sounds.bin is CC0 (free to use, no credit needed). Cut, made 
 | ui-audio/switch23 | Kenney (kenney.nl) | click |
 | ui-audio/switch30 | Kenney (kenney.nl) | click |
 | ui-audio/switch38 | Kenney (kenney.nl) | clack |
+
+## The riding mower (mower-sounds.bin)
+
+All four recordings are CC0. Cut, made one channel and packed small.
+
+| Recording | From | Used for |
+|---|---|---|
+| fs/453697 | [wood chipper small branches close2, kyles](https://freesound.org/s/453697/) | chop |
+| fs/487808 | [Mower Start 1, BenDrain](https://freesound.org/s/487808/) | run, start, stop |
+| fs/677172 | [Zero Turn Lawn Mower, emilyzitek](https://freesound.org/s/677172/) | mow |
+| fs/94868 | [small horn, tm1000](https://freesound.org/s/94868/) | horn |
