@@ -20,18 +20,21 @@ export function props(k) {
   const col = new THREE.Color();
   /** Paints a shape one color, corner by corner, so that a whole thing can be a single mesh. */
   const tint = (g, hex) => { col.set(hex); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g; };
-  const P = (m, hex, g, x = 0, y = 0, z = 0) => put(m, tint(g, hex), x, y, z);
+  /* A room in another light (the clinic) asks for the shared keepers' kit instead: there a whole thing is one mesh, and each piece only says how shiny it is. */
+  PAINT.shine = 0.5; CLOTH.shine = 0.12; METAL.shine = 1.5; ROUGH.shine = 0.04; let ADD = null, KITLIT = false;
+  const one = f => KITLIT && k.made ? k.made(add => { ADD = add; try { f(); } finally { ADD = null; } }) : apart(f);
+  const P = (m, hex, g, x = 0, y = 0, z = 0) => ADD ? ADD(g.translate(x, y, z), hex, m.shine) : put(m, tint(g, hex), x, y, z);
   const bx = (m, hex, x0, x1, y0, y1, z0, z1) => P(m, hex, new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   const rb = (m, hex, x0, x1, y0, y1, z0, z1, b = 0.01) => { const w = (x1 - x0) / 2 - b, h = (y1 - y0) / 2 - b, s = new THREE.Shape([[-w, -h], [w, -h], [w, h], [-w, h]].map(p => new THREE.Vector2(...p))); P(m, hex, new THREE.ExtrudeGeometry(s, { depth: z1 - z0 - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2 }), (x0 + x1) / 2, (y0 + y1) / 2, z0 + b); };
   const lat = (m, hex, pts, x = 0, y = 0, z = 0, seg = 24) => P(m, hex, new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg), x, y, z);
   const cyl = (m, hex, r0, r1, h, x, y, z, seg = 16, turn = null) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg); if (turn) g.rotateX(turn[0]).rotateY(turn[1] || 0).rotateZ(turn[2] || 0); P(m, hex, g, x, y, z); };
   const tube = (m, hex, pts, r, seg = 14, rad = 8) => P(m, hex, limb(pts, typeof r === 'function' ? r : () => r, seg, rad));
   /** A soft shape from rings one above the other: [y, half width, half depth, middle x, middle z]. power 2 is an ellipse, more is boxier; fold makes hanging cloth wavy toward the last ring. */
-  function loft(rings, n = 22, power = 2.5, fold = 0, waves = 7, caps = true) {
+  function loft(rings, n = 22, power = 2.5, fold = 0, waves = 7, caps = true, inside = false) {
     const pos = [], idx = [], R = rings.length; for (let j = 0; j < R; j++) { const [y, rx, rz, cx = 0, cz = 0] = rings[j], f = fold * j / (R - 1); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), w = 1 + f * Math.sin(a * waves + j * 0.7); pos.push(cx + rx * w * Math.sign(ca) * Math.abs(ca) ** (2 / power), y, cz + rz * w * Math.sign(sa) * Math.abs(sa) ** (2 / power)); } }
     for (let j = 0; j < R - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, d = a + n, e = b + n; idx.push(a, b, d, b, e, d); }
     if (caps) for (const j of [0, R - 1]) { const o = pos.length / 3, [y, , , cx = 0, cz = 0] = rings[j]; pos.push(cx, y, cz); for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; j ? idx.push(o, b, a) : idx.push(o, a, b); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.attributes.position, nrm = g.attributes.normal; let flip = 0; for (let i = 0; i < n; i++) flip += (q.getX(i) - (rings[0][3] || 0)) * nrm.getX(i) + (q.getZ(i) - (rings[0][4] || 0)) * nrm.getZ(i); if (flip < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } g.computeVertexNormals(); } return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.attributes.position, nrm = g.attributes.normal; let flip = 0; for (let i = 0; i < n; i++) flip += (q.getX(i) - (rings[0][3] || 0)) * nrm.getX(i) + (q.getZ(i) - (rings[0][4] || 0)) * nrm.getZ(i); if (flip < 0 !== inside) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } g.computeVertexNormals(); } return g;
   }
   const words = (g, t, w, size, weight = 700) => { let q = size; do g.font = `${weight} ${q}px ${FF}`; while (g.measureText(t).width > w && --q > 9); return q; };
   const label = (G, pic, w, h, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), pic.m); m.rotation.set(rx, ry, 0, 'YXZ'); m.position.set(x, y, z); G.add(m); return m; };
@@ -39,7 +42,7 @@ export function props(k) {
 
   /* ── What they look like ── each is built once, standing on (0, 0, 0) with its front toward +z; a thing that hangs is built hanging from (0, 0, 0) */
   const jacket = (main, dark, band) => G => {
-    G.add(apart(() => {
+    G.add(one(() => {
       P(CLOTH, main, loft([[-0.035, 0.062, 0.05, 0, 0.055], [-0.07, 0.15, 0.062, 0, 0.06], [-0.1, 0.212, 0.074, 0, 0.064], [-0.17, 0.226, 0.086, 0, 0.068], [-0.36, 0.212, 0.092, 0, 0.07], [-0.6, 0.216, 0.09, 0, 0.07], [-0.8, 0.232, 0.092, 0, 0.072], [-0.9, 0.244, 0.094, 0, 0.074], [-0.905, 0.236, 0.086, 0, 0.074]], 26, 2.7, 0.035, 9));
       P(CLOTH, main, new THREE.SphereGeometry(0.105, 16, 12).scale(1.1, 0.95, 0.62), 0, -0.075, 0.03);                                   // the hood, folded down behind the collar
       for (const s of [-1, 1]) { tube(CLOTH, main, [[s * 0.19, -0.115, 0.066], [s * 0.245, -0.2, 0.07], [s * 0.262, -0.42, 0.078], [s * 0.262, -0.66, 0.09]], t => 0.062 - 0.012 * t, 14, 10); cyl(CLOTH, dark, 0.05, 0.052, 0.045, s * 0.262, -0.675, 0.091, 12);
@@ -51,7 +54,7 @@ export function props(k) {
     }));
   };
   function extinguisher(G) {
-    G.add(apart(() => {
+    G.add(one(() => {
       lat(PAINT, '#c5271d', [[0.001, 0.004], [0.062, 0.004], [0.07, 0.016], [0.07, 0.33], [0.067, 0.356], [0.056, 0.384], [0.04, 0.402], [0.03, 0.408], [0.03, 0.416], [0.001, 0.416]], 0, 0, 0, 28);
       cyl(PAINT, '#1b1c1e', 0.073, 0.073, 0.02, 0, 0.01, 0, 28); cyl(METAL, '#b8bcc0', 0.0712, 0.0712, 0.014, 0, 0.23, 0, 28);
       cyl(METAL, '#b8bcc0', 0.024, 0.026, 0.03, 0, 0.43, 0, 16); rb(METAL, '#9ea3a8', -0.02, 0.02, 0.44, 0.472, -0.022, 0.03, 0.005);
@@ -65,19 +68,19 @@ export function props(k) {
       g.fillStyle = '#23302d'; g.font = `700 40px ${FF}`; g.fillText('A B C', 178, 142); g.font = `600 19px ${FF}`; ['1 Pull the pin', '2 Aim low', '3 Squeeze', '4 Sweep'].forEach((t, i) => { g.textAlign = 'left'; g.fillText(t, 20 + (i % 2) * 122, 206 + (i >> 1) * 28); }); });
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0706, 0.0706, 0.15, 14, 1, true, -0.72, 1.44), p.m); m.position.y = 0.118; G.add(m);
   }
-  const hat = color => G => { G.add(apart(() => {
+  const hat = color => G => { G.add(one(() => {
     lat(PAINT, color, [[0.134, 0.0], [0.132, 0.006], [0.112, 0.008], [0.11, 0.05], [0.1, 0.09], [0.078, 0.118], [0.045, 0.132], [0.001, 0.136], [0.001, 0.13], [0.044, 0.126], [0.074, 0.113], [0.095, 0.087], [0.104, 0.05], [0.106, 0.0]], 0, 0, 0, 26);
     rb(PAINT, color, -0.085, 0.085, 0.0, 0.009, 0.08, 0.17, 0.004); for (const x of [-0.036, 0, 0.036]) tube(PAINT, color, [[x, 0.05, -0.1 + Math.abs(x) * 0.3], [x, 0.108 - Math.abs(x) * 0.25, -0.06], [x, 0.138 - Math.abs(x) * 0.5, 0], [x, 0.108 - Math.abs(x) * 0.25, 0.06], [x, 0.05, 0.1 - Math.abs(x) * 0.3]], 0.0075, 14, 6);
     P(CLOTH, '#3a3f44', new THREE.TorusGeometry(0.094, 0.006, 6, 22).rotateX(Math.PI / 2), 0, 0.03, 0); bx(PAINT, '#f4f1e6', -0.03, 0.03, 0.045, 0.075, 0.1035, 0.1055); })); };
-  const boots = (main, sole) => G => { G.add(apart(() => { for (const s of [-1, 1]) { const x = s * 0.066, tw = s * 0.03;
+  const boots = (main, sole) => G => { G.add(one(() => { for (const s of [-1, 1]) { const x = s * 0.066, tw = s * 0.03;
     P(PAINT, main, loft([[0.345, 0.054, 0.062, x, -0.012], [0.33, 0.052, 0.06, x, -0.012], [0.2, 0.046, 0.054, x, -0.008], [0.12, 0.044, 0.056, x + tw * 0.2, 0], [0.085, 0.046, 0.082, x + tw * 0.5, 0.028], [0.05, 0.049, 0.118, x + tw, 0.058], [0.02, 0.05, 0.126, x + tw, 0.062], [0.014, 0.048, 0.122, x + tw, 0.062]], 18, 2.4));
     P(PAINT, sole, loft([[0.016, 0.053, 0.131, x + tw, 0.062], [0.0, 0.053, 0.131, x + tw, 0.062]], 18, 2.4)); P(PAINT, sole, loft([[0.352, 0.057, 0.065, x, -0.012], [0.332, 0.056, 0.064, x, -0.012]], 18, 2.4, 0, 7, false)); P(PAINT, '#1b1c1e', loft([[0.3445, 0.046, 0.054, x, -0.012], [0.3435, 0.046, 0.054, x, -0.012]], 18, 2.4)); } })); };
-  const bucket = (color, metal) => G => { G.add(apart(() => { const M = metal ? METAL : PAINT;
+  const bucket = (color, metal) => G => { G.add(one(() => { const M = metal ? METAL : PAINT;
     lat(M, color, [[0.001, 0.012], [0.106, 0.012], [0.112, 0.004], [0.116, 0.0], [0.12, 0.006], [0.142, 0.25], [0.148, 0.254], [0.149, 0.262], [0.141, 0.264], [0.136, 0.256], [0.114, 0.02], [0.001, 0.02]], 0, 0, 0, 28);
     if (metal) for (const y of [0.09, 0.19]) P(M, color, new THREE.TorusGeometry(0.1215 + y * 0.086, 0.003, 5, 28).rotateX(Math.PI / 2), 0, y, 0);
     for (const s of [-1, 1]) rb(M, metal ? '#8d949a' : color, s * 0.146 - 0.012, s * 0.146 + 0.012, 0.215, 0.25, -0.014, 0.014, 0.004);
     tube(METAL, '#8d949a', [[-0.15, 0.235, 0], [-0.142, 0.21, 0.06], [-0.1, 0.19, 0.125], [0, 0.182, 0.156], [0.1, 0.19, 0.125], [0.142, 0.21, 0.06], [0.15, 0.235, 0]], 0.0042, 26, 6); cyl(ROUGH, '#a8793f', 0.011, 0.011, 0.085, 0, 0.182, 0.156, 10, [0, 0, Math.PI / 2]); })); };
-  function toolbox(G) { G.add(apart(() => {
+  function toolbox(G) { G.add(one(() => {
     rb(PAINT, '#b5302a', -0.21, 0.21, 0.0, 0.132, -0.1, 0.1, 0.012); rb(PAINT, '#c2372f', -0.212, 0.212, 0.134, 0.19, -0.102, 0.102, 0.016); bx(PAINT, '#3a1512', -0.208, 0.208, 0.129, 0.136, -0.098, 0.098);
     for (const x of [-0.12, 0.12]) { rb(METAL, '#c9cdd0', x - 0.02, x + 0.02, 0.105, 0.16, 0.1, 0.108, 0.003); bx(METAL, '#8d949a', x - 0.012, x + 0.012, 0.118, 0.126, 0.108, 0.111); }
     tube(PAINT, '#1b1c1e', [[-0.08, 0.188, 0], [-0.074, 0.224, 0], [0, 0.232, 0], [0.074, 0.224, 0], [0.08, 0.188, 0]], 0.0095, 16, 8); for (const x of [-0.08, 0.08]) cyl(METAL, '#c9cdd0', 0.014, 0.014, 0.008, x, 0.192, 0, 10); bx(PAINT, '#f4f1e6', -0.07, 0.07, 0.04, 0.085, 0.1005, 0.1025); })); }
@@ -85,27 +88,54 @@ export function props(k) {
     const p = pic('wet', 256, 512, (g, w, h) => { g.fillStyle = '#f4c400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1c1e'; g.textAlign = 'center'; g.font = `700 50px ${FF}`; g.fillText('CAUTION', w / 2, 112); g.beginPath(); g.moveTo(128, 150); g.lineTo(226, 330); g.lineTo(30, 330); g.closePath(); g.fill(); g.fillStyle = '#f4c400'; g.beginPath(); g.moveTo(128, 180); g.lineTo(200, 314); g.lineTo(56, 314); g.closePath(); g.fill();
       g.fillStyle = '#1b1c1e'; g.beginPath(); g.arc(146, 222, 11, 0, 7); g.fill(); g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = '#1b1c1e'; g.beginPath(); g.moveTo(140, 238); g.lineTo(118, 268); g.lineTo(96, 296); g.moveTo(118, 268); g.lineTo(150, 286); g.moveTo(134, 246); g.lineTo(104, 244); g.moveTo(136, 248); g.lineTo(162, 262); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(84, 306); g.lineTo(172, 306); g.stroke();
       g.font = `700 44px ${FF}`; g.fillText('WET', w / 2, 398); g.fillText('FLOOR', w / 2, 446); g.fillRect(96, 30, 64, 20); });
-    G.add(apart(() => { for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.29, 0.62, 0.012).translate(0, -0.31, 0).rotateX(-s * 0.21); P(PAINT, '#f4c400', g, 0, 0.607, s * 0.004); cyl(PAINT, '#1b1c1e', 0.012, 0.012, 0.03, 0, 0.004, s * 0.132, 8, [0, 0, Math.PI / 2]); for (const x of [-0.13, 0.13]) bx(PAINT, '#1b1c1e', x - 0.012, x + 0.012, 0, 0.01, s * 0.124 - 0.012, s * 0.124 + 0.012); } cyl(PAINT, '#d9ae00', 0.012, 0.012, 0.29, 0, 0.607, 0, 10, [0, 0, Math.PI / 2]); }));
+    G.add(one(() => { for (const s of [-1, 1]) { const g = new THREE.BoxGeometry(0.29, 0.62, 0.012).translate(0, -0.31, 0).rotateX(-s * 0.21); P(PAINT, '#f4c400', g, 0, 0.607, s * 0.004); cyl(PAINT, '#1b1c1e', 0.012, 0.012, 0.03, 0, 0.004, s * 0.132, 8, [0, 0, Math.PI / 2]); for (const x of [-0.13, 0.13]) bx(PAINT, '#1b1c1e', x - 0.012, x + 0.012, 0, 0.01, s * 0.124 - 0.012, s * 0.124 + 0.012); } cyl(PAINT, '#d9ae00', 0.012, 0.012, 0.29, 0, 0.607, 0, 10, [0, 0, Math.PI / 2]); }));
     for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.54).translate(0, -0.31, 0.0068 * 1).rotateX(-s * 0.21), p.m); if (s < 0) m.geometry.rotateY(Math.PI).rotateX(0.42); m.position.set(0, 0.607, s * 0.004); G.add(m); }
   }
   const carton = (w, h, d, text, sub) => G => {
-    G.add(apart(() => { rb(ROUGH, '#c69d68', -w / 2, w / 2, 0, h, -d / 2, d / 2, 0.005); bx(PAINT, '#dcc48e', -0.026, 0.026, h - 0.085, h + 0.0012, -d / 2 - 0.0012, d / 2 + 0.0012); bx(ROUGH, '#8a6638', 0.028, 0.03, h, h + 0.0008, -d / 2, d / 2); for (const s of [-1, 1]) rb(PAINT, '#6f5330', s * w / 2 - 0.002, s * w / 2 + 0.002, h * 0.58, h * 0.58 + 0.028, -0.045, 0.045, 0.001); }));
+    G.add(one(() => { rb(ROUGH, '#c69d68', -w / 2, w / 2, 0, h, -d / 2, d / 2, 0.005); bx(PAINT, '#dcc48e', -0.026, 0.026, h - 0.085, h + 0.0012, -d / 2 - 0.0012, d / 2 + 0.0012); bx(ROUGH, '#8a6638', 0.028, 0.03, h, h + 0.0008, -d / 2, d / 2); for (const s of [-1, 1]) rb(PAINT, '#6f5330', s * w / 2 - 0.002, s * w / 2 + 0.002, h * 0.58, h * 0.58 + 0.028, -0.045, 0.045, 0.001); }));
     const p = pic('box' + text, 256, 128, (g, W, H) => { g.fillStyle = '#fbf8ee'; g.fillRect(0, 0, W, H); g.strokeStyle = '#23302d'; g.lineWidth = 6; g.strokeRect(5, 5, W - 10, H - 10); g.fillStyle = '#23302d'; g.textAlign = 'center'; let q = words(g, text, 220, 44); g.fillText(text, W / 2, 56 + q * 0.2); q = words(g, sub, 220, 24, 600); g.fillText(sub, W / 2, 100); });
     const lw = Math.min(w * 0.62, 0.2); label(G, p, lw, lw / 2, -w * 0.08, h * 0.5, d / 2 + 0.0008);
     const a = pic('up', 128, 128, (g, W) => { g.fillStyle = '#c69d68'; g.fillRect(0, 0, W, W); g.fillStyle = '#5b4426'; for (const x of [38, 90]) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 24, 52); g.lineTo(x + 9, 52); g.lineTo(x + 9, 92); g.lineTo(x - 9, 92); g.lineTo(x - 9, 52); g.lineTo(x - 24, 52); g.closePath(); g.fill(); } g.fillRect(14, 102, 100, 8); });
     label(G, a, 0.07, 0.07, w * 0.33, h * 0.5, d / 2 + 0.0008);
   };
   const spray = (cap, text) => G => {
-    G.add(apart(() => { lat(PAINT, '#f1f0ea', [[0.001, 0.0], [0.04, 0.0], [0.044, 0.006], [0.044, 0.115], [0.04, 0.14], [0.02, 0.165], [0.017, 0.185], [0.001, 0.185]], 0, 0, 0, 20); cyl(PAINT, cap, 0.02, 0.02, 0.022, 0, 0.194, 0, 14); rb(PAINT, cap, -0.016, 0.016, 0.203, 0.235, -0.024, 0.05, 0.006); bx(PAINT, '#f1f0ea', -0.005, 0.005, 0.214, 0.224, 0.05, 0.058); tube(PAINT, cap, [[0, 0.206, 0.03], [0, 0.185, 0.045], [0, 0.165, 0.04]], 0.006, 8, 6); }));
+    G.add(one(() => { lat(PAINT, '#f1f0ea', [[0.001, 0.0], [0.04, 0.0], [0.044, 0.006], [0.044, 0.115], [0.04, 0.14], [0.02, 0.165], [0.017, 0.185], [0.001, 0.185]], 0, 0, 0, 20); cyl(PAINT, cap, 0.02, 0.02, 0.022, 0, 0.194, 0, 14); rb(PAINT, cap, -0.016, 0.016, 0.203, 0.235, -0.024, 0.05, 0.006); bx(PAINT, '#f1f0ea', -0.005, 0.005, 0.214, 0.224, 0.05, 0.058); tube(PAINT, cap, [[0, 0.206, 0.03], [0, 0.185, 0.045], [0, 0.165, 0.04]], 0.006, 8, 6); }));
     const p = pic('spray' + text, 128, 128, (g, W) => { g.fillStyle = cap; g.fillRect(0, 0, W, W); g.fillStyle = '#fff'; g.fillRect(8, 30, W - 16, 68); g.fillStyle = '#23302d'; g.textAlign = 'center'; const q = words(g, text, 104, 30); g.fillText(text, W / 2, 64 + q * 0.34); });
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0446, 0.0446, 0.075, 14, 1, true, -0.8, 1.6), p.m); m.position.y = 0.065; G.add(m);
   };
-  function bale(G) { G.add(apart(() => { rb(ROUGH, '#d3bb5e', -0.085, 0.085, 0, 0.17, -0.14, 0.14, 0.014); for (const z of [-0.07, 0.07]) { bx(PAINT, '#7a5a2a', -0.0865, 0.0865, -0.0005, 0.1715, z - 0.004, z + 0.004); } let q = 7; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const side = i % 3, a = R() - 0.5, b = R() - 0.5, l = 0.04 + R() * 0.05, g = new THREE.CylinderGeometry(0.0014, 0.0014, l, 3); if (side === 0) P(ROUGH, '#e6d27c', g.rotateX(Math.PI / 2 + b * 0.5).rotateY(a), a * 0.15, 0.1715, b * 0.25); else P(ROUGH, i % 2 ? '#e6d27c' : '#b79a4c', g.rotateZ(a * 1.2), (side === 1 ? 1 : -1) * 0.0862, 0.085 + b * 0.13, a * 0.24); } })); }
-  function aidKit(G) { G.add(apart(() => { rb(PAINT, '#f4f3ee', -0.15, 0.15, 0, 0.21, -0.045, 0.045, 0.014); bx(PAINT, '#c9c8c2', -0.151, 0.151, 0.1, 0.104, -0.046, 0.046); bx(PAINT, '#2e9a57', -0.018, 0.018, 0.05, 0.16, 0.0455, 0.0475); bx(PAINT, '#2e9a57', -0.055, 0.055, 0.087, 0.123, 0.0455, 0.0475); for (const x of [-0.1, 0.1]) rb(METAL, '#c9cdd0', x - 0.014, x + 0.014, 0.085, 0.12, 0.0445, 0.05, 0.003); tube(PAINT, '#2e9a57', [[-0.05, 0.208, 0], [-0.045, 0.232, 0], [0.045, 0.232, 0], [0.05, 0.208, 0]], 0.007, 12, 6); })); }
+  function bale(G) { G.add(one(() => { rb(ROUGH, '#d3bb5e', -0.085, 0.085, 0, 0.17, -0.14, 0.14, 0.014); for (const z of [-0.07, 0.07]) { bx(PAINT, '#7a5a2a', -0.0865, 0.0865, -0.0005, 0.1715, z - 0.004, z + 0.004); } let q = 7; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const side = i % 3, a = R() - 0.5, b = R() - 0.5, l = 0.04 + R() * 0.05, g = new THREE.CylinderGeometry(0.0014, 0.0014, l, 3); if (side === 0) P(ROUGH, '#e6d27c', g.rotateX(Math.PI / 2 + b * 0.5).rotateY(a), a * 0.15, 0.1715, b * 0.25); else P(ROUGH, i % 2 ? '#e6d27c' : '#b79a4c', g.rotateZ(a * 1.2), (side === 1 ? 1 : -1) * 0.0862, 0.085 + b * 0.13, a * 0.24); } })); }
+  function aidKit(G) { G.add(one(() => { rb(PAINT, '#f4f3ee', -0.15, 0.15, 0, 0.21, -0.045, 0.045, 0.014); bx(PAINT, '#c9c8c2', -0.151, 0.151, 0.1, 0.104, -0.046, 0.046); bx(PAINT, '#2e9a57', -0.018, 0.018, 0.05, 0.16, 0.0455, 0.0475); bx(PAINT, '#2e9a57', -0.055, 0.055, 0.087, 0.123, 0.0455, 0.0475); for (const x of [-0.1, 0.1]) rb(METAL, '#c9cdd0', x - 0.014, x + 0.014, 0.085, 0.12, 0.0445, 0.05, 0.003); tube(PAINT, '#2e9a57', [[-0.05, 0.208, 0], [-0.045, 0.232, 0], [0.045, 0.232, 0], [0.05, 0.208, 0]], 0.007, 12, 6); })); }
+  /** A step bin: a tapered body on a foot ring, a domed lid on a steel hinge band, a pedal, and the edge of its bag. r0: foot, r1: rim. */
+  const bin = (r0, r1, h, body = '#30363b', lid = '#3d444a') => G => { G.add(one(() => {
+    lat(PAINT, body, [[0.001, 0.012], [r0 - 0.012, 0.012], [r0 - 0.004, 0.02], [r1 - 0.004, h - 0.1], [r1, h - 0.085], [r1, h - 0.07], [r1 - 0.012, h - 0.07], [0.001, h - 0.07]], 0, 0, 0, 30);
+    lat(PAINT, '#1b1c1e', [[r0 - 0.03, 0], [r0 + 0.004, 0], [r0 + 0.006, 0.018], [r0 - 0.004, 0.026], [r0 - 0.03, 0.026]], 0, 0, 0, 30);
+    lat(CLOTH, '#e8ebe6', [[r1 - 0.004, h - 0.075], [r1 + 0.006, h - 0.07], [r1 + 0.008, h - 0.1], [r1 + 0.002, h - 0.125], [r1 - 0.004, h - 0.11]], 0, 0, 0, 30);
+    lat(PAINT, lid, [[r1 + 0.006, h - 0.07], [r1 + 0.008, h - 0.05], [r1 - 0.01, h - 0.03], [r1 * 0.72, h - 0.008], [r1 * 0.35, h], [0.001, h + 0.001]], 0, 0, 0, 30);
+    lat(METAL, '#b8bcc0', [[r1 * 0.3, h - 0.0005], [r1 * 0.3, h + 0.004], [0.001, h + 0.005]], 0, 0, 0, 20);
+    rb(METAL, '#9ea3a8', -0.07, 0.07, h - 0.11, h - 0.05, -r1 - 0.012, -r1 + 0.006, 0.004); tube(METAL, '#9ea3a8', [[0, h - 0.09, -r1 - 0.006], [0, 0.06, -r0 - 0.012], [0, 0.03, -r0 + 0.02]], 0.005, 10, 6);
+    rb(METAL, '#b8bcc0', -0.06, 0.06, 0.014, 0.03, r0 - 0.03, r0 + 0.085, 0.006); for (const x of [-0.045, -0.015, 0.015, 0.045]) bx(PAINT, '#1b1c1e', x - 0.006, x + 0.006, 0.03, 0.033, r0 + 0.01, r0 + 0.075);
+    for (const sgn of [-1, 1]) rb(PAINT, '#1b1c1e', sgn * (r1 - 0.012) - 0.012, sgn * (r1 - 0.012) + 0.012, h - 0.19, h - 0.15, -0.05, 0.05, 0.006);
+  })); };
+  /** A mop bucket on four little wheels, with its wringer and the mop standing in it. */
+  function mopBucket(G) { G.add(one(() => {
+    P(PAINT, '#e9b81c', loft([[0.05, 0.15, 0.2], [0.06, 0.158, 0.208], [0.33, 0.178, 0.228], [0.345, 0.186, 0.236], [0.35, 0.186, 0.236], [0.35, 0.17, 0.22]], 24, 4.5, 0, 7, false)); P(PAINT, '#e9b81c', loft([[0.05, 0.15, 0.2], [0.062, 0.15, 0.2]], 24, 4.5)); P(PAINT, '#b8900f', loft([[0.35, 0.17, 0.22], [0.07, 0.15, 0.2]], 24, 4.5, 0, 7, false, true)); P(PAINT, '#7d8f96', loft([[0.2, 0.163, 0.213], [0.203, 0.163, 0.213]], 24, 4.5));
+    for (const x of [-0.13, 0.13]) for (const z of [-0.17, 0.17]) { cyl(PAINT, '#1b1c1e', 0.028, 0.028, 0.02, x, 0.028, z, 12, [0, 0, Math.PI / 2]); bx(METAL, '#9ea3a8', x - 0.014, x + 0.014, 0.03, 0.058, z - 0.012, z + 0.012); }
+    for (const [x0, x1, z0, z1] of [[-0.15, 0.15, 0.03, 0.042], [-0.15, 0.15, 0.213, 0.225], [-0.15, -0.138, 0.03, 0.225], [0.138, 0.15, 0.03, 0.225]]) bx(PAINT, '#d1a416', x0, x1, 0.3, 0.44, z0, z1); bx(PAINT, '#8a6f0c', -0.14, 0.14, 0.3, 0.306, 0.04, 0.215); for (let i = 0; i < 6; i++) bx(PAINT, '#5e4b08', -0.12 + i * 0.045, -0.105 + i * 0.045, 0.306, 0.3065, 0.055, 0.2); for (let i = 0; i < 5; i++) bx(PAINT, '#8a6f0c', -0.11, 0.11, 0.33 + i * 0.02, 0.338 + i * 0.02, 0.0285, 0.0305);
+    tube(METAL, '#9ea3a8', [[0.16, 0.4, 0.13], [0.185, 0.52, 0.1], [0.19, 0.66, 0.06]], 0.009, 10, 8); P(PAINT, '#c5271d', new THREE.SphereGeometry(0.02, 10, 8), 0.19, 0.675, 0.056);
+    tube(METAL, '#8d949a', [[-0.186, 0.31, 0], [-0.215, 0.24, 0.09], [-0.2, 0.2, 0.19], [0, 0.185, 0.245], [0.2, 0.2, 0.19], [0.215, 0.24, 0.09], [0.186, 0.31, 0]], 0.005, 22, 6);
+    tube(ROUGH, '#a8793f', [[0.02, 0.2, -0.1], [-0.05, 0.8, -0.17], [-0.115, 1.42, -0.235]], 0.013, 8, 8); cyl(PAINT, '#3f7fb5', 0.03, 0.036, 0.06, 0.025, 0.2, -0.097, 10);
+    let q = 5; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = 0.045 + R() * 0.03; tube(CLOTH, i % 3 ? '#e8e3d2' : '#cfc8b2', [[0.025 + Math.cos(a) * 0.02, 0.19, -0.097 + Math.sin(a) * 0.02], [0.025 + Math.cos(a) * r, 0.13, -0.097 + Math.sin(a) * r], [0.025 + Math.cos(a) * (r + 0.01), 0.07 + R() * 0.03, -0.097 + Math.sin(a) * (r + 0.01)]], 0.009, 4, 5); }
+  })); }
+  const broom = (head, hair) => G => { G.add(one(() => {
+    cyl(ROUGH, '#a8793f', 0.012, 0.012, 1.25, 0, -0.55, 0, 10); P(ROUGH, '#a8793f', new THREE.SphereGeometry(0.0125, 10, 6), 0, 0.075, 0); cyl(METAL, '#b8bcc0', 0.0135, 0.0135, 0.05, 0, -1.13, 0, 10);
+    rb(PAINT, head, -0.15, 0.15, -1.21, -1.155, -0.032, 0.032, 0.012); P(PAINT, head, new THREE.CylinderGeometry(0.02, 0.026, 0.05, 10), 0, -1.14, 0);
+    P(ROUGH, hair, loft([[-1.207, 0.142, 0.026], [-1.26, 0.15, 0.034], [-1.305, 0.158, 0.04], [-1.31, 0.154, 0.036]], 18, 4, 0.03, 16));
+  })); };
   const KINDS = {
     jacketY: { name: 'rain jacket', make: jacket('#e9b81c', '#b8900f', '#d9dde0'), r: 0.26, h: 0.9, hangs: true, tell: 'A rain jacket. Keepers hose down floors and pools, so they get splashed a lot.', hold: [0.3, 0.42, 0.95] },
     jacketN: { name: 'rain jacket', make: jacket('#33404f', '#212a35', null), r: 0.26, h: 0.9, hangs: true, tell: 'A warm jacket for cold mornings. The reptiles stay cozy inside, the keepers do not always.', hold: [0.3, 0.42, 0.95] },
     jacketG: { name: 'keeper jacket', make: jacket('#3f7052', '#2a4d38', '#d9dde0'), r: 0.26, h: 0.9, hangs: true, tell: 'A keeper jacket. Green, so the animals see a calm color and not a bright one.', hold: [0.3, 0.42, 0.95] },
+    jacketW: { name: 'vet coat', make: jacket('#e2e9e7', '#2f8f86', null), r: 0.26, h: 0.9, hangs: true, tell: 'A vet coat. White shows every speck of dirt, so it is easy to see when it needs a wash.', hold: [0.3, 0.42, 0.95] },
     fire: { name: 'fire extinguisher', make: extinguisher, r: 0.09, h: 0.53, bracket: true, tell: 'A fire extinguisher. Its little dial shows green: full and ready.', hold: [0.22, -0.3, 0.72] },
     hat: { name: 'hard hat', make: hat('#f4f1e6'), r: 0.14, h: 0.14, peg: [0.02, -0.15, 0.1, -1.15], tell: 'A hard hat, for working under the low pipes down here.', hold: [0.2, -0.2, 0.6] },
     boots: { name: 'rubber boots', make: boots('#3f6b4a', '#b9a583'), r: 0.14, h: 0.35, tell: 'Rubber boots. They are scrubbed at the door, so no germs ride along from room to room.', hold: [0.22, -0.34, 0.7] },
@@ -117,6 +147,12 @@ export function props(k) {
     cartonB: { name: 'carton', make: carton(0.3, 0.24, 0.3, 'LIGHT BULBS', 'handle with care'), r: 0.2, h: 0.24, tell: 'Spare bulbs. Heat lamps keep the reptiles warm, so one must never stay dark for long.', hold: [0.2, -0.3, 0.8] },
     sprayT: { name: 'spray bottle', make: spray('#2f8f86', 'WATER'), r: 0.05, h: 0.24, tell: 'A spray bottle of plain water, for misting leaves.', hold: [0.16, -0.2, 0.5] },
     sprayR: { name: 'spray bottle', make: spray('#b5302a', 'CLEANER'), r: 0.05, h: 0.24, tell: 'Cleaner for tables and bowls. It is rinsed off well, because animals lick everything.', hold: [0.16, -0.2, 0.5] },
+    broomD: { name: 'broom', make: broom('#3a3f44', '#8d949a'), r: 0.22, h: 1.4, hangs: true, hook: true, tell: 'A soft broom. Spilled sand is swept up at once, so nobody slips near the vipers.', hold: [0.3, 0.6, 0.95] },
+    broomR: { name: 'broom', make: broom('#b5302a', '#d3bb5e'), r: 0.22, h: 1.4, hangs: true, hook: true, tell: 'The red broom is only for this room. Each room has its own, so germs stay put.', hold: [0.3, 0.6, 0.95] },
+    binK: { name: 'bin', make: bin(0.24, 0.3, 0.78), r: 0.32, h: 0.78, tell: '', hold: [0, 0, 1] },
+    binV: { name: 'bin', make: bin(0.2, 0.245, 0.63), r: 0.26, h: 0.63, tell: '', hold: [0, 0, 1] },
+    bootsB: { name: 'rubber boots', make: boots('#24282c', '#4a5157'), r: 0.14, h: 0.35, tell: '', hold: [0, 0, 1] },
+    mop: { name: 'mop bucket', make: mopBucket, r: 0.26, h: 1.4, tell: '', hold: [0, 0, 1] },
     bale: { name: 'hay bale', make: bale, r: 0.15, h: 0.17, tell: 'A small bale of hay. It smells like summer, and tortoises love it.', hold: [0.2, -0.26, 0.66] },
     aid: { name: 'first-aid kit', make: aidKit, r: 0.16, h: 0.21, peg: [0, -0.2, 0.012, 0], wall: true, tell: 'The first-aid kit: plasters and bandages for people. The animals have their own vet.', hold: [0.2, -0.26, 0.66] },
   };
@@ -124,11 +160,11 @@ export function props(k) {
   /* ── Where they are ── */
   const ROOMS = {}, LIST = [], hit = V(), box3 = new THREE.Box3(), q1 = new THREE.Quaternion(), e1 = new THREE.Euler(), v1 = V(), v2 = V();
   let held = null, clock = 0;
-  function room(where, root, o) { ROOMS[where] = { root, floor: o.floor, keep: o.keep || (() => true), tops: (o.tops || []).map(t => ({ x0: t[0], x1: t[1], z0: t[2], z1: t[3], y: t[4] })), pegs: (o.pegs || []).map(p => ({ x: p[0], y: p[1], z: p[2], yaw: p[3], kind: p[4] || 'peg', by: null, draw: p[5] })) }; hardware(ROOMS[where], o.boards || []); }
+  function room(where, root, o) { ROOMS[where] = { root, floor: o.floor, keep: o.keep || (() => true), tops: (o.tops || []).map(t => ({ x0: t[0], x1: t[1], z0: t[2], z1: t[3], y: t[4] })), pegs: (o.pegs || []).map(p => ({ x: p[0], y: p[1], z: p[2], yaw: p[3], kind: p[4] || 'peg', by: null, draw: p[5] })), kit: !!o.kit }; KITLIT = !!o.kit; hardware(ROOMS[where], o.boards || [], o.boardColor || '#8a5a34'); KITLIT = false; }
   /** What the things hang on or stand in: a strap and a little shelf for an extinguisher, a green cradle for the first-aid kit, a board with pegs. Built looking out of the wall (the wall is 0.1 behind a bracket, 0.05 behind a cradle, 0.08 behind a peg). */
-  function hardware(R, boards) {
-    const G = apart(() => {
-      for (const b of boards) rb(ROUGH, '#8a5a34', ...b, 0.004);
+  function hardware(R, boards, wood) {
+    const G = one(() => {
+      for (const b of boards) rb(ROUGH, wood, ...b, 0.004);
       for (const g of R.pegs) { const A = (m, hex, geo, x = 0, y = 0, z = 0) => P(m, hex, geo.translate(x, y, z).rotateY(g.yaw), g.x, g.y, g.z);
         if (g.kind === 'bracket') { A(PAINT, '#c5271d', new THREE.BoxGeometry(0.1, 0.56, 0.012), 0, 0.26, -0.094); A(METAL, '#b8bcc0', new THREE.BoxGeometry(0.13, 0.012, 0.19), 0, -0.006, -0.005); A(METAL, '#b8bcc0', new THREE.BoxGeometry(0.13, 0.03, 0.008), 0, 0.009, 0.086); A(METAL, '#b8bcc0', new THREE.TorusGeometry(0.0765, 0.0045, 6, 26).rotateX(Math.PI / 2), 0, 0.3, 0); A(METAL, '#b8bcc0', new THREE.BoxGeometry(0.03, 0.012, 0.03), 0, 0.3, -0.085); }
         else if (g.kind === 'nail') { A(PAINT, '#2e9a57', new THREE.BoxGeometry(0.36, 0.3, 0.008), 0, 0.125, -0.046); A(PAINT, '#f4f3ee', new THREE.BoxGeometry(0.36, 0.014, 0.1), 0, -0.007, 0); A(PAINT, '#f4f3ee', new THREE.BoxGeometry(0.36, 0.035, 0.008), 0, 0.0105, 0.05); }
@@ -143,19 +179,19 @@ export function props(k) {
     return out;
   }
   function put1(where, kind, rest, o = {}) {
-    const R = ROOMS[where], def = KINDS[kind], G = new THREE.Group(); def.make(G); const blob = new THREE.Mesh(new THREE.PlaneGeometry(def.r * 3, def.r * 3).rotateX(-Math.PI / 2), shade); blob.position.y = 0.004; blob.renderOrder = 1; G.add(blob);
+    const R = ROOMS[where], def = KINDS[kind], G = new THREE.Group(); KITLIT = R.kit; def.make(G); KITLIT = false; const blob = new THREE.Mesh(new THREE.PlaneGeometry(def.r * 3, def.r * 3).rotateX(-Math.PI / 2), shade); blob.position.y = 0.004; blob.renderOrder = 1; G.add(blob);
     G.updateWorldMatrix(false, true); const lb = new THREE.Box3(); for (const m of G.children) if (m !== blob) lb.expandByObject(m);
-    const p = { where, kind, def, G, blob, lb, rest, state: 'rest', t: 0, a: null, told: -99, tell: o.tell || def.tell }; R.root.add(G); LIST.push(p); settle(p, rest); return p;
+    const p = { where, kind, def, G, blob, lb, fixed: !!o.fixed, rest, state: 'rest', t: 0, a: null, told: -99, tell: o.tell || def.tell }; R.root.add(G); LIST.push(p); settle(p, rest); return p;
   }
   /** It stands in its place: the peg is taken, its shadow lies under it only on a floor or a shelf. */
   function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs; p.state = 'rest'; }
-  const fitsPeg = (def, g) => g.kind === 'bracket' ? !!def.bracket : g.kind === 'nail' ? !!def.wall : !def.bracket && !def.wall && !!(def.hangs || def.peg);
+  const fitsPeg = (def, g) => g.kind === 'hook' || def.hook ? g.kind === 'hook' && !!def.hook : g.kind === 'bracket' ? !!def.bracket : g.kind === 'nail' ? !!def.wall : !def.bracket && !def.wall && !!(def.hangs || def.peg);
   const near = (x, z, r, me) => LIST.some(q => q !== me && q.state === 'rest' && q.rest.peg === undefined && Math.hypot(q.rest.x - x, q.rest.z - z) < r + q.def.r * 0.85);
   /** A place for the thing in her hand under this tap: a free peg that suits it, a shelf or counter, or the floor. */
   function placeAt(ray, p) {
     const R = ROOMS[p.where], D = p.def; let best = null, d = 99;
     R.pegs.forEach((g, i) => { if (g.by && g.by !== p || !fitsPeg(D, g)) return; hit.set(g.x, g.y - (D.hangs ? 0.3 : 0.08), g.z); const q = ray.distanceSqToPoint(hit), m = hit.distanceTo(ray.origin); if (q < (D.hangs ? 0.1 : 0.05) && m - 3 < d) { d = m - 3; best = { peg: i }; } });
-    if (D.pegOnly || D.hangs) return best || (D.hangs ? { no: 'That hangs on a peg. Tap a free peg.' } : null);
+    if (D.pegOnly || D.hangs) return best || (D.hangs ? { no: D.hook ? 'That hangs on the hooks. Tap a free pair of hooks.' : 'That hangs on a peg. Tap a free peg.' } : null);
     if (!D.floorOnly) R.tops.forEach((t, i) => { const u = (t.y - ray.origin.y) / ray.direction.y; if (u <= 0 || u > d + 3) return; const x = ray.origin.x + ray.direction.x * u, z = ray.origin.z + ray.direction.z * u, m = 0.03; if (x < t.x0 - m || x > t.x1 + m || z < t.z0 - m || z > t.z1 + m) return; const r = Math.min(D.r * 0.7, (t.x1 - t.x0) / 2 - 0.005, (t.z1 - t.z0) / 2 - 0.005), X = clamp(x, t.x0 + r, t.x1 - r), Z = clamp(z, t.z0 + r, t.z1 - r); if (near(X, Z, D.r * 0.85, p)) return; if (u - 1 < d) { d = u - 1; best = { top: i, x: X, z: Z }; } });
     const u = (F - ray.origin.y) / ray.direction.y; if (u > 0 && u < d && R.floor) { const [x0, x1, z0, z1] = R.floor, x = ray.origin.x + ray.direction.x * u, z = ray.origin.z + ray.direction.z * u, r = D.r; if (x > x0 && x < x1 && z > z0 && z < z1) { const X = clamp(x, x0 + r + 0.03, x1 - r - 0.03), Z = clamp(z, z0 + r + 0.03, z1 - r - 0.03); if (c.free(X, Z, r + 0.02) && R.keep(X, Z, r) && !near(X, Z, r, p)) best = { x: X, z: Z }; else if (!best) best = { no: 'No room for it there.' }; } }
     return best;
@@ -179,7 +215,7 @@ export function props(k) {
   function tap(ray, where, far = 99) {
     if (!ROOMS[where]) return false;
     if (held) { const p = held; if (p.where !== where) { back(p, true); return false; } if (p.state !== 'held') return true; if (touch(ray, p, 0.012) < 99) { back(p); c.sound('tap'); return true; } const rest = placeAt(ray, p); if (rest?.no) { c.say(rest.no); return true; } if (rest) { setDown(p, rest); return true; } back(p); return false; }
-    let best = null, d = far; for (const p of LIST) { if (p.where !== where || p.state !== 'rest') continue; const m = touch(ray, p, 0.03); if (m < d) { d = m; best = p; } }
+    let best = null, d = far; for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed) continue; const m = touch(ray, p, 0.03); if (m < d) { d = m; best = p; } }
     if (!best) return false; take(best); return true;
   }
   /** Where the thing in her hand floats: low in her view, to the right, nearer when a wall is close. */
@@ -197,7 +233,7 @@ export function props(k) {
   }
   function step(dt, where) {
     clock += dt; if (held && held.where !== where) back(held, true);
-    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * 14); p.G.position.x += (p.rest.x - p.G.position.x) * f; p.G.position.z += (p.rest.z - p.G.position.z) * f; if (p.slide <= 0) p.G.position.set(p.rest.x, p.G.position.y, p.rest.z); } }
+    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * 14); p.G.position.x += (p.rest.x - p.G.position.x) * f; p.G.position.z += (p.rest.z - p.G.position.z) * f; if (p.slide <= 0) p.G.position.set(p.rest.x, p.G.position.y, p.rest.z); } }
     for (const p of LIST) { if (p.state === 'rest') continue;
       if (p.where !== where) { if (p.state === 'down') settle(p, p.to); continue; }
       if (p.state === 'lift') { p.t = Math.min(1, p.t + dt / 0.55); const e = S(p.t, 0, 1); handAt(p, H); p.G.position.lerpVectors(p.a.pos, H.pos, e); p.G.position.y += 0.06 * Math.sin(Math.PI * e); p.G.quaternion.slerpQuaternions(p.a.rot, H.rot, e); if (p.t >= 1) p.state = 'held'; }

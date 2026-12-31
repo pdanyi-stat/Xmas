@@ -5,7 +5,7 @@
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
 import { homes as makeHomes } from './giants-homes.js?v=11';
-import { animals as makeAnimals } from './giants-animals.js?v=23';
+import { animals as makeAnimals } from './giants-animals.js?v=24';
 import { care as makeCare } from './giants-care.js?v=19';
 import { ways, loose } from './giants-escape.js?v=3';
 import { vetWagon } from './giants-vet.js?v=12';
@@ -300,12 +300,26 @@ export function start(c) {
     // Every pool in one: patches of [x, z, rx, rz, height, how cloudy]
     { const P = [], E = [], M = [], I0 = [], R = 5, n = 44; for (const q of homes.pools) { const b = P.length / 3; for (let r = 0; r <= R; r++) for (let i = 0; i <= n; i++) { const [x, z] = q.at(i / n * TAU, r / R); P.push(x, FL + q.y, z); E.push(r / R); M.push(q.murk); if (r < R && i < n) { const a = b + r * (n + 1) + i, d = a + n + 1; I0.push(a, a + 1, d, d, a + 1, d + 1); } } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('edge', new THREE.Float32BufferAttribute(E, 1)); g.setAttribute('murk', new THREE.Float32BufferAttribute(M, 1)); g.setIndex(I0);
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: time, day, map: { value: tex.ripple }, ring: RING }, vertexShader: 'varying vec3 w; varying float e, m; attribute float edge, murk; void main() { w = position; e = edge; m = murk; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        fragmentShader: `uniform sampler2D map; uniform float t, day; uniform vec4 ring; varying vec3 w; varying float e, m;
+      const BK = globalThis.HERP?.BRIM; let SH = null; if (BK?.atlas) try { const from = ['rock', 'wetrock', 'sand', 'wetsand', 'pebble', 'litter', 'stone', 'bark', 'wood'].map(k => mats[k + false]).filter(Boolean), ms = [], per = (R + 1) * (n + 1), UV = new Float32Array(P.length / 3 * 2); room.traverse(o => { if (o.isMesh && from.includes(o.material)) ms.push(o); });
+        const L = homes.pools.map((q, i) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let v = i * per; v < (i + 1) * per; v++) { x0 = Math.min(x0, P[v * 3]); x1 = Math.max(x1, P[v * 3]); z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); } x0 -= 0.12; x1 += 0.12; z0 -= 0.12; z1 += 0.12;
+          return BK.bake({ meshes: ms, x0, x1, z0, z1, y: FL + q.y, n: Math.min(144, Math.max(48, Math.round((x1 - x0) / 0.045))), reach: 0.3, deep: 0.5, walls: false, ceil: 0.3 }); });
+        SH = BK.atlas(L); homes.pools.forEach((q, i) => { for (let v = i * per; v < (i + 1) * per; v++) { const [a, b] = SH.uv(i, P[v * 3], P[v * 3 + 2]); UV[v * 2] = a; UV[v * 2 + 1] = b; } }); g.setAttribute('suv', new THREE.Float32BufferAttribute(UV, 2)); K.shores = L; } catch (e) { console.warn('shore', e); SH = null; }
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: SH ? { SHORE: 1 } : {}, uniforms: { t: time, day, map: { value: tex.ripple }, ring: RING, ...(SH ? BK.glsl.uniforms(SH, BK.noise, { foam: 0.5, rings: 0.8, tint: '#e8eee4', time }) : {}) }, vertexShader: 'varying vec3 w; varying float e, m; varying vec2 su; attribute float edge, murk; attribute vec2 suv; void main() { w = position; e = edge; m = murk; su = suv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: `uniform sampler2D map; uniform float t, day; uniform vec4 ring; varying vec3 w; varying float e, m; varying vec2 su;
+#ifdef SHORE
+${SH ? BK.glsl.head : ''}
+#endif
         void main() { vec2 p = w.xz * .42; vec2 n = texture2D(map, p * vec2(1., 1.3) - vec2(t * .02, .012 * t)).xy + texture2D(map, p * 1.9 - vec2(t * -.03, -.02 * t)).xy - 1.; vec2 r = w.xz - ring.xy; float d = length(r), q = exp(-pow((d - ring.z * .55) * 9., 2.)) * exp(-ring.z * 1.6); n += normalize(r + 1e-4) * q * .9;
+#ifdef SHORE
+          wetRippleUv(su, w.xz, n);
+#endif
           vec3 v = normalize(cameraPosition - w), N = normalize(vec3(n.x * .42, 1., n.y * .42)); float f = pow(1. - max(dot(v, N), 0.), 4.); vec3 R = reflect(-v, N); float s = smoothstep(.5, .95, R.y), g = pow(max(0., 1. - abs(n.x + n.y) * 1.5), 3.) * .16;
           vec3 c = mix(vec3(.02, .035, .07), mix(vec3(.04, .27, .27), vec3(.13, .16, .07), m), day) + mix(vec3(.05, .09, .17), vec3(.75, .9, .92), day) * (f * .75 + s * .10) + g * mix(vec3(.02, .05, .08), vec3(.42, .52, .44), day) * (1. - .6 * m);
-          gl_FragColor = vec4(c, clamp(mix(.2, .62, m) + f * .5 + g * .3 + q * .35 + smoothstep(.93, 1., e) * .1, 0., .93)); ${toned} }` })); m.renderOrder = 2; room.add(m); K.water = m; }
+          gl_FragColor = vec4(c, clamp(mix(.2, .62, m) + f * .5 + g * .3 + q * .35 + smoothstep(.93, 1., e) * .1, 0., .93));
+#ifdef SHORE
+          { float a = gl_FragColor.a; wetEdge(w.xz, c, a, vec3(.12 + .88 * day)); gl_FragColor = vec4(c, a); }
+#endif
+          ${toned} }` })); m.renderOrder = 2; room.add(m); K.water = m; }
     { const W0 = WELL, P = [], I0 = []; for (const s of [-1, 1]) { const b = P.length / 3; P.push(W0.x0, FL + W0.y1, AX + s * W0.w, W0.x1, FL + W0.y1, AX + s * W0.w, W0.x0, FL + W0.top, AX, W0.x1, FL + W0.top, AX); I0.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); } for (const r of homes.roofs) { const b = P.length / 3; for (const q of r) P.push(q[0], FL + q[1], q[2]); for (let i = 1; i < r.length - 1; i++) I0.push(b, b + i, b + i + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I0);
       const sky = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: time, day, map: { value: tex.ripple } }, vertexShader: 'varying vec3 w; void main() { w = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D map; uniform float t, day; varying vec3 w; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main() { vec2 p = w.xz; float n = texture2D(map, p * .035 + t * .0022).x + texture2D(map, p * .09 - t * .003).y * .5; vec3 d = mix(vec3(.3, .62, 1.08), vec3(1.5, 1.5, 1.45), smoothstep(.62, .95, n)); vec2 q = p * 2.6, i = floor(q); float k = h(i), s = smoothstep(.16, 0., length(fract(q) - vec2(.2 + .6 * h(i + 3.), .2 + .6 * h(i + 7.)))) * step(.55, k) * (.7 + .3 * sin(t * (1. + k * 2.) + k * 40.)); gl_FragColor = vec4(mix(vec3(.012, .022, .06) + s * vec3(1., .95, .8), d, day), 1.); ${toned} }` })); room.add(sky); }
@@ -363,7 +377,7 @@ export function start(c) {
     else { slide('in', nearX(H.x1, I.in > 0 ? 2.6 : 2.1) && !care?.busy || K.doors || I.go.length > 0 && I.go[0].x > H.x1, dt); if (player.x > W0.x0 + 0.55 && I.in > 0) { I.at = 'lock'; pass('amph'); } }
     lead(); prints.value = I.ready ? 9.5 * clamp(1 - (I.at === 'room' ? 1 : 0), 0, 1) : I.n0 ? 9 * done() : 0; porchLight(I.away ? 1 : A.day.value ?? 1); if (!I.away) return false;   // the way in is as bright as the room she sees it from
     if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); porch.visible = lock.visible = I.in > 0 || I.tint < 1; far.visible = true; const d = 0.35 + 0.65 * day.value; for (const m of glass.slice(2)) m.color.setScalar(d); leafSkin.color.setScalar(d); } else { leafSkin.color.copy(airSkin.color); porch.visible = lock.visible = far.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
-    lightsStep(dt); view(dt); if (I.ready) { c.viewStep(dt); if (I.at !== 'room' && (care.busy || care.JOB.tool || care.away.length)) care.stop(); if (!paused) { homes.update?.(dt); zoo.update(dt); care.update(dt); out.update(dt); visit.update(dt); spooky(dt); } } c.steps(dt); return true;
+    lightsStep(dt); view(dt); if (I.ready) { c.viewStep(dt); if (I.at !== 'room' && (care.busy || care.JOB.tool || care.away.length)) care.stop(); if (!paused) { homes.update?.(dt); zoo.update(dt); care.update(dt); zoo.glass(); out.update(dt); visit.update(dt); spooky(dt); } } c.steps(dt); return true;
   }
   const done = () => I.n0 ? clamp(1 - (tasks.length + (warm ? warm.length / 12 : 8)) / (I.n0 + 8), 0, 1) : 0;
   /** A tap on a door leads her all the way through. Any touch of her own takes over. */
