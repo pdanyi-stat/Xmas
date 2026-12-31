@@ -71,7 +71,7 @@ export function vetWagon(K, zoo, care, homes, I) {
 
   /* ── The beginning and the end of every visit ── */
   const facing2 = (x, z) => Math.atan2(player.x - x, player.z - z);
-  const PARK = [-18.3, -18.05, 0];
+  const PARK = [-15.3, -13.45, Math.PI]; /* by the east wall under the plan of the hall, where the potted plant was; its screen faces the door so the plan stays in view */
   /** Work done: the wagon rolls back to its pillar the way it came. */
   function* leave() { const G = X.G, way = X.way; if (!G || !way) return; tell(''); EYE.look = null; const T = clamp(way.getLength() / 3.2, 1.4, 3.6), q = V(), tn = V(), old = G.position.clone(); c.sound('wagon', 0.5); yield* wait(T, u => { const e = 1 - S(u, 0, 1); way.getPointAt(e, q); way.getTangentAt(Math.min(e, 0.999), tn); const a = Math.atan2(-tn.x, -tn.z) - Math.PI / 2, want = lerp(0, 1, S(e, 0, 0.25)), y = Math.atan2(Math.sin(a), Math.cos(a)) * want + PARK[2] * (1 - want), d = Math.atan2(Math.sin(y - G.rotation.y), Math.cos(y - G.rotation.y)); G.rotation.y += d * (1 - Math.exp(-JOB.dt * 7)); G.position.set(q.x, FL, q.z); const m = Math.hypot(q.x - old.x, q.z - old.z); old.copy(q); for (const w of X.wheels) w.rotation.x += m / 0.08; for (const t of X.tools) if (t !== X.keep) t.G.visible = false; }); tried = 0; }
   /** The wagon waits by its pillar, rolls ahead of her down the hall and stops beside the patient just before she is there. */
