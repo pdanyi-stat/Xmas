@@ -229,15 +229,22 @@ export function mower(k) {
   /** Show what an earlier mow left, if it is recent. */
   function rest() { const r = rows()[0]; if (!r || Date.now() - r[0] > SHOW || !(r[2] > (r[4] || 0))) return false; lawnMake(); bitsMake(); const Q = plan(r[4] || 0, r[2], BITS.N), age = Math.max(0, Date.now() - r[0]); lawnClear(); lawnPaint(R.marks.lift, Q); lawnShow(age); const keep = Math.round(Q.bits.length * clamp(1 - age / (4 * DAY))); bitsSet(Q.bits.slice(0, keep).length ? Q.bits.filter((b, i) => (i * 7919) % Q.bits.length < keep) : []); BITS.list.forEach(bitLie); BITS.next = BITS.list.length; BITS.mesh.instanceMatrix.needsUpdate = true; S.rest = r[0]; return true; }
   function start(force) {
-    if (S.phase || k.away?.()) return false; const to = total(), from = Math.min(to, rows()[0]?.[2] || 0); if (!(to > from) || !force && !due()) return false;
+    if (S.phase && !S.wait || k.away?.()) return false; const to = total(), from = Math.min(to, rows()[0]?.[2] || 0); if (!(to > from) || !force && !due()) return false;
     GRASS.hold = true; k.CARE.f.can = k.keepCan([...(k.CARE.f.can || []), [Date.now(), 'mow', to, 1, from]]); k.saveCare();          // saved at once: a reload in the middle shows the lawn as mown
-    lawnMake(); bitsMake(); dustMake(); S.plan = plan(from, to, BITS.N); lawnClear(); lawnShow(0); bitsSet(S.plan.bits); T = build(); tapes();
-    PILE.meshes = Object.values(GRASS.kinds || {}).flat(); PILE.dirty = false; S.left = pileLeft(); Object.assign(S, { phase: 'in', t: 0, i: 0, cut: 0, done: 0, blades: false, said: 0, rest: null, puff: 0, chop: 0, honk: false, spun: 0 }); place(R.P[0], 0, 0);
+    lawnMake(); bitsMake(); dustMake(); S.plan = plan(from, to, BITS.N); lawnClear(); lawnShow(0); bitsSet(S.plan.bits); const waited = S.wait; if (!waited) { T = build(); tapes(); }
+    PILE.meshes = Object.values(GRASS.kinds || {}).flat(); PILE.dirty = false; S.left = pileLeft(); if (waited) { S.wait = false; return true; } Object.assign(S, { phase: 'in', t: 0, i: 0, cut: 0, done: 0, blades: false, said: 0, rest: null, puff: 0, chop: 0, honk: false, spun: 0, wait: false, clock: 0 }); place(R.P[0], 0, 0);
+    k.watch?.('Listen! The mower is coming to spread the pile over the lawn.', 'can', 7); return true;
+  }
+  /** She carries the full can out (Plaulu 2026-12-31 21:44Z: "Mower should be heard when you go out to empty can when it's coming. Then seen. Once you dump it mows"):
+      the engine starts behind the building, the machine drives round and waits beside the pile with its deck up. Nothing is saved yet; start() sends it on after the load is tipped out. */
+  function come() {
+    if (S.phase || k.away?.()) return false; dustMake(); T = build(); tapes();
+    Object.assign(S, { phase: 'in', t: 0, i: 0, cut: 0, done: 0, blades: false, said: 0, rest: null, puff: 0, chop: 0, honk: false, spun: 0, wait: true, clock: 0 }); place(R.P[0], 0, 0);
     k.watch?.('Listen! The mower is coming to spread the pile over the lawn.', 'can', 7); return true;
   }
   /** Put the machine at one point of its way. u: how far to the next point; dt for what swings and turns. */
   function place(p, dt, v, q = p, u = 0) {
-    let da = q.a - p.a; const x = p.x + (q.x - p.x) * u, z = p.z + (q.z - p.z) * u, a = p.a + da * u, c = p.c + (q.c - p.c) * u, G = T.G, t = S.t; S.x = x; S.z = z; S.a = a; S.v = v;
+    let da = q.a - p.a; const x = p.x + (q.x - p.x) * u, z = p.z + (q.z - p.z) * u, a = p.a + da * u, c = p.c + (q.c - p.c) * u, G = T.G, t = S.clock || 0; S.x = x; S.z = z; S.a = a; S.v = v;
     const run = 1, shake = run * (0.0016 + 0.0026 * (S.blades ? 1 : 0)), acc = dt > 0 ? (v - (T.v0 ?? v)) / dt : 0; T.v0 = v; T.roll += ((-c * v * v * 0.022) - T.roll) * (1 - Math.exp(-dt * 6)); T.dip += ((-acc * 0.012) - T.dip) * (1 - Math.exp(-dt * 5));
     G.position.set(x, ground(x, z) - LY + LY, z); G.rotation.set(0, -a, 0); T.body.position.y = shake * Math.sin(t * 163) + 0.004 * Math.sin(t * 7.3) * Math.min(1, v / 2); T.body.rotation.set(clamp(T.roll, -0.06, 0.06) + shake * 0.8 * Math.sin(t * 149), 0, clamp(T.dip, -0.05, 0.05) + 0.003 * Math.sin(t * 9.1) * Math.min(1, v / 2));
     T.spin += v * dt; for (const w of T.wheels) w.g.rotation.z = -T.spin / w.r; const st = Math.atan(BODY.base * c); T.st += (st - T.st) * (1 - Math.exp(-dt * 9)); for (const s of T.steer) s.rotation.y = T.st;
@@ -247,9 +254,9 @@ export function mower(k) {
   }
   const side = V(0, 0, 0), back = V(0, 0, 0), out = V(0, 0, 0), puffRnd = rng(77);
   function step(dt) {
-    if (!S.phase) { if (!S.built) { S.built = true; rest(); } return; } if (k.away?.()) return finish();
-    /* she keeps off the lawn while the machine works: the spot she strolls to moves back to the plaza, and she takes a few steps back herself (the lap passes 30 cm from the curb). No path search: from the grass it costs a fifth of a second */ { const p = k.player, sp = k.spot; if (sp && sp.z > SAFE) sp.z = SAFE; if (p && p.z > SAFE && Math.abs(p.x) < 14) p.z = Math.max(SAFE, p.z - 1.3 * dt); }
-    const P = R.P, M = R.marks; S.t += dt; S.ticks++; let i = S.i; while (i < P.length - 2 && P[i + 1].t <= S.t) i++;
+    if (!S.phase) { if (!S.built) { S.built = true; rest(); } return; } if (k.away?.() || S.wait && k.haul && !k.haul()) return finish();   // also when she took the can back without tipping it
+    /* she keeps off the lawn while the machine works: the spot she strolls to moves back to the plaza, and she takes a few steps back herself (the lap passes 30 cm from the curb). No path search: from the grass it costs a fifth of a second */ if (!S.wait) { const p = k.player, sp = k.spot; if (sp && sp.z > SAFE) sp.z = SAFE; if (p && p.z > SAFE && Math.abs(p.x) < 14) p.z = Math.max(SAFE, p.z - 1.3 * dt); }
+    const P = R.P, M = R.marks; S.t += dt; S.clock = (S.clock || 0) + dt; if (S.wait) S.t = Math.min(S.t, P[M.lower].t);   /* it waits where the deck will come down */ S.ticks++; let i = S.i; while (i < P.length - 2 && P[i + 1].t <= S.t) i++;
     /* everything the deck passed since the last picture */ for (let j = S.i + 1; j <= i; j++) { if (j > M.lower && j <= M.lift) S.chop += chew(P[j]); } const was = S.i; S.i = i;
     const p = P[i], q = P[i + 1], gap = q.t - p.t, u = clamp(gap > 0 ? (S.t - p.t) / gap : 0), still = i === M.lower || i === M.lift, v = still ? 0 : p.v + (q.v - p.v) * u;
     /* the deck comes down and the blades start; at the end they stop and it is lifted again */
@@ -270,6 +277,6 @@ export function mower(k) {
   /** The mowing is over: the pile is rebuilt from the saved rows, which leaves only what was tipped out after the mower came. */
   function wrap() { S.left = pileLeft(); GRASS.hold = false; GRASS.n = -1; k.grassHeap(); k.watch?.('All spread! That will feed the whole lawn.', 'check', 6); }
   /** She went into another room: everything is as if the mower had finished and gone. */
-  function finish() { if (!S.phase) return; if (S.phase !== 'out') { lawnPaint(R.marks.lift, S.plan); GRASS.hold = false; GRASS.n = -1; k.grassHeap(); } BITS.list.forEach(bitLie); BITS.next = BITS.list.length; BITS.air.length = 0; BITS.mesh.instanceMatrix.needsUpdate = true; lawnShow(0); quiet(); scrap(); if (DUST.pts) DUST.pts.visible = false; S.phase = ''; S.blades = false; S.done++; }
-  return { step, start, finish, due, rest, S, route: R, box, plan, BODY, DECK, FIELD, get T() { return T; }, LAWN, BITS, TAPE, pileLeft };
+  function finish() { if (!S.phase) return; if (S.wait) { S.wait = false; quiet(); scrap(); if (DUST.pts) DUST.pts.visible = false; S.phase = ''; return; } if (S.phase !== 'out') { lawnPaint(R.marks.lift, S.plan); GRASS.hold = false; GRASS.n = -1; k.grassHeap(); } BITS.list.forEach(bitLie); BITS.next = BITS.list.length; BITS.air.length = 0; BITS.mesh.instanceMatrix.needsUpdate = true; lawnShow(0); quiet(); scrap(); if (DUST.pts) DUST.pts.visible = false; S.phase = ''; S.blades = false; S.done++; }
+  return { step, start, come, finish, due, rest, S, route: R, box, plan, BODY, DECK, FIELD, get T() { return T; }, LAWN, BITS, TAPE, pileLeft };
 }
