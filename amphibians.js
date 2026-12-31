@@ -9,7 +9,7 @@ import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
 import { folk as makeFolk } from './amphibian-folk.js?v=33';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=34';
-import { care as makeCare } from './amphibian-care.js?v=44';
+import { care as makeCare } from './amphibian-care.js?v=45';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=32';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=32';
@@ -262,7 +262,7 @@ export function start(c) {
     }, () => {                                                                     // the way back: cream frame, a turtle for the first room, and the switch
       { const DK = c.doors, o = { w: 1.096, h: 2.416 }, m = DK.mesh(add => { DK.casing(add, { ...o, back: 0.05, foot: 0.15 }); DK.plinths(add, o); DK.cap(add, { w: 1.296, y: 2.611 }); }, wallSkin), q = DK.shade(o); for (const k of [m, q]) { k.position.set(0, FL, ZS); k.rotation.y = Math.PI; room.add(k); } }
       for (const q of GLOBES) { tube('plain', [[q.x, q.y + 0.2, q.z], [q.x, (q.y + H) / 2, q.z], [q.x, H, q.z]], 0.014, '#d9b06a', {}, 2, 6); spin('plain', [[0.001, 0.27], [0.03, 0.25], [0.075, 0.2], [0.09, 0.17]], q.x, q.y, q.z, '#d9b06a', 16); spin('plain', [[0.09, H - q.y - 0.03], [0.07, H - q.y - 0.05], [0.001, H - q.y - 0.05]], q.x, q.y, q.z, '#d9b06a', 16); }
-      for (const [px, z] of POTS) { spin('stone', [[0.001, 0], [0.26, 0], [0.3, 0.05], [0.27, 0.1], [0.34, 0.45], [0.4, 0.52], [0.4, 0.58], [0.34, 0.58], [0.32, 0.5], [0.001, 0.5]], px, 0, z, '#fff3dc', 22); if (z < ZC || px > 0) bush('palm', px, 0.5, z, 12, 1.5, 0, 0.32, '#f4ffe0', {}, 1.2); bush('strap', px, 0.5, z, 12, 0.6, 0.3, 1.2, '#e4ffd8', {}, 1.3); bush('split', px, 0.5, z, 7, 0.6, 0.3, 1.0, '#e4ffd8'); }
+      for (const [px, z] of POTS) { spin('stone', [[0.001, 0], [0.26, 0], [0.3, 0.05], [0.27, 0.1], [0.34, 0.45], [0.4, 0.52], [0.4, 0.58], [0.34, 0.58], [0.32, 0.5], [0.001, 0.5]], px, 0, z, '#fff3dc', 22); if (z < ZC || px > 0) bush('palm', px, 0.5, z, 12, 1.5, 0, 0.32, '#f4ffe0', {}, 1.2); bush('strap', px, 0.6, z, 12, 0.6, 0.3, 0.95, '#e4ffd8', {}, 1.3); bush('split', px, 0.6, z, 7, 0.6, 0.3, 0.95, '#e4ffd8'); }
       for (const [x, z] of BENCHES) { for (let i = 0; i < 6; i++) box('wood', x - 0.95, x + 0.95, 0.4, 0.44, z - 0.225 + i * 0.077, z - 0.165 + i * 0.077, '#ffcf98', {}, 1); for (const q of [-0.72, 0.72]) { box('plain', x + q - 0.025, x + q + 0.025, 0.36, 0.4, z - 0.22, z + 0.22, '#2b2f30'); for (const s of [-1, 1]) box('plain', x + q - 0.025, x + q + 0.025, 0, 0.38, z + s * 0.2 - 0.02, z + s * 0.2 + 0.02, '#2b2f30'); } }
       const pad = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const a = -1.571 + 0.17 + i / 40 * (6.283 - 0.34); pad.lineTo(Math.cos(a) * 0.17, Math.sin(a) * 0.17); } pad.lineTo(0, 0.02); const g = new THREE.ExtrudeGeometry(pad, { depth: 0.014, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 1 }); g.rotateY(Math.PI); g.translate(SWITCH.x, SWITCH.y, ZS - 0.008); add('plain', g, '#4f9a55', { even: 1, dusk: [0.7, 1.3, 0.8] });
       { const q = 0.06; for (let i = 0; i < 7; i++) { const a = 1.571 + (i - 3) * 0.78; tube('plain', [[SWITCH.x, SWITCH.y, ZS - 0.031], [SWITCH.x + Math.cos(a) * 0.08, SWITCH.y + Math.sin(a) * 0.08, ZS - 0.031], [SWITCH.x + Math.cos(a) * 0.15, SWITCH.y + Math.sin(a) * 0.15, ZS - 0.03]], 0.004, '#8fca7c', { even: 1, dusk: [0.7, 1.3, 0.8] }, 3, 4); } }
