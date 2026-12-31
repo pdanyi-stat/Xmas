@@ -581,7 +581,7 @@ export function hatchery(o) {
   }
   function* setJob(q) {
     const g = TUBS.get(q.id), slot = ORDER.find(i => !T.slots.has(i)); if (!g || slot === undefined) return; const s = SLOTS[slot], st = cartStop(s);
-    T.job.text = `The ${q.k.lc} eggs go in incubator ${slot + 1}.`; stand(watchAt(s, -1));
+    T.job.text = `The ${q.k.lc} eggs go in incubator ${slot + 1}.`; stand({ ...watchAt(s, -1), pitch: pitchFor(s.y + IN.h) });
     yield* roll(V(BOX.x + 0.55, 0, BOX.z), E, BOX.y - F + 0.04);
     BOXL.to = 1; yield* wait(0.7); yield* slide(g, onCart(), CART.yaw, 0.9); BOXL.to = 0;
     T.job.text = 'Gently does it. Eggs must not be turned over.'; T.carry = g; yield* roll(st.v, st.yaw, s.y - F + 0.15); T.carry = null; yield* toSlot(g, s, true);

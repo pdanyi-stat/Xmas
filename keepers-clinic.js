@@ -19,7 +19,7 @@ import { dueBack, VISITOR } from './keepers-visits.js?v=11';
 import { illness } from './keepers-needs.js?v=10';
 import { book } from './keepers-book.js?v=1';
 import { records } from './keepers-records.js?v=10';
-import { hatchery } from './keepers-hatch.js?v=1';
+import { hatchery } from './keepers-hatch.js?v=2';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 /** The door in the scan room's east wall, to the incubator room (keepers-hatch.js). */
 const HD = { x: 19.05, z: -14.08, w: 0.43, h: 2.1 };
