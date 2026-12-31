@@ -41,7 +41,7 @@ export function history(rows, { named = () => '', scanOf = () => '' } = {}) {
 
 export function scanWall(k) {
   const { THREE, c, F, V, K, I } = k, { clamp, lerp, smoothstep: S } = THREE.MathUtils, TAU = Math.PI * 2;
-  const AT = { x: 16.07, y: F + 1.72, w: 1.2, h: 0.7 };                 // the glass, between the skeleton poster and the door
+  const AT = { x: 16.71, y: F + 1.81, w: 2.3, h: 2.3 * 448 / 768 };                 // the glass, between the skeleton poster and the door
   const W = { on: false, rows: null, list: [], cur: null, tab: 'date', menu: true, tell: false, step: 0, vet: false, well: false, made: false, lite: false };
   const P = { geo: null, well: null, of: null, mode: '', modes: [], d: 0, v: 0, turn: [0.6, 0.35], dirty: true, stale: true, t: 0, lag: 0, reveal: 1, wide: 1, kind: '' };
   const Z = { x: 0.5, y: 0.5, k: 1, vx: 0, vy: 0, to: null }, R = { x: 0.5, y: 0.5, k: 1 };
@@ -66,13 +66,13 @@ export function scanWall(k) {
     const z = I.z1, x0 = AT.x - AT.w / 2, x1 = AT.x + AT.w / 2, y0 = AT.y - AT.h / 2, y1 = AT.y + AT.h / 2, b = 0.03;
     group(() => {
       soft(K.black, x0 - b, x1 + b, y0 - b, y1 + b, z - 0.045, z, 0.012);                    // the thin dark case
-      box(K.gray, AT.x - 0.16, AT.x + 0.16, y0 - 0.02, y1 - 0.2, z - 0.016, z);            // its wall mount
+      box(K.gray, AT.x - 0.3, AT.x + 0.3, y0 + 0.1, y1 - 0.2, z - 0.016, z);            // its wall mount
       soft(K.steel, x0 + 0.1, x1 - 0.1, y0 - b - 0.006, y0 - b, z - 0.04, z - 0.012, 0.002);   // a slim light bar below
     }, scan);
-    const cv = document.createElement('canvas'); cv.width = 768; cv.height = 448; idle = { cv, g: cv.getContext('2d'), t: c.toTexture(cv, true, false) };
+    const cv = document.createElement('canvas'); cv.width = 1344; cv.height = 784; idle = { cv, g: cv.getContext('2d'), t: c.toTexture(cv, true, false) };
     glass = new THREE.Mesh(new THREE.PlaneGeometry(AT.w, AT.h), new THREE.MeshBasicMaterial({ map: idle.t, toneMapped: false, fog: false }));
     glass.position.set(AT.x, AT.y, z - 0.0465); glass.rotation.y = Math.PI; scan.add(glass); W.made = true; face(true);
-    const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.012), new THREE.MeshBasicMaterial({ color: 0x6ff3ea, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); beam.rotation.y = Math.PI; scan.add(beam);
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(AT.w * 0.5, AT.h * 0.016), new THREE.MeshBasicMaterial({ color: 0x6ff3ea, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })); beam.rotation.y = Math.PI; scan.add(beam);
     glass.onBeforeRender = () => { const t = (performance.now() / 5200) % 1, u = t < 0.5 ? t * 2 : 2 - t * 2, e = u * u * (3 - 2 * u); beam.position.set(AT.x + (548 / 768 - 0.5) * -AT.w, AT.y + (0.5 - (44 + e * 352) / 448) * AT.h, z - 0.0472); };   // the picture sits right of the middle on the canvas; the glass faces north, so that is toward smaller x
     let tries = 0; const soon = () => { if (!scan.parent && tries) return; try { if (!first() && ++tries < 6 && !idle.pic) setTimeout(soon, 1500); } catch { /* later */ } }; setTimeout(soon, 900);
     document.fonts?.load?.('600 40px Fredoka').then(() => face(true));
@@ -80,18 +80,18 @@ export function scanWall(k) {
   /** Keeps a small copy of a developed picture for the idle glass. t: a render target of bytes. */
   function keep(t, title, tag) {
     try { const w = t.width, h = t.height, px = new Uint8Array(w * h * 4); c.renderer.readRenderTargetPixels(t, 0, 0, w, h, px); const big = document.createElement('canvas'); big.width = w; big.height = h; const id = new ImageData(new Uint8ClampedArray(px.buffer), w, h); big.getContext('2d').putImageData(id, 0, 0);
-      const S = 400, cv = idle.pic || (idle.pic = document.createElement('canvas')); cv.width = Math.round(S * w / h); cv.height = S; const g = cv.getContext('2d'); g.setTransform(1, 0, 0, -1, 0, S); g.drawImage(big, 0, 0, cv.width, S); idle.of = [title, tag]; big.width = big.height = 1; } catch { /* the glass keeps what it had */ }
+      const S = 640, cv = idle.pic || (idle.pic = document.createElement('canvas')); cv.width = Math.round(S * w / h); cv.height = S; const g = cv.getContext('2d'); g.setTransform(1, 0, 0, -1, 0, S); g.drawImage(big, 0, 0, cv.width, S); idle.of = [title, tag]; big.width = big.height = 1; } catch { /* the glass keeps what it had */ }
   }
   /** The first picture for the idle glass: a healthy box turtle, developed once and let go at once. */
   function first() {
     if (idle.pic || W.on || !glass?.parent?.parent || !sc() || !k.A()) return false; let g = null, a = null, b = null;
-    try { const s = sc(); g = s.prepare(k.A().turtle(TURTLE.well)); const u = g.userData, m = u.mid, z = u.size, v = { from: V(0, 1, 0), up: V(0, 0, 1), at: m, half: Math.max(z.z / 2, z.x / 2 / WIDE.xray) * 1.06, wide: WIDE.xray }; a = s.target(430, 472); b = s.target(430, 472, { type: THREE.UnsignedByteType }); s.measure(g, v, a); s.develop(s.xray, a, b, { uK: u.k, uDose: s.dose(g, v), uShake: [0, 0] }); keep(b, '', 'xray'); } catch { /* no picture: the glass shows its drawing */ }
+    try { const s = sc(); g = s.prepare(k.A().turtle(TURTLE.well)); const u = g.userData, m = u.mid, z = u.size, v = { from: V(0, 1, 0), up: V(0, 0, 1), at: m, half: Math.max(z.z / 2, z.x / 2 / WIDE.xray) * 1.06, wide: WIDE.xray }; a = s.target(602, 660); b = s.target(602, 660, { type: THREE.UnsignedByteType }); s.measure(g, v, a); s.develop(s.xray, a, b, { uK: u.k, uDose: s.dose(g, v), uShake: [0, 0] }); keep(b, '', 'xray'); } catch { /* no picture: the glass shows its drawing */ }
     rid(g); a?.dispose(); b?.dispose(); sig = ''; face(true); return true;
   }
   /** What the glass shows while nobody uses it: the last picture looked at, the newest visits, and how many pictures are kept. */
   function face(force) {
     if (!idle) return; const l = read(), real = l.filter(e => !e.sample), n = real.filter(e => e.scan).length, s = n + '|' + (l[0]?.t || 0) + '|' + (idle.of || ''); if (s === sig && !force) return; sig = s;
-    const { g, cv } = idle, w = cv.width, h = cv.height, F1 = 'Fredoka, system-ui, sans-serif', q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#07242f'); q.addColorStop(0.5, '#03121a'); q.addColorStop(1, '#06202a'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    const { g, cv } = idle, w = 768, h = 448, F1 = 'Fredoka, system-ui, sans-serif', q = g.createLinearGradient(0, 0, w, h); g.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0); q.addColorStop(0, '#07242f'); q.addColorStop(0.5, '#03121a'); q.addColorStop(1, '#06202a'); g.fillStyle = q; g.fillRect(0, 0, w, h);
     const X = 548, Y = 220, glow = g.createRadialGradient(X, Y, 20, X, Y, 330); glow.addColorStop(0, 'rgba(60,200,215,.26)'); glow.addColorStop(1, 'rgba(60,200,215,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h);
     g.lineWidth = 1; for (let x = 0; x <= w; x += 24) { g.strokeStyle = `rgba(110,235,240,${x % 120 ? 0.05 : 0.12})`; g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, h); g.stroke(); } for (let y = 16; y <= h; y += 24) { g.strokeStyle = `rgba(110,235,240,${(y - 16) % 120 ? 0.05 : 0.12})`; g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); g.stroke(); }
     // the picture, with a dial of light around it
@@ -114,7 +114,8 @@ export function scanWall(k) {
     if (idle.pic) { g.fillStyle = 'rgba(190,246,246,.9)'; g.font = `600 14px ${F1}`; try { g.letterSpacing = '2px'; } catch { /* older browsers */ } g.fillText((idle.of[0] ? idle.of[0] + '  \u00b7  ' : 'A HEALTHY BOX TURTLE  \u00b7  ').toUpperCase() + SCAN[idle.of[1]][1].toUpperCase(), X, 434); try { g.letterSpacing = '0px'; } catch { /* same */ } } g.textAlign = 'left';
     idle.t.needsUpdate = true;
   }
-  const stand = () => ({ ...k.before(AT.x, AT.y, I.z1 - 0.05, Math.PI, AT.w * 0.9, AT.h * 0.9, 0.9) }), hit = ray => { if (!glass || ray.direction.z <= 0) return false; const t = (glass.position.z - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t; return t > 0 && Math.abs(x - AT.x) < AT.w / 2 + 0.03 && Math.abs(y - AT.y) < AT.h / 2 + 0.03; };
+  const stand = () => { const at = { ...k.before(AT.x, AT.y, I.z1 - 0.05, Math.PI, AT.w * 1.1, AT.h * 1.1, 0.9) }; at.z = Math.max(at.z, I.z1 - 2.3); return at; };   // never farther back than the free floor, however narrow the screen
+  const hit = ray => { if (!glass || ray.direction.z <= 0) return false; const t = (glass.position.z - ray.origin.z) / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t; return t > 0 && Math.abs(x - AT.x) < AT.w / 2 + 0.03 && Math.abs(y - AT.y) < AT.h / 2 + 0.03; };
   /** A tap in the scan room: on the glass she walks up to it, and it opens. */
   function tap(ray) { if (!hit(ray)) return false; const at = stand(), { player } = c; if (Math.hypot(player.x - at.x, player.z - at.z) > 0.45) k.walkTo(at, open); else open(); return true; }
 
