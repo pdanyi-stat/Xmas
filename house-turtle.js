@@ -3,6 +3,7 @@
    Once it has its wheels, the rescue turtle comes along. It rolls the very way she walked, so it
    can never get lost or stuck, and gives way to her: into every room and through every airlock.
    With time it learns to guess where she is going and speeds ahead down the halls, and it learns six tricks on its wheels.
+   While she stands and waits it keeps itself busy: thirty little things it does on its wheels (see IDLE).
    A tap lets it stay, the next tap calls it along again. Only steps and the snowy outside are not
    for it, nor the viper room while a viper is out of its home: there it waits by the door. At night it sleeps in its clinic log.
    ════════════════════════════════════════════════════════════════════ */
@@ -54,10 +55,10 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows
     const now = [player.x, player.z], L = S.trail, last = L.at(-1); if (!home && was !== zone && !S.stay && away() < 9) tell(zone); if (home && good(at, ...now)) { if (!last || far(last, now) > 0.18) { if (!last || far(last, now) > 1.3 || at !== S.at && far(now, [p.x, p.z]) > 4) S.lost = true; L.push(now); if (L.length > 160) L.shift(); } }
     if (home && at !== S.at && !S.stay) { if (S.lost || away() > 3) S.lost = true; else { into(at); const q = away(); if (q > 0.62) put(player.x + (p.x - player.x) / q * 0.62, player.z + (p.z - player.z) / q * 0.62); S.trail = [now]; } }   // while the doors are shut it is right behind her
     if (S.lost) { S.lost = false; if (!S.stay) { if (at === S.at && away() < 7 && straight(p.x, p.z, ...now)) S.trail = [now]; else { const w = at === S.at && away() < 14 && c.route([p.x, p.z], now); if (w && w.every(q => good(at, ...q)) && !(seen(p.x, p.z) && away() > 6)) S.trail = w.slice(1); else { S.trail = [now]; if (!appear()) { S.out = false; return; } } } } else S.trail = [now]; }
-    const d = away(), show = d < 16 && (home ? S.at === zone : zone === 'out' ? S.at === 'hall' : zone === 'vault' ? S.at === 'keep' : player.x < 28); G.visible = dark.visible = show; T.speed = 0; if (S.trick && (!show || !home || c.busy() && S.trick.k < 0.1)) stop(); if (S.trick) play(dt); else if (!S.stay) along(dt, home, now, d); else if (S.at === 'hall') { S.hello -= dt; explore(dt, d, show); } else { S.nap = (S.idle += dt) > 20 ? 1 : 0; }
+    const d = away(), show = d < 16 && (home ? S.at === zone : zone === 'out' ? S.at === 'hall' : zone === 'vault' ? S.at === 'keep' : player.x < 28); G.visible = dark.visible = show; T.speed = 0; if (S.trick && (!show || !home || c.busy() && S.trick.k < 0.1)) stop(); if (S.trick) play(dt); else if (!S.stay) along(dt, home, now, d); else if (S.at === 'hall') { S.hello -= dt; explore(dt, d, show); } else { S.idle += dt; if (!S.trick) S.nap = S.idle > 20 ? 1 : 0; if (!S.nap && S.idle > 4 && home && S.at === zone) idle(dt, d); }
     // She always has the right of way, and so does the little cart
     for (const [x0, z0, r] of [[player.x, player.z, 0.6], ...others().map(q => [q[0], q[1], q[2] + R])]) { const e = Math.hypot(p.x - x0, p.z - z0); if (e < r && !S.trick && !(S.mode === 'through')) { const k = Math.min(0.05, (r - e) * 3.4 * dt + 0.002), a = Math.atan2(p.x - x0, p.z - z0); for (const o of [0, 0.9, -0.9, 1.7, -1.7]) { const x = p.x + k * Math.sin(a + o), z = p.z + k * Math.cos(a + o); if (good(S.at, x, z) && clear(x, z)) { p.x = x; p.z = z; T.speed = Math.max(T.speed, 3); break; } } } }
-    T.sleep += ((S.nap ? 1 : 0) - T.sleep) * (1 - Math.exp(-dt * 1.5)); if (show) { T.hasLook = d < 5; T.look.set(player.x, player.y + player.eye, player.z); t.face(S.yaw); t.step(dt); pose(dt); dark.position.set(p.x, F + 0.006, p.z); dark.rotation.y = S.yaw; dark.scale.setScalar(S.size / 0.0185); }
+    T.sleep += ((S.nap ? 1 : 0) - T.sleep) * (1 - Math.exp(-dt * 1.5)); if (show) { T.hasLook = d < 5; T.look.set(player.x, player.y + player.eye, player.z); if (S.trick?.up) { T.hasLook = true; T.look.y += S.trick.up; } t.face(S.yaw); t.step(dt); pose(dt); dark.position.set(p.x, F + 0.006, p.z); dark.rotation.y = S.yaw; dark.scale.setScalar(S.size / 0.0185); }
   }
   /** Behind her, on the line of her own steps. When she stands still it rolls up beside her. */
   function along(dt, home, now, d) {
@@ -71,7 +72,7 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows
     if (len > 5 && !seen(p.x, p.z) && home) { while (L.length > 2 && len > 2.6) { len -= far([p.x, p.z], L[0]); const q = L.shift(); put(q[0], q[1], Math.atan2(L[0][0] - q[0], L[0][1] - q[1])); } }   // too far behind, and nobody sees it hurry
     const moved = S.stood ? far(S.stood, now) : 9; if (moved > 0.12) { S.idle = 0; S.stood = now; } else S.idle += dt; if (!S.by) S.base = null; else if (far(S.base ||= now, now) > 0.5 || d > 1.7 && S.idle < 0.1) { S.by = 0; S.base = null; if (straight(p.x, p.z, ...now)) S.trail = [now]; return; }      // she walks on, however slowly: along it comes
     if (lead(dt, home, now, d, tight)) return; if (home && !tight && S.idle > 1.5 && maybe(dt, d)) return;
-    if (S.by) { S.v = 0; const want = Math.atan2(player.x - p.x, player.z - p.z), off = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)); if (Math.abs(off) > 0.35) { S.yaw += clamp(off, -1.6 * dt, 1.6 * dt); t.T.speed = 1.4; } if (S.idle > 26 && !t.T.act && Math.random() < dt / 14) t.act(['sniff', 'tilt', 'giggle'][Math.random() * 3 | 0]); return; }
+    if (S.by) { S.v = 0; const want = Math.atan2(player.x - p.x, player.z - p.z), off = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw)); if (Math.abs(off) > 0.35) { S.yaw += clamp(off, -1.6 * dt, 1.6 * dt); t.T.speed = 1.4; } if (home && S.idle > 3.5 && idle(dt, d)) return; if (S.idle > 26 && !t.T.act && Math.random() < dt / 14) t.act(['sniff', 'tilt', 'giggle'][Math.random() * 3 | 0]); return; }
     if (len > gap + (S.v > 0.05 ? 0 : 0.18)) { while (L.length > 1 && far([p.x, p.z], L[0]) < 0.16) L.shift(); if (L.length) roll(L[0], clamp((len - gap) * 1.9, 0.12, 2.9), dt); } else { S.v = 0; if (home && S.idle > 1.1 && !tight && d < 3 && !c.busy() && !(seen(p.x, p.z) && d < 1.7 && d > 0.75)) { const w = meet(); if (w) { S.path = w; S.stood = now; } else S.by = 1; } else if (home && S.idle > 1.1 && seen(p.x, p.z)) S.by = 1; }
   }
   /** On its own: it rolls from place to place, rests by a wall, and comes to say hello now and then. */
@@ -79,7 +80,7 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows
     const T = t.T; if (S.path) {
       const q = S.path[S.i]; if (!q) { S.path = null; S.v = 0; if (S.mode === 'hello') { t.surprise(); S.hello = 55 + 60 * Math.random(); S.wait = 6; } else S.wait = 2 + 7 * Math.random(); if (S.mode === 'nap') { S.wait = 18; S.nap = 1; } }
       else { const front = ((player.x - p.x) * Math.sin(S.yaw) + (player.z - p.z) * Math.cos(S.yaw)) / (d || 1), stop = d < 0.95 && front > 0.25; S.stuck = stop ? S.stuck + dt : 0; if (stop) S.v *= Math.exp(-dt * 6); else if (roll(q, S.mode === 'hello' ? 0.62 : 0.4, dt) < (S.i === S.path.length - 1 ? 0.12 : 0.3)) S.i++; if (S.stuck > 3) { S.path = null; S.wait = 0.5; } }
-    } else { S.v = 0; if (show && S.wait > 0.5 && !S.nap && maybe(dt, d)) return; if ((S.wait -= dt) < 0 && (!T.act || !show)) { S.nap = 0; const m = S.hello < 0 && d < 9 && meet(); if (m && go(...m.at(-1), 'hello')) return; const q = spots[Math.random() * spots.length | 0]; if (q) go(q[0] + Math.random() - 0.5, q[1] + Math.random() - 0.5, Math.random() < 0.25 ? 'nap' : 'roam') || (S.wait = 0.6); } }
+    } else { S.v = 0; if (show && S.wait > 0.5 && !S.nap && (maybe(dt, d) || idle(dt, d))) return; if ((S.wait -= dt) < 0 && (!T.act || !show)) { S.nap = 0; const m = S.hello < 0 && d < 9 && meet(); if (m && go(...m.at(-1), 'hello')) return; const q = spots[Math.random() * spots.length | 0]; if (q) go(q[0] + Math.random() - 0.5, q[1] + Math.random() - 0.5, Math.random() < 0.25 ? 'nap' : 'roam') || (S.wait = 0.6); } }
   }
 
   /* ── What it learns ── One trick after another, the longer they go around together. The first tries are wobbly. Kept as rows like "house learned donut". */
@@ -95,17 +96,60 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows
     slide: [1.5, (k, s) => { const q = 1 - (1 - clamp(k / 0.86, 0, 1)) ** 2.2; return [0.85 * q, s * 0.12 * E((k - 0.35) / 0.5), -s * 1.75 * E((k - 0.28) / 0.42), 0, s * 0.24 * hump(k, 0.28, 0.5, 0.68, 0.92)]; }],
     wall: [2.2, (k, s) => [0.7 * E(k), s * (S.gap || 0) * hump(k, 0.05, 0.32, 0.62, 0.92), s * 0.3 * (hump(k, 0, 0.12, 0.2, 0.34) - hump(k, 0.62, 0.72, 0.84, 1)), 0, s * 0.55 * hump(k, 0.3, 0.46, 0.56, 0.72)]],
   };
+  /* ── While she waits ── Thirty little things it does on its wheels when she stands still: it fidgets, looks around, rolls about and comes back.
+     Every way is rolled the way wheels roll: forward or back along where it faces, turning as it goes, never sideways. Nothing is saved.
+     Each: seconds, the way as pieces [share of the time, metres rolled (minus is backwards), turn], and what else happens: the nose up (tip), a lean onto one wheel, which head move at which moment (cue),
+     how far the neck is out (want), a doze (nap), a look up (up), legs paddling (legs). 'home' rolls back to where it began, facing the same way. */
+  const ROUND = TAU, idleOf = (segs, more = {}) => { const tot = segs.reduce((n, q) => n + (q[0] === 'home' ? q[1] : q[0]), 0), A = [], Lf = [], Hd = []; let a = 0, l = 0, h = 0, k0 = 0;
+      const run = (share, d, tn) => { const n = Math.max(2, Math.ceil(share / tot * 240)); for (let i = 1; i <= n; i++) { const e0 = E((i - 1) / n), e1 = E(i / n), hm = h + tn * (e0 + e1) / 2; a += Math.cos(hm) * d * (e1 - e0); l += Math.sin(hm) * d * (e1 - e0); A.push([k0 + share / tot * i / n, a, l, h + tn * e1]); } h += tn; k0 += share / tot; };
+      A.push([0, 0, 0, 0]); for (const q of segs) { if (q[0] !== 'home') { run(...q); continue; } const D = Math.hypot(a, l), wrap = x => Math.atan2(Math.sin(x), Math.cos(x)); let f = Math.atan2(-l, -a), d = D; if (D > 0.005 && Math.abs(wrap(f + Math.PI - h)) < 1.2) { f += Math.PI; d = -D; } const t1 = D > 0.005 ? wrap(f - h) : 0, h2 = h + t1, t2 = -h2 + ROUND * Math.round(h2 / ROUND), w = [Math.abs(t1) * 0.14 + 0.05, D + 0.05, Math.abs(t2) * 0.14 + 0.05], W = w[0] + w[1] + w[2]; run(q[1] * w[0] / W, 0, t1); run(q[1] * w[1] / W, d, 0); run(q[1] * w[2] / W, 0, t2); }
+      const at = k => { let i = 1; while (i < A.length - 1 && A[i][0] < k) i++; const p0 = A[i - 1], p1 = A[i], u = clamp((k - p0[0]) / ((p1[0] - p0[0]) || 1), 0, 1); return [p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u, p0[3] + (p1[3] - p0[3]) * u]; };
+      return [segs.long, (k, s) => { const [x, y, z] = at(k); return [x, s * y, s * z, more.tip ? more.tip(k) : 0, more.lean ? s * more.lean(k) : 0, more.legs ? more.legs(k) : 0]; }, more]; };
+  const I1 = (long, segs, more) => { segs.long = long; return idleOf(segs, more); }, wob = (k, n) => Math.sin(k * TAU * n) * hump(k, 0, 0.12, 0.88, 1);
+  const IDLE = {
+    rock: I1(2.4, [[1, 0.05, 0], [1, -0.08, 0], [1, 0.03, 0]]),                                                         // rocks to and fro on its wheels
+    scoot: I1(4.2, [[1, 0.07, 0], [0.6, 0, 0], [1, 0.07, 0], [0.6, 0, 0], [1, 0.07, 0], [0.6, 0, 0], ['home', 2]], { cue: [[0.86, 'nod']] }),   // three little pushes, then back
+    peek: I1(5, [[1, 0, 0.9], [1.4, 0, 0], [1.6, 0, -1.8], [1.4, 0, 0], [1, 0, 0.9]], { cue: [[0.2, 'tilt'], [0.62, 'tilt']], want: 1.6 }),       // looks one way, then the other
+    sniff: I1(4.6, [[0.6, 0, 0], [3, 0.6, TAU], [0.6, 0, 0]], { cue: [[0.06, 'sniff'], [0.55, 'sniff']], want: 1.5 }),                     // a small sniffing circle
+    eight: I1(5.4, [[1, 0.5, TAU], [1, 0.5, -TAU]]),                                                                     // a figure eight
+    pendulum: I1(3.2, [[1, 0, 0.45], [1, 0, -0.9], [1, 0, 0.9], [1, 0, -0.45]], { lean: k => 0.06 * wob(k, 2) }),                         // swings to and fro on the spot
+    balance: I1(3.4, [[0.5, 0, 0], [1, -0.02, 0], [1, 0.035, 0], [1, -0.025, 0], [1, 0.01, 0]], { tip: k => 0.3 * hump(k, 0.08, 0.25, 0.75, 0.92) + 0.04 * Math.sin(k * 31) * hump(k, 0.25, 0.35, 0.65, 0.75), cue: [[0.93, 'proud']] }),   // balances with its front feet up
+    dance: I1(3.6, [[1, 0, 0.25], [1, 0, -0.5], [1, 0, 0.5], [1, 0, -0.25]], { lean: k => 0.16 * wob(k, 4), cue: [[0, 'dance']] }),          // dances from wheel to wheel
+    zigzag: I1(5.2, [[1, 0.11, 0.6], [1, 0.11, -1.2], [1, 0.11, 1.2], [1, 0.11, -0.6], ['home', 3]]),
+    park: I1(5.6, [[1, -0.14, 0], [1, -0.12, 0.9], [0.5, 0, 0], [1, 0.1, -0.9], ['home', 2]], { cue: [[0.5, 'nod']] }),                   // backs into a parking place, and out again
+    threepoint: I1(6, [[1, 0.1, 1], [1, -0.09, 1.1], [1, 0.1, 1.04], [0.6, 0, 0], ['home', 2.5]]),                                         // turns round in three moves
+    doze: I1(7, [[2.5, 0, 0], [1.8, 0.035, 0.15], [0.4, 0, 0], [0.6, -0.035, -0.15], [0.7, 0, 0]], { nap: [0.08, 0.68], cue: [[0.72, 'tilt']], want: 0.9 }),   // nods off, drifts a little, wakes with a start
+    stretch: I1(3.6, [[1, 0.04, 0], [1.6, 0, 0], [1, -0.04, 0]], { cue: [[0.15, 'stretch']] }),
+    yawn: I1(3.2, [[1, 0, 0], [1, -0.03, 0], [1, 0.03, 0]], { cue: [[0.05, 'yawn']] }),
+    nod: I1(2.6, [[1, 0.025, 0], [1, -0.025, 0], [1, 0.025, 0], [1, -0.025, 0]], { cue: [[0.05, 'nod'], [0.55, 'nod']] }),                 // nods along as it rocks
+    around: I1(6.5, [[1, 0, TAU]], { cue: [[0.5, 'sniff']], want: 1.6 }),                                                  // turns slowly once round, to see the whole room
+    curious: I1(4.2, [[1, 0.16, 0], [1.3, 0, 0], [1, -0.16, 0]], { cue: [[0.4, 'tilt']], want: k => 1.3 + 0.5 * hump(k, 0.15, 0.35, 0.6, 0.8) }),   // rolls a little closer, tilts its head, rolls back
+    onewheel: I1(3, [[1, 0, 0.2], [1, 0, -0.4], [1, 0, 0.2]], { lean: k => 0.22 * wob(k, 1), cue: [[0.9, 'giggle']] }),                    // up on one wheel, then the other
+    shimmy: I1(1.8, [[1, 0, 0.16], [1, 0, -0.32], [1, 0, 0.32], [1, 0, -0.32], [1, 0, 0.32], [1, 0, -0.16]], { cue: [[0, 'wiggle']] }),
+    sway: I1(5, [[1, 0.18, 0.5], [1, 0.18, -1], [1, 0.18, 0.5], ['home', 2.5]]),                                          // an S-shaped stroll
+    shy: I1(4.4, [[1, -0.08, 0], [1.5, 0, 0], [1, 0.08, 0]], { cue: [[0, 'shy'], [0.62, 'peekaboo']] }),                                  // hides and backs off, then peeks and comes again
+    boop: I1(2.4, [[1, 0.06, 0], [1, 0, 0], [1, -0.06, 0]], { cue: [[0.2, 'boop']] }),
+    bounce: I1(2.2, [[1, 0.03, 0], [1, -0.03, 0]], { tip: k => 0.16 * Math.abs(Math.sin(k * Math.PI * 4)) * hump(k, 0, 0.1, 0.9, 1), cue: [[0.1, 'giggle']] }),   // bounces its front up and down
+    slalom: I1(5.6, [[1, 0.12, 0.7], [1, 0.13, -1.4], [1, 0.13, 1.4], [1, 0.12, -0.7], ['home', 3]]),
+    dash: I1(3.4, [[0.8, 0, 0], [1, 0.26, 0], [0.5, 0, 0], ['home', 1.7]], { legs: k => 6 * hump(k, 0, 0.04, 0.17, 0.22), tip: k => 0.12 * hump(k, 0.2, 0.28, 0.36, 0.46) }),   // paddles hard, then a quick dash
+    sneeze: I1(2.8, [[1.1, 0, 0], [0.35, -0.05, 0], [0.9, 0, 0], [0.6, 0.05, 0]], { cue: [[0.02, 'sneeze']] }),                          // a sneeze that rolls it back
+    stargaze: I1(4.4, [[1, 0, 0]], { tip: k => 0.22 * hump(k, 0.1, 0.3, 0.75, 0.95), up: k => 3 * hump(k, 0.1, 0.3, 0.75, 0.95), want: 1.5 }),   // looks up at the ceiling
+    giggle: I1(1.8, [[1, 0.02, 0], [1, -0.02, 0], [1, 0.02, 0], [1, -0.02, 0]], { cue: [[0, 'giggle']] }),
+    square: I1(7, [[1, 0.13, 0], [0.6, 0, Math.PI / 2], [1, 0.13, 0], [0.6, 0, Math.PI / 2], [1, 0.13, 0], [0.6, 0, Math.PI / 2], [1, 0.13, 0], [0.6, 0, Math.PI / 2]]),
+    pace: I1(7, [[1, 0.24, 0], [0.7, 0, Math.PI], [1, 0.24, 0], [0.7, 0, Math.PI]]),                                       // paces to and fro, waiting
+  };
+  const kind = n => TRICKS[n] || IDLE[n];
   const spotOf = (q, r) => { const [a, l] = r, i = Math.sin(q.yaw), j = Math.cos(q.yaw); return [q.x + i * a + j * l, q.z + j * a - i * l]; };
   /** Is there room for all of it, away from her, the furniture and every door? */
   const isle1 = () => S.at === 'hall' && Math.abs(p.x) < 7 && Math.abs(p.z) < 5;
   function fits(name1, s, yaw = S.yaw) {
-    const f = TRICKS[name1][1], q = { x: p.x, z: p.z, yaw }; if (DOORS.some(o => Math.hypot(p.x - o[0], p.z - o[1]) < 1.15) || passage(p.x, p.z) || lock(p.x, p.z)) return false;
+    const f = kind(name1)[1], q = { x: p.x, z: p.z, yaw }, N = IDLE[name1] ? 40 : 14; if (DOORS.some(o => Math.hypot(p.x - o[0], p.z - o[1]) < 1.15) || passage(p.x, p.z) || lock(p.x, p.z)) return false;
     if (name1 === 'wall') { const isle = isle1(); if (isle && Math.abs(p.x) > 4.9 && Math.abs(p.z) < 2.4) return false; /* the benches */ S.gap = 0; for (let l = 0.02; l < 0.4; l += 0.02) { const [x, z] = spotOf(q, [0.35, s * l]); if (!clear(x, z)) { S.gap = l; break; } } if (!S.gap) return false; for (let l = S.gap; l < S.gap + 1.2; l += 0.1) { const [x, z] = spotOf(q, [0.35, s * l]); if (good(S.at, x, z) && clear(x, z)) return false; }   /* a table has free floor behind it, a wall has not */ for (const a of [0, 0.7]) { const o = [0.1, 0.02].map(e => clear(...spotOf(q, [a, s * (S.gap + e - 0.06)]))); if (o[0]) return false; } S.gap = Math.max(0, S.gap - 0.02) + (isle ? 0.11 : 0.035); }      // the same wall all along
-    for (let i = 0; i <= 14; i++) { const r = f(i / 14, s); if (name1 === 'wall') r[1] = Math.min(s * r[1], Math.max(0, S.gap - (isle1() ? 0.13 : 0.055))) * s; const [x, z] = spotOf(q, r); if (!good(S.at, x, z) || !clear(x, z) || blocked(x, z) || Math.hypot(x - player.x, z - player.z) < 0.55) return false; } return true;
+    for (let i = 0; i <= N; i++) { const r = f(i / N, s); if (name1 === 'wall') r[1] = Math.min(s * r[1], Math.max(0, S.gap - (isle1() ? 0.13 : 0.055))) * s; const [x, z] = spotOf(q, r); if (!good(S.at, x, z) || !clear(x, z) || blocked(x, z) || Math.hypot(x - player.x, z - player.z) < 0.55) return false; } return true;
   }
   /** It may turn first, to where there is room. Gives back [side, way to face]. */
   function room(name1) { const side = Math.random() < 0.5 ? 1 : -1; for (const o of name1 === 'twirl' || name1 === 'donut' ? [0, 1.6, 3.1] : [0, 0.8, 1.5, 2.2, 3.1]) for (const e of o ? [side, -side] : [1]) for (const s of [side, -side]) if (fits(name1, s, S.yaw + e * o)) return [s, S.yaw + e * o]; return null; }
-  function start(name1, s, yaw = S.yaw) { S.trick = { name: name1, s, k: 0, x: p.x, z: p.z, yaw, long: TRICKS[name1][0], shy: known().has(name1) ? 0 : 1, a: 0 }; S.v = 0; S.path = null; t.T.act = ''; return true; }
+  function start(name1, s, yaw = S.yaw) { const idle = !!IDLE[name1]; S.trick = { name: name1, s, k: 0, x: p.x, z: p.z, yaw, long: kind(name1)[0], shy: idle || known().has(name1) ? 0 : 1, a: 0, idle, more: idle ? IDLE[name1][2] : null, cued: 0 }; S.v = 0; S.path = null; t.T.act = ''; return true; }
   function any(ok = () => true) { if (S.trick || S.held) return false; const l = LEARN.filter(q => known().has(q) && ok(q) && (q !== S.did || known().size === 1)).sort(() => Math.random() - 0.5); for (const q of l) { const r = room(q); if (r) return start(q, ...r); } return false; }
   /** Now and then, when nothing else is going on and she can see it: a trick that suits the place, or a try at a new one. */
   function maybe(dt, d) {
@@ -113,11 +157,20 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows
     if (new1 && play1 > 45 + 150 * n) { const r = room(new1); if (r) return start(new1, ...r); if (tries++ % 3 < 2) return false; }
     const ok = any(q => q === 'wall') || any(q => d < 1.4 && q === 'back') || any(); if (ok) next = 22 + 40 * Math.random() * (1.4 - skill()); return ok;
   }
-  function stop() { const q = S.trick; S.trick = null; if (!q) return; G.rotation.order = 'XYZ'; G.rotation.x = G.rotation.z = 0; p.y = F; S.yaw = Math.atan2(Math.sin(S.yaw), Math.cos(S.yaw)); if (!good(S.at, p.x, p.z) || !clear(p.x, p.z)) { p.x = q.x; p.z = q.z; } S.trail = [[player.x, player.z]]; S.idle = Math.min(S.idle, 1); }
+  function stop() { const q = S.trick; S.trick = null; if (!q) return; if (q.idle) { S.nap = 0; t.T.want = 1.3; } G.rotation.order = 'XYZ'; G.rotation.x = G.rotation.z = 0; p.y = F; S.yaw = Math.atan2(Math.sin(S.yaw), Math.cos(S.yaw)); if (!good(S.at, p.x, p.z) || !clear(p.x, p.z)) { p.x = q.x; p.z = q.z; } S.trail = [[player.x, player.z]]; S.idle = Math.min(S.idle, 1); }
   function play(dt) {
-    const q = S.trick, T = t.T, f = TRICKS[q.name][1]; if (!q.k) { const off = Math.atan2(Math.sin(q.yaw - S.yaw), Math.cos(q.yaw - S.yaw)); if (Math.abs(off) > 0.02) { S.yaw += clamp(off, -3.2 * dt, 3.2 * dt); T.speed = 1.6; return; } S.yaw = q.yaw; } q.k = Math.min(1, q.k + dt / q.long * (q.shy ? 0.85 : 1)); const w = q.shy ? 0.62 + 0.38 * E((q.k - 0.7) / 0.3) : 1, r = f(q.k, q.s), [x, z] = spotOf(q, r), v = Math.hypot(x - p.x, z - p.z) / Math.max(dt, 1e-3), was = S.yaw;
-    if (Math.hypot(x - player.x, z - player.z) < 0.42 || blocked(x, z)) return stop(); S.yaw = q.yaw + r[2]; const fwd = (x - p.x) * Math.sin(S.yaw) + (z - p.z) * Math.cos(S.yaw); p.x = x; p.z = z; T.speed = v / 0.0185 * 0.7 + Math.abs(S.yaw - was) / Math.max(dt, 1e-3) * 1.2; q.back = fwd < 0 && q.name === 'back'; q.tip = r[3] * w + (q.shy ? 0.05 * Math.sin(q.k * 34) * (1 - q.k) : 0) * (q.name === 'wheelie' ? 1 : 0); q.lean = r[4] * w + (q.shy ? 0.07 * Math.sin(q.k * 27) * Math.sin(q.k * 3.14) : 0); T.want = 1.7;
+    const q = S.trick, T = t.T, f = kind(q.name)[1]; if (!q.k) { const off = Math.atan2(Math.sin(q.yaw - S.yaw), Math.cos(q.yaw - S.yaw)); if (Math.abs(off) > 0.02) { S.yaw += clamp(off, -3.2 * dt, 3.2 * dt); T.speed = 1.6; return; } S.yaw = q.yaw; } q.k = Math.min(1, q.k + dt / q.long * (q.shy ? 0.85 : 1)); const w = q.shy ? 0.62 + 0.38 * E((q.k - 0.7) / 0.3) : 1, r = f(q.k, q.s), [x, z] = spotOf(q, r), v = Math.hypot(x - p.x, z - p.z) / Math.max(dt, 1e-3), was = S.yaw;
+    if (Math.hypot(x - player.x, z - player.z) < 0.42 || blocked(x, z)) return stop(); S.yaw = q.yaw + r[2]; const fwd = (x - p.x) * Math.sin(S.yaw) + (z - p.z) * Math.cos(S.yaw); p.x = x; p.z = z; T.speed = v / 0.0185 * 0.7 + Math.abs(S.yaw - was) / Math.max(dt, 1e-3) * 1.2; q.back = fwd < 0 && (q.name === 'back' || q.idle); q.tip = r[3] * w + (q.shy ? 0.05 * Math.sin(q.k * 34) * (1 - q.k) : 0) * (q.name === 'wheelie' ? 1 : 0); q.lean = r[4] * w + (q.shy ? 0.07 * Math.sin(q.k * 27) * Math.sin(q.k * 3.14) : 0); T.want = 1.7; if (q.idle) idling(q, T);
+    if (q.k >= 1 && q.idle) { stop(); IDL.wait = 8 + 10 * Math.random(); return; }
     if (q.k >= 1) { const nm = q.name, first = q.shy; stop(); T.want = 1.3; S.did = nm; t.act(['proud', 'giggle', 'nod', 'wiggle'][Math.random() * 4 | 0]); if (first) { KNOWS.add(nm); note?.('house learned ' + nm); c.say(`${name()} learned ${SAID[nm]}!`, 6); next = 14; } }
+  }
+  /** Its neck, head moves, doze and look up, for the little things it does while she waits. */
+  function idling(q, T) { const m = q.more, k = q.k, r = kind(q.name)[1](k, q.s); T.want = typeof m.want === 'function' ? m.want(k) : m.want ?? 1.3; T.speed += r[5] || 0; if (m.cue) while (q.cued < m.cue.length && k >= m.cue[q.cued][0]) { if (!T.act || k > 0.02) t.act(m.cue[q.cued][1]); q.cued++; } if (m.nap) S.nap = k > m.nap[0] && k < m.nap[1] ? 1 : 0; q.up = m.up ? m.up(k) : 0; }
+  /* Which one next: all thirty in turn, shuffled, before any comes again. One about every 8 to 18 seconds, only while she is near, sees it and nothing else is going on. */
+  const IDL = { bag: [], wait: 3 }, IDLES = Object.keys(IDLE);
+  function idle(dt, d) {
+    if ((IDL.wait -= dt) > 0 || S.trick || S.held || S.lead || S.path || t.T.act) return false; IDL.wait = 1.2; if (c.busy() || others().length || d > 6 || !seen(p.x, p.z)) return false;
+    if (!IDL.bag.length) IDL.bag = IDLES.slice().sort(() => Math.random() - 0.5); for (let i = 0; i < Math.min(5, IDL.bag.length); i++) { const nm = IDL.bag.shift(), r = room(nm); if (r) return start(nm, ...r); IDL.bag.push(nm); } return false;
   }
   const Q1 = V(0, 0, 0), Q2 = V(0, 0, 0);
   /** Tips it over its own wheels: up in front over the axle, or to one side over the wheel that stays down. */
@@ -143,5 +196,5 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows
   const at = V(0, 0, 0);
   /** A tap on it: it is happy, and changes between coming along and staying. */
   function tap(ray) { if (!G.visible || S.held || away() > 5 || c.busy()) return false; at.copy(p); at.y += 0.06; const r = at.distanceTo(camera.position); if (Math.sqrt(ray.distanceSqToPoint(at)) > Math.max(0.12, 0.035 * r)) return false; if (S.trick) stop(); S.nap = 0; S.path = null; S.lead = null; S.wait = 4; S.idle = 0; S.by = 0; S.stay = !S.stay; if (!S.stay) { S.trail = [[player.x, player.z]]; S.lost = true; } if (!(Math.random() < 0.5 && any(d => d !== 'wall' && d !== 'slide'))) t.surprise(); c.sound('tap'); c.say(S.stay ? `${name()} stays here${S.at === 'hall' ? ' and explores' : ''}. Tap it again to go together.` : `${name()} comes along!`); return true; }
-  return { TRICKS, fits, start, known, lead: V0, learn: n => { play1 = n; next = 0; }, G, S, T: t.T, t, dark, step, tap, dress, free, good, spots, meet, go, put, into };
+  return { TRICKS, IDLE, idle, fits, start, known, lead: V0, learn: n => { play1 = n; next = 0; }, G, S, T: t.T, t, dark, step, tap, dress, free, good, spots, meet, go, put, into };
 }
