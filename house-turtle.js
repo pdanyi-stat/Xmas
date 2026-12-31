@@ -235,7 +235,7 @@ export function houseTurtle({ c, F, rooms, made, colors, name, lit, others, rows
     HAND.p.copy(o.position); HAND.q.copy(o.quaternion); HAND.s = o.scale.x; o.position.lerpVectors(HAND.p, va, k); o.position.y += 0.06 * Math.sin(Math.PI * k); o.quaternion.slerpQuaternions(HAND.q, qb, k); o.scale.setScalar(HAND.s + (BR - HAND.s) * k); o.updateMatrixWorld(true);
     // It leans into the brush, a little late, eyes half shut
     const press = on * (q.end ? 0 : 1), e = 1 - Math.exp(-dt * 4.5); T.soothe += (press - T.soothe) * e; T.rise = 0.45 * press; T.push[0] += (press * -0.011 * q.z - T.push[0]) * e; T.push[1] += (press * 0.03 * q.x - T.push[1]) * e; T.gaze = 4; T.want += (1.3 + 0.35 * press - T.want) * e;
-    const b = Math.floor(ph / Math.PI); if (press > 0.9 && b !== q.beat && !hop) { q.beat = b; if (b % 2) c.sound('swish', 0.3); }
+    const b = Math.floor(ph / Math.PI); if (press > 0.9 && b !== q.beat && !hop) { q.beat = b; if (b % 2) c.sound('swish', 0.7); }
     if (q.end && q.k <= 0) { const full = q.end > REACH + LANE; quit(); T.want = 1.3; if (full) { t.act(['proud', 'giggle', 'wiggle', 'nod'][Math.random() * 4 | 0]); c.say([`${name()} pushes its shell up into the brush. It can feel every stroke!`, `All clean! ${name()} loves a good scrub.`, `A shell can feel. ${name()} likes it soft and slow.`][Math.random() * 3 | 0]); } }
   }
 
