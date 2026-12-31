@@ -45,8 +45,9 @@ export function care(k) {
   const DOCK = { pen: { h: Math.PI / 2 }, log: { h: Math.PI / 2, n: 'pen' }, crate: { h: Math.PI / 2, n: 'pen' }, table: { h: Math.PI / 2 }, bench: { h: Math.PI / 2 }, home: { h: 0, n: 'home1' }, ct: { h: Math.PI / 2 }, mri: { h: Math.PI / 2 }, echo: { h: 0 } }, IN = { pen: 1, log: 1, crate: 1 };
   /** Where the cart stands to serve a place, and how high its tray is. */
   function dock(id, out) { if (id === 'floor') { const p = out ? { x: PLACE.floor.x, z: PLACE.floor.z } : { x: G.position.x, z: G.position.z }, y0 = out ? PLACE.floor.yaw + Math.PI : R.yaw; let best = null, low = 1e9; for (let i = 0; i < 16; i++) { const a = y0 + i / 16 * TAU, x = p.x + Math.sin(a) * 0.36, z = p.z + Math.cos(a) * 0.36; if (!c.free(x, z, 0.27)) continue; const w = Math.abs(wrap(a - y0)) + (Math.hypot(x - player.x, z - player.z) < 0.6 ? 4 : 0); if (w < low) { low = w; best = { x, z, h: a + Math.PI / 2, y: 0.076 }; } } return best || { x: p.x + 0.36, z: p.z, h: 0, y: 0.076 }; } const [x, z] = N[DOCK[id].n || id]; return { x, z, h: DOCK[id].h, y: (IN[id] ? PEN.y : PLACE[id].y) - F - 0.002 }; }
+  const PAD = 0.0076;    // how high the turtle's feet are over what lies under its cloth, so that they stand on the cloth and not in it
   const ON = 0.028;      // a patient's tray rests on the two blue cushions
-  const carry = () => { if (!C.on) return; const s = C.sub; if (s) { s.G.position.set(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd); s.face(C.h + C.rel); return; } G.position.set(C.x, F + C.y + 0.004, C.z); R.yaw = C.h + C.rel; turtle.face(R.yaw); };
+  const carry = () => { if (!C.on) return; const s = C.sub; if (s) { s.G.position.set(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd); s.face(C.h + C.rel); return; } G.position.set(C.x, F + C.y + PAD, C.z); R.yaw = C.h + C.rel; turtle.face(R.yaw); };
   /** Rolls to a place. h: the way it should stand there, or turned right around. */
   function* roll(to, v = 1.15) {
     const pts = way([C.x, C.z], to); if (pts.length > 1) {
@@ -69,13 +70,13 @@ export function care(k) {
 
   /** One whole trip: gets on, rides, gets off. */
   function* trip(from, to) {
-    const P = PLACE[to], inside = IN[from] && IN[to]; t.calm = true;
+    const P = SOFT[to] ? { ...PLACE[to], y: PLACE[to].y + PAD - 0.004 } : PLACE[to], inside = IN[from] && IN[to]; t.calm = true;
     if (from === 'crate') { yield* k.uncrate(walk, over); if (to === 'pen') return; }
     if (inside) { t.calm = false; if (to === 'log') yield* toBed(); else yield* roam(P.x, P.z); return; }
     if (!C.on) { const D = dock(from), side = () => sideTo(G.position.x, G.position.z);
-      if (IN[from]) { t.calm = false; yield* both(roll(D, 1.7), roam(GATE.x, PEN.z1 - 0.2)); yield* both(gateTo(1), flap(sideTo(GATE.x, PEN.z1 - 0.3), true)); yield* walk(C.x, C.z, 0.2, (x, z) => F + C.y + 0.004); yield* both(gateTo(0), flap(sideTo(GATE.x, PEN.z1 - 0.3), false)); }
+      if (IN[from]) { t.calm = false; yield* both(roll(D, 1.7), roam(GATE.x, PEN.z1 - 0.2)); yield* both(gateTo(1), flap(sideTo(GATE.x, PEN.z1 - 0.3), true)); yield* walk(C.x, C.z, 0.2, (x, z) => F + C.y + PAD); yield* both(gateTo(0), flap(sideTo(GATE.x, PEN.z1 - 0.3), false)); }
       else if (from === 'floor') { yield* roll(D, 1.7); const s = side(); yield* flap(s, true); t.calm = false; const x0 = C.x, z0 = C.z; yield* walk(x0, z0, 0.2, (x, z) => F + ramp(Math.hypot(x - x0, z - z0))); yield* flap(s, false); }
-      else { yield* roll(D, 1.7); const s = side(), a = G.position.clone(); yield* flap(s, true); turtle.act('tilt'); yield* over(1, q => { G.position.set(lerp(a.x, C.x, q), lerp(a.y, F + C.y + 0.004, q), lerp(a.z, C.z, q)); }); yield* flap(s, false); }
+      else { yield* roll(D, 1.7); const s = side(), a = G.position.clone(); yield* flap(s, true); turtle.act('tilt'); yield* over(1, q => { G.position.set(lerp(a.x, C.x, q), lerp(a.y, F + C.y + PAD, q), lerp(a.z, C.z, q)); }); yield* flap(s, false); }
       C.on = true; C.lay = 0; const r0 = wrap(R.yaw - C.h); C.rel = r0; t.calm = true; C.turn = 0; }
     // It looks where it is going
     { const D = dock(to, true), r0 = C.rel, tail = over(0.7, q => { C.rel = lerp(r0, 0, q); }); yield* both(roll(D), tail); }
@@ -112,7 +113,7 @@ export function care(k) {
   /** s: a patient; without it, the turtle. One trip after the other. */
   C.ride = (from, to, s = null) => { if (C.trip) jobs.push([from, to, s]); else begin([from, to, s]); };
   /** Moves on. In the picture in which a trip ends it gives back who has arrived. */
-  C.step = dt => { let end = false; if (C.trip) { if (C.trip.next(dt).done) { C.trip = null; end = C.sub || true; if (end === true) t.speed = 0; C.sub = null; if (jobs.length) begin(jobs.shift()); else { C.task = rest(); C.task.next(); } } } else if (C.task && C.task.next(dt).done) { C.task = null; C.moving = 0; } pose(); if (C.on && !C.sub || (C.trip && !C.sub ? C.lay : SOFT[R.at])) { cloth.position.copy(G.position); cloth.position.y -= 0.003; cloth.rotation.y = R.yaw; } else { cloth.position.set(C.x, F + C.y, C.z); cloth.rotation.y = C.h; } return end; };
+  C.step = dt => { let end = false; if (C.trip) { if (C.trip.next(dt).done) { C.trip = null; end = C.sub || true; if (end === true) t.speed = 0; C.sub = null; if (jobs.length) begin(jobs.shift()); else { C.task = rest(); C.task.next(); } } } else if (C.task && C.task.next(dt).done) { C.task = null; C.moving = 0; } pose(); if (C.on && !C.sub || (C.trip && !C.sub ? C.lay : SOFT[R.at])) { cloth.position.copy(G.position); cloth.position.y -= PAD - 0.001; cloth.rotation.y = R.yaw; } else { cloth.position.set(C.x, F + C.y, C.z); cloth.rotation.y = C.h; } return end; };
   /** The floor the cart needs now and in the next moment: [x, z, how far to stay away]. Nothing while it is parked. */
   C.road = () => C.trip || C.task || C.on ? [[C.x, C.z, 0.36], ...(C.way?.() || [])] : [];
   C.door = () => (C.trip || C.task) && C.moving && Math.abs(C.z - D2.z) < 1.3 && Math.abs(C.x - D2.x) < 0.8; pose();
