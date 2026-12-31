@@ -547,12 +547,12 @@ export function start(c) {
     PROPS.room('ward', wardG, { kit: true, floor: [14.1, 19, -11.55, -6.61], keep: (x, z) => z < -7.6 && z > -10.6, boardColor: '#e9eeec', boards: [[14.05, 14.085, y - 0.04, y + 0.04, -7.36, -6.66]], pegs: [[14.13, y, -7.01, t, 'peg', 1]] });
     PROPS.put('ward', 'jacketW', { peg: 0 });
   }
-  /* A wet-floor sign and a keeper's jacket at the keeper corner of each public room. The group is hung into whichever room's scene is showing. */
+  /* A wet-floor sign at the keeper corner of each public room. No jackets there: on the nook's side wall one covered the end of the food shelf (Plaulu 12-31: "Did you block the shelves with a jacket?"). The group is hung into whichever room's scene is showing. */
   const PUB = {}, big = () => globalThis.HERP?.HALL;
   function corner() {
     const A = c.amph(), G = big(), w = G?.away ? (G.I.at === 'room' ? 'giants' : '') : A?.away ? (A.I.at === 'room' ? 'frogs' : '') : A?.mine || G?.mine ? '' : 'hall', scene = w === 'hall' ? c.scene : w === 'frogs' ? A.scene : w ? G.scene : null; if (!scene) return '';
     let g = PUB[w]; const t = Math.PI / 2, y = F + 1.72;
-    if (!g) { g = PUB[w] = new THREE.Group(); const [x, z, floor, keep, coat, sx, sz, syaw] = { hall: [-2.04, 6.02, [-1.95, 1.95, 4.6, 7.35], (x, z) => x < -0.2, '', -1.25, 5.5, 0.5], frogs: [2.5, -10.82, [2.6, 5.8, -12.6, -11.3], null, 'jacketN', 2.95, -11.85, -0.4], giants: [-18, -11.1, [-17.9, -14.7, -13, -11.6], null, 'jacketY', -17.6, -12.2, -0.4] }[w];
+    if (!g) { g = PUB[w] = new THREE.Group(); const [x, z, floor, keep, coat, sx, sz, syaw] = { hall: [-2.04, 6.02, [-1.95, 1.95, 4.6, 7.35], (x, z) => x < -0.2, '', -1.25, 5.5, 0.5], frogs: [2.5, -10.82, [2.6, 5.8, -12.6, -11.3], null, '', 2.95, -11.85, -0.4], giants: [-18, -11.1, [-17.9, -14.7, -13, -11.6], null, '', -17.6, -12.2, -0.4] }[w];
       PROPS.room(w, g, { kit: true, floor, keep: keep || undefined, boardColor: w === 'hall' ? '#5a3a22' : '#8a5a34', boards: coat ? [[x, x + 0.035, y - 0.04, y + 0.04, z - 0.2, z + 0.2]] : [], pegs: coat ? [[x + 0.08, y, z, t, 'peg', 1]] : [] }); if (coat) PROPS.put(w, coat, { peg: 0 }); PROPS.put(w, 'wet', { x: sx, z: sz, yaw: syaw }); }
     if (g.parent !== scene) scene.add(g); return w;
   }
