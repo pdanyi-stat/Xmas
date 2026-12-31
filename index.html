@@ -208,6 +208,7 @@ body:not(.touch) #hint{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 import * as THREE from 'three';
 import { keeperKit } from './keeper-kit.js?v=1';
 import { doorKit } from './door-kit.js?v=1';
+import { waterKit } from './water-kit.js?v=1';
 const TRY = new URLSearchParams(location.search).get('try'), TRIAL = /^(rescue|great|giants[123]?|can|shed|babyout|waterfall|egg|jobs|vet|grown|night|goodnight|morning|amphibians|friend|clinic|hall[123]?|wagon(?:[1-9]|1[01])?)$/.test(TRY);   // ?try=rescue, ?try=egg, ?try=jobs, ?try=vet, ?try=grown, ?try=night and ?try=goodnight: a parent's look at the cold-weather rescue, the hatching, the keeper jobs, the checkups, the baby after many visits, the games in the dark or the goodnight. Such a visit saves nothing on the device.
 /* The way to the amphibian room (amphibians.js) is only there on the trial link ?try=amphibians. Everywhere else this stays null and nothing is loaded. */
 let MOP = null, AMPH = null, BACK = null, BIGHALL = null, ROOMKIT = null, climb = null;   // BIGHALL: the Hall of Giants, see giants.js
@@ -767,6 +768,9 @@ function waterMat(color, opacity, env, rep) {
       mapN.xy *= normalScale * (.8 + .2 * sin(uT * .6)); normal = normalize(tbn * normalize(mapN));`); };
   return m;
 }
+/* Where things meet water (water-kit.js): wet rock and skin, a lapping edge, rings. POND_WET is the turtle island's pond. */
+const BRIM = waterKit(THREE, renderer, clock), POND_WET = { y: { value: -99 }, rect: [-4.95, 4.95, -2.95, 2.95], rings: null, shore: null, v: new THREE.Vector3() };
+BRIM.band(M.isle, { y: POND_WET.y, rect: POND_WET.rect, murk: '#4d4028', dark: 0.45, rise: 0.08, fog: 1.5, line: 0.07 }); BRIM.band(M.bed, { y: POND_WET.y, rect: POND_WET.rect, murk: '#4d4028', dark: 0.3, rise: 0.05, fog: 1.7, line: 0.07 }); BRIM.band(M.basin, { y: POND_WET.y, rect: [-5.2, 5.2, -3.2, 3.2], murk: '#4d4028', dark: 0.3, rise: 0.035, fog: 1.5, line: 0.08 }); BRIM.band(FOLIAGE.isle, { y: POND_WET.y, rect: POND_WET.rect, murk: '#4d4028', dark: 0, rise: 0.02, fog: 2.4, line: 0.1 });
 
 /* ════════════════════════════════════════════════════════════════════
    4C. CREATURES: turtles, and tapered, patterned tubes
@@ -800,6 +804,7 @@ const [softBack, softSkin] = (() => {
   return [sentOnce(toTexture(c, true, false)), sentOnce(toTexture(e, true, false))];
 })();
 const SOFT = { back: inn('#b9b8a2', 0.62, 0.35, { map: softBack, side: THREE.DoubleSide }), skin: inn('#b9b8a2', 0.6, 0.4, { map: softSkin }), eye: inn('#ffffff', 0.12, 1.2, { vertexColors: true }) };
+for (const m of [SOFT.back, SOFT.skin]) BRIM.band(m, { y: POND_WET.y, rect: POND_WET.rect, murk: '#4d4028', dark: 0.2, rise: 0.022, fog: 2.2, line: 0.13, gloss: 0.22 });   // a swimmer's shell is wet where the water has just been
 /** Lay a shape onto part of the skin picture: f gives the new place for each point. */
 const onSkin = (g, f) => { const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, ...f(u.getX(i), u.getY(i), p, i)); return g; };
 /** A softshell's eye in one shape with painted points: a round pupil with a dark bar across a yellow iris, a dark rim and an olive lid. */
@@ -1730,6 +1735,40 @@ function isleHeight(x, z) {
 /** The sand on the bottom of the pond. The rocks of the island stand up out of it. */
 const sandHeight = (x, z) => -0.735 + 0.05 * fbm3(x * 1.3 + 3, 5, z * 1.3);
 const turtles = []; let topAt = null;            // height of the ground or rock at a point of the island
+/** The pond learns its own shores, once: the water thins out over the sand, laps at the rocks, and the rocks are dark and wet just above it. */
+function wetIsland() {
+  const P = POND_WET, mine = m => m === M.isle || m === M.bed || m === M.basin, meshes = []; scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && (mine(o.material) || mine(o.material.userData?.from))) meshes.push(o); });
+  P.y.value = WATER; P.shore = BRIM.bake({ meshes, x0: -4.89, x1: 4.89, z0: -2.89, z1: 2.89, y: WATER, n: 192, walls: false }); BRIM.surface(isleWater, P.shore, BRIM.noise, { foam: 0.42, rings: 1, clear: 0.5, thick: 1.6, tint: '#ddd6c0' });
+  P.rings = BRIM.rings({ parent: STAGE.site, material: inn('#e9e2cc', 0.3, 1), max: 28 });
+}
+/** Whatever swims at the top of the pond pushes rings ahead of it, and a nose that comes up for air leaves a small one. */
+function wakes(dt) {
+  const P = POND_WET, R = P.rings; if (!R) return;
+  for (const t of turtles) { if (!t.v || t.stray) continue; const G = t.G, s = G.scale.x, p = G.position, w = t.wake ||= { x: p.x, z: p.z, t: t.cx % 1, n: 0 }; w.t += dt; w.n += dt;
+    if (p.y + 0.2 * s > WATER + 0.012 && p.y < WATER) { const d = Math.hypot(p.x - w.x, p.z - w.z); if (d > 0.34 * s || w.t > 2.8) { R.ring(p.x, WATER + 0.004, p.z, 0.95 * s, 1.1 * s, G.rotation.y, d > 0.1 ? 0.4 : 0.24, 2.6, 0.42); w.x = p.x; w.z = p.z; w.t = 0; } }
+    else if (w.n > 1.3) { const v = t.head.localToWorld(P.v.set(0, 0.03, 0.2)); if (v.y > WATER - 0.01 && v.y < WATER + 0.08) { R.ring(v.x, WATER + 0.004, v.z, 0.2 * s, 0.2 * s, 0, 0.6, 1.6, 0.1); w.n = 0; } } }
+  R.step(dt); tankWakes(dt); BRIM.step();
+}
+/** The pools behind glass: each learns its own shore, the ground round it is wet, and whoever sits or swims in one has a waterline and sends out a ring now and then. */
+const TANK_WET = { pools: [], rings: null, who: [] };
+function wetTanks() {
+  const T = TANK_WET, ground = [TK.rock, TK.sand, TK.pebble, TK.litter], solid = STAGE.tanks.children.filter(o => o.isMesh && !o.isInstancedMesh && ground.includes(o.material)), box = new THREE.Box3(), far = (e, x, z) => Math.hypot(e.glass.position.x - x, e.glass.position.z - z);
+  for (const m of STAGE.tanks.children.filter(o => o.isMesh && o.material === poolWater)) {
+    m.geometry.computeBoundingBox(); m.updateWorldMatrix(true, false); box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); const y = box.min.y, x0 = box.min.x, x1 = box.max.x, z0 = box.min.z, z1 = box.max.z, e = EXHIBITS.reduce((a, b) => far(b, (x0 + x1) / 2, (z0 + z1) / 2) < far(a, (x0 + x1) / 2, (z0 + z1) / 2) ? b : a);
+    const shore = BRIM.bake({ meshes: solid, x0, x1, z0, z1, y, n: THREE.MathUtils.clamp(Math.round((x1 - x0) / 0.025), 48, 150), reach: 0.2, deep: 0.3, walls: false }), mat = waterMat('#33301c', 0.55, 1.3, [3, 2]); BRIM.surface(mat, shore, BRIM.noise, { foam: 0.4, rings: 0.8, clear: 0.6, thick: 1.5, fog: 9, film: 0.012, tint: '#d8d2bc' }); m.material = mat;
+    const round = Math.max(x1 - x0, z1 - z0) < 3, G = e.glass.position, rect = round ? [x0, x1, z0, z1] : [e.side === 'east' ? Math.max(x0, G.x + 0.035) : x0, e.side === 'west' ? Math.min(x1, G.x - 0.035) : x1, e.side === 'south' ? Math.max(z0, G.z + 0.035) : z0, e.side === 'north' ? Math.min(z1, G.z - 0.035) : z1], P = { key: e.id, m, y, rect, shore, yv: { value: y } }; T.pools.push(P);   // a pond in a hollow is wet in its oval; water from wall to wall stops short of the glass
+    for (const g of ground) BRIM.band(g, { y: P.yv, rect, round, bottom: shore.max + 0.02, murk: '#3b3320', dark: 0.3, rise: 0.03, fog: 3.5, line: 0.08 }, 4);
+    for (const a of ANIMALS) if (a.key === e.id && !a.baby) { for (const q of a.meshes) BRIM.band(q.material, { y: P.yv, rect, round, murk: '#3b3320', dark: 0.16, rise: 0.02, fog: 6, line: 0.11 }); T.who.push({ a, P, t: 1 + T.who.length * 1.3, i: 0, move: a.move }); }
+  }
+  if (T.pools.length) T.rings = BRIM.rings({ parent: STAGE.tanks, material: new THREE.MeshBasicMaterial({ color: '#cfc9b4' }), max: 16 });
+}
+function tankWakes(dt) {
+  const T = TANK_WET, R = T.rings; if (!R) return; for (const P of T.pools) P.yv.value = P.y + P.m.position.y; R.mesh.material.opacity = 1 - 0.92 * LIGHTS.k;   // no glowing rings in the dark
+  for (const w of T.who) { const a = w.a, P = w.P; if (a.gone) continue; let hard = false; if (a.move !== w.move) { w.move = a.move; w.t = Math.min(w.t, 0.3); hard = true; } if ((w.t -= dt) > 0) continue; w.t = 2.8 + 1.7 * ((w.i * 0.618) % 1);
+    const p = a.spots[w.i++ % a.spots.length], r = P.rect; if (p.x < r[0] || p.x > r[1] || p.z < r[2] || p.z > r[3] || Math.abs(p.y - P.y) > 0.3 || P.shore.at(p.x, p.z).deep < 0.008) { w.t = 0.4; continue; }
+    const rad = Math.min(THREE.MathUtils.clamp(0.9 * a.size, 0.08, 0.45), p.x - r[0], r[1] - p.x, p.z - r[2], r[3] - p.z); if (rad > 0.05) R.ring(p.x, P.yv.value + 0.003, p.z, rad, rad, 0, hard ? 0.36 : 0.2, 2.5, 0.45); }   // a ring never leaves its pool
+  R.step(dt);
+}
 function buildHabitat() {
   const F = FL, NX = 110, NZ = 68, g = new THREE.PlaneGeometry(9.76, 5.76, NX, NZ); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, isleHeight(p.getX(i), p.getZ(i)));
@@ -1950,7 +1989,7 @@ function nibbleOnRock(t, dt, poked) {
   b.left = Math.min(b.left, 3 - Math.floor(THREE.MathUtils.clamp((t.bite - 1.5 + 0.25) / 0.9, 0, 3))); if (t.bite > 5.4) { b.on = false; b.t = 0; t.bite = 0; }
 }
 function updateHabitat(dt) {
-  clock.value += dt; updateFeeding(dt); moveTurtles(dt);
+  clock.value += dt; updateFeeding(dt); moveTurtles(dt); wakes(dt);
   { const D = JOB.e && JOB.dose, up = D && D.kind === 'eye' && D.w.t === turtles[0] ? 1 : 0; if (HAT.back !== up) { HAT.back += (up - HAT.back) * (1 - Math.exp(-dt * 4)); if (Math.abs(up - HAT.back) < 0.004) HAT.back = up; sitHat(HAT.mesh, HAT.back); } updateChain(dt); }   // the hat tips back while its eyes get their drops
   for (const t of turtles) { t.chin.morphTargetInfluences[0] += (t.gape - t.chin.morphTargetInfluences[0]) * (1 - Math.exp(-dt * 22)); t.gape = 0; }
 }
@@ -8776,7 +8815,7 @@ function foldUp(name, root) {
 canvas.addEventListener('webglcontextrestored', () => { if (STILL.n) location.reload(); });
 // Lost without coming back (Plaulu 12-31: all black but the buttons): ask the browser to give it back, and if it has not in 4 s, start over. Names and the baby are saved as always.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => { if (renderer.getContext().isContextLost()) location.reload(); }, 4000); });
-wedge(); slim(null, WEDGES.list.map(W => W.o)); lightenBuilding(); renderer.shadowMap.needsUpdate = true; prepare(); READY.on = true;
+wedge(); slim(null, WEDGES.list.map(W => W.o)); lightenBuilding(); wetIsland(); wetTanks(); renderer.shadowMap.needsUpdate = true; prepare(); READY.on = true;
 update(0); renderer.render(scene, camera);                               // the first picture is ready before the opening screen shows
 document.getElementById('msg').remove(); $('title').hidden = false; $(KID.ask && matchMedia('(hover: hover)').matches ? 'kid' : 'begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
@@ -8841,7 +8880,7 @@ bring('mop', ['./mop.js?v=2'], m => { MOP = HERP.MOP = m.mops({ THREE, player, c
       fridge: { view: () => hotspots.find(h => h.key === 'larder').view, open: on => { LARDER.to = on ? 1 : 0; LARDER.busy = on; LARDER.idle = 0; }, slot: i => { const n = LARDER.boxes.map((b, i) => b.m ? -1 : i).filter(i => i >= 0)[i] ?? 0, [x, y, z] = slotAt(n); return LARDER.G.localToWorld(V(x, y, z)); }, get ready() { return LARDER.k > 0.8; }, done: () => { LARDER.busy = false; LARDER.idle = 0; } }, watch, inView, free: (x, z, r) => !solids.some(s => s.on !== false && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r), route, still: () => !!JOB.e, face: P => stroll(P) }); links = null; HERP.BACK = BACK; shut.removeFromParent(); }); }
 
 /* Handle for later passes and for testing */
-window.HERP = { ROOMS, claim, FOLD, STILL, get WEDGES() { return WEDGES; }, shine, shineStep, POLISHED, MIRROR, hideIndoors, showIndoors, WORMS, takeWorms, careFor, HEAT, FLOW, filterAge, DIM, cascades, HOOKV, note: whisper, preyMesh, foodIn, PIPES, isleWater, LARDER, meals, takeBox, larderTap, layFor, preySize, fishTap, cartTap, SPRING, get climb() { return climb; }, EVE, FROGS, FANS, hallSide, fitNeck, startJob, MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteLater, niteFree, bedLeft, toBed, toNote, toDoor, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, brushStroke, shellAt, shellMoved, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+window.HERP = { BRIM, POND_WET, TANK_WET, ROOMS, claim, FOLD, STILL, get WEDGES() { return WEDGES; }, shine, shineStep, POLISHED, MIRROR, hideIndoors, showIndoors, WORMS, takeWorms, careFor, HEAT, FLOW, filterAge, DIM, cascades, HOOKV, note: whisper, preyMesh, foodIn, PIPES, isleWater, LARDER, meals, takeBox, larderTap, layFor, preySize, fishTap, cartTap, SPRING, get climb() { return climb; }, EVE, FROGS, FANS, hallSide, fitNeck, startJob, MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteLater, niteFree, bedLeft, toBed, toNote, toDoor, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, brushStroke, shellAt, shellMoved, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
 </script>
 </body>
 </html>
