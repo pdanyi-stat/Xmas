@@ -23,12 +23,12 @@ export function waterKit(THREE, renderer, time) {
   vWetP = (modelMatrix * wetW).xyz;`;
 
   /** Look straight down at these shapes and note, for a grid over x0..x1 and z0..z1, the depth of the water (level y) and the way to the nearest shore.
-      meshes: what the water lies on and against. walls: the rim of the grid counts as shore. Returns what surface() needs. */
-  W.bake = ({ meshes, x0, x1, z0, z1, y, n = 160, span = 0.6, reach = 0.36, deep = 0.6, walls = true, top = null }) => {
+      meshes: what the water lies on and against. walls: the rim of the grid counts as shore. ceil: nothing higher than this above the water is looked at (a ceiling). Returns what surface() needs. */
+  W.bake = ({ meshes, x0, x1, z0, z1, y, n = 160, span = 0.6, reach = 0.36, deep = 0.6, walls = true, top = null, ceil = 6 }) => {
     const w = n, h = Math.max(8, Math.round(n * (z1 - z0) / (x1 - x0))), rel = new Float32Array(w * h), cell = (x1 - x0) / w;
     if (top) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) rel[j * w + i] = top(x0 + (i + 0.5) * cell, z1 - (j + 0.5) * (z1 - z0) / h) - y; }
     else {
-      const rt = new THREE.WebGLRenderTarget(w, h), look = new THREE.Scene(), cam = new THREE.OrthographicCamera((x0 - x1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, (z0 - z1) / 2, 0, 6 + span);
+      const rt = new THREE.WebGLRenderTarget(w, h), look = new THREE.Scene(), cam = new THREE.OrthographicCamera((x0 - x1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, (z0 - z1) / 2, 0, ceil + span);
       const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { y0: { value: y - span }, k: { value: 0.5 / span } },
         vertexShader: `varying float h; void main() { vec4 p = vec4(position, 1.);
 #ifdef USE_INSTANCING
@@ -36,7 +36,7 @@ export function waterKit(THREE, renderer, time) {
 #endif
   p = modelMatrix * p; h = p.y; gl_Position = projectionMatrix * viewMatrix * p; }`,
         fragmentShader: 'uniform float y0, k; varying float h; void main() { float v = clamp((h - y0) * k, 0., 1.) * 255.; gl_FragColor = vec4(floor(v) / 255., fract(v), 0., 1.); }' });
-      cam.position.set((x0 + x1) / 2, y + 6, (z0 + z1) / 2); cam.up.set(0, 0, -1); cam.lookAt((x0 + x1) / 2, y, (z0 + z1) / 2); cam.updateMatrixWorld(true);
+      cam.position.set((x0 + x1) / 2, y + ceil, (z0 + z1) / 2); cam.up.set(0, 0, -1); cam.lookAt((x0 + x1) / 2, y, (z0 + z1) / 2); cam.updateMatrixWorld(true);
       const ranges = [];
       for (const o of meshes) { if (!o?.geometry?.attributes?.position) continue; o.updateWorldMatrix(true, false); const s = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, mat, o.count) : new THREE.Mesh(o.geometry, mat); if (o.isInstancedMesh) s.instanceMatrix = o.instanceMatrix;
         s.matrixAutoUpdate = false; s.matrix.copy(o.matrixWorld); s.frustumCulled = false; look.add(s); const r = o.geometry.drawRange; ranges.push([o.geometry, r.start, r.count]); o.geometry.setDrawRange(0, Infinity); }
@@ -67,9 +67,9 @@ export function waterKit(THREE, renderer, time) {
 
   const SHORE = 'uniform sampler2D uShore, uShN; uniform vec4 uShoreBox, uShoreK; uniform vec3 uShoreC; uniform float uShT; varying vec3 vWetP;';
   /** A surface (the standard kind) over a baked pond. noise: any tiling grey picture. o.foam 0..1 how white the edge is, o.rings how strong the rings from the shore,
-      o.clear how see-through the shallows stay, o.thick how much the deep water covers, o.tint the colour of the lapping edge. */
+      o.clear how see-through the shallows stay, o.thick how much the deep water covers, o.tint the colour of the lapping edge, o.time a clock of the room's own. */
   W.surface = (m, S, noise, o = {}) => {
-    const u = { uShore: { value: S.tex }, uShN: { value: noise }, uShoreBox: { value: S.box }, uShoreK: { value: V4(S.reach, S.deep, o.foam ?? 0.5, o.rings ?? 1) }, uShoreC: { value: new THREE.Color(o.tint || '#e9efe4') }, uShT: time };
+    const u = { uShore: { value: S.tex }, uShN: { value: noise }, uShoreBox: { value: S.box }, uShoreK: { value: V4(S.reach, S.deep, o.foam ?? 0.5, o.rings ?? 1) }, uShoreC: { value: new THREE.Color(o.tint || '#e9efe4') }, uShT: o.time || time };
     m.userData.shore = u; return chain(m, s => { Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetP;').replace('#include <project_vertex>', '#include <project_vertex>\n' + WORLD);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SHORE).replace('#include <emissivemap_fragment>', `{
@@ -86,16 +86,15 @@ export function waterKit(THREE, renderer, time) {
       }
 #include <emissivemap_fragment>`); });
   };
-  /** The same lines for a hand-written water shader: declare with wet.glsl.head, then call wetShore(xz, normalXZ, colour, alpha) before the colour is written. */
-  W.glsl = { head: SHORE.replace(' varying vec3 vWetP;', '') + `
-    void wetShore(vec2 xz, inout vec2 n, inout vec3 c, inout float a, vec3 lit) {
-      vec4 sh = texture2D(uShore, (xz - uShoreBox.xy) * uShoreBox.zw); float dep = sh.r * uShoreK.y, dist = sh.g * uShoreK.x; vec2 dir = sh.ba * 2. - 1.;
-      vec2 nn = texture2D(uShN, xz * 1.9 + uShT * vec2(.021, .013)).xy; float n1 = nn.x, n2 = nn.y;
-      float lap = .5 + .5 * sin(uShT * 1.15 + n1 * 6.283 + xz.x * 1.7 - xz.y * 1.1), edge = dist - .006 - .022 * lap * (.4 + n2);
-      n += dir * sin(dist * 64. - uShT * 2.7 + n1 * 4.) * exp(-dist * 8.) * smoothstep(0., .03, dist) * uShoreK.w * .3;
-      float foam = (1. - smoothstep(0., .03, edge)) * smoothstep(.25, .75, n2 + .35 * lap) * uShoreK.z, glint = (1. - smoothstep(.0, .012, abs(edge - .004))) * .5 * uShoreK.z;
-      a *= smoothstep(0., .03, dep) * mix(.55, 1.25, 1. - exp(-dep * 4.5)); c = mix(c, uShoreC * lit, clamp(foam + glint, 0., 1.)); a = max(a, clamp(foam * .5 + glint * .6, 0., .8) * smoothstep(-.004, .004, dep + .003)); }`,
-    uniforms: (S, noise, o = {}) => ({ uShore: { value: S.tex }, uShN: { value: noise }, uShoreBox: { value: S.box }, uShoreK: { value: V4(S.reach, S.deep, o.foam ?? 0.5, o.rings ?? 1) }, uShoreC: { value: new THREE.Color(o.tint || '#e9efe4') }, uShT: time }) };
+  /** The same for a hand-written water shader. Put wet.glsl.head before main(), give it wet.glsl.uniforms(S, noise, o), set wetLift when the water stands higher or lower than at the bake, then call wetRipple(xz, n) where the
+      surface's tilt n is still being made, and wetEdge(xz, colour, alpha, lit) once colour and alpha are known. lit: the colour of white in this light. */
+  W.glsl = { head: SHORE.replace(' varying vec3 vWetP;', '') + ` vec4 wetSh; vec2 wetNn; float wetLap, wetLift = 0.;
+    void wetRipple(vec2 xz, inout vec2 n) { wetSh = texture2D(uShore, (xz - uShoreBox.xy) * uShoreBox.zw); wetNn = texture2D(uShN, xz * 1.9 + uShT * vec2(.021, .013)).xy; float dist = wetSh.g * uShoreK.x;
+      wetLap = .5 + .5 * sin(uShT * 1.15 + wetNn.x * 6.283 + xz.x * 1.7 - xz.y * 1.1); n += (wetSh.ba * 2. - 1.) * sin(dist * 64. - uShT * 2.7 + wetNn.x * 4.) * exp(-dist * 8.) * smoothstep(0., .03, dist) * uShoreK.w * .3; }
+    void wetEdge(vec2 xz, inout vec3 c, inout float a, vec3 lit) { float dep = wetSh.r * uShoreK.y + wetLift, still = 1. - smoothstep(.012, .05, abs(wetLift)), edge = wetSh.g * uShoreK.x - .006 - .022 * wetLap * (.4 + wetNn.y);
+      float foam = (1. - smoothstep(0., .03, edge)) * smoothstep(.25, .75, wetNn.y + .35 * wetLap) * uShoreK.z * still, glint = (1. - smoothstep(.0, .012, abs(edge - .004))) * .5 * uShoreK.z * still;
+      a *= smoothstep(0., .03, dep); c = mix(c, uShoreC * lit, clamp(foam + glint, 0., 1.)); a = max(a, clamp(foam * .5 + glint * .6, 0., .8) * smoothstep(-.004, .004, dep + .003)); }`,
+    uniforms: (S, noise, o = {}) => ({ uShore: { value: S.tex }, uShN: { value: noise }, uShoreBox: { value: S.box }, uShoreK: { value: V4(S.reach, S.deep, o.foam ?? 0.5, o.rings ?? 1) }, uShoreC: { value: new THREE.Color(o.tint || '#e9efe4') }, uShT: o.time || time }) };
 
   /** Rock, sand, wood or skin at a pond. o.y: the water's height, a number or { value } that may move. o.rect: [x0, x1, z0, z1], only there (o.round: only in the oval that fits it). o.dark: how much darker when wet,
       o.rise: how high the wet climbs, o.murk: colour things take on under water and o.fog how soon, o.line: brightness of the fine line at the water's edge, o.bottom: nothing deeper than this is under water (the cut face of a floor behind glass).
@@ -103,7 +102,7 @@ export function waterKit(THREE, renderer, time) {
   W.band = (m, o, slots = 1) => {
     const y = typeof o.y === 'number' ? { value: o.y } : o.y, r = o.rect || [-1e5, 1e5, -1e5, 1e5], had = m.userData.wet;
     if (had) { const i = had.n; if (i >= had.uWetBox.value.length) return m; had.uWetBox.value[i].set(...r); had.uWetO.value[i] = o.round ? 1 : 0; had.uWetB.value[i] = o.bottom ?? 99; had.ys[i] = y; had.n++; return m; }
-    const u = { uWetY: { value: new Float32Array(slots).fill(-1e4) }, uWetBox: { value: Array.from({ length: slots }, (_, i) => i ? V4(1, -1, 1, -1) : V4(...r)) }, uWetO: { value: new Float32Array(slots).fill(o.round ? 1 : 0, 0, 1) }, uWetB: { value: new Float32Array(slots).fill(o.bottom ?? 99) }, uWetK: { value: V4(o.dark ?? 0.36, o.rise ?? 0.055, o.fog ?? 1.6, o.line ?? 0.1) }, uWetC: { value: new THREE.Color(o.murk || '#3a301e') }, uWetG: { value: o.gloss ?? 0.3 }, uShT: time, ys: [y], n: 1 };
+    const u = { uWetY: { value: new Float32Array(slots).fill(-1e4) }, uWetBox: { value: Array.from({ length: slots }, (_, i) => i ? V4(1, -1, 1, -1) : V4(...r)) }, uWetO: { value: new Float32Array(slots).fill(o.round ? 1 : 0, 0, 1) }, uWetB: { value: new Float32Array(slots).fill(o.bottom ?? 99) }, uWetK: { value: V4(o.dark ?? 0.36, o.rise ?? 0.055, o.fog ?? 1.6, o.line ?? 0.1) }, uWetC: { value: new THREE.Color(o.murk || '#3a301e') }, uWetG: { value: o.gloss ?? 0.3 }, uShT: o.time || time, ys: [y], n: 1 };
     m.userData.wet = u; W.bands.push(u); return chain(m, s => { if (!s.vertexShader.includes('#include <project_vertex>') || !s.fragmentShader.includes('#include <color_fragment>')) return; for (const k of ['uWetY', 'uWetBox', 'uWetO', 'uWetB', 'uWetK', 'uWetC', 'uWetG', 'uShT']) s.uniforms[k] = u[k];
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetP;').replace('#include <project_vertex>', '#include <project_vertex>\n' + WORLD);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWetP; uniform float uWetY[${slots}], uWetO[${slots}], uWetB[${slots}], uWetG, uShT; uniform vec4 uWetBox[${slots}], uWetK; uniform vec3 uWetC; float wetK = 0., wetUp = 0.;`).replace('#include <color_fragment>', `#include <color_fragment>
