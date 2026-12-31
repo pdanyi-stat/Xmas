@@ -47,13 +47,18 @@ export function care(k) {
   function dock(id, out) { if (id === 'floor') { const p = out ? { x: PLACE.floor.x, z: PLACE.floor.z } : { x: G.position.x, z: G.position.z }, y0 = out ? PLACE.floor.yaw + Math.PI : R.yaw; let best = null, low = 1e9; for (let i = 0; i < 16; i++) { const a = y0 + i / 16 * TAU, x = p.x + Math.sin(a) * 0.36, z = p.z + Math.cos(a) * 0.36; if (!c.free(x, z, 0.27)) continue; const w = Math.abs(wrap(a - y0)) + (Math.hypot(x - player.x, z - player.z) < 0.6 ? 4 : 0); if (w < low) { low = w; best = { x, z, h: a + Math.PI / 2, y: 0.076 }; } } return best || { x: p.x + 0.36, z: p.z, h: 0, y: 0.076 }; } const [x, z] = N[DOCK[id].n || id]; return { x, z, h: DOCK[id].h, y: (IN[id] ? PEN.y : PLACE[id].y) - F - 0.002 }; }
   const PAD = 0.0076;    // how high the turtle's feet are over what lies under its cloth, so that they stand on the cloth and not in it
   const ON = 0.028;      // a patient's tray rests on the two blue cushions
-  const carry = () => { if (!C.on) return; const s = C.sub; if (s) { s.G.position.set(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd); s.face(C.h + C.rel); return; } G.position.set(C.x, F + C.y + PAD, C.z); R.yaw = C.h + C.rel; turtle.face(R.yaw); };
+  /** How far in front of the cart's middle a tub sits, so that its back never touches the posts, however it is turned. */
+  const seatOf = s => { const r = 0.045; return Math.max(0, Math.abs(Math.cos(C.rel)) * (s.long / 2 - r) + Math.abs(Math.sin(C.rel)) * (s.wide / 2 - r) + r - 0.19); };
+  const carry = () => { if (!C.on) return; const s = C.sub; if (s) { C.fwd = seatOf(s); s.G.position.set(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd); s.face(C.h + C.rel); return; } G.position.set(C.x, F + C.y + PAD, C.z); R.yaw = C.h + C.rel; turtle.face(R.yaw); };
+  // The door to the scanners swings into their room, around its left edge: the cart waits outside that circle until the door stands wide open, and it stays open until the cart has left the circle
+  const SWING = D2.w * 2 + 0.46, leafTo = () => Math.hypot(C.x - D2.x + D2.w, C.z - D2.z);
   /** Rolls to a place. h: the way it should stand there, or turned right around. */
   function* roll(to, v = 1.15) {
     const pts = way([C.x, C.z], to); if (pts.length > 1) {
       const curve = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], 0, p[1])), false, 'centripetal'), len = curve.getLength(), p = V(0, 0, 0), q = V(0, 0, 0), y0 = C.y; let s = 0, sp = 0; C.way = () => { const l = []; for (let e = s + 0.25; e < Math.min(len, s + 2.6); e += 0.25) { const o = curve.getPointAt(e / len); l.push([o.x, o.z, 0.31]); } if (len - s < 2.6) l.push([to.x, to.z, 0.33]); return l; }; curve.getTangentAt(0, q); const rev = Math.abs(wrap(Math.atan2(q.x, q.z) - C.h)) > 1.75 ? Math.PI : 0, fast = len > 4 ? v * 1.45 : v;
-      while (s < len) { const dt = yield; const shut = Math.abs(C.z - D2.z) < 0.85 && (C.z - D2.z) * (to.z - D2.z) < 0 && Q.two < 0.92; C.moving = 1; const left = len - s; sp = shut ? 0 : Math.min(sp + 2.4 * dt, fast, Math.sqrt(3 * left) + 0.05); s = Math.min(len, s + sp * dt); curve.getPointAt(s / len, p); curve.getTangentAt(s / len, q); C.x = p.x; C.z = p.z; let want = Math.atan2(q.x, q.z) + rev; if (len - s < 0.3 && to.h !== undefined) want = near(to.h); C.h += clamp(wrap(want - C.h), -3.4 * dt, 3.4 * dt); const turnd = sp * dt / 0.026; for (const w of C.wheels) w.children[0].rotation.x += turnd; C.y = lerp(C.y, len - s < 0.5 ? to.y ?? 0.5 : Math.min(0.62, Math.max(0.5, y0)), 1 - Math.exp(-dt * 4)); if (Math.floor(s * 5) !== C.click) { C.click = Math.floor(s * 5); if (C.click % 3 === 0) c.sound('rustle'); } carry(); }
-      C.way = null;
+      while (s < len) { const dt = yield; C.thru = (C.z - D2.z) * (to.z - D2.z) < 0; const shut = C.thru && Q.two < 0.97 && (C.z < D2.z ? leafTo() < SWING : C.z - D2.z < 0.85); C.moving = 1; const left = len - s; sp = shut ? 0 : Math.min(sp + 2.4 * dt, fast, Math.sqrt(3 * left) + 0.05); s = Math.min(len, s + sp * dt); curve.getPointAt(s / len, p); curve.getTangentAt(s / len, q); C.x = p.x; C.z = p.z; let want = Math.atan2(q.x, q.z) + rev; if (len - s < 0.3 && to.h !== undefined) want = near(to.h); C.h += clamp(wrap(want - C.h), -3.4 * dt, 3.4 * dt); const turnd = sp * dt / 0.026; for (const w of C.wheels) w.children[0].rotation.x += turnd; C.y = lerp(C.y, len - s < (C.sub ? 1.3 : 0.5) ? to.y ?? 0.5 : C.on && C.sub && s < 0.5 ? y0 : Math.min(0.62, Math.max(0.5, y0)), 1 - Math.exp(-dt * (C.sub ? 6 : 4)));   // a tub reaches over the edge of a table: up before it gets there, down after it has left
+ if (Math.floor(s * 5) !== C.click) { C.click = Math.floor(s * 5); if (C.click % 3 === 0) c.sound('rustle'); } carry(); }
+      C.way = null; C.thru = false;
     }
     const h = to.h === undefined ? C.h : near(to.h), y = to.y ?? 0.5; while (Math.abs(wrap(h - C.h)) > 0.004 || Math.abs(C.y - y) > 0.001) { const dt = yield; C.h += clamp(wrap(h - C.h), -2.6 * dt, 2.6 * dt); C.y += clamp(y - C.y, -0.55 * dt, 0.55 * dt); carry(); } C.h = h; C.y = y; C.moving = 0; carry();
   }
@@ -61,6 +66,8 @@ export function care(k) {
   function* over(sec, f) { let q = 0; while (q < 1) { q = Math.min(1, q + (yield) / sec); f(ease(q), q); } }
   /** Which clear side faces a point, and how far it folds. */
   const sideTo = (x, z) => (x - C.x) * Math.cos(C.h) - (z - C.z) * Math.sin(C.h) > 0 ? 0 : 1, flap = (i, open) => { const a = C.flaps[i], down = C.y < 0.2 ? Math.PI / 2 + 0.72 : Math.PI / 2; return over(0.35, q => { C.flaps[i] = lerp(a, open ? down : 0, q); }); }, gateTo = v => { const a = GATE.k; return a === v ? over(0.01, () => {}) : over(0.45, q => { GATE.k = lerp(a, v, q); }); };
+  /** For a tub, which is wider than the cart, both clear sides hang straight down all the way. They fold where there is room, never beside a table. */
+  function* hang(v) { if (!!C.hung === v) return; const a = [...C.flaps]; C.hung = v; yield* over(0.4, q => { for (const i of [0, 1]) C.flaps[i] = lerp(a[i], v ? 3.05 : 0, q); }); }
   function* both(...l) { const on = l.map(g => { g.next(); return g; }); let left = new Set(on); while (left.size) { const dt = yield; for (const g of [...left]) if (g.next(dt).done) left.delete(g); } }
   /** The turtle walks to a point by itself. */
   function* walk(x, z, v = 0.17, y = null, back = false) { const p = G.position; let lost = 0; while (lost < 9) { const dt = yield; lost += dt; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 0.012) break; const want = Math.atan2(dx, dz) + (back ? Math.PI : 0), off = wrap(want - R.yaw), go = Math.abs(off) > 0.7 ? 0 : 1; R.yaw += clamp(off, -3 * dt, 3 * dt); const s = Math.min(d, v * go * dt); p.x += dx / d * s; p.z += dz / d * s; if (y) p.y = y(p.x, p.z); t.speed = (go ? v : 0.05) / U * (back ? 0.6 : 0.62); turtle.face(R.yaw); } t.speed = 0; }
@@ -70,7 +77,7 @@ export function care(k) {
 
   /** One whole trip: gets on, rides, gets off. */
   function* trip(from, to) {
-    const P = SOFT[to] ? { ...PLACE[to], y: PLACE[to].y + PAD - 0.004 } : PLACE[to], inside = IN[from] && IN[to]; t.calm = true;
+    const P = SOFT[to] ? { ...PLACE[to], y: PLACE[to].y + PAD - 0.004 } : PLACE[to], inside = IN[from] && IN[to]; t.calm = true; if (!inside) yield* hang(false);
     if (from === 'crate') { yield* k.uncrate(walk, over); if (to === 'pen') return; }
     if (inside) { t.calm = false; if (to === 'log') yield* toBed(); else yield* roam(P.x, P.z); return; }
     if (!C.on) { const D = dock(from), side = () => sideTo(G.position.x, G.position.z);
@@ -91,23 +98,25 @@ export function care(k) {
      comes up under the tub and takes it over, or sets it down. The shelf's two arms pass between the cart's cushions. */
   const UNDER = 0.016, OVER = 0.009;
   function* bring(from, to, s) {
-    const at = id => { const p = s.spot(id), n = N[DOCK[id].n || id]; return { p, D: { x: n[0], z: n[1], h: DOCK[id].h, y: p.y - F - 0.004 - ON } }; }, G = s.G, A = at(from), B = at(to), seat = () => V(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd); C.fwd = Math.max(0, Math.max(s.long, s.wide) / 2 - 0.19);
+    /* Before the recovery home it keeps so far away that the tub doesn't touch the glass door. The shelf rolls out just as far. */
+    const front = p => { const r = 0.045, x = Math.max(N.home1[0], p.x + 0.306 + Math.abs(Math.sin(p.yaw)) * (s.long / 2 - r) + Math.abs(Math.cos(p.yaw)) * (s.wide / 2 - r) + r); s.out = x - p.x; return x; };
+    const at = id => { const p = s.spot(id), n = N[DOCK[id].n || id]; return { p, D: { x: id === 'home' ? front(p) : n[0], z: n[1], h: DOCK[id].h, y: p.y - F - 0.004 - ON } }; }, G = s.G, A = at(from), B = at(to), seat = () => V(C.x + Math.sin(C.h) * C.fwd, F + C.y + 0.004 + ON, C.z + Math.cos(C.h) * C.fwd);
     /* On the way it turns on the cart until it lies just as it will lie there, so that it can slide straight across. */
     function* swivel() { for (;;) { const dt = yield, o = wrap(B.p.yaw - near(B.D.h) - C.rel); C.rel += clamp(o, -1.5 * dt, 1.5 * dt); carry(); if (Math.abs(o) < 0.01 && !C.moving) return; } }
-    /* Along the front of the home, until its cushions are right where the tub will be. */
-    function* line() { const z0 = C.z, z1 = HOMEZ(s) - Math.cos(C.h) * C.fwd; C.moving = 1; yield* over(0.25 + Math.abs(z1 - z0) * 5, q => { C.z = lerp(z0, z1, q); for (const w of C.wheels) w.children[0].rotation.x = -C.z / 0.026 * Math.cos(C.h); carry(); }); C.moving = 0; }
+    /* Forward or back a little, until its cushions are right where the tub is or will be, so that the tub slides straight across and never along the posts. */
+    function* line(p) { const x0 = C.x, z0 = C.z, u = Math.sin(C.h), v = Math.cos(C.h), d = (p.x - x0) * u + (p.z - z0) * v - C.fwd; C.moving = 1; let was = 0; yield* over(0.25 + Math.abs(d) * 5, q => { C.x = x0 + u * d * q; C.z = z0 + v * d * q; for (const w of C.wheels) w.children[0].rotation.x += d * (q - was) / 0.026; was = q; carry(); }); C.moving = 0; }
     const slide = (a, b, sec, f) => { c.sound('drawer'); return over(sec, q => { const e = lerp(a, b, q); s.drawer(e); f?.(e); }); }, door = (a, b) => { c.sound('door'); return over(0.8, q => s.glass(lerp(a, b, q))); };
-    if (from === 'home') A.D.y -= UNDER; yield* roll(A.D, 1.7); if (from === 'home') yield* line(); const i = sideTo(A.p.x, A.p.z); yield* flap(i, true); if (s.wide > 0.28) yield* flap(1 - i, true);
+    if (from === 'home') A.D.y -= UNDER; yield* hang(true); yield* roll(A.D, 1.7); C.rel = wrap(R1(s) - C.h); C.fwd = seatOf(s); yield* line(A.p);
     if (from === 'home') { const x0 = G.position.x, y0 = C.y; yield* door(0, 1); yield* slide(0, 1, 1.7, e => { G.position.x = lerp(x0, C.x, e); }); c.sound('tap'); C.rel = wrap(R1(s) - C.h); yield* over(0.7, q => { C.y = lerp(y0, y0 + UNDER + OVER, q); G.position.y = Math.max(A.p.y, F + C.y + 0.004 + ON); }); yield* slide(1, 0, 1.2); yield* door(1, 0); }
-    else { const c0 = seat(), g = G.position.clone(); yield* over(1.2, q => { G.position.lerpVectors(g, c0, q); }); }
-    C.on = true; C.rel = wrap(R1(s) - C.h); if (to === 'home') B.D.y += OVER; if (C.cover) yield* over(0.45, q => { C.shut = q; }); if (s.wide <= 0.28) yield* flap(i, false); C.moving = 1; yield* both(roll(B.D), swivel()); if (to === 'home') yield* line(); const j = sideTo(B.p.x, B.p.z); yield* flap(j, true); if (to === 'home' && s.wide > 0.28) yield* flap(1 - j, true);
+    else { const c0 = seat(), g = G.position.clone(), y0 = C.y; yield* over(1.2, q => { G.position.lerpVectors(g, c0, q); }); C.on = true; C.rel = wrap(R1(s) - C.h); yield* over(0.3, q => { C.y = y0 + 0.012 * q; carry(); }); }
+    C.on = true; C.rel = wrap(R1(s) - C.h); B.D.y += to === 'home' ? OVER : 0.012; if (C.cover) yield* over(0.45, q => { C.shut = q; }); C.moving = 1; yield* both(roll(B.D), swivel()); yield* line(B.p); if (to !== 'home') { const y0 = C.y; yield* over(0.3, q => { C.y = y0 - 0.012 * q; carry(); }); }
     if (C.shut) yield* over(0.45, q => { C.shut = 1 - q; }); if (to === 'home') { yield* door(0, 1); yield* slide(0, 1, 1.3); C.on = false; const y0 = C.y; yield* over(0.7, q => { C.y = lerp(y0, y0 - UNDER - OVER, q); G.position.y = Math.max(B.p.y, F + C.y + 0.004 + ON); }); c.sound('tap'); const x0 = G.position.x; yield* slide(1, 0, 1.8, e => { G.position.x = lerp(B.p.x, x0, e); }); G.position.set(B.p.x, B.p.y, B.p.z); s.face(B.p.yaw); yield* door(1, 0); return; } C.on = false;
     { const g = G.position.clone(), y0 = R1(s), b = V(B.p.x, B.p.y, B.p.z); yield* over(1.3, q => { G.position.lerpVectors(g, b, q); s.face(y0 + wrap(B.p.yaw - y0) * q); }); }
   }
-  const R1 = s => s.R.yaw, HOMEZ = s => s.spot('home').z;
+  const R1 = s => s.R.yaw;
   const ramp = d => d < W2 ? C.y + 0.004 : Math.max(0, (C.y + 0.004) * (1 - (d - W2) / 0.075));
   function* toBed() { const L = PLACE.log, X = L.x + Math.sin(L.yaw) * 0.3, Z = L.z + Math.cos(L.yaw) * 0.3; yield* roam(X, Z); yield* turnTo(L.yaw); yield* walk(L.x, L.z, 0.09, null, true); }
-  function* rest() { yield* both(flap(0, false), flap(1, false), gateTo(0)); let w = 0.12; while (w > 0) w -= yield; yield* roll(C.z < D2.z ? { x: N.park[0], z: N.park[1], h: Math.PI / 2, y: 0.5 } : { ...HOME, y: 0.5 }, 0.9); }
+  function* rest() { yield* C.hung ? gateTo(0) : both(flap(0, false), flap(1, false), gateTo(0)); let w = 0.12; while (w > 0) w -= yield; yield* roll(C.z < D2.z ? { x: N.park[0], z: N.park[1], h: Math.PI / 2, y: 0.5 } : { ...HOME, y: 0.5 }, 0.9); yield* hang(false); }
   const SOFT = { table: 1, bench: 1, ct: 1, mri: 1, echo: 1 };
   const jobs = [], begin = ([from, to, s]) => { C.sub = s; C.task = null; C.lay = !s && SOFT[from]; C.trip = s ? bring(from, to, s) : trip(from, to); C.trip.next(); };
   /** s: a patient; without it, the turtle. One trip after the other. */
@@ -116,7 +125,7 @@ export function care(k) {
   C.step = dt => { let end = false; if (C.trip) { if (C.trip.next(dt).done) { C.trip = null; end = C.sub || true; if (end === true) t.speed = 0; C.sub = null; if (jobs.length) begin(jobs.shift()); else { C.task = rest(); C.task.next(); } } } else if (C.task && C.task.next(dt).done) { C.task = null; C.moving = 0; } pose(); if (C.on && !C.sub || (C.trip && !C.sub ? C.lay : SOFT[R.at])) { cloth.position.copy(G.position); cloth.position.y -= PAD - 0.001; cloth.rotation.y = R.yaw; } else { cloth.position.set(C.x, F + C.y, C.z); cloth.rotation.y = C.h; } return end; };
   /** The floor the cart needs now and in the next moment: [x, z, how far to stay away]. Nothing while it is parked. */
   C.road = () => C.trip || C.task || C.on ? [[C.x, C.z, 0.36], ...(C.way?.() || [])] : [];
-  C.door = () => (C.trip || C.task) && C.moving && Math.abs(C.z - D2.z) < 1.3 && Math.abs(C.x - D2.x) < 0.8; pose();
+  C.door = () => (C.trip || C.task) && C.moving && (C.z < D2.z ? leafTo() < SWING || C.thru && leafTo() < 2.6 : C.z - D2.z < 1.3 && Math.abs(C.x - D2.x) < 0.8); pose();
 
   /* ══ What she does herself ═════════════════════════════════════════
      A list of small steps. pull: slide along a line. hold: rest a finger. twist: go around.
