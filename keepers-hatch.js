@@ -504,7 +504,7 @@ export function hatchery(o) {
   function door() {
     const tone = { rim: ['#5e8c80', 0.5], paint: ['#93cbb9', 0.5] };
     for (const [x, turn, to] of [[H.x0 - 0.004, -Math.PI / 2, o.scanGroup], [H.x0 + 0.004, Math.PI / 2, G]]) to.add(c.doors.mesh(add => c.doors.casing(c.doors.at(add, x, F, D.z, turn), { w: D.w - 0.002, h: D.h - 0.002, band: 0.07, back: 0.03, style: 'steel', role: 'rim' }), null, tone));
-    const hinge = new THREE.Group(); hinge.position.set(H.x0 + 0.03, 0, D.z - D.w); const leaf = c.doors.mesh(add => c.doors.steelLeaf(c.doors.at(add, 0, F, 0), { w: D.w - 0.004, h: D.h - 0.006, t: 0.045, pane: [0.17 - D.w, D.w - 0.17, 1.15, 1.8] }), null, tone);
+    const hinge = new THREE.Group(); hinge.position.set(H.x0 + 0.03, 0, D.z - D.w); const leaf = c.doors.mesh(add => c.doors.steelLeaf(c.doors.at(add, 0, F, 0), { w: D.w - 0.004, h: D.h - 0.006, t: 0.045, hinge: 1, pane: [0.17 - D.w, D.w - 0.17, 1.15, 1.8] }), null, tone);
     leaf.rotation.y = Math.PI / 2; leaf.position.set(0, 0, D.w); const holder = new THREE.Group(); holder.add(leaf); hinge.add(holder); o.scanGroup.parent.add(hinge); DR.leaf = hinge;
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(D.w * 2 - 0.34, 0.65), new THREE.MeshBasicMaterial({ color: '#cfeae4', transparent: true, opacity: 0.35, side: THREE.DoubleSide })); pane.rotation.y = Math.PI / 2; pane.position.set(0, F + 1.475, D.w); holder.add(pane);
     DR.floor = new THREE.Mesh(new THREE.PlaneGeometry(0.14, D.w * 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#9aa39f' })); DR.floor.position.set(H.x0, F + 0.002, D.z); o.scanGroup.parent.add(DR.floor);

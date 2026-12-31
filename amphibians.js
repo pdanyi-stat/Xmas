@@ -8,12 +8,12 @@
 import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
 import { folk as makeFolk } from './amphibian-folk.js?v=33';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
-import { life as makeLife } from './amphibian-life.js?v=35';
-import { care as makeCare } from './amphibian-care.js?v=48';
+import { life as makeLife } from './amphibian-life.js?v=36';
+import { care as makeCare } from './amphibian-care.js?v=49';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
-import { night as makeNight } from './amphibian-night.js?v=32';
-import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=32';
-import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=35';
+import { night as makeNight } from './amphibian-night.js?v=33';
+import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=33';
+import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=36';
 export function start(c) {
   const { THREE, FL, TOUR, player, tex, leaf: LEAF } = c, V = (x, y, z) => new THREE.Vector3(x, y, z), C = v => new THREE.Color(v), { clamp, smoothstep: S, lerp } = THREE.MathUtils;
   const stage = new THREE.Scene(), lock = new THREE.Group(), room = new THREE.Group(); stage.background = C('#0a0f0e'); stage.add(room); const far = new THREE.Group(); c.scene.add(lock, far); room.visible = false;
