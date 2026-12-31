@@ -5,10 +5,10 @@
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
 import { homes as makeHomes } from './giants-homes.js?v=11';
-import { animals as makeAnimals } from './giants-animals.js?v=28';
+import { animals as makeAnimals } from './giants-animals.js?v=29';
 import { care as makeCare } from './giants-care.js?v=21';
 import { ways, loose } from './giants-escape.js?v=3';
-import { vetWagon } from './giants-vet.js?v=12';
+import { vetWagon } from './giants-vet.js?v=13';
 
 /* Sizes in metres; x runs west (smaller is farther from the door), z north to south, y counts from the floor */
 export const D = {
@@ -400,7 +400,7 @@ ${SH ? BK.glsl.head : ''}
   const EYE = { lift: 0, k: 0, one: null, t: 0, look: null, at: V(), from: V(), zoom: 1, fresh: true, lean: 0 }, e1 = V(), e2 = V(); K.EYE = EYE;
   function view(dt) {
     if (I.ready && I.at === 'room') { const yard = player.z > H.s + 0.3 && player.x < -18; EYE.lift += ((yard ? homes.T.tort.h(player.x, player.z) + 0.02 : 0) - EYE.lift) * (1 - Math.exp(-dt * 8)); if (!c.gliding()) for (const A of zoo.list) if (A.kind === 'tortoise') { const dx = player.x - A.x, dz = player.z - A.z, d = Math.hypot(dx, dz), need = 0.46 * A.L + 0.22; if (d < need && d > 0.01) { player.x += dx / d * (need - d); player.z += dz / d * (need - d); } } } else EYE.lift = 0;
-    c.camera.position.set(player.x, player.y + player.eye + EYE.lift, player.z); c.camera.rotation.set(player.pitch, player.yaw, 0); if (!I.ready) return; const K0 = EYE.look, calm = I.at === 'room' && !c.gliding() && !c.held() && Math.hypot(player.vx, player.vz) < 0.12 && !(c.view.on || c.view.k > 0);
+    c.camera.position.set(player.x, player.y + player.eye + EYE.lift, player.z); c.camera.rotation.set(player.pitch, player.yaw, 0); if (!I.ready) return; const K0 = EYE.look, calm = I.at === 'room' && !c.mop?.()?.on /* while she mops the view stays hers (Plaulu 2026-12-31) */ && !c.gliding() && !c.held() && Math.hypot(player.vx, player.vz) < 0.12 && !(c.view.on || c.view.k > 0);
     // leaning out over a low wall when she looks down
     const over = homes.leanAt(player.x, player.z), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), want = over && !c.gliding() ? 0.5 * S(-player.pitch, 0.12, 0.5) * S(fx * over[0] + fz * over[1], 0.3, 0.7) : 0; EYE.lean += (want - EYE.lean) * (1 - Math.exp(-dt * 5)); if (over) EYE.way = over; if (EYE.way) { c.camera.position.x += EYE.way[0] * EYE.lean; c.camera.position.z += EYE.way[1] * EYE.lean; }
     if ((EYE.t -= dt) < 0) EYE.one = null; const L = K0 || (calm && EYE.one ? { at: zoo.centre(EYE.one, e2), half: EYE.one.half } : null), on = L && (K0 || calm && facingAt(L.at) < 0.75) ? 1 : 0; if (on) { if (EYE.fresh) { EYE.at.copy(L.at); EYE.fresh = false; } else EYE.at.lerp(L.at, 1 - Math.exp(-dt * 2.2)); EYE.half = L.half; } EYE.k += (on - EYE.k) * (1 - Math.exp(-dt * (on ? 2.2 : 4.5)));
