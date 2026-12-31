@@ -42,7 +42,7 @@ export function ledger(src, own, now = Date.now()) {
   for (const q of own || []) { const m = /^hatch seen (\S+) (\w+)/.exec(String(q?.[1] ?? '')); if (m) add(m[1], m[2], +m[1] || q[0]); }
   for (const q of [...(own || [])].sort((a, b) => a[0] - b[0])) {
     const w = String(q?.[1] ?? '').split(' '); if (w[0] !== 'hatch') continue; const c = by[w[2]]; if (!c) continue;
-    if (w[1] === 'set' && !c.set) { c.set = q[0]; c.slot = +w[3]; } else if (w[1] === 'temp') (c.temps ||= new Set()).add(+w[3]); else if (w[1] === 'out') c.out ||= q[0]; else if (w[1] === 'tub' && !c.tub) { c.tub = q[0]; c.bed = +w[3]; } else if (w[1] === 'sent' && !c.sent) { c.sent = q[0]; c.to = w.slice(3).join(' '); } else if (w[1] === 'mist') (c.mists ||= new Set()).add(+w[3]); else if (w[1] === 'weigh') c.weighed = +w[3] || 1; else if (w[1] === 'fed') c.fed = true; else if (w[1] === 'told') c.told = true; else if (w[1] === 'clean') c.clean = true;
+    if (w[1] === 'set' && !c.set) { c.set = q[0]; c.slot = +w[3]; } else if (w[1] === 'temp') (c.temps ||= new Set()).add(+w[3]); else if (w[1] === 'out') c.out ||= q[0]; else if (w[1] === 'tub' && !c.tub) { c.tub = q[0]; c.bed = +w[3]; } else if (w[1] === 'sent' && !c.sent) { c.sent = q[0]; c.to = w.slice(3).join(' '); } else if (w[1] === 'mist') (c.mists ||= new Set()).add(+w[3]); else if (w[1] === 'weigh') c.weighed = +w[3] || 1; else if (w[1] === 'fed') c.fed = true; else if (w[1] === 'emerge') c.emerged = true; else if (w[1] === 'told') c.told = true; else if (w[1] === 'clean') c.clean = true;
   }
   for (const c of L) {
     c.comes = (dayNo(c.t) + 1) * DAY + new Date(c.t).getTimezoneOffset() * 6e4;        // laid or born the next day
@@ -61,9 +61,10 @@ export function hatchery(o) {
   let made = false, clock = 0, rowsKey = '', list = [];
 
   /* ── Rows ── */
-  /* Trial links (?try=clinic&day=75 to 78) start with made-up rows, kept only in memory. 75: eggs and newborns wait. 76: eggs hatch, one incubator wants its check. 77: young ready to travel. 78: a full room. */
-  const SEED = (() => { if (!trial || tday < 75 || tday > 78) return null; const t0 = Date.now(), d = DAY, S = [], O = [], v = (ago, s) => { const t = t0 - ago * d; S.push([t, s, 1, 1]); return t; }, w = (ago, s) => O.push([t0 - ago * d, s, 1, 1]);
+  /* Trial links (?try=clinic&day=75 to 79) start with made-up rows, kept only in memory. 75: eggs and newborns wait. 76: eggs hatch, one incubator wants its check. 77: young ready to travel. 78: a full room. 79: lizard and turtle hatchlings wait to climb out. */
+  const SEED = (() => { if (!trial || tday < 75 || tday > 79) return null; const t0 = Date.now(), d = DAY, S = [], O = [], v = (ago, s) => { const t = t0 - ago * d; S.push([t, s, 1, 1]); return t; }, w = (ago, s) => O.push([t0 - ago * d, s, 1, 1]);
     if (tday === 75) { v(1.2, 'patient bull done 0 egg'); v(1.1, 'patient boa done 0 babies'); }
+    if (tday === 79) { for (const [ago, row, slot, tub] of [[4, 'patient gila done 0 clutch', 4, 0], [3, 'patient iguana done 0 nest', 7, 1], [2.5, 'wagon eggs done', 10, 2], [3.1, 'patient tortoise done 0 oneegg', 13, 3], [6, 'patient soft done 0 nest', 2, 4]]) { const e = v(ago, row); w(ago - 0.2, `hatch set ${e} ${slot}`); w(0.3, `hatch out ${e}`); w(0.2, `hatch tub ${e} ${tub}`); } LOG.push(...O); return S; }
     if (tday >= 76) { const b = v(5, 'patient bull done 0 egg'), g = v(4, 'patient gila done 0 clutch'); w(4, `hatch set ${b} 1`); w(1, `hatch set ${g} 4`); }
     if (tday >= 77) { const t = v(4.05, 'patient timber done 0 babies'); w(2, `hatch tub ${t} 0`); }
     if (tday === 78) { const i = v(3, 'patient iguana done 0 nest'), m = v(2.5, 'wagon eggs done'), x = v(3.1, 'patient tortoise done 0 oneegg'), dd = v(0.3, 'patient diamond done 0 babies'), sf = v(6, 'patient soft done 0 nest'); w(2, `hatch set ${i} 7`); w(1.5, `hatch set ${m} 10`); w(2.2, `hatch set ${x} 13`); w(6, `hatch set ${sf} 2`); w(2.4, `hatch out ${sf}`); w(2.3, `hatch tub ${sf} 3`); w(2.2, `hatch clean ${sf}`); w(2.1, `hatch weigh ${sf} 8`); w(2.0, `hatch fed ${sf}`); const g2 = v(9, 'patient gaboon done 0 babies'); w(8, `hatch tub ${g2} 4`); w(6, `hatch sent ${g2} Ohio`); }
@@ -91,6 +92,19 @@ export function hatchery(o) {
   /** Walks her to a view; if something stands on that spot just now, a little further back along the same view. */
   const stand = P => { const r = (player.r || 0.3) + 0.04, bx = Math.sin(P.yaw ?? 0), bz = Math.cos(P.yaw ?? 0); for (let d = 0; d < 1.2; d += 0.08) { const x = P.x + bx * d, z = P.z + bz * d; if (x > H.x0 + r && x < H.x1 - r && z > H.z0 + r && z < H.z1 - r && c.free(x, z, r)) return walkTo({ ...P, x, z }); } return walkTo(P); };
   const pitchFor = y => clamp(Math.atan2(y - F - 1.45, 1.4), -0.62, 0.1);
+  /** A place to stand that keeps every point in view at once (a tub's whole trip, or a tool and its tub), away from walls, as near as that allows. */
+  function frame(pts, keep = 0.8) {
+    const cam = c.camera, vf = (cam?.fov || 60) * Math.PI / 360, hf = Math.atan(Math.tan(vf) * (cam?.aspect || innerWidth / innerHeight)), eye = F + 1.45, r = (player.r || 0.3) + 0.04;
+    const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length, cz = pts.reduce((s, p) => s + p.z, 0) / pts.length; let best = null;
+    for (let x = H.x0 + 0.55; x <= H.x1 - 0.55; x += 0.1) for (let z = H.z0 + 0.55; z <= H.z1 - 0.55; z += 0.1) {
+      if (!c.free(x, z, r)) continue; const yaw = Math.atan2(-(cx - x), -(cz - z)), fx = -Math.sin(yaw), fz = -Math.cos(yaw); let lo = 9, hi = -9, ok = true, near = 9, sum = 0;
+      for (const p of pts) { const dx = p.x - x, dz = p.z - z, f = dx * fx + dz * fz, side = dx * -fz + dz * fx; if (f < 0.5) { ok = false; break; } if (Math.abs(Math.atan2(side, f)) > hf * keep) { ok = false; break; } const v = Math.atan2((p.y ?? F + 0.9) - eye, f); lo = Math.min(lo, v); hi = Math.max(hi, v); near = Math.min(near, Math.hypot(dx, dz)); sum += Math.hypot(dx, dz); }
+      if (!ok || hi - lo > 2 * vf * keep || near < 0.75) continue; let clear = true; for (let i = 1; i < pts.length && clear; i++) { const a = pts[i - 1], b = pts[i], ux = b.x - a.x, uz = b.z - a.z, L2 = ux * ux + uz * uz || 1, t = clamp(((x - a.x) * ux + (z - a.z) * uz) / L2, 0, 1); if (Math.hypot(a.x + ux * t - x, a.z + uz * t - z) < 0.85) clear = false; } if (!clear) continue; { const ux = x - player.x, uz = z - player.z, L2 = ux * ux + uz * uz || 1, t = clamp(((CART.x - player.x) * ux + (CART.z - player.z) * uz) / L2, 0, 1); if (Math.hypot(player.x + ux * t - CART.x, player.z + uz * t - CART.z) < 0.62) continue; } const pitch = clamp((lo + hi) / 2, -0.85, 0.15); if (hi - pitch > vf * keep || pitch - lo > vf * keep) continue;
+      const score = sum / pts.length + 0.3 * Math.hypot(x - player.x, z - player.z); if (!best || score < best.score) best = { x, z, yaw, pitch, score }; }
+    return best;
+  }
+  /** Stands where frame() says, or else at the fallback. */
+  const look = (pts, fb, keep) => { const f = frame(pts, keep) || frame(pts, 0.95); if (!f && !fb) return null; stand(f ? { x: f.x, z: f.z, yaw: f.yaw, pitch: f.pitch } : fb); return f; };
 
   /* ── Surfaces: baked light on plain colour pictures, no lamps added ── */
   const own2 = (w, h, f) => { const k = document.createElement('canvas'); k.width = w; k.height = h; f(k.getContext('2d'), w, h); return k; };
@@ -187,7 +201,7 @@ export function hatchery(o) {
     const key = doorsG.map(d => d.k > 0 || d.to ? 1 : 0).join(''); if (key === DS.key) return; DS.key = key;
     for (const m of [DS.a, DS.b]) if (m) { m.removeFromParent(); m.geometry.dispose(); }
     const A = [], B = [], M = new THREE.Matrix4(), R = new THREE.Matrix4(), T0 = new THREE.Matrix4();
-    doorsG.forEach((d, i) => { d.hinge.visible = key[i] === '1'; if (d.hinge.visible) return; const s = d.s; M.makeTranslation(s.x, 0, s.z).multiply(R.makeRotationY(s.turn)).multiply(T0.makeTranslation(-IN.w / 2 + 0.01, s.y + 0.01, IN.d / 2 + 0.012)); A.push(kitMove(KIT.geometry(leafRecipe), M)); B.push(kitMove(KIT.geometry(paneRecipe), M)); });
+    doorsG.forEach((d, i) => { d.leaf.visible = key[i] === '1'; if (d.leaf.visible) return; /* the hinge stays and only its leaf shows, so nothing pops in */ const s = d.s; M.makeTranslation(s.x, 0, s.z).multiply(R.makeRotationY(s.turn)).multiply(T0.makeTranslation(-IN.w / 2 + 0.01, s.y + 0.01, IN.d / 2 + 0.012)); A.push(kitMove(KIT.geometry(leafRecipe), M)); B.push(kitMove(KIT.geometry(paneRecipe), M)); });
     if (A.length) { DS.a = new THREE.Mesh(join(A), KIT.mat); DS.b = new THREE.Mesh(join(B), KIT.clear); DS.b.renderOrder = 2; for (const m of [DS.a, DS.b]) { m.matrixAutoUpdate = false; G.add(m); } } else DS.a = DS.b = null;
   }
   function racks() {
@@ -228,7 +242,7 @@ export function hatchery(o) {
     // The glass doors, hinged at the left. Shut doors are drawn as one mesh (doorsShut); a door that moves gets its own.
     for (const s of SLOTS) { const P = new THREE.Group(); P.position.set(s.x, 0, s.z); P.rotation.y = s.turn; G.add(P);
       const leaf = new THREE.Group(); leaf.add(KIT.made(add => leafRecipe(add)), new THREE.Mesh(KIT.geometry(add => paneRecipe(add)), KIT.clear));
-      const hinge = new THREE.Group(); hinge.position.set(-IN.w / 2 + 0.01, s.y + 0.01, IN.d / 2 + 0.012); hinge.add(leaf); P.add(hinge); hinge.visible = false; doorsG.push({ hinge, k: 0, to: 0, s }); }
+      const hinge = new THREE.Group(); hinge.position.set(-IN.w / 2 + 0.01, s.y + 0.01, IN.d / 2 + 0.012); hinge.add(leaf); P.add(hinge); leaf.visible = false; doorsG.push({ hinge, leaf, k: 0, to: 0, s }); }
     doorsShut();
     // Readouts: one picture for all of them, one mesh
     DISP.k = own2(1024, 1024, () => {}); DISP.t = live(DISP.k);
@@ -293,15 +307,39 @@ export function hatchery(o) {
     return KIT.made(add => { for (let i = 0; i < Math.min(q.n, 9); i++) { const a0 = hash(q.id, 'sk', i) * TAU, x0 = at[i][0] + Math.cos(a0) * 0.05, z0 = at[i][1] + Math.sin(a0) * 0.05, P = [];
       for (let j = 0; j <= 10; j++) { const t = j / 10, w = Math.sin(t * 7 + i) * 0.025 * (1 - t * 0.3); P.push([clamp(x0 + Math.cos(a0 + 1.6) * (t - 0.5) * L * 0.55 + Math.cos(a0) * w, 0.02 - TUB.w / 2, TUB.w / 2 - 0.02), 0.003 + r * 0.4, clamp(z0 + Math.sin(a0 + 1.6) * (t - 0.5) * L * 0.55 + Math.sin(a0) * w, 0.02 - TUB.d / 2, TUB.d / 2 - 0.02)]); }
       add(KIT.tube(P, t => r * (0.5 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.6))) * (1 - 0.6 * t) * (0.75 + 0.25 * Math.sin(t * 47 + i)), 36, 7).scale(1, 0.4, 1), (u, v, y, ny, x, z) => Math.sin(x * 1500 + z * 900) * Math.sin(z * 1500 - x * 700) > 0.3 ? '#a99f86' : '#cfc6ad', 0, 0.45); } }); }
+  /** Where each egg or young one lies in its tub, so that none lie inside another or through the wall: each is a set of
+      round points (a young one's body path, an egg's long axis and the head peeking from it), pushed apart until they only touch. */
+  const LAY = new Map();
+  function layout(q, phase) {
+    const k = q.k, n = q.n, key = q.id + (q.kind || k.name) + phase + n; if (LAY.has(key)) return LAY.get(key);
+    const egg = phase !== 'young', [EL, ER] = k.egg || [0, 0], liz = k.body === 'lizard', start = egg ? eggSpots(k, q, n) : liz ? Array.from({ length: n }, (_, i) => [(i % 2 - 0.5) * (TUB.w - 0.2), ((i >> 1) - (Math.ceil(n / 2) - 1) / 2) * (TUB.d - 0.08) / Math.ceil(n / 2)]) : spots(n), shapes = [];
+    for (let i = 0; i < n; i++) { let pts;
+      if (egg) { pts = []; for (let s = -1; s <= 1.001; s += 0.5) pts.push([s * (EL - ER) / 2, 0, ER / 2]); if (phase === 'pipped') pts.push([EL / 2, 0, (k.r || 0.006) * 2.2], [EL / 2 + 0.012, 0, (k.r || 0.006) * 2.2], [EL / 2 + 0.022, 0, (k.r || 0.006) * 1.8]); }
+      else if (k.body === 'turtle' || k.body === 'soft') pts = [[0, 0, k.len * 0.5], [k.len * 0.62, 0, k.len * 0.16], [-k.len * 0.3, 0, k.len * 0.2]];
+      else { const P = restPath(k, i, 'rest'), liz = k.body === 'lizard', fat = (k.look === 'gaboon' ? 1.15 : 1) * 1.18; pts = P.filter((_, j) => j % 2 === 0 || j === P.length - 1).map((p, j, A) => { const u = j / (A.length - 1); return [p[0], p[2], k.r * (liz ? (u > 0.56 ? 2.3 : 1.2) : fat * (u > 0.86 ? 1.5 : 1))]; }); }
+      const ry = egg ? (k.body === 'snake' ? (hash(q.id, 'e', i) - 0.5) * 1.2 : (hash(q.id, 'e', i) - 0.5) * 0.5) : liz ? (i % 2 ? Math.PI : 0) + (hash(q.id, i) - 0.5) * 0.3 : hash(q.id, i) * TAU, c0 = Math.cos(ry), s0 = Math.sin(ry);
+      shapes.push({ x: start[i][0], z: start[i][1], ry, tilt: start[i][2] || 0, P: pts.map(([x, z, r]) => [x * c0 + z * s0, -x * s0 + z * c0, r]) }); shapes[i].R = Math.max(...shapes[i].P.map(p => Math.hypot(p[0], p[1]) + p[2])); }
+    const X = TUB.w / 2 - 0.013, Z = TUB.d / 2 - 0.013, gap = 0.0015, fixed = [];
+    if (!egg && k.egg && !k.born) for (const [i, e] of layout(q, 'pipped').entries()) { const c0 = Math.cos(e.ry), s0 = Math.sin(e.ry); void i; fixed.push({ x: e.x, z: e.z, P: [-1, -0.5, 0, 0.5, 1].map(u => { const x = u * (EL - ER) / 2; return [x * c0, -x * s0, ER / 2 + 0.002]; }) }); }       // the young first lie around the shells they climb out of
+    for (let it = 0; it < 260; it++) { let moved = 0;
+      for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { const A = shapes[a], B = shapes[b]; let worst = 0, nx = 0, nz = 0;
+        if (Math.hypot(A.x - B.x, A.z - B.z) > A.R + B.R) continue;
+        for (const p of A.P) for (const r of B.P) { const dx = A.x + p[0] - B.x - r[0], dz = A.z + p[1] - B.z - r[1], d = Math.hypot(dx, dz), o = p[2] + r[2] + gap - d; if (o > worst) { worst = o; nx = d > 1e-6 ? dx / d : 1; nz = d > 1e-6 ? dz / d : 0; } }
+        if (worst > 0) { const m = worst * 0.5 + 0.0002; A.x += nx * m; A.z += nz * m; B.x -= nx * m; B.z -= nz * m; moved++; } }
+      for (const A of shapes) for (const B of fixed) { let worst = 0, nx = 0, nz = 0; for (const p of A.P) for (const r of B.P) { const dx = A.x + p[0] - B.x - r[0], dz = A.z + p[1] - B.z - r[1], d = Math.hypot(dx, dz), o = p[2] + r[2] + gap - d; if (o > worst) { worst = o; nx = d > 1e-6 ? dx / d : 1; nz = d > 1e-6 ? dz / d : 0; } } if (worst > 0) { A.x += nx * (worst + 0.0002); A.z += nz * (worst + 0.0002); moved++; } }
+      for (const A of shapes) { let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of A.P) { x0 = Math.min(x0, A.x + p[0] - p[2]); x1 = Math.max(x1, A.x + p[0] + p[2]); z0 = Math.min(z0, A.z + p[1] - p[2]); z1 = Math.max(z1, A.z + p[1] + p[2]); } if (x1 > X) A.x -= x1 - X; if (x0 < -X) A.x += -X - x0; if (z1 > Z) A.z -= z1 - Z; if (z0 < -Z) A.z += -Z - z0; }
+      if (!moved && it > 4) break; }
+    const out = shapes.map(A => ({ x: A.x, z: A.z, ry: A.ry, tilt: A.tilt, R: Math.max(...A.P.map(p => Math.hypot(p[0], p[1]) + p[2])) })); LAY.set(key, out); return out;
+  }
   function fill(g, phase, live) {
     const q = g.userData.q, k = q.k, inner = g.userData.inner; for (const o of [...inner.children]) { inner.remove(o); o.traverse(m => m.geometry?.dispose()); }
-    phase ||= q.live || q.clean ? 'young' : q.out ? 'pipped' : 'eggs'; g.userData.phase = phase; g.userData.eggs = [];
-    const n = q.n, at = spots(n);
+    phase ||= q.live || q.clean || q.emerged ? 'young' : q.out ? 'pipped' : 'eggs'; g.userData.phase = phase; g.userData.eggs = [];
+    const n = q.n, Ly = phase === 'young' ? layout(q, 'young') : null;
     g.userData.skin = phase === 'young' && skinOn(q);
-    if (phase === 'young') { for (let i = 0; i < n; i++) { const b = baby(k, i, 'rest'); b.position.set(at[i][0], 0, at[i][1]); b.rotation.y = hash(q.id, i) * TAU; inner.add(b); } if (g.userData.skin) inner.add(skins(q, at)); if (!live) fuseIn(inner); return; }
-    const E2 = eggSpots(k, q, n), sunk = k.body === 'snake' ? 0.72 : k.leather ? 0.45 : 0.55;
+    if (phase === 'young') { for (let i = 0; i < n; i++) { const b = baby(k, i, 'rest'); b.position.set(Ly[i].x, 0, Ly[i].z); b.rotation.y = Ly[i].ry; b.userData.R = Ly[i].R; inner.add(b); } if (g.userData.skin) inner.add(skins(q, Ly.map(a => [a.x, a.z]))); if (!live) fuseIn(inner); return; }
+    const E2 = layout(q, 'pipped'), sunk = k.body === 'snake' ? 0.72 : k.leather ? 0.45 : 0.55;
     for (let i = 0; i < n; i++) {
-      const p = eggOf(k, q, i, q.state === 'due' || phase === 'pipped'), e = p.G; e.position.set(E2[i][0], p.R / 2 * sunk, E2[i][1]); e.rotation.y = k.body === 'snake' ? (hash(q.id, 'e', i) - 0.5) * 1.2 : (hash(q.id, 'e', i) - 0.5) * 0.5; e.rotation.x = E2[i][2] * 0.6; inner.add(e);
+      const p = eggOf(k, q, i, q.state === 'due' || phase === 'pipped'), e = p.G; e.position.set(E2[i].x, p.R / 2 * sunk, E2[i].z); e.rotation.y = E2[i].ry; e.rotation.x = E2[i].tilt * 0.6; inner.add(e);
       const E0 = { G: e, cap: p.cap, slit: p.slit, open: phase === 'pipped' ? 1 : 0, peek: phase === 'pipped' ? 1 : 0, head: null, wob: 0, i, delay: 0.6 + i * 0.9 + hash(q.id, i) * 0.6 }; g.userData.eggs.push(E0);
       if (phase === 'pipped') { E0.head = peeker(k, q, i); e.add(E0.head.G); E0.head.set(1, 0); openEgg(k, E0, 1); }
     }
@@ -350,12 +388,12 @@ export function hatchery(o) {
     G2.add(head); let tongue = null; if (!lizard || k.look === 'monitor') { tongue = KIT.made(add => { add(KIT.box(r * 1.4, r * 0.08, r * 0.1, r * 0.7, 0, 0), '#b4232d', 0, 0.7); for (const q of [-1, 1]) add(KIT.box(r * 0.55, r * 0.07, r * 0.08).rotateY(q * 0.45).translate(r * 1.6, 0, q * r * 0.11), '#b4232d', 0, 0.7); }); tongue.visible = false; G2.add(tongue); }
     const legs = k.body === 'lizard' ? [0, 1, 2, 3].map(() => { const m = KIT.made(add => { add(new THREE.CapsuleGeometry(r * 0.32, r * 2.2, 3, 6).rotateZ(Math.PI / 2).translate(r * 1.3, 0, 0), top(0.6, 0), 0, 0.3); for (let f = 0; f < 4; f++) add(KIT.box(r * 0.7, r * 0.12, r * 0.12).rotateY(-0.6 + f * 0.4).translate(r * 2.85, -r * 0.1, (f - 1.5) * r * 0.18), top(0.6, 0), 0, 0.3); }); G2.add(m); return m; }) : [];
     const t = V(0, 0, 0), s = V(0, 0, 0), X = V(1, 0, 0), c0 = V(0, 0, 0);
-    return function place(P, flat = 0.72, tg = 0) {
+    return function place(P, flat = 0.72, tg = 0, step) {
       const N = P.length, h = P[N - 1], h2 = P[N - 4]; t.set(h[0] - h2[0], h[1] - h2[1], h[2] - h2[2]).normalize(); s.set(-t.z, 0, t.x).normalize();
       c0.set(h[0], h[1] + r * flat * (lizard ? 1.05 : 0.95), h[2]).addScaledVector(t, r * 0.55); head.position.copy(c0); head.quaternion.setFromUnitVectors(X, t);
       eyes.forEach((e, i) => e.position.copy(c0).addScaledVector(t, r * 0.42).addScaledVector(s, (i ? 1 : -1) * wide * r * 0.72).add(V(0, hh * r * 0.42, 0)));
       if (tongue) { tongue.visible = tg > 0.02; tongue.position.copy(c0).addScaledVector(t, hl * r * 0.92).add(V(0, -hh * r * 0.2, 0)); tongue.quaternion.copy(head.quaternion); tongue.scale.set(Math.max(0.01, tg), 1, 1); }
-      legs.forEach((m, i) => { const a = P[Math.round((i < 2 ? 0.8 : 0.48) * (N - 1))], b = P[Math.round((i < 2 ? 0.76 : 0.44) * (N - 1))], side = i % 2 ? 1 : -1, dx = a[0] - b[0], dz = a[2] - b[2], yaw = Math.atan2(dz, dx); m.position.set(a[0], a[1] + r * 0.35, a[2]); m.rotation.set(0, -yaw + side * Math.PI / 2, -0.35); });
+      legs.forEach((m, i) => { const a = P[Math.round((i < 2 ? 0.8 : 0.48) * (N - 1))], b = P[Math.round((i < 2 ? 0.76 : 0.44) * (N - 1))], side = i % 2 ? 1 : -1, dx = a[0] - b[0], dz = a[2] - b[2], yaw = Math.atan2(dz, dx); m.position.set(a[0], a[1] + r * 0.35, a[2]); const ph = step === undefined ? null : step + (i === 0 || i === 3 ? 0 : Math.PI), sw = ph === null ? 0 : Math.sin(ph) * 0.55; m.rotation.set(0, -yaw + side * (Math.PI / 2 - sw), -0.35 + (ph === null ? 0 : 0.3 * Math.max(0, Math.cos(ph)))); });
     };
   }
   /** A whole baby at rest: snakes coiled, lizards in a lazy S, turtles on their feet. */
@@ -366,8 +404,8 @@ export function hatchery(o) {
       add(dome.translate(0, L * 0.06, 0), (u, v, y, ny, x, z) => { if (!spider) return Math.sin(x * 900) * Math.sin(z * 900) > 0.6 ? '#4f5a3c' : '#7c875c'; const a = Math.atan2(z, x), r = Math.hypot(x, z) / (L / 2), star = Math.abs(Math.sin(a * 3 + r * 2)) > 0.82 || Math.abs(r - 0.5) < 0.06; return star ? '#e8c55a' : '#2b2a24'; }, 0, 0.55); void p;
       add(KIT.ball(L * 0.15, L * 0.55, L * 0.1, 0, 1.2, 0.8, 0.9), spider ? '#6c6045' : '#6f7854', 0, 0.3); if (!spider) add(KIT.rod(L * 0.03, 0, L * 0.12, 0, 0).rotateY(Math.PI / 2).translate(L * 0.7, L * 0.1, 0), '#5e6648', 0, 0.3);
       for (const [x, z] of [[0.32, 0.33], [0.32, -0.33], [-0.3, 0.3], [-0.3, -0.3]]) add(KIT.ball(L * 0.09, x * L, L * 0.04, z * L, 1.4, 0.6, 1), spider ? '#6c6045' : '#6f7854', 0, 0.3);
-      add(KIT.ball(L * 0.025, L * 0.66, L * 0.15, L * 0.06), '#111', 0, 1.6); add(KIT.ball(L * 0.025, L * 0.66, L * 0.15, -L * 0.06), '#111', 0, 1.6); })); return g; }
-    const B = tubeBody(k), P = restPath(k, i, how); B.set(P); g.add(B.mesh); const ex = extras(k, B, g); ex(P); return g;
+      add(KIT.ball(L * 0.025, L * 0.66, L * 0.15, L * 0.06), '#111', 0, 1.6); add(KIT.ball(L * 0.025, L * 0.66, L * 0.15, -L * 0.06), '#111', 0, 1.6); })); g.userData.turtle = true; return g; }
+    const B = tubeBody(k), P = restPath(k, i, how); B.set(P); g.add(B.mesh); const ex = extras(k, B, g); ex(P); Object.assign(g.userData, { B, P, ex }); return g;
   }
   function restPath(k, i, how) {
     const N = 44, L = k.len, out = [];
@@ -376,9 +414,9 @@ export function hatchery(o) {
       for (let j = 0; j < N; j++) { const u = j / (N - 1); if (u >= 1 - body) { const s = (u - (1 - body)) * L; P0.push([s, 0, Math.sin(s / L * 7 + i) * L * 0.02]); } else { const a = (1 - body - u) / (1 - body) * Math.PI * 1.45, rr = R0 * (1 - 0.35 * (1 - body - u) / (1 - body)); P0.push([-Math.sin(a) * rr, 0, side * (rr - Math.cos(a) * rr)]); } }
       const cx = P0.reduce((s, p) => s + p[0], 0) / N, cz = P0.reduce((s, p) => s + p[2], 0) / N; return P0.map(p => [p[0] - cx, 0, p[2] - cz]); }
     // a snake lies in a flat spiral, head on top in the middle
-    const r1 = Math.max(k.r * 2.4, Math.min(0.05, Math.sqrt(L * k.r * 2.1 / Math.PI))), lap = 2.05 * k.r; let a = 0, r = r1, s = 0; const pts = [];
-    while (s < L) { pts.push([Math.cos(a) * r, 0, Math.sin(a) * r, s]); const da = 0.08; const ds = r * da; a -= da; s += ds; r = Math.max(k.r * 1.2, r1 - lap * (-a) / TAU); }
-    for (let j = 0; j < N; j++) { const u = j / (N - 1), at = u * (pts.length - 1), q = pts[Math.min(pts.length - 1, Math.round(at))]; const lift = u > 0.82 ? (u - 0.82) / 0.18 * k.r * 2.2 : 0; out.push([q[0], lift, q[2]]); }
+    const tight = 1, r1 = Math.max(k.r * 2.4, Math.min(0.05, Math.sqrt(L * k.r * 2.1 / Math.PI)) * tight), lap = 2.05 * k.r, floor = tight < 1 ? Math.max(k.r * 1.2, r1 - lap * 1.2) : k.r * 1.2; let a = 0, r = r1, s = 0, y = 0; const pts = [];
+    while (s < L) { pts.push([Math.cos(a) * r, y, Math.sin(a) * r, s]); const da = 0.08; const ds = r * da; a -= da; s += ds; const want = r1 - lap * (-a) / TAU; if (tight < 1 && want < floor) y += lap * 0.98 * da / TAU; r = Math.max(floor, want); }       // laps that do not fit inside lie on top
+    for (let j = 0; j < N; j++) { const u = j / (N - 1), at = u * (pts.length - 1), q = pts[Math.min(pts.length - 1, Math.round(at))]; const lift = u > 0.82 ? (u - 0.82) / 0.18 * k.r * 2.2 : 0; out.push([q[0], q[1] + lift, q[2]]); }
     return out;
   }
   /** A head that pushes out of a slit in its egg and looks about: a short piece of body, or a little turtle head. */
@@ -387,7 +425,7 @@ export function hatchery(o) {
     if (k.body === 'turtle' || k.body === 'soft') { const L = k.len, soft = k.body === 'soft', m = KIT.made(add => { add(KIT.ball(L * 0.2, 0, 0, 0, 1.25, 0.8, 0.95), soft ? '#6f7854' : '#5d5240', 0, 0.3); if (soft) add(KIT.rod(L * 0.045, 0, L * 0.16, 0, 0).rotateZ(-Math.PI / 2).translate(L * 0.2, 0, 0), '#5e6648', 0, 0.3); add(KIT.ball(L * 0.04, L * 0.13, L * 0.07, L * 0.085), '#111', 0, 1.6); add(KIT.ball(L * 0.04, L * 0.13, L * 0.07, -L * 0.085), '#111', 0, 1.6); }); g.add(m); return { G: g, set(k1, t) { m.position.set(Le * 0.36 + L * 0.16 * k1, Re * 0.18 * k1, 0); m.rotation.y = Math.sin(t * 1.3 + i) * 0.35 * k1; m.visible = k1 > 0.02; } }; }
     const kk = { ...k, len: Math.min(k.len * 0.4, 0.09), body: k.body === 'lizard' ? 'snake' : k.body, lizardHead: k.body === 'lizard' }, B = tubeBody(kk, 18, 8), ex = extras(kk, B, g); g.add(B.mesh); const P = Array.from({ length: 18 }, () => [0, 0, 0]);
     return { G: g, set(k1, t) {          // k1: how far out, 0 inside the egg, 1 neck out; the start stays inside
-      const Lr = kk.len; for (let j = 0; j < 18; j++) { const u = j / 17, s = (u - 1) * Lr + k1 * Lr * 0.75, x = s, sway = Math.max(0, s) / (Lr * 0.75); P[j][0] = Math.min(x, Le * 0.25) + Math.max(0, x - Le * 0.25) * Math.cos(sway * 0.9); P[j][1] = -kk.r * 0.7 + Math.max(0, x - Le * 0.25) * Math.sin(sway * 0.9) * 0.9 + (x > Le * 0.25 ? 0 : 0); P[j][2] = Math.sin(t * 1.7 + i + u * 2) * 0.006 * sway; }
+      const Lr = kk.len, out = Math.min(Lr * 0.5, Le * 0.55), back = -Le * 0.3; for (let j = 0; j < 18; j++) { const u = j / 17, s = (u - 1) * Lr + k1 * out, x = Math.max(back, s), sway = Math.max(0, s) / out; P[j][0] = Math.min(x, Le * 0.25) + Math.max(0, x - Le * 0.25) * Math.cos(sway * 0.55); P[j][1] = -kk.r * 0.7 + Math.max(0, x - Le * 0.25) * Math.sin(sway * 0.55) * 0.8;          /* the rest of the body stays folded inside the shell; only head and a little neck look out, low over the egg */ P[j][2] = Math.sin(t * 1.7 + i + u * 2) * 0.006 * sway; }
       B.set(P, 1); ex(P, 1, k1 > 0.9 ? clamp((Math.sin(t * 1.3 + i * 2.1) - 0.8) / 0.2, 0, 1) * (0.6 + 0.4 * Math.sin(t * 40)) : 0); g.visible = k1 > 0.02; } };
   }
 
@@ -496,7 +534,7 @@ export function hatchery(o) {
   /* ── Boards ── */
   function used() { const S = new Set(), B = new Set(); for (const q of list) { if (/in|due|hatched/.test(q.state) && q.slot >= 0) S.add(q.slot); if (/nursery|ready/.test(q.state) && q.bed >= 0) B.add(q.bed); } T.slots = S; T.beds = B; }
   function drift(q, d) { const r = hash(q.id, d); if (r < 0.45) return 0; return r < 0.8 ? -(1 + Math.floor(hash(q.id, d, 'a') * 3)) : 1 + Math.floor(hash(q.id, d, 'b') * 2); }
-  const today = () => dayNo(now());
+  const today = () => dayNo(now()), kids = (q, w = 'young') => `${w} ${q.k.lc}${q.n === 1 ? '' : 's'}`;
   /** What the incubator shows now. */
   function reading(q) { const d = today(), off = q.temps?.has(d) ? 0 : drift(q, d), v = q.k.temp + off + (T.fix?.q === q ? T.fix.v : 0); return Math.round(v * 10) / 10; }
   function boards(force) {
@@ -551,22 +589,29 @@ export function hatchery(o) {
     for (const q of list) { let where = tubPlace(q); if (where === 'box' && q !== first) where = null; if (where === 'slot' && !(q.slot >= 0)) where = null; if (where === 'bed' && !(q.bed >= 0)) where = null; if (!where) continue; want.add(q.id);
       let g = TUBS.get(q.id); if (!g) { g = tubOf(q); TUBS.set(q.id, g); G.add(g); } else g.userData.q = q; if (T.job?.q?.id === q.id) continue;
       const P = where === 'box' ? boxPose() : where === 'slot' ? slotPose(SLOTS[q.slot]) : where === 'bed' ? bedPose(BEDS[q.bed]) : cratePose(); g.position.copy(P.p); g.rotation.y = P.yaw;
-      const ph = q.live || q.clean ? 'young' : q.out ? 'pipped' : 'eggs'; if ((g.userData.phase !== ph && !(ph === 'young' && here() && g.userData.phase === 'pipped')) || (ph === 'young' && g.userData.skin !== skinOn(q))) fill(g, ph); }
+      const ph = q.live || q.clean || q.emerged ? 'young' : q.out ? 'pipped' : 'eggs'; if ((g.userData.phase !== ph && !(ph === 'young' && here() && g.userData.phase === 'pipped')) || (ph === 'young' && g.userData.skin !== skinOn(q))) fill(g, ph); }
     for (const [id, g] of TUBS) if (!want.has(id) && T.job?.q?.id !== id) { G.remove(g); g.traverse(m => m.geometry?.dispose()); TUBS.delete(id); }
   }
 
   /* ── Jobs: one at a time, each a little play of moves ── */
   function* wait(s, f) { let t = 0; while (t < s) { const dt = yield; t += dt; f?.(t / s, dt); } }
+  /** Waits until she has finished walking to where a job put her (at most a few seconds). */
+  /** Turns her to keep a moving cup or tool and what it holds in view: pts are places in the trolley's own space. */
+  function* eye(pts) { const W2 = pts.map(p => FC.G.parent.localToWorld(p.clone())); if (look(W2, null, 0.8)) yield* settle(); }
+  function* settle(max = 4) { let t = 0; yield; while (t < max && c.gliding?.()) t += yield; }
   function* roll(to, yaw, lift) {          // the trolley rolls, turning as it goes, and raises or lowers its top on the way
     const from = V(CART.x, 0, CART.z), hub = V(21.65, 0, -14.1), path = []; const clear = (a, b) => !list || Math.hypot(a.x - b.x, a.z - b.z) < 2.6;
     if (clear(from, to)) path.push(to); else path.push(hub, to);
+    const watch = !!((T.carry || T.ride) && T.job); let framed = false; if (watch) { const y = F + Math.max(CART.lift, lift) + 0.1, out = V(to.x, y, to.z).addScaledVector(V(-Math.sin(yaw), 0, -Math.cos(yaw)), -0.5), low = T.ride ? [V(CART.x, F + 0.2, CART.z), ...path.map(p => V(p.x, F + 0.2, p.z))] : []; if (look([V(CART.x, y, CART.z), ...path.map(p => V(p.x, y, p.z)), out, ...low])) { framed = true; yield* settle(); } }
     for (const p of path) { const sx = CART.x, sz = CART.z, len = Math.hypot(p.x - sx, p.z - sz); if (len < 0.01) continue; const yaw0 = CART.yaw, head = Math.atan2(-(p.x - sx), -(p.z - sz)); let yawT = head; const turn = a => Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(turn(yawT - yaw0)) > Math.PI / 2) yawT = turn(yawT + Math.PI);
-      const l0 = CART.lift; yield* wait(Math.max(0.6, len / 0.7), k => { const e = ease(k); CART.x = lerp(sx, p.x, e); CART.z = lerp(sz, p.z, e); CART.yaw = yaw0 + turn(yawT - yaw0) * Math.min(1, k * 3); if (p === to) CART.lift = lerp(l0, lift, S(k, 0.3, 1)); placeCart(); }); }
+      { const ux = p.x - sx, uz = p.z - sz, L2 = ux * ux + uz * uz || 1, t = clamp(((player.x - sx) * ux + (player.z - sz) * uz) / L2, 0, 1), qx = sx + ux * t, qz = sz + uz * t, d = Math.hypot(player.x - qx, player.z - qz);
+        if (d < 0.75 && !(watch)) { const nx = d > 0.01 ? (player.x - qx) / d : -uz / Math.sqrt(L2), nz = d > 0.01 ? (player.z - qz) / d : ux / Math.sqrt(L2); for (const sg of [1, -1]) { const x = qx + nx * sg * 0.95, z = qz + nz * sg * 0.95; if (x > H.x0 + 0.4 && x < H.x1 - 0.4 && z > H.z0 + 0.4 && z < H.z1 - 0.4 && c.free(x, z, 0.34)) { walkTo({ x, z, yaw: player.yaw, pitch: player.pitch }); yield* settle(); break; } } } }
+      const l0 = CART.lift; yield* wait(Math.max(0.6, len / 0.7), k => { const e = ease(k); CART.x = lerp(sx, p.x, e); CART.z = lerp(sz, p.z, e); placeCart(); T.ride?.(); if (watch && !framed && !c.gliding?.()) { const ty = Math.atan2(-(CART.x - player.x), -(CART.z - player.z)), d = Math.atan2(Math.sin(ty - player.yaw), Math.cos(ty - player.yaw)); player.yaw += d * Math.min(1, k * 0 + 0.25); player.pitch = lerp(player.pitch, clamp(Math.atan2((T.ride ? 0.22 : CART.lift) - 1.45, Math.hypot(CART.x - player.x, CART.z - player.z)), -1.15, 0.1), 0.35); } CART.yaw = yaw0 + turn(yawT - yaw0) * Math.min(1, k * 3); if (p === to) CART.lift = lerp(l0, lift, S(k, 0.3, 1)); placeCart(); }); }
     const y0 = CART.yaw, l0 = CART.lift; yield* wait(0.6, k => { CART.yaw = y0 + Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0)) * ease(k); CART.lift = lerp(l0, lift, ease(k)); placeCart(); }); c.sound('tap', 0.4);
   }
   /** Slides a tub along a straight line, level, from where it is to P. */
   function* slide(g, P, yaw, s = 0.9) { const a = g.position.clone(), y0 = g.rotation.y; yield* wait(s, k => { g.position.lerpVectors(a, P, ease(k)); g.rotation.y = y0 + Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0)) * ease(k); }); }
-  const onCart = () => V(CART.x, F + CART.lift + 0.016, CART.z);
+  const onCart = () => V(CART.x, F + CART.lift + 0.016, CART.z), HUB = () => V(21.65, F + 0.8, -14.1);
   /** The trolley's stop in front of a place: the top's edge meets the shelf. */
   const stopAt = (p, out, yaw) => ({ v: V(p.x + out.x * 0.5, 0, p.z + out.z * 0.5), yaw });
   function* toSlot(g, s, inward) {      // the incubator's door opens first, then the tub moves, then the door shuts
@@ -577,15 +622,15 @@ export function hatchery(o) {
   }
   const cartStop = s => { const out = s.turn ? V(-1, 0, 0) : V(0, 0, 1); return { v: V(s.x, 0, s.z).addScaledVector(out, 0.52), yaw: s.turn ? E : 0 }; };
   function job(q, kind) {
-    if (T.job) return; const f = { set: setJob, hatch: hatchJob, nurse: nurseJob, pack: packJob, check: checkJob, mist: mistJob, weigh: weighJob, feed: feedJob }[kind]; T.job = { q, kind, it: f(q), text: '', door: false }; T.job.it.next();
+    if (T.job) return; const f = { set: setJob, hatch: hatchJob, nurse: nurseJob, pack: packJob, check: checkJob, mist: mistJob, weigh: weighJob, feed: feedJob, emerge: emergeJob }[kind]; T.job = { q, kind, it: f(q), text: '', door: false }; T.job.it.next();
   }
   function* setJob(q) {
     const g = TUBS.get(q.id), slot = ORDER.find(i => !T.slots.has(i)); if (!g || slot === undefined) return; const s = SLOTS[slot], st = cartStop(s);
-    T.job.text = `The ${q.k.lc} eggs go in incubator ${slot + 1}.`; stand({ ...watchAt(s, -1), pitch: pitchFor(s.y + IN.h) });
+    T.job.text = `The ${q.k.lc} eggs go in incubator ${slot + 1}.`; look([V(BOX.x, BOX.y + 0.1, BOX.z), HUB(), V(st.v.x, s.y + 0.1, st.v.z), V(s.x, s.y + 0.15, s.z)], { ...watchAt(s, -1), pitch: pitchFor(s.y + IN.h) }); yield* settle();
     yield* roll(V(BOX.x + 0.55, 0, BOX.z), E, BOX.y - F + 0.04);
     BOXL.to = 1; yield* wait(0.7); yield* slide(g, onCart(), CART.yaw, 0.9); BOXL.to = 0;
     T.job.text = 'Gently does it. Eggs must not be turned over.'; T.carry = g; yield* roll(st.v, st.yaw, s.y - F + 0.15); T.carry = null; yield* toSlot(g, s, true);
-    note(`hatch set ${q.id} ${slot}`); note(`hatch temp ${q.id} ${today()}`); refresh(); c.chime?.([523, 659, 784]); T.job.text = `In they go! ${q.k.name} eggs take ${q.k.range} days. The calendar counts them.`; yield* wait(2.4);
+    note(`hatch set ${q.id} ${slot}`); note(`hatch temp ${q.id} ${today()}`); refresh(); c.chime?.([523, 659, 784]); T.job.text = q.n === 1 ? `In it goes! A ${q.k.lc} egg takes ${q.k.range} days. The calendar counts them.` : `In they go! ${q.k.name} eggs take ${q.k.range} days. The calendar counts them.`; yield* wait(2.4);
     yield* roll(V(20.4, 0, -13.0), 0, 0.62);
   }
   function* checkJob(q) {
@@ -602,20 +647,20 @@ export function hatchery(o) {
     const all0 = Math.max(...eggs.map(e => e.delay)) + 6.5;
     yield* wait(all0, (k, dt) => { t += dt; for (const e of eggs) { const a = t - e.delay; e.G.rotation.z = a > 0 && a < 1.6 ? Math.sin(a * 22) * 0.06 * (1 - a / 1.6) : 0; e.open = clamp((a - 1.4) / 1.2, 0, 1); openEgg(q.k, e, e.open); e.peek = clamp((a - 2.2) / 2.4, 0, 1); e.head.set(ease(e.peek), t); } if (k > 0.55) T.job.text = `${q.n === 1 ? 'A head peeks out' : 'Heads peek out'}! ${q.k.body === 'snake' ? 'Baby snakes stay in the egg a while and look around.' : 'They rest a while before they climb out.'}`; });
     note(`hatch out ${q.id}`); refresh(); c.chime?.([523, 659, 784, 1047]); T.job.text = `Hello, ${q.k.young}!`; g.userData.phase = 'pipped'; yield* wait(3, (k, dt) => { t += dt; for (const e of eggs) e.head.set(1, t); });
-    T.job.text = 'Next they go to the nursery, to rest and grow.'; yield* wait(1.4); T.watch = null; yield* nurseMove(q, g);
+    T.job.text = q.n === 1 ? 'Next it goes to the nursery, to rest and grow.' : 'Next they go to the nursery, to rest and grow.'; yield* wait(1.4); T.watch = null; yield* nurseMove(q, g);
   }
-  function* nurseJob(q) { const g = TUBS.get(q.id); if (!g) return; if (q.live) { T.job.text = `Newborn ${q.k.young}! They go to the nursery.`; stand({ x: 21.8, z: -13.3, yaw: 1.2, pitch: -0.3 }); yield* roll(V(BOX.x + 0.55, 0, BOX.z), E, BOX.y - F + 0.04); BOXL.to = 1; yield* wait(0.7); yield* slide(g, onCart(), CART.yaw, 0.9); BOXL.to = 0; } else { const s = SLOTS[q.slot]; yield* roll(cartStop(s).v, cartStop(s).yaw, s.y - F + 0.15); yield* toSlot(g, s, false); } yield* nurseMove(q, g); }
+  function* nurseJob(q) { const g = TUBS.get(q.id); if (!g) return; if (q.live) { T.job.text = `Newborn ${q.k.young}! They go to the nursery.`; look([V(CART.x, F + CART.lift, CART.z), V(BOX.x + 0.55, BOX.y, BOX.z), V(BOX.x, BOX.y + 0.1, BOX.z)], { x: 21.8, z: -13.3, yaw: 1.2, pitch: -0.3 }); yield* settle(); yield* roll(V(BOX.x + 0.55, 0, BOX.z), E, BOX.y - F + 0.04); BOXL.to = 1; yield* wait(0.7); yield* slide(g, onCart(), CART.yaw, 0.9); BOXL.to = 0; } else { const s = SLOTS[q.slot]; yield* roll(cartStop(s).v, cartStop(s).yaw, s.y - F + 0.15); yield* toSlot(g, s, false); } yield* nurseMove(q, g); }
   function* nurseMove(q, g) {
-    const bed = [0, 1, 2, 3, 4, 5].find(i => !T.beds.has(i)); if (bed === undefined) { T.job.text = 'The nursery is full. They wait here until young go to new zoos.'; yield* wait(2.5); return; }
-    const b = BEDS[bed]; T.carry = g; stand({ x: 22.75, z: b.z + 0.62, yaw: Math.atan2(-(b.x - 22.75), -(b.z - b.z - 0.62)), pitch: pitchFor(b.y + 0.2) }); yield* roll(V(b.x - 0.55, 0, b.z), E, b.y - F + 0.012); T.carry = null; yield* slide(g, bedPose(b).p, E, 1);
-    note(`hatch tub ${q.id} ${bed}`); refresh(); c.sound('tap', 0.5); T.job.text = q.k.venom ? `Safe in the nursery. Baby ${q.k.lc}s are venomous from birth, so only keepers open this tub.` : `Safe in the nursery. They will shed their skin soon, then eat their first meal.`; yield* wait(3.2);
+    const bed = [0, 1, 2, 3, 4, 5].find(i => !T.beds.has(i)); if (bed === undefined) { T.job.text = `The nursery is full. ${q.n === 1 ? 'It waits' : 'They wait'} here until young go to new zoos.`; yield* wait(2.5); return; }
+    const b = BEDS[bed]; T.carry = g; look([V(CART.x, F + CART.lift, CART.z), HUB(), V(b.x - 0.55, b.y, b.z), V(b.x, b.y + 0.1, b.z)], { x: 22.75, z: b.z + 0.62, yaw: Math.atan2(-(b.x - 22.75), -(b.z - b.z - 0.62)), pitch: pitchFor(b.y + 0.2) }); yield* settle(); yield* roll(V(b.x - 0.55, 0, b.z), E, b.y - F + 0.012); T.carry = null; yield* slide(g, bedPose(b).p, E, 1);
+    note(`hatch tub ${q.id} ${bed}`); refresh(); c.sound('tap', 0.5); const one = q.n === 1, they = one ? 'It' : 'They'; T.job.text = q.k.venom ? `Safe in the nursery. Baby ${q.k.lc}s are venomous from birth, so only keepers open this tub.` : q.k.sheds ? `Safe in the nursery. ${they} will shed ${one ? 'its' : 'their'} skin soon, then eat ${one ? 'its' : 'their'} first meal.` : `Safe in the nursery. ${they} will rest a few days, then eat ${one ? 'its' : 'their'} first meal.`; yield* wait(3.2);
     yield* roll(V(20.4, 0, -13.0), 0, 0.62);
   }
   function* packJob(q) {
-    const g = TUBS.get(q.id), b = BEDS[q.bed]; if (!g) return; const place = PLACES[Math.floor(hash(q.id, 'zoo') * PLACES.length)]; q.place = place; T.job.text = `The young ${q.k.lc}s are big enough to travel.`; stand({ x: 21.9, z: -13.3, yaw: Math.PI * 0.55, pitch: -0.3 });
+    const g = TUBS.get(q.id), b = BEDS[q.bed]; if (!g) return; const place = PLACES[Math.floor(hash(q.id, 'zoo') * PLACES.length)]; q.place = place; T.job.text = `The ${kids(q)} ${q.n === 1 ? 'is' : 'are'} big enough to travel.`; look([V(CART.x, F + CART.lift, CART.z), V(b.x, b.y + 0.1, b.z), HUB(), V(CRATE.x, CRATE.y + 0.3, CRATE.z)], { x: 21.9, z: -13.3, yaw: Math.PI * 0.55, pitch: -0.3 }); yield* settle();
     yield* roll(V(b.x - 0.55, 0, b.z), E, b.y - F + 0.012); yield* slide(g, onCart(), CART.yaw, 1); T.carry = g;
-    T.job.text = `They are going to a zoo in ${place}!`; stand({ x: 21.3, z: -13.2, yaw: 2.3, pitch: -0.45 }); yield* roll(V(CRATE.x, 0, CRATE.z - 0.62), 0, CRATE.y - F + 0.02); CR.to = 1; yield* wait(0.8); T.carry = null; yield* slide(g, cratePose().p, 0, 1); CR.to = 0; yield* wait(0.7); c.sound('click', 0.6);
-    (T.crate ||= []).push(q.id); note(`hatch sent ${q.id} ${place}`); refresh(); tagCrate({ ...q, to: place }); form({ ...q, to: place }); PAP.G.visible = true; c.sound('rustle', 0.4);
+    T.job.text = `They are going to a zoo in ${place}!`; yield* roll(V(CRATE.x, 0, CRATE.z - 0.62), 0, CRATE.y - F + 0.02); CR.to = 1; yield* wait(0.8); T.carry = null; yield* slide(g, cratePose().p, 0, 1); CR.to = 0; yield* wait(0.7); c.sound('click', 0.6);
+    (T.crate ||= []).push(q.id); note(`hatch sent ${q.id} ${place}`); refresh(); tagCrate({ ...q, to: place }); form({ ...q, to: place }); c.sound('rustle', 0.4);
     { const w = { x: 21.45, z: -12.95, yaw: Math.atan2(-(CRATE.x + 0.08 - 21.45), -(CRATE.z + 0.02 - -12.95)) }; stand({ ...w, pitch: -0.6 }); T.watch = { x: CRATE.x + 0.08, y: CRATE.y + 0.27, z: CRATE.z + 0.02, w: 0.42, h: 0.32 }; }
     T.job.text = 'Travel papers go with them: what they are, how many, their weight and where they go.'; yield* wait(4.2); T.watch = null;
     c.chime?.([659, 784, 1047]); T.job.text = `All packed! A new pin goes on the map by the computer. Zoos share young like these to keep each kind healthy.`; yield* wait(3.6);
@@ -625,17 +670,17 @@ export function hatchery(o) {
   /* ── Every picture ── */
   function step(dt, show) {
     clock += dt; doorStep(dt); if (!made) return; if (SEED && !T.led && player.z < -7.2 && !here() && !o.go().length && !c.gliding()) { T.led = true; lead([...(o.toScans?.() || []).slice(0, 2), ...inWay()]); } G.visible = show || here() || DR.k > 0; if (!G.visible) return; refresh(); if (!T.job) sync();
-    if (T.job) { const r = T.job.it.next(dt); if (r.done) { T.job = null; T.fix = null; refresh(); sync(); } }
+    if (T.job) { const r = T.job.it.next(dt); if (r.done) { T.job = null; T.fix = null; T.ride = null; refresh(); sync(); } }
     if (T.carry) { T.carry.position.copy(onCart()); T.carry.rotation.y = CART.yaw; }
     for (const d of doorsG) { d.k = clamp(d.k + (d.to ? dt : -dt) / 0.55, 0, 1); d.hinge.rotation.y = -1.7 * ease(d.k); } doorsShut();
     BOXL.k = clamp(BOXL.k + (BOXL.to ? dt : -dt) / 0.5, 0, 1); BOXL.lid.rotation.z = 1.75 * ease(BOXL.k); CR.k = clamp(CR.k + (CR.to ? dt : -dt) / 0.5, 0, 1); CR.flap.rotation.x = -1.6 * ease(CR.k);
-    if (!here() && T.crate?.length && !T.job) { T.crate = []; tagCrate(null); if (PAP.G) PAP.G.visible = false; }       // the van came while she was away
+    if (!here() && T.crate?.length && !T.job) { T.crate = []; tagCrate(null); if (PAP.G) form(null); }       // the van came while she was away
     for (const [, g] of TUBS) if (g.userData.phase === 'young') g.userData.inner.scale.y = 1 + 0.025 * Math.sin(clock * 1.6 + g.id);
       else if (g.userData.phase === 'pipped' && !T.job) for (const e of g.userData.eggs) e.head?.set(1, clock);
     if ((T.bk = (T.bk || 0) - dt) < 0) { T.bk = 0.5; boards(); clockStep(); }
     if (!here() && !T.job) { for (const q of list) if (q.live && q.state === 'nursery' && !q.clean) {} }
     // a tub whose young climbed out while she was away is tidied: shells out, young in the shavings
-    if (!here()) for (const q of list) if (q.out && q.tub && !q.clean && !T.job) { note(`hatch clean ${q.id}`); break; }
+    if (!here() && tday !== 79) for (const q of list) if (q.out && q.tub && !q.clean && !q.emerged && !T.job) { note(`hatch clean ${q.id}`); break; }
   }
   /** Tells the watch once when eggs are hatching or babies arrive, while she is somewhere else. */
   function tell(dt) {
@@ -644,63 +689,135 @@ export function hatchery(o) {
   }
 
   /** What she can do now: the words on the card and its button. */
-  /* ── Nursery care: a mist every day, one weighing, and a first meal once the first skin is shed ── */
-  const SC = { x: 24.13, y: F + 1.51, z: -12.6 }, CUP = { G: null, home: null }, MI = { G: null, home: null }, FC = { G: null, home: null }, DROPS = [], SCREEN = { k: null, t: null, g: 0 };
+  /* ── Nursery care: a mist every other day, one weighing, and a first meal once the first skin is shed.
+     The care kit rides on the trolley's lower deck; the trolley stops beside the nursery tub, so the tub, the tools and
+     the gram scale are always in one view. A baby that is weighed is lifted out of its tub and set back; food is
+     dropped beside each young one, which strikes, bites and swallows it, piece by piece. ── */
+  const KITL = { G: null }, SCL = { G: null, box: null, k: null, t: null, g: -1, last: 0 }, MI = { G: null }, FC = { G: null }, DROPS = [], DECK = 0.18;
+  const HOMES = { scale: V(-0.12, DECK, -0.14), mist: V(0.15, DECK, -0.16), food: V(0.13, DECK, 0.14) };
   function careKit() {
-    // the gram scale, the weighing cup on it, the food cup and one mister live on the nursery rack's top shelf, and move when used
-    G.add(KIT.made(add => { add(KIT.soft(0.2, 0.05, 0.2, 0.012, SC.x, SC.y + 0.025, SC.z), '#ecefe9', 0, 0.6); add(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 24).translate(SC.x, SC.y + 0.054, SC.z), '#c9d1d3', 0, 1.7); add(KIT.box(0.004, 0.03, 0.084, SC.x - 0.101, SC.y + 0.026, SC.z), '#1c2224', 0, 0.8); }));
-    SCREEN.k = own2(160, 56, () => {}); SCREEN.t = live(SCREEN.k); const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.026), new THREE.MeshBasicMaterial({ map: SCREEN.t })); sm.position.set(SC.x - 0.1035, SC.y + 0.026, SC.z); sm.rotation.y = -Math.PI / 2; G.add(sm); SCREEN.g = -1; grams(0);
-    const cup = (col = '#e8f1f2') => KIT.made(add => { add(new THREE.CylinderGeometry(0.052, 0.044, 0.05, 22, 1, true).translate(0, 0.025, 0), col, 0, 0.9); add(new THREE.CircleGeometry(0.044, 22).rotateX(-Math.PI / 2).translate(0, 0.001, 0), col, 0, 0.6); add(new THREE.TorusGeometry(0.052, 0.0022, 5, 22).rotateX(Math.PI / 2).translate(0, 0.05, 0), '#f6f9f9', 0, 0.9); });
-    CUP.G = new THREE.Group(); CUP.G.add(cup()); CUP.home = V(SC.x, SC.y + 0.058, SC.z); CUP.G.position.copy(CUP.home); G.add(CUP.G);
-    FC.G = new THREE.Group(); FC.G.add(cup('#f3efe2')); FC.home = V(24.15, SC.y, -13.32); FC.G.position.copy(FC.home); G.add(FC.G);
-    MI.G = KIT.made(KIT.THING.mister); MI.home = V(24.12, SC.y, -14.38); MI.G.position.copy(MI.home); MI.G.rotation.y = 0.4; G.add(MI.G);
+    const cup = (col, r = 0.052) => KIT.made(add => { add(new THREE.CylinderGeometry(r, r * 0.85, 0.05, 22, 1, true).translate(0, 0.025, 0), col, 0, 0.9); add(new THREE.CircleGeometry(r * 0.85, 22).rotateX(-Math.PI / 2).translate(0, 0.001, 0), col, 0, 0.6); add(new THREE.TorusGeometry(r, 0.0022, 5, 22).rotateX(Math.PI / 2).translate(0, 0.05, 0), '#f6f9f9', 0, 0.9); });
+    // the gram scale with its clear weighing box, the screen toward the keeper
+    const sg = new THREE.Group(); sg.add(KIT.made(add => { add(KIT.soft(0.22, 0.04, 0.18, 0.01, 0, 0.02, 0), '#ecefe9', 0, 0.6); add(KIT.box(0.2, 0.006, 0.16, 0, 0.043, 0), '#c9d1d3', 0, 1.7); add(KIT.box(0.09, 0.03, 0.004, 0, 0.02, 0.091), '#1c2224', 0, 0.8);
+      add(KIT.box(0.2, 0.004, 0.15, 0, 0.048, 0), '#e9eeee', 0, 0.8); }));
+    const bx = new THREE.Group(); bx.add(new THREE.Mesh(KIT.geometry(f => { for (const [a, b, x, z] of [[0.2, 0.004, 0, 0.075], [0.2, 0.004, 0, -0.075], [0.004, 0.15, 0.1, 0], [0.004, 0.15, -0.1, 0]]) f(KIT.box(a, 0.06, b, x, 0.08, z), '#eef4f4'); }), KIT.clear)); sg.add(bx); SCL.box = bx;
+    SCL.k = own2(160, 56, () => {}); SCL.t = live(SCL.k); const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.026), new THREE.MeshBasicMaterial({ map: SCL.t })); sm.position.set(0, 0.02, 0.0935); sg.add(sm); SCL.G = sg; grams(0);
+    MI.G = KIT.made(KIT.THING.mister); FC.G = new THREE.Group(); FC.G.add(cup('#f3efe2', 0.06));
     for (let i = 0; i < 18; i++) { const d = KIT.made(add => add(KIT.ball(0.0024, 0, 0, 0), '#d4eef7', 0, 1.6)); d.visible = false; G.add(d); DROPS.push({ m: d, v: V(0, 0, 0) }); }
+    for (const [o, h] of [[SCL.G, HOMES.scale], [MI.G, HOMES.mist], [FC.G, HOMES.food]]) { o.position.copy(h); CART.G.add(o); }
   }
-  function grams(n) { if (!SCREEN.k || SCREEN.g === n) return; SCREEN.g = n; const g = SCREEN.k.getContext('2d'); g.fillStyle = '#10161a'; g.fillRect(0, 0, 160, 56); g.fillStyle = '#7ee07a'; g.font = `700 38px "IBM Plex Mono", ui-monospace, monospace`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(`${n} g`, 150, 30); SCREEN.t.needsUpdate = true; }
-  /** Moves a tool through points, level, a little at a time: out in front of the rack first, never through a shelf. */
-  function* via(o, pts, s = 0.5) { for (const P of pts) { const a = o.position.clone(), d = a.distanceTo(P); yield* wait(Math.max(0.25, d / 0.55) * s / 0.5, k => o.position.lerpVectors(a, P, ease(k))); } }
-  const FRONT = 23.64, bedTop = q => { const b = BEDS[q.bed]; return V(b.x, b.y + 0.012 + 0.035, b.z); };
-  const bedView = q => { const b = BEDS[q.bed]; stand({ x: 23.2, z: b.z, yaw: E, pitch: pitchFor(b.y + 0.15) }); T.watch = { x: b.x - 0.1, y: b.y + 0.1, z: b.z, w: 0.6, h: 0.4 }; };
-  const outOf = (o, home) => [V(FRONT, home.y + 0.03, home.z)], into = (q, y, x) => { const b = BEDS[q.bed]; return [V(FRONT, b.y + y, b.z), V(x, b.y + y, b.z)]; };
-  /** What a nursery tub needs next: a mist each day, its weighing, then its first meal after the first shed. */
-  function needOf(q) { if (q.state !== 'nursery') return null; if (!q.mists?.has(today()) && !q.mists?.has(today() - 1)) return 'mist'; if (!q.weighed) return 'weigh'; if (!q.fed && q.shed) return 'feed'; return null; }
+  function grams(n) { if (!SCL.k || SCL.g === n) return; SCL.g = n; const g = SCL.k.getContext('2d'); g.fillStyle = '#10161a'; g.fillRect(0, 0, 160, 56); g.fillStyle = '#7ee07a'; g.font = `700 38px "IBM Plex Mono", ui-monospace, monospace`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(`${n} g`, 150, 30); SCL.t.needsUpdate = true; }
+  /** Moves a tool of the trolley through points given in the trolley's own space, level and steady. */
+  function* via(o, pts, speed = 0.45) { for (const P of pts) { const a = o.position.clone(), d = a.distanceTo(P); if (d < 0.001) continue; yield* wait(Math.max(0.3, d / speed), k => o.position.lerpVectors(a, P, ease(k))); } }
+  const topY = () => CART.lift + 0.016, OUT = 0.29;
+  /** From the deck, out past the top's edge, up, and onto the top at (x, z); and the way back. */
+  const upTo = (o, x, z, lift = 0) => [V(o.position.x, o.position.y, OUT), V(o.position.x, topY() + 0.05 + lift, OUT), V(x, topY() + 0.05 + lift, z), V(x, topY() + lift, z)];
+  const downTo = (o, h) => [V(o.position.x, topY() + 0.05, o.position.z), V(h.x, topY() + 0.05, OUT), V(h.x, h.y, OUT), h.clone()];
+  const local = p => CART.G.worldToLocal(p.clone());
+  function* careStop(q) { const b = BEDS[q.bed]; yield* roll(V(b.x - 0.55, 0, b.z), E, b.y - F + 0.012); const top = onCart(); look([V(top.x, top.y + 0.05, top.z), V(b.x, b.y + 0.06, b.z), V(b.x + 0.12, b.y + 0.04, b.z)], { x: 22.7, z: b.z + 0.5, yaw: Math.atan2(-(b.x - 22.7), -(-0.5)), pitch: pitchFor(b.y + 0.1) }); yield* settle(); }
+  /** What a nursery tub needs next: a mist each other day, its weighing, then its first meal after the first shed. Never while the young are still in their eggs. */
+  function needOf(q) { if (q.state !== 'nursery') return null; if (q.out && !q.clean && !q.emerged) return 'emerge'; if (!q.mists?.has(today()) && !q.mists?.has(today() - 1)) return 'mist'; if (!q.weighed) return 'weigh'; if (!q.fed && q.shed) return 'feed'; return null; }
   function* mistJob(q) {
-    bedView(q); T.job.text = 'A fine mist keeps the air damp. Young skin needs it to shed.'; const top = bedTop(q), b = BEDS[q.bed];
-    MI.G.rotation.y = E; yield* via(MI.G, [...outOf(MI.G, MI.home), V(FRONT, b.y + 0.06, b.z)]);
-    for (let n = 0; n < 3; n++) { c.sound('spray', 0.5); const nz = MI.G.position.clone().add(V(0.075, 0.189, (n - 1) * 0.06)); DROPS.forEach((d, i) => { d.m.visible = true; d.m.position.copy(nz); d.v.set(0.8 + hash(n, i) * 0.7, -0.05 - hash(i, n) * 0.3, (hash(n, i, 3) - 0.5) * 0.5); }); yield* wait(0.7, (k, dt) => { for (const d of DROPS) { if (!d.m.visible) continue; d.v.y -= 2.4 * dt; d.m.position.addScaledVector(d.v, dt); if (d.m.position.y < top.y || d.m.position.x > b.x + 0.16) d.m.visible = false; } }); }
+    const b = BEDS[q.bed]; T.job.text = 'A fine mist keeps the air damp. Young skin needs it to shed.'; yield* careStop(q);
+    MI.G.rotation.y = 0; yield* via(MI.G, upTo(MI.G, 0.02, -0.13));
+    for (let n = 0; n < 3; n++) { c.sound('spray', 0.5); const nz = MI.G.localToWorld(V(0, 0.189, -0.0745)); DROPS.forEach((d, i) => { d.m.visible = true; d.m.position.copy(nz); d.v.set(0.7 + hash(n, i) * 0.6, 0.05 - hash(i, n) * 0.3, (hash(n, i, 3) - 0.5) * 0.45 + (n - 1) * 0.15); }); yield* wait(0.7, (k, dt) => { for (const d of DROPS) { if (!d.m.visible) continue; d.v.y -= 2.4 * dt; d.m.position.addScaledVector(d.v, dt); if (d.m.position.y < b.y + 0.05 || d.m.position.x > b.x + 0.16) d.m.visible = false; } }); }
     DROPS.forEach(d => d.m.visible = false); note(`hatch mist ${q.id} ${today()}`); refresh();
-    T.job.text = 'Misted! That lasts two days.'; yield* via(MI.G, [V(FRONT, MI.home.y + 0.03, MI.home.z), MI.home]); MI.G.rotation.y = 0.4; T.watch = null;
+    T.job.text = 'Misted! That lasts two days.'; yield* via(MI.G, downTo(MI.G, HOMES.mist)); yield* roll(V(20.4, 0, -13.0), 0, 0.62);
   }
+  /** The young climb out of their eggs in the nursery, one by one, to where they will lie; the keeper lifts the empty shells out into a cup. */
+  function* emergeJob(q) {
+    const g = TUBS.get(q.id); if (!g) return; const k = q.k, inner = g.userData.inner; if (g.userData.phase !== 'pipped') fill(g, 'pipped', true); const eggs = g.userData.eggs, Ly = layout(q, 'young'); for (const e of eggs) G.attach(e.G);         // loose from the start, so they can be lifted out later
+    T.job.text = q.n === 1 ? `The ${q.k.young} is ready to climb out of its egg.` : `The ${q.k.young} are ready to climb out of their eggs.`; yield* careStop(q);
+    const young = eggs.map((e, i) => { const b = baby(k, i, 'rest'); b.visible = false; b.rotation.y = Ly[i].ry; b.userData.R = Ly[i].R; inner.add(b); return b; }); let t = 0;
+    const toIn = (o, v) => inner.worldToLocal(o.localToWorld(v)), lift = (x, z, mine) => { let y = 0; for (const e of eggs) { if (e === mine || e.gone) continue; const c0 = toIn(e.G, V(0, 0, 0)), ax = toIn(e.G, V(1, 0, 0)).sub(c0).setY(0).normalize(), dx = x - c0.x, dz = z - c0.z, a = (dx * ax.x + dz * ax.z) / (k.egg[0] / 2 + k.r), b2 = (-dx * ax.z + dz * ax.x) / (k.egg[1] / 2 + k.r), w = 1 - a * a - b2 * b2; if (w > 0) y = Math.max(y, k.egg[1] * 0.5 * Math.sqrt(w) * 0.92 + k.r * 0.6); } for (const o of young) if (o.userData.out && Math.hypot(x - o.position.x, z - o.position.z) < (o.userData.R || 0.04)) y = Math.max(y, k.r * 2); return y; };
+    /** Out head first: the head follows a track from inside the egg, out of its slit, over anything in the way, and round into its resting coil; the body follows the same track, so nothing slides. */
+    const crawl = function* (e, b, i) { const P = b.userData.P, N = P.length, c0 = Math.cos(Ly[i].ry), s0 = Math.sin(Ly[i].ry), Q = P.map(p => [p[0] * c0 + p[2] * s0 + Ly[i].x, p[1], -p[0] * s0 + p[2] * c0 + Ly[i].z]);
+      const ce = toIn(e.G, V(0, 0, 0)), dir = toIn(e.G, V(1, 0, 0)).sub(ce).setY(0).normalize(), side = V(-dir.z, 0, dir.x), EL = k.egg[0], T = [];
+      const push = (x, y, z) => T.push([x, y, z]); push(ce.x - dir.x * EL * 0.3, 0, ce.z - dir.z * EL * 0.3); push(ce.x + dir.x * EL * 0.48, 0, ce.z + dir.z * EL * 0.48);
+      const a = V(ce.x + dir.x * (EL * 0.5 + 0.03), 0, ce.z + dir.z * (EL * 0.5 + 0.03)), q0 = V(Q[0][0], 0, Q[0][2]), gapL = a.distanceTo(q0), m = Math.max(2, Math.ceil(gapL / 0.008));
+      for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a.x, q0.x, u), z = lerp(a.z, q0.z, u), wv = Math.sin(u * Math.PI) * Math.sin(u * gapL / 0.05 * TAU) * 0.012; push(x + side.x * wv, 0, z + side.z * wv); }
+      for (const p of Q) push(...p); const S = [0]; for (let j = 1; j < T.length; j++) S.push(S[j - 1] + Math.hypot(T[j][0] - T[j - 1][0], T[j][2] - T[j - 1][2]));
+      const at = d => { if (d <= 0) return T[0]; let j = 1; while (j < T.length - 1 && S[j] < d) j++; const u = clamp((d - S[j - 1]) / (S[j] - S[j - 1] || 1), 0, 1); return [lerp(T[j - 1][0], T[j][0], u), lerp(T[j - 1][1], T[j][1], u), lerp(T[j - 1][2], T[j][2], u)]; };
+      const Lq = S[S.length - 1] - S[S.length - N], end = S[S.length - 1], start = Lq * 0.08, Pt = Array.from({ length: N }, () => [0, 0, 0]), inEgg = j => j < 2;
+      const stepL = k.len * 0.11, pose = d => { for (let j = 0; j < N; j++) { const dd = d - (1 - j / (N - 1)) * Lq, p = at(dd), done = dd >= end - Lq - 1e-6; Pt[j][0] = p[0]; Pt[j][2] = p[2]; Pt[j][1] = done ? p[1] : dd < S[1] ? -k.r * 0.4 : lift(p[0], p[2], e) + (dd > end - Lq ? p[1] : 0); } void inEgg; b.userData.B.set(Pt); b.userData.ex(Pt, undefined, 0, d / stepL * TAU); };
+      b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); pose(start); b.visible = true; e.head?.set(0.03, t);
+      const sp = 0.075; let d = start; while (d < end) { const dt = yield; d = Math.min(end, d + dt * sp * (0.75 + 0.5 * Math.max(0, Math.sin(d * 60)))); pose(d); }
+      b.position.set(Ly[i].x, 0, Ly[i].z); b.rotation.y = Ly[i].ry; b.userData.B.set(P); b.userData.ex(P); b.userData.out = true; c.sound('rustle', 0.12); };
+    /** A little turtle pushes out of its egg and walks to its place, over the other eggs if they are in the way. */
+    const walk = function* (e, b, i) { const ce = toIn(e.G, V(0, 0, 0)), to = V(Ly[i].x, 0, Ly[i].z), ry0 = Math.atan2(-(to.z - ce.z), to.x - ce.x); b.rotation.y = ry0; b.position.copy(ce).setY(0); b.visible = true; e.head?.set(0, t);
+      yield* wait(1.2, k2 => { b.position.copy(ce).addScaledVector(V(Math.cos(ry0), 0, -Math.sin(ry0)), k.egg[0] * 0.7 * ease(k2)); b.position.y = lift(b.position.x, b.position.z, e) * k2; });
+      const a = b.position.clone(), L2 = a.distanceTo(to); yield* wait(Math.max(0.8, L2 / 0.04), k2 => { b.position.lerpVectors(a, to, k2); b.position.y = lift(b.position.x, b.position.z, e) + Math.abs(Math.sin(k2 * L2 / 0.012 * Math.PI)) * 0.0015; b.rotation.y = lerp(ry0, Ly[i].ry, clamp((k2 - 0.7) / 0.3, 0, 1)); b.rotation.z = Math.sin(k2 * L2 / 0.012 * Math.PI) * 0.05; }); b.rotation.z = 0;
+      b.position.set(Ly[i].x, 0, Ly[i].z); b.rotation.y = Ly[i].ry; b.userData.out = true; c.sound('rustle', 0.12); };
+    const one = function* (e, b, i) { yield* wait(0.4 + i * 1.6); yield* wait(0.8, () => e.head?.set(1, t)); yield* (b.userData.turtle ? walk : crawl)(e, b, i); };
+    const runs = eggs.map((e, i) => one(e, young[i], i)); T.job.text = k.body === 'snake' ? 'Out they slither! Hatchlings can stay in the egg a day before they leave it.' : 'Out they climb!';
+    let left = runs.length; while (left) { const dt = yield; t += dt; left = 0; for (const it of runs) if (!it.done) { if (it.next(dt).done) it.done = true; else left++; } }
+    // the empty shells go into the cup on the trolley
+    T.job.text = 'The empty shells come out, so the tub stays clean.'; yield* via(FC.G, upTo(FC.G, 0.04, -0.12, 0.02));
+    const inCup = e => FC.G.localToWorld(V((hash(e.i, 's') - 0.5) * 0.04, 0.012 + e.i * 0.004, (hash(e.i, 't') - 0.5) * 0.04)), held = []; for (const e of eggs) { const a = e.G.getWorldPosition(V(0, 0, 0)), to = inCup(e); const up = Math.max(a.y, to.y) + 0.1; yield* wait(0.45, k2 => { e.G.position.lerpVectors(a, to, ease(k2)); e.G.position.y = lerp(a.y, to.y, k2) + Math.sin(Math.PI * k2) * (up - Math.max(a.y, to.y)); }); held.push(e); }
+    note(`hatch emerge ${q.id}`); refresh(); const dn = downTo(FC.G, HOMES.food); yield* eye([FC.G.position, ...dn]); for (const P of dn) { const a = FC.G.position.clone(); yield* wait(Math.max(0.3, a.distanceTo(P) / 0.45), k2 => { FC.G.position.lerpVectors(a, P, ease(k2)); for (const e of held) e.G.position.copy(inCup(e)); }); } T.job.text = `Welcome out, ${q.n === 1 ? 'little one' : q.k.young}!`; yield* wait(1.2);
+    const ride = () => { for (const e of held) e.G.position.copy(inCup(e)); }; T.ride = ride; yield* roll(V(20.4, 0, -13.0), 0, 0.62); T.ride = null; for (const e of eggs) { G.remove(e.G); e.G.traverse(m => m.geometry?.dispose()); } fill(g, 'young');
+  }
+  /** Makes the tub's young separate, so that one can be lifted out or each can move. */
+  function loose(q) { const g = TUBS.get(q.id); if (!g) return null; fill(g, 'young', true); return g; }
   function* weighJob(q) {
-    const g = TUBS.get(q.id); if (!g) return; bedView(q); const gr = Math.max(2, Math.round(q.k.g * (0.85 + 0.3 * hash(q.id, 'g')))); T.job.text = `Weighing one of the ${q.k.young}. A cup goes on the gram scale.`;
-    yield* via(CUP.G, [...outOf(CUP.G, CUP.home), ...into(q, 0.2, BEDS[q.bed].x - 0.06), V(BEDS[q.bed].x - 0.06, bedTop(q).y, BEDS[q.bed].z)]);
-    const b = baby(q.k, 0, 'rest'), big = q.k.body === 'lizard' ? q.k.len * 0.5 : q.k.body === 'snake' ? Math.sqrt(q.k.len * q.k.r * 8) : q.k.len; b.scale.setScalar(Math.min(1, 0.08 / big)); b.position.y = 0.003; CUP.G.add(b); c.sound('tap', 0.4); yield* wait(0.5);
-    yield* via(CUP.G, [...into(q, 0.2, BEDS[q.bed].x - 0.06).reverse(), V(FRONT, CUP.home.y + 0.03, CUP.home.z), CUP.home]);
-    T.watch = { x: SC.x - 0.1, y: SC.y + 0.05, z: SC.z, w: 0.36, h: 0.24 }; stand({ x: 23.3, z: SC.z - 0.12, yaw: Math.atan2(-(SC.x - 0.1 - 23.3), -0.12), pitch: pitchFor(SC.y + 0.05) });
-    yield* wait(1.6, k => grams(Math.round(gr * Math.min(1, ease(k) * 1.08)))); grams(gr); SCREEN.last = gr; c.sound('click', 0.5); note(`hatch weigh ${q.id} ${gr}`); refresh();
+    const g = loose(q); if (!g) return; const inner = g.userData.inner, b = inner.children.find(o => o.userData.B || o.userData.turtle); if (b) G.attach(b); const gr = Math.max(2, Math.round(q.k.g * (0.85 + 0.3 * hash(q.id, 'g')))); if (!b) return;
+    T.job.text = `Weighing one of the ${q.k.young}. It sits in a clear box on a gram scale.`; yield* careStop(q);
+    yield* via(SCL.G, upTo(SCL.G, -0.02, 0.02)); c.sound('tap', 0.3);
+    // lift one out of the tub, over, and down into the box
+    const home = b.getWorldPosition(V(0, 0, 0)), q0 = b.quaternion.clone(); const boxAt = SCL.box.localToWorld(V(0, 0.052, 0)), up = Math.max(home.y, boxAt.y) + 0.11;
+    const path = [V(home.x, up, home.z), V(boxAt.x, up, boxAt.z), boxAt]; for (const P of path) { const a = b.position.clone(); yield* wait(Math.max(0.5, a.distanceTo(P) / 0.3), k => b.position.lerpVectors(a, P, ease(k))); }
+    T.watch = null; yield* wait(1.6, k => grams(Math.round(gr * Math.min(1, ease(k) * 1.08)))); grams(gr); SCL.last = gr; c.sound('click', 0.5); note(`hatch weigh ${q.id} ${gr}`); refresh();
     const nk = Math.max(1, Math.round(gr / 5)); T.job.text = `${gr} grams! As heavy as ${nk} ${nk === 1 ? 'nickel' : 'nickels'}. It goes in the records.`; yield* wait(3.2);
-    bedView(q); yield* via(CUP.G, [V(FRONT, CUP.home.y + 0.03, CUP.home.z), ...into(q, 0.2, BEDS[q.bed].x - 0.06), V(BEDS[q.bed].x - 0.06, bedTop(q).y, BEDS[q.bed].z)]); grams(0);
-    CUP.G.remove(b); b.traverse(m => m.geometry?.dispose()); yield* wait(0.4); yield* via(CUP.G, [...into(q, 0.2, BEDS[q.bed].x - 0.06).reverse(), V(FRONT, CUP.home.y + 0.03, CUP.home.z), CUP.home]); T.watch = null;
+    for (const P of [V(boxAt.x, up, boxAt.z), V(home.x, up, home.z), home]) { const a = b.position.clone(); yield* wait(Math.max(0.5, a.distanceTo(P) / 0.3), k => b.position.lerpVectors(a, P, ease(k))); } grams(0);
+    T.job.text = 'Back with the others.'; yield* via(SCL.G, downTo(SCL.G, HOMES.scale)); b.quaternion.copy(q0); yield* roll(V(20.4, 0, -13.0), 0, 0.62); inner.attach(b); fill(g, 'young');
   }
-  /** Food that suits each kind of young: a thawed pinky mouse, a quail egg, crickets, chopped greens or small worms. */
-  function food(kind) { return KIT.made(add => {
-    if (kind === 'pinky') { add(new THREE.CapsuleGeometry(0.0055, 0.016, 4, 10).rotateZ(Math.PI / 2), '#f0b3a8', 0, 0.5); add(KIT.ball(0.0058, 0.011, 0.001, 0, 1.05, 0.9, 0.95), '#efa79c', 0, 0.5); add(KIT.rod(0.0012, -0.025, -0.008, 0, 0).rotateZ(Math.PI / 2), '#e9a092', 0, 0.4); }
-    else if (kind === 'quail') add(new THREE.SphereGeometry(0.0075, 14, 10).scale(1.3, 1, 1), (u, v, y, ny, x, z) => Math.sin(x * 2400) * Math.sin(z * 2100 + y * 900) > 0.55 ? '#5a4632' : '#d9cdb2', 0, 0.6);
-    else if (kind === 'crickets') for (let i = 0; i < 3; i++) { add(new THREE.CapsuleGeometry(0.0022, 0.008, 3, 8).rotateZ(Math.PI / 2).translate(i * 0.006 - 0.006, 0.002, (i % 2) * 0.006), '#5c3b22', 0, 0.6); add(KIT.rod(0.0005, 0, 0.012, 0, 0).rotateZ(Math.PI / 2 + 0.3).translate(i * 0.006 - 0.004, 0.004, (i % 2) * 0.006), '#3b2616', 0, 0.3); }
-    else if (kind === 'worms') for (let i = 0; i < 2; i++) add(new THREE.TorusGeometry(0.005, 0.0014, 5, 12, 4).rotateX(Math.PI / 2).translate(i * 0.007, 0.0015, 0), '#9c4a3a', 0, 0.8);
-    else for (let i = 0; i < 4; i++) add(new THREE.CircleGeometry(0.004 + (i % 2) * 0.002, 7).rotateX(-Math.PI / 2).translate((i % 2) * 0.006 - 0.003, 0.002 + i * 0.0006, (i >> 1) * 0.006 - 0.003), i % 3 ? '#5e9a3c' : '#7fb24f', 0, 0.4);
-  }); }
+  /** A first meal for one young one, as separate pieces: a thawed pinky, a quail egg (two shell halves and the yolk), crickets, small worms or torn greens. */
+  function portion(k) { const g = new THREE.Group(), kind = k.food, add = (f, col, sh) => { const m = new THREE.Mesh(KIT.geometry(a => a(f, col, 0, sh)), KIT.mat); g.add(m); return m; };
+    if (kind === 'pinky') { const r = Math.min(0.0055, k.r * 0.62), L = r * 3; const m = new THREE.Mesh(KIT.geometry(a => { a(new THREE.CapsuleGeometry(r, L, 4, 10).rotateZ(Math.PI / 2), '#f0b3a8', 0, 0.5); a(KIT.ball(r * 1.05, L * 0.62, r * 0.1, 0, 1.05, 0.9, 0.95), '#efa79c', 0, 0.5); a(KIT.rod(r * 0.22, 0, L * 0.9, 0, 0).rotateY(Math.PI / 2).translate(-L * 1.25, 0, 0), '#e9a092', 0, 0.4); }), KIT.mat); g.add(m); m.position.y = r; }
+    else if (kind === 'quail') { const R = 0.0085, egg = (u, v, y, ny, x, z) => Math.sin(x * 2400) * Math.sin(z * 2100 + y * 900) > 0.55 ? '#5a4632' : '#d9cdb2';
+      const y0 = add(new THREE.SphereGeometry(R * 0.78, 12, 8).scale(1.2, 0.55, 1), '#f2b632', 0.6); y0.position.y = R * 0.45;
+      for (const s of [1, -1]) { const h = new THREE.Group(), m = new THREE.Mesh(KIT.geometry(a => a(new THREE.SphereGeometry(R, 16, 10, s > 0 ? 0 : Math.PI, Math.PI).scale(1.3, 1, 1).rotateX(0), egg, 0, 0.6)), KIT.mat); m.position.y = R; h.add(m); g.add(h); } }
+    else if (kind === 'crickets') for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(KIT.geometry(a => { a(new THREE.CapsuleGeometry(0.0024, 0.009, 3, 8).rotateZ(Math.PI / 2), '#5c3b22', 0, 0.6); for (const s of [-1, 1]) a(KIT.rod(0.0005, 0, 0.012, 0, 0).rotateY(Math.PI / 2 + s * 0.4).translate(-0.004, 0.002, s * 0.002), '#3b2616', 0, 0.3); }), KIT.mat); m.position.set(i * 0.008 - 0.008, 0.0024, (i % 2) * 0.007 - 0.003); m.rotation.y = i * 0.9; g.add(m); }
+    else if (kind === 'worms') for (let i = 0; i < 2; i++) { const m = add(new THREE.TorusGeometry(0.0055, 0.0015, 5, 14, 4.2).rotateX(Math.PI / 2), '#9c4a3a', 0.8); m.position.set(i * 0.009 - 0.0045, 0.0016, 0); m.rotation.y = i * 2; }
+    else for (let i = 0; i < 4; i++) { const m = add(new THREE.CircleGeometry(0.0045 + (i % 2) * 0.0015, 7).rotateX(-Math.PI / 2), i % 3 ? '#5e9a3c' : '#7fb24f', 0.4); m.material = KIT.mat; m.position.set((i % 2) * 0.008 - 0.004, 0.0015 + i * 0.0005, (i >> 1) * 0.008 - 0.004); }
+    g.userData.kind = kind; return g; }
+  /** Bends the front of a young one's body toward a point (b = 0 rests, 1 reaches it). Its own path, its own tube. */
+  function reach(y, tgt, b) { const B = y.userData.B, P = y.userData.P, N = P.length, j0 = Math.floor(N * 0.55), A = P[j0], out = P.map(p => p.slice()); y.userData.cur = out; if (b <= 0) { B.set(P); y.userData.ex(P); return out[N - 1]; }
+    for (let j = j0; j < N; j++) { const t = (j - j0) / (N - 1 - j0), s = [A[0] + (tgt.x - A[0]) * t, A[1] + (tgt.y - A[1]) * t + Math.sin(Math.PI * t) * 0.006, A[2] + (tgt.z - A[2]) * t]; for (let d = 0; d < 3; d++) out[j][d] = lerp(P[j][d], s[d], b * Math.min(1, t * 3)); }
+    B.set(out); y.userData.ex(out); return out[N - 1]; }
+  /** One young one eats its portion: turns or reaches, bites, and each piece goes into its mouth and down out of sight. */
+  function* eat(y, food, k, t0) {
+    yield* wait(t0); const quail = food.userData.kind === 'quail', yolk = quail ? food.children[0] : null, halves = quail ? food.children.slice(1) : [];
+    const into = (m, w) => m.position.copy(food.worldToLocal(w.clone()));
+    if (y.userData.turtle) {              // a hatchling turtle turns to the food, walks up and takes it in small bites
+      const f = food.getWorldPosition(V(0, 0, 0)), p0 = y.position.clone(), inner = y.parent, fl = inner.worldToLocal(f.clone()), r0 = y.rotation.y, face = Math.atan2(-(fl.z - p0.z), fl.x - p0.x), L = k.len, go = p0.clone().add(V(fl.x - p0.x, 0, fl.z - p0.z).multiplyScalar(Math.max(0, 1 - L * 0.75 / Math.max(0.001, Math.hypot(fl.x - p0.x, fl.z - p0.z)))));
+      yield* wait(0.6, e => { y.rotation.y = r0 + Math.atan2(Math.sin(face - r0), Math.cos(face - r0)) * ease(e); }); yield* wait(0.9, e => { y.position.lerpVectors(p0, go, ease(e)); y.position.y = p0.y + Math.abs(Math.sin(e * 12)) * 0.0015; });
+      for (const m of food.children) { const mouth = y.localToWorld(V(L * 0.62, L * 0.1, 0)), w0 = m.getWorldPosition(V(0, 0, 0)), gut = y.localToWorld(V(0, L * 0.05, 0)); yield* wait(0.25, e => { y.position.y = p0.y - 0.002 * Math.sin(Math.PI * e); }); c.sound('crunch', 0.25); yield* wait(0.5, e => into(m, w0.clone().lerp(mouth, ease(e)))); yield* wait(0.6, e => into(m, mouth.clone().lerp(gut, ease(e)))); yield* wait(0.4); }
+      yield* wait(0.8, e => y.position.lerpVectors(go, p0, ease(e))); return; }
+    const N = y.userData.P.length, list = quail ? [yolk] : [...food.children], snake = k.body === 'snake';
+    for (const m of list) {
+      const tgt = y.worldToLocal(m.getWorldPosition(V(0, 0, 0))); tgt.y = Math.max(tgt.y, k.r * 0.8);
+      yield* wait(snake ? 0.18 : 0.35, e => reach(y, tgt, ease(e))); c.sound(snake ? 'tap' : 'crunch', 0.3);
+      if (quail && halves.length) yield* wait(0.5, e => halves.forEach((h, i) => { h.rotation.z = (i ? -1 : 1) * 1.2 * ease(e); h.position.x = (i ? -1 : 1) * 0.006 * ease(e); }));
+      // swallowed: the piece goes into the mouth, then down the throat as the body settles back
+      const w0 = m.getWorldPosition(V(0, 0, 0)); yield* wait(0.5, e => { const hd = reach(y, tgt, 1); into(m, w0.clone().lerp(y.localToWorld(V(...hd)), ease(e))); });
+      yield* wait(snake ? 2.2 : 1.2, e => { reach(y, tgt, 1 - ease(e)); const j = Math.round((N - 1) * (1 - 0.4 * ease(e))); const w = y.localToWorld(V(...(y.userData.cur?.[j] || y.userData.P[j]))); into(m, w); }); }
+  }
   function* feedJob(q) {
-    const g = TUBS.get(q.id); if (!g) return; bedView(q); const kind = q.k.food, n = Math.min(q.n, 9), at = spots(q.n), bits = [], inner = g.userData.inner, b = BEDS[q.bed];
-    T.job.text = { pinky: 'First meal! A thawed pinky mouse each. Snakes swallow food whole.', quail: 'Baby Gila monsters love a tiny quail egg.', crickets: 'Small crickets for hungry little lizards.', worms: 'Tiny worms for baby softshells.', greens: 'Chopped greens, soft and fresh.' }[kind];
-    for (let i = 0; i < n; i++) { const f = food(kind); FC.G.add(f); f.position.set((hash(i, 'fx') - 0.5) * 0.04, 0.008 + i * 0.002, (hash(i, 'fz') - 0.5) * 0.04); f.rotation.y = i; bits.push(f); }
-    yield* via(FC.G, [...outOf(FC.G, FC.home), ...into(q, 0.2, b.x - 0.13)]); yield* wait(0.5, k => { FC.G.rotation.z = -1.3 * ease(k); });
-    const from = bits.map(f => f.getWorldPosition(V(0, 0, 0))); bits.forEach(f => { FC.G.remove(f); G.add(f); });
-    const to = bits.map((f, i) => inner.localToWorld(V(at[i][0] + 0.03, 0.004, at[i][1] + 0.022)));
-    yield* wait(0.8, k => bits.forEach((f, i) => { f.position.lerpVectors(from[i], to[i], ease(k)); f.position.y = lerp(from[i].y, to[i].y, k * k); })); c.sound('tap', 0.4);
-    yield* wait(0.4, k => { FC.G.rotation.z = -1.3 * (1 - ease(k)); }); yield* via(FC.G, [...into(q, 0.2, b.x - 0.13).reverse(), V(FRONT, FC.home.y + 0.03, FC.home.z), FC.home]);
-    T.job.text = 'Watch them find it...'; for (const [i, f] of bits.entries()) { yield* wait(0.4 + hash(i, 'eat') * 0.5); yield* wait(0.35, k => f.scale.setScalar(Math.max(0.01, 1 - ease(k)))); c.sound(kind === 'crickets' || kind === 'greens' ? 'crunch' : 'tap', 0.35); G.remove(f); f.geometry?.dispose(); }
-    note(`hatch fed ${q.id}`); refresh(); c.chime?.([523, 659, 784]); T.job.text = `All fed! Young that eat well are ready to travel.`; yield* wait(2.6); T.watch = null;
+    const g = loose(q); if (!g) return; const inner = g.userData.inner, young = inner.children.filter(o => o.userData.B || o.userData.turtle), b = BEDS[q.bed], k = q.k;
+    // the portions wait in the food cup on the trolley from the start
+    const foods = young.map((y, i) => { const f = portion(k); G.add(f); return f; }); const cupAt = () => FC.G.localToWorld(V(0, 0.006, 0)), keep = () => foods.forEach((f, i) => { f.position.copy(cupAt()).add(V((i % 3 - 1) * 0.012, Math.floor(i / 3) * 0.005, ((i / 3 | 0) - 1) * 0.012)); }); keep();
+    T.job.text = { pinky: 'First meal! A thawed pinky mouse each. Snakes swallow food whole.', quail: 'Baby Gila monsters lap up a tiny quail egg.', crickets: 'Small crickets for hungry little lizards.', worms: 'Tiny worms for baby softshells.', greens: 'Fresh greens, torn into small pieces.' }[k.food];
+    T.ride = keep; yield* careStop(q); T.ride = null; keep(); const cup0 = FC.G.position.clone(); const path = upTo(FC.G, 0.04, -0.12, 0.02); yield* eye([FC.G.position, ...path]); for (const P of path) { const a = FC.G.position.clone(); yield* wait(Math.max(0.3, a.distanceTo(P) / 0.45), e => { FC.G.position.lerpVectors(a, P, ease(e)); keep(); }); } void cup0;
+    // each portion is set down beside its young one, just in front of where its head will reach
+    const spots2 = young.map((y, i) => { const a = hash(q.id, 'fd', i) * TAU, P = y.userData.turtle ? k.len * 1.1 : Math.min(0.06, (y.userData.R || 0.05) + 0.015); const l = V(y.position.x + Math.cos(a) * P, 0.002, y.position.z + Math.sin(a) * P); l.x = clamp(l.x, 0.025 - TUB.w / 2, TUB.w / 2 - 0.025); l.z = clamp(l.z, 0.025 - TUB.d / 2, TUB.d / 2 - 0.025); return inner.localToWorld(l); });
+    if (look([FC.G.getWorldPosition(V(0, 0, 0)).add(V(0, 0.04, 0)), ...spots2], null, 0.8)) yield* settle();
+    for (const [i, f] of foods.entries()) { const a = f.position.clone(), to = spots2[i], top = Math.max(a.y, to.y) + 0.035; yield* wait(0.55, e => { f.position.lerpVectors(a, to, ease(e)); f.position.y = lerp(a.y, to.y, e) + Math.sin(Math.PI * e) * (top - Math.max(a.y, to.y)); }); c.sound('tap', 0.2); }
+    yield* via(FC.G, downTo(FC.G, HOMES.food));
+    { const cn = [-1, 1].flatMap(x => [-1, 1].map(z => g.localToWorld(V(x * TUB.w / 2, TUB.h, z * TUB.d / 2)))); if (look(cn, null, 0.8)) yield* settle(); }       // step in close: the meal is small
+    T.job.text = 'Watch them find it...'; const jobs = young.map((y, i) => eat(y, foods[i], k, 0.3 + i * 0.9)); let left = jobs.length; while (left) { const dt = yield; left = 0; for (const it of jobs) if (it && !it.done) { const r = it.next(dt); if (r.done) it.done = true; else left++; } }
+    note(`hatch fed ${q.id}`); refresh(); c.chime?.([523, 659, 784]); T.job.text = 'All fed! Young that eat well are ready to travel.'; yield* wait(2.6);
+    yield* roll(V(20.4, 0, -13.0), 0, 0.62); for (const f of foods) { G.remove(f); f.traverse(m => m.geometry?.dispose()); } fill(g, 'young');
   }
   /* ── The records computer: a desk in the north-west corner, its screen lists every clutch and litter ── */
   const REC = { k: null, t: null, key: '', page: 0, x: 19.06, z: -16.27 };
@@ -751,18 +868,18 @@ export function hatchery(o) {
   const USA = [[-124.7, 48.4], [-124.1, 46.2], [-124, 43], [-124.2, 40.4], [-123, 38], [-122.4, 37.2], [-120.6, 34.6], [-118.5, 34], [-117.1, 32.5], [-114.7, 32.7], [-111.1, 31.3], [-108.2, 31.3], [-106.5, 31.8], [-104.5, 29.6], [-103, 29], [-101.4, 29.8], [-99.5, 27.5], [-97.4, 25.9], [-97.4, 27.8], [-95, 29.3], [-93.8, 29.7], [-91, 29.2], [-89.4, 28.9], [-89.6, 30.2], [-88, 30.4], [-85.3, 29.7], [-84, 30], [-82.8, 28], [-82, 26.5], [-81, 25.2], [-80.4, 25.2], [-80, 26.8], [-80.6, 28.5], [-81.4, 30.7], [-81, 32], [-79, 33.4], [-77.9, 34], [-75.5, 35.3], [-76, 37], [-75.9, 38], [-75, 38.8], [-74, 40], [-72, 41], [-70, 41.6], [-70.5, 42.6], [-70.6, 43.1], [-69, 44], [-67, 44.8], [-67.8, 47.1], [-69.2, 47.4], [-70, 46], [-71.5, 45], [-74.9, 45], [-76.5, 44.2], [-79, 43.3], [-79, 42.8], [-82.5, 41.7], [-83.4, 42], [-82.5, 43], [-82.4, 45.3], [-84.6, 46.5], [-88.4, 48.3], [-89.6, 48], [-95.2, 49], [-123, 49]];
   const MID = { Texas: [-99, 31.3], Ohio: [-82.8, 40.3], Florida: [-81.6, 28.1], Colorado: [-105.5, 39], Kentucky: [-85.3, 37.5], Arizona: [-111.7, 34.3], Nebraska: [-99.8, 41.5], Tennessee: [-86.3, 35.8], Oklahoma: [-97.5, 35.5], Michigan: [-84.7, 43.6], Kansas: [-98.4, 38.5], Georgia: [-83.4, 32.7], Iowa: [-93.5, 42.1], Minnesota: [-94.3, 46.3], Virginia: [-78.8, 37.5], Oregon: [-120.6, 43.9] }, HOMEPT = [-90.2, 38.6];
   function papers() {
-    PAP.k = own2(420, 560, () => {}); PAP.t = live(PAP.k); const g = new THREE.Group(); g.position.set(CRATE.x + 0.08, CRATE.y + 0.263, CRATE.z + 0.02); g.rotation.y = -0.18; g.visible = false;
+    PAP.k = own2(420, 560, () => {}); PAP.t = live(PAP.k); const g = new THREE.Group(); g.position.set(CRATE.x + 0.08, CRATE.y + 0.263, CRATE.z + 0.02); g.rotation.y = -0.18;
     g.add(KIT.made(add => { add(KIT.soft(0.23, 0.008, 0.31, 0.004, 0, 0.004, 0), '#b8875a', 0, 0.4); add(KIT.box(0.08, 0.016, 0.03, 0, 0.012, 0.142), '#c9ced0', 0, 1.7); }));
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.28), new THREE.MeshBasicMaterial({ map: PAP.t })); m.rotation.set(-Math.PI / 2, 0, Math.PI); m.position.set(0, 0.0095, -0.006); g.add(m); G.add(g); PAP.G = g;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.28), new THREE.MeshBasicMaterial({ map: PAP.t })); m.rotation.set(-Math.PI / 2, 0, Math.PI); m.position.set(0, 0.0095, -0.006); g.add(m); G.add(g); PAP.G = g; form(null);
     MAP.k = own2(1024, 640, () => {}); MAP.t = live(MAP.k); G.add(KIT.made(add => add(KIT.soft(0.03, 0.62, 0.98, 0.008, H.x0 + 0.015, F + 1.86, REC.z), '#2f8f86', 0, 0.4)));
     const mm = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.575), new THREE.MeshBasicMaterial({ map: MAP.t })); mm.position.set(H.x0 + 0.032, F + 1.86, REC.z); mm.rotation.y = Math.PI / 2; G.add(mm); usMap(true);
   }
   function form(q) {
     const g = PAP.k.getContext('2d'), w = 420; g.fillStyle = '#fbfaf2'; g.fillRect(0, 0, w, 560); g.fillStyle = '#c4372b'; g.fillRect(0, 0, w, 64); g.fillStyle = '#fff'; g.font = `700 34px ${FF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Travel papers', w / 2, 34);
-    const L = [['Animal', q.k.name], ['How many', `${q.n} young`], [q.k.born ? 'Born' : 'Hatched', fmt(q.out || q.tub || q.t)], ['Weight', q.weighed ? `about ${q.weighed} g each` : '-'], ['First meal', q.fed ? 'Yes, ate well' : '-'], ['Going to', `a zoo in ${q.to || q.place}`]];
+    const L = !q ? ['Animal', 'How many', 'Hatched or born', 'Weight', 'First meal', 'Going to'].map(a => [a, '']) : [['Animal', q.k.name], ['How many', `${q.n} young`], [q.k.born ? 'Born' : 'Hatched', fmt(q.out || q.tub || q.t)], ['Weight', q.weighed ? `about ${q.weighed} g each` : '-'], ['First meal', q.fed ? 'Yes, ate well' : '-'], ['Going to', `a zoo in ${q.to || q.place}`]];
     g.textAlign = 'left'; L.forEach(([a, b], i) => { const y = 108 + i * 66; g.fillStyle = '#6a6153'; g.font = `500 22px ${FF}`; g.fillText(a, 22, y); g.fillStyle = '#1d2a2a'; g.font = `600 28px ${FF}`; g.fillText(b, 22, y + 28, 380); g.fillStyle = '#d9d4c4'; g.fillRect(22, y + 46, w - 44, 2); });
-    if (q.k.venom) { g.fillStyle = '#c4372b'; g.font = `700 24px ${FF}`; g.fillText('VENOMOUS: keepers only', 22, 512); }
-    g.strokeStyle = '#1b5fa8'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 40; i++) { const x = 250 + i * 3.6, y = 520 + Math.sin(i * 0.9 + 1) * 10 * Math.sin(i * 0.15); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); PAP.t.needsUpdate = true;
+    if (q?.k.venom) { g.fillStyle = '#c4372b'; g.font = `700 24px ${FF}`; g.fillText('VENOMOUS: keepers only', 22, 512); }
+    if (q) { g.strokeStyle = '#1b5fa8'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 40; i++) { const x = 250 + i * 3.6, y = 520 + Math.sin(i * 0.9 + 1) * 10 * Math.sin(i * 0.15); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } PAP.t.needsUpdate = true;
   }
   function usMap(force) {
     if (!MAP.k) return; const sent = list.filter(q => q.state === 'sent'), by = {}; for (const q of sent) if (MID[q.to]) by[q.to] = (by[q.to] || 0) + q.n; const key = JSON.stringify(by); if (!force && key === MAP.key) return; MAP.key = key;
@@ -780,11 +897,11 @@ export function hatchery(o) {
     if (T.job) return is(T.job.text || 'One moment...');
     const s = list, first = s.find(q => q.state === 'waiting'), due = s.find(q => q.state === 'due'), hatched = s.find(q => q.state === 'hatched'), ready = s.find(q => q.state === 'ready'), d = today(), check = s.find(q => q.state === 'in' && !q.temps?.has(d));
     if (due) return is(`${due.k.name} eggs are hatching in incubator ${due.slot + 1}!`, 'Watch them hatch', () => job(due, 'hatch'));
-    if (hatched) return is(`The baby ${hatched.k.lc}s are ready for the nursery.`, 'Take them there', () => job(hatched, 'nurse'));
+    if (hatched) return is(`The ${kids(hatched, 'baby')} ${hatched.n === 1 ? 'is' : 'are'} ready for the nursery.`, 'Take them there', () => job(hatched, 'nurse'));
     if (first) { const free = ORDER.some(i => !T.slots.has(i)), bed = [0, 1, 2, 3, 4, 5].some(i => !T.beds.has(i)); if (first.live) return bed ? is(`Newborn ${first.k.young} wait in the warm box.`, 'Take them to the nursery', () => job(first, 'nurse')) : is('The nursery is full. Send some young to new zoos first.'); return free ? is(`${first.n === 1 ? 'An egg' : `${first.n} eggs`} from the vet clinic wait in the warm box.`, 'Put them in an incubator', () => job(first, 'set')) : is('Every incubator is full!'); }
     if (check) { const r = reading(check); return is(`Incubator ${check.slot + 1} needs today's temperature check.${Math.abs(r - check.k.temp) >= 0.5 ? ' Its number looks orange.' : ''}`, 'Check it', () => job(check, 'check')); }
-    const care = s.find(q => needOf(q)); if (care) { const w = needOf(care), b = care.bed + 1; return w === 'mist' ? is(`The young ${care.k.lc}s in nursery tub ${b} need today's mist.`, 'Mist them', () => job(care, 'mist')) : w === 'weigh' ? is(`Time to weigh the young ${care.k.lc}s.`, 'Weigh one', () => job(care, 'weigh')) : is(`The young ${care.k.lc}s ${care.k.sheds ? 'have shed their first skin. Now they can eat' : 'are hungry'}!`, 'Feed them', () => job(care, 'feed')); }
-    if (ready) return T.crate?.length ? is('The crate is packed. The van takes it soon, then more young can travel.') : is(`The young ${ready.k.lc}s are ready for a new zoo.`, 'Pack them up', () => job(ready, 'pack'));
+    const care = s.find(q => needOf(q)); if (care) { const w = needOf(care), b = care.bed + 1; return w === 'emerge' ? is(`The ${kids(care, 'baby')} in nursery tub ${b} ${care.n === 1 ? 'is ready to climb out of its egg' : 'are ready to climb out of their eggs'}.`, care.n === 1 ? 'Watch it come out' : 'Watch them come out', () => job(care, 'emerge')) : w === 'mist' ? is(`The ${kids(care)} in nursery tub ${b} ${care.n === 1 ? 'needs' : 'need'} today's mist.`, 'Mist them', () => job(care, 'mist')) : w === 'weigh' ? is(`Time to weigh the ${kids(care)}.`, 'Weigh one', () => job(care, 'weigh')) : is(`The ${kids(care)} ${care.k.sheds ? 'have shed their first skin. Now they can eat' : care.n === 1 ? 'is hungry' : 'are hungry'}!`, 'Feed them', () => job(care, 'feed')); }
+    if (ready) return T.crate?.length ? is('The crate is packed. The van takes it soon, then more young can travel.') : is(`The ${kids(ready)} ${ready.n === 1 ? 'is' : 'are'} ready for a new zoo.`, 'Pack them up', () => job(ready, 'pack'));
     const next = s.filter(q => q.state === 'in').sort((a, b) => (a.k.days - a.eggDays) - (b.k.days - b.eggDays))[0], com = s.find(q => q.state === 'coming');
     if (next) { const left = Math.max(1, Math.ceil((next.k.days - next.eggDays) / SPEED)); return is(`All warm and checked. The ${next.k.lc} eggs hatch in about ${left} ${left === 1 ? 'day' : 'days'}.`); }
     if (s.some(q => q.state === 'nursery')) return is('The young are resting in the nursery. Shh!');
@@ -806,7 +923,7 @@ export function hatchery(o) {
       const left = q ? Math.max(1, Math.ceil(((q.shed ? NURSE : SHED) - q.nurse) / SPEED)) : 0, days = `${left} more ${left === 1 ? 'day' : 'days'}`;
       if (q?.state === 'ready') say('Ready to travel! The crate is full now. The van comes soon.'); else if (q) say(`${q.n} ${q.k.young}. ${q.k.venom ? 'Venomous! Only keepers open this tub. ' : ''}${q.shed ? `Weighed and fed. ${days} of rest, then they can travel.` : `${days} until their first shed.`}`); else say('An empty nursery tub.'); return true; }
     if (at(V(H.x0 + 0.19, F + 1.12, REC.z), 0.3)) { const w = { x: 20.05, z: REC.z, yaw: Math.PI / 2 }; if (Math.hypot(player.x - w.x, player.z - w.z) < 0.4) { REC.page++; records(); c.sound('click', 0.4); } stand({ ...w, pitch: pitchFor(F + 1.12) }); peek({ x: H.x0 + 0.19, y: F + 1.12, z: REC.z, w: 0.66, h: 0.44, yaw: w.yaw, from: w }, 20); return true; }
-    if (at(V(SC.x - 0.05, SC.y + 0.04, SC.z), 0.18)) { const q = list.find(a => needOf(a) === 'weigh'); if (q) job(q, 'weigh'); else say(`The gram scale. Baby reptiles are weighed in grams.${SCREEN.last ? ` The last one was ${SCREEN.last} g.` : ''}`); return true; }
+    if (SCL.G && at(SCL.G.localToWorld(V(0, 0.04, 0)), 0.16)) { const q = list.find(a => needOf(a) === 'weigh'); if (q) job(q, 'weigh'); else say(`The gram scale, on the trolley. Baby reptiles are weighed in grams.${SCL.last ? ` The last one was ${SCL.last} g.` : ''}`); return true; }
     if (ray.intersectPlane(new THREE.Plane(V(0, 0, -1), H.z1), hit) && Math.abs(hit.x - 22.05) < 0.8 && Math.abs(hit.y - F - 1.52) < 0.5) { stand({ x: 22.05, z: -13.2, yaw: Math.PI, pitch: 0.05 }); peek({ x: 22.05, y: F + 1.52, z: H.z1, w: 1.7, h: 1.08, yaw: Math.PI, from: { x: 22.05, z: -13.2 } }, 12); return true; }
     if (ray.intersectPlane(new THREE.Plane(V(0, 0, -1), H.z1), hit) && Math.abs(hit.x - 23.42) < 0.36 && Math.abs(hit.y - F - 1.52) < 0.42) { stand({ x: 23.3, z: -12.9, yaw: Math.PI, pitch: 0.05 }); peek({ x: 23.42, y: F + 1.52, z: H.z1, w: 0.8, h: 0.88, yaw: Math.PI, from: { x: 23.3, z: -12.9 } }, 12); return true; }
     if (at(V(CRATE.x, CRATE.y + 0.13, CRATE.z), 0.35)) { say(T.crate?.length ? 'Packed and ready, with its travel papers. The van comes soon.' : 'A travel crate, for young going to a new zoo.'); if (T.crate?.length) { const w = { x: 21.45, z: -12.95, yaw: Math.atan2(-(CRATE.x + 0.08 - 21.45), -(CRATE.z + 0.02 - -12.95)) }; stand({ ...w, pitch: -0.6 }); peek({ x: CRATE.x + 0.08, y: CRATE.y + 0.27, z: CRATE.z + 0.02, w: 0.42, h: 0.32, yaw: w.yaw, from: w }, 10); } return true; }
@@ -823,6 +940,6 @@ export function hatchery(o) {
     shell(); yield; racks(); yield; trolley(); boxAndCrate(); shadows(); yield; walls(); door(); yield; dress(); careKit(); desk(); papers(); yield; solidsIn(); made = true; refresh(); boards(true); sync();
   }
   /** For picture tests: a tub of one kind on the trolley, as eggs, hatching (k1 0..1) or young. */
-  function preview(kind, phase, k1 = 1) { T.pv && (G.remove(T.pv), T.pv = null); const k = KINDS[kind], q = { id: 'pv' + kind, kind, k, n: k.n, live: !!k.born, state: 'in' }, g = tubOf(q); fill(g, phase, true); g.position.copy(onCart()); G.add(g); T.pv = g; if (phase === 'pipped') for (const e of g.userData.eggs) { openEgg(k, e, k1); e.head.set(k1, 3); } return g; }
+  function preview(kind, phase, k1 = 1, id) { T.pv && (G.remove(T.pv), T.pv = null); const k = KINDS[kind], q = { id: id || 'pv' + kind, kind, k, n: k.n, live: !!k.born, state: 'in' }, g = tubOf(q); fill(g, phase, true); g.position.copy(onCart()); G.add(g); T.pv = g; if (phase === 'pipped') for (const e of g.userData.eggs) { openEgg(k, e, k1); e.head.set(k1, 3); } return g; }
   return { H, D, build, step, tap, guide, tell, here, focus, preview, inWay, outWay, get made() { return made; }, get list() { return list; }, get job() { return T.job; }, G, SLOTS, BEDS, CART, T, refresh, ledger: () => list, skip: ms => { T.skip += ms; dirty(); }, note };
 }
