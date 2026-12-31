@@ -13,14 +13,14 @@ import { pen } from './keepers-pen.js?v=4';
 import { story, readStory, skipTo, DAYS } from './keepers-story.js?v=8';
 import { imaging } from './keepers-imaging.js?v=8';
 import { steps } from './keepers-steps.js?v=3';
-import { care } from './keepers-care.js?v=11';
+import { care } from './keepers-care.js?v=12';
 import { clinicPatients } from './keepers-patients.js?v=21';
 import { dueBack, VISITOR } from './keepers-visits.js?v=11';
 import { illness } from './keepers-needs.js?v=10';
 import { book } from './keepers-book.js?v=1';
 import { records } from './keepers-records.js?v=10';
-import { hatchery } from './keepers-hatch.js?v=4';
-import { scanWall } from './keepers-wall.js?v=1';
+import { hatchery } from './keepers-hatch.js?v=5';
+import { scanWall } from './keepers-wall.js?v=2';
 export const DOOR = { x: 14.95, w: 0.45, z: -6.48, h: 2.1 };
 /** The door in the scan room's east wall, to the incubator room (keepers-hatch.js). */
 const HD = { x: 19.05, z: -14.08, w: 0.43, h: 2.1 };
@@ -170,7 +170,7 @@ export function clinic({ c, F, stage, go, vipers, cellar, cart, warm, cold }) {
   /* A framed picture of a turtle's skeleton on the south wall, made by the CT itself */
   function poster() {
     const G = body('well'), t = picture(720, 900), cam = new THREE.PerspectiveCamera(26, 0.8, 1, 300), s = new THREE.Scene(), a = new THREE.Mesh(G.userData.bones, sc.bones), b = new THREE.Mesh(G.userData.bones, sc.bones.clone()); b.material.uniforms.uRelief.value = sc.relief; b.material.uniforms.uShell.value = 1; b.material.uniforms.uCut.value.set(1, 0, 0, 0.01); sc.bones.uniforms.uShell.value = 0; s.add(a, b); cam.position.set(26, 24, 40); cam.lookAt(0, 2.6, 0.6); const d = new THREE.WebGLRenderTarget(720, 900, { type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); t.dispose(); s.background = null; sc.run(s, cam, d);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.1), new THREE.ShaderMaterial({ uniforms: { t: { value: d.texture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vU; void main() { vec4 c = texture2D(t, vU); vec3 b = mix(vec3(.07, .2, .23), vec3(.13, .34, .36), 1. - length(vU - .5)); gl_FragColor = vec4(mix(b, c.rgb, min(c.a, 1.)) * .92, 1.); }' })); m.position.set(17.2, F + 1.75, I.z1 - 0.03); m.rotation.y = Math.PI; scan.add(m); group(() => { for (const [a, b, u, v] of [[-0.47, -0.44, -0.58, 0.58], [0.44, 0.47, -0.58, 0.58], [-0.47, 0.47, 0.55, 0.58], [-0.47, 0.47, -0.58, -0.55]]) box(K.wood, 17.2 + a, 17.2 + b, F + 1.75 + u, F + 1.75 + v, I.z1 - 0.05, I.z1); }, scan);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.1), new THREE.ShaderMaterial({ uniforms: { t: { value: d.texture } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 vU; void main() { vec4 c = texture2D(t, vU); vec3 b = mix(vec3(.07, .2, .23), vec3(.13, .34, .36), 1. - length(vU - .5)); gl_FragColor = vec4(mix(b, c.rgb, min(c.a, 1.)) * .92, 1.); }' })); m.position.set(18.52, F + 1.75, I.z1 - 0.03); m.rotation.y = Math.PI; scan.add(m); group(() => { for (const [a, b, u, v] of [[-0.47, -0.44, -0.58, 0.58], [0.44, 0.47, -0.58, 0.58], [-0.47, 0.47, 0.55, 0.58], [-0.47, 0.47, -0.58, -0.55]]) box(K.wood, 18.52 + a, 18.52 + b, F + 1.75 + u, F + 1.75 + v, I.z1 - 0.05, I.z1); }, scan);
   }
 
   /* ── Bodies for the scanners ─────────────────────────────────────── */
