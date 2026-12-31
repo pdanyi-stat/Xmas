@@ -6,10 +6,10 @@
    her, so the two rooms are never drawn together: from then on everything here lives in a scene of its own.
    All light is painted into the colours, once for day and once for night, so no lamp is ever computed. */
 import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
-import { folk as makeFolk } from './amphibian-folk.js?v=33';
+import { folk as makeFolk } from './amphibian-folk.js?v=34';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=36';
-import { care as makeCare } from './amphibian-care.js?v=49';
+import { care as makeCare } from './amphibian-care.js?v=50';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=33';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=33';
