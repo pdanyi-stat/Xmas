@@ -1,0 +1,17 @@
+{
+  "name": "Herpetarium walk-around",
+  "short_name": "Herpetarium",
+  "description": "A walk through the Herpetarium, its animals and the keepers' rooms.",
+  "start_url": "/Xmas/",
+  "scope": "/Xmas/",
+  "id": "/Xmas/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#262e36",
+  "theme_color": "#262e36",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
