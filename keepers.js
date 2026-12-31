@@ -8,7 +8,7 @@
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=17';
-import { cellar } from './keepers-cellar.js?v=16';
+import { cellar } from './keepers-cellar.js?v=17';
 import { props } from './keepers-props.js?v=1';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
 const clinic = (await import('./keepers-clinic.js?v=43').catch(() => null))?.clinic || null;
