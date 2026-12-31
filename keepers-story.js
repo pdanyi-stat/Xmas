@@ -5,6 +5,7 @@
    the next one; everything else in the clinic stays free to use.
    What is kept: rows in the clinic's own list, [time, words, 1, 1]. Nothing else is touched.
    ════════════════════════════════════════════════════════════════════ */
+import { bedKit } from './house-bed.js?v=1';
 export const DAYS = [['open', 'name', 'xray', 'tape', 'nap', 'check', 'foot'], ['walk', 'wrap'], ['scan', 'measure', 'rest'], ['wheels', 'ride']];
 /** The trial link can start on a later day: &day=2 to 5. */
 export function skipTo(S, c) { const day = +new URLSearchParams(location.search).get('day'); if (c.trial === 'clinic' && day > 1) { S.name ||= 'Pumpkin'; for (let i = 0; i < Math.min(4, day - 1); i++) DAYS[i].forEach(d => S.done.add(d)); S.day = Math.min(4, day - 1); S.made.foot ||= ['paw', 0]; if (S.day > 3) { S.made.cart ||= ['flower', 3]; keep(S); } } return S; }
@@ -28,7 +29,7 @@ export function story(k) {
   function guide() { const s = at(); if (wait > 0 || XR.pause > 0) return null; if (over && S.day < 3) return [`Day ${S.day + 1} is done. ` + DONE[S.day](), 'Next day', () => ride('pen', k.sleep)]; if (S.day > 3) return S.party <= 0 || !S.party ? ['Tomorrow the first sick animal needs you. Ready for a new day?', 'Next day', k.sleep] : S.party > 0 ? [`${Name()} is your house turtle now! It comes along with you, and sleeps here at night.`, 'New wheels', () => walkTo(k.shop().stand()), false] : null; return s ? GUIDE[s]() : null; }
   function done(step) { if (at() !== step) return; S.done.add(step); note('did ' + step); wait = 2.6; if (!at()) { over = true; S.left = false; if (S.day === 3) { over = false; S.day = 4; S.party = 16; } } api.changed?.(step); }
   /** She came in. After a finished day this is the next one. */
-  function came() { if (over && S.left) { S.day++; over = false; told = ''; dress(); if (S.day === 2) { ride('pen'); turtle.T.calm = true; } c.chime([523, 659, 784]); } S.left = false; wait = 1.2; }
+  function came() { if (BED.on && !eve()) bedOver(); if (over && S.left) { S.day++; over = false; told = ''; dress(); if (S.day === 2) { ride('pen'); turtle.T.calm = true; } c.chime([523, 659, 784]); } S.left = false; wait = 1.2; }
   const went = () => { S.left = true; };
 
   /* ── Things in the room ──────────────────────────────────────────── */
@@ -76,8 +77,41 @@ export function story(k) {
   { const { x, z, yaw } = k.nest.LOG; PLACE.log = { x: x + Math.sin(yaw) * 0.17, z: z + Math.cos(yaw) * 0.17, y: PEN.y + 0.004, yaw, room: 0 }; }
   function nap() { ride('log', () => { NAP.t = 7; turtle.T.calm = true; say(S.day ? `Sleep well, ${S.name}. Tomorrow is wheel day.` : 'A real turtle bone needs 2 to 18 months to heal. Here, one nap will do it!'); }); walkTo({ x: 18.1, z: PEN.z1 + 0.56, yaw: 0, pitch: -0.8 }); }
 
+  /* ── Bedtime ─────────────────────────────────────────────────────────
+     From six in the evening gold rings glow over the log in the pen. A tap on it, and the house
+     turtle is carried to the exam table: wheels off, its little printed foot on, a cozy wrap
+     tucked round the shell. Then the little cart takes it to the pen, and it crawls to its log and backs in to sleep.
+     A tap on the log wakes it again. Nothing is kept: a new visit by day starts as always. */
+  const BED = { on: '', kit: null, parked: null, k: 0, q: 0 }, eve = () => !!c.evening?.() || /[?&]bed\b/.test(location.search), LOGC = V(k.nest.LOG.x, PEN.y + 0.17, k.nest.LOG.z), PILE = { x: TABLE.x - 0.4, z: TABLE.z + 0.14, yaw: 0.32 };
+  const watch = () => ({ x: 18.1, z: PEN.z1 + 0.56, yaw: 0, pitch: -0.8 });
+  function bedKitNow() {
+    if (BED.kit) return BED.kit; const B = BED.kit = bedKit(THREE, turtle), body = turtle.body, cart = turtle.gear.cart, m = new THREE.Matrix4(), over = V(0, 0, 0); B.pile.position.set(PILE.x, TABLE.y, PILE.z); B.pile.rotation.y = PILE.yaw; ward.add(B.pile); B.rings.forEach(r => ward.add(r));
+    return Object.assign(B, { high: B.HIGH, spot: { x: TABLE.x - 0.42, z: TABLE.z - 0.13 }, get foot() { return !!S.made.foot && S.done.has('foot'); },
+      /* Where the folded wrap is on its way from its place on the table to just above the shell. */
+      at(q) { body.updateWorldMatrix(true, false); over.set(0, B.HIGH - 0.6, 0).applyMatrix4(body.matrixWorld); const u = Math.min(1, q / 0.72), e = ease(u); return V(lerp(PILE.x, over.x, e), lerp(TABLE.y, over.y, e) + 0.05 * Math.sin(Math.PI * u), lerp(PILE.z, over.z, e)); },
+      bring(q) { const u = Math.min(1, q / 0.72), open = clamp((q - 0.72) / 0.28, 0, 1), p = B.at(q); B.pile.visible = q < 0.72; B.pile.position.copy(p); B.pile.rotation.y = lerp(PILE.yaw, R.yaw + Math.PI / 2, ease(u)); B.pile.scale.set(0.01, 0.01 * lerp(1, 0.4, clamp((u - 0.7) / 0.3, 0, 1)), 0.01); B.wrap.visible = q >= 0.72; if (B.wrap.visible) B.set(0, open); if (q <= 0) { B.pile.position.set(PILE.x, TABLE.y, PILE.z); B.pile.rotation.y = PILE.yaw; } },
+      tuck(q) { B.wrap.visible = true; B.pile.visible = false; B.set(q, 1); },
+      /* The wheels stay on the table: the very cart, where it was rolled back to. */
+      park() { cart.updateWorldMatrix(true, false); ward.updateWorldMatrix(true, false); const P = BED.parked = cart.clone(true); m.copy(ward.matrixWorld).invert().multiply(cart.matrixWorld).decompose(P.position, P.quaternion, P.scale); P.position.y = TABLE.y + 0.003; ward.add(P); cart.visible = false; turtle.T.cartOff.set(0, 0, 0); },
+      unpark() { if (BED.parked) ward.remove(BED.parked); BED.parked = null; cart.visible = true; } });
+  }
+  const bedOk = () => S.day > 3 && eve() && !BED.on && !R.path && !R.turn && !k.hands.busy && !NAP.t && !(S.party > 0) && !(FW.eat > 0) && k.calm();
+  function toBed() { const B = bedKitNow(); BED.on = 'go'; FW.list = null; turtle.T.calm = true; walkTo(atTable()); ride('table', () => k.hands.bedtime(atTable, B, () => { BED.on = 'pen'; walkTo(watch()); ride('log', () => { BED.on = 'sleep'; BED.q = 0; turtle.T.calm = true; c.chime([784, 659, 523]); say(`Good night, ${Name()}.`); }); })); }
+  function wake() { BED.on = 'wake'; c.sound('tap'); walkTo(watch()); }
+  function bedTap(ray, onTurtle) {
+    if (S.day < 4) return false; const hit = near(ray, LOGC, 0.25) || BED.on && onTurtle; if (!hit) return false; if (BED.on === 'sleep') { wake(); return true; } if (BED.on) return true; if (!bedOk()) return false;
+    if (R.follow && !T.near) { say(`${Name()} is not here. Bring it along first.`); return true; } toBed(); return true;
+  }
+  /** Daylight again, and nobody saw: it is up, on its wheels, as on every morning. */
+  function bedOver() { const B = BED.kit, t = turtle.T; if (!BED.on || !B) return; k.hands.stop(); B.unpark(); B.wrap.visible = false; B.bring(0); B.pile.visible = true; B.pile.scale.setScalar(0.01); BED.on = ''; BED.q = 0; R.walk = null; t.sleep = 0; t.calm = false; t.rise = 0; t.cartOff.set(0, 0, 0); turtle.gear.cart.rotation.y = 0; t.footOff.set(0, 0, 0); turtle.webCut.value = 2; k.dusk(0); zzz.forEach(z => { z.visible = false; }); if (R.at !== 'pen' && !R.path) { const p = PLACE.pen; R.at = 'pen'; G.position.set(p.x, p.y, p.z); R.yaw = p.yaw; turtle.face(p.yaw); } dress(); }
+  function bedStep(dt) {
+    if (S.day < 4) return; const B = bedKitNow(), t = turtle.T, p = G.position; BED.k += ((bedOk() ? 1 : 0) - BED.k) * (1 - Math.exp(-dt * 3)); B.glow(LOGC, clock, BED.k);
+    if (BED.on === 'sleep' || BED.on === 'wake') { const up = BED.on === 'wake'; BED.q = clamp(BED.q + (up ? -dt / 1.2 : dt / 1.6), 0, 1); const q = ease(BED.q); t.sleep = q; t.speed = 0; k.dusk(0.5 * q); zzz.forEach((z, i) => { const r = (clock * 0.4 + i / 3) % 1; z.visible = q > 0.6; z.position.set(p.x - 0.03 + 0.06 * r + 0.02 * Math.sin(clock * 2 + i), p.y + 0.16 + 0.2 * r, p.z + 0.16); z.scale.setScalar(0.03 + 0.03 * r); z.material.opacity = Math.sin(Math.PI * r); });
+      if (up && BED.q <= 0) { t.sleep = 0; k.dusk(0); zzz.forEach(z => { z.visible = false; }); turtle.act('yawn'); t.calm = false; BED.on = 'off'; walkTo(atTable()); ride('table', () => k.hands.morning(atTable, B, () => { BED.on = ''; dress(); FW.next = 3; ride('floor'); })); } }
+  }
+
   /* ── What it wears ───────────────────────────────────────────────── */
-  function dress() { const g = turtle.gear, col = k.colors; for (const w of ['foot', 'cart']) if (S.made[w]) turtle.wear(w, S.made[w][0], S.made[w].slice(1).map(i => col()[i]?.[1] || '#ff8a4c')); const foot = S.done.has('foot'), cart = S.done.has('wheels'); g.tape.visible = S.done.has('tape') && !foot; if (S.tape) turtle.tapeMat.color.set(S.tape); turtle.sock.userData.on = foot; g.foot.visible = foot && !cart; g.cart.visible = cart; if (S.wrap) turtle.band(S.wrap); XR.found = S.done.has('xray'); k.bodyIs(!S.done.has('nap') ? 'hurt' : S.day < 2 ? 'healing' : 'healed'); }
+  function dress() { const g = turtle.gear, col = k.colors; for (const w of ['foot', 'cart']) if (S.made[w]) turtle.wear(w, S.made[w][0], S.made[w].slice(1).map(i => col()[i]?.[1] || '#ff8a4c')); const foot = S.done.has('foot'), cart = S.done.has('wheels') && !BED.parked; g.tape.visible = S.done.has('tape') && !foot; if (S.tape) turtle.tapeMat.color.set(S.tape); turtle.sock.userData.on = foot; g.foot.visible = foot && !cart; g.cart.visible = cart; if (S.wrap) turtle.band(S.wrap); XR.found = S.done.has('xray'); k.bodyIs(!S.done.has('nap') ? 'hurt' : S.day < 2 ? 'healing' : 'healed'); }
   function made(what, style, ...l) { S.made[what] = [style, ...l]; if (what === 'cart') keep(S); note(`made ${what} ${style} ${l.join(' ')}`); if (what === 'foot') done('foot'); else done('wheels'); }
   function start() { drawSign(); dress(); if (at() === 'open' || at() === 'name') { const p = PLACE.crate; R.at = 'crate'; G.position.set(p.x, p.y, p.z - p.back); R.yaw = p.yaw; turtle.face(p.yaw); turtle.T.calm = true; if (at() === 'name') { crate.open = true; crate.k = 1; } } else { crate.open = true; crate.k = 1; crate.aside = 1; } place(); }
   function place() { const e = ease(clamp(crate.aside, 0, 1)), p = PLACE.crate; crate.G.position.set(lerp(p.x, SIDE.x, e), lerp(p.y - 0.012, SIDE.y, e) + 0.35 * Math.sin(Math.PI * e), lerp(p.z, SIDE.z, e)); crate.lid.rotation.x = -2.0 * ease(crate.k) * (1 - e); }
@@ -88,6 +122,7 @@ export function story(k) {
   function tap(ray, onTurtle) {
     const s = at(); if (signHit(ray) && S.name) { by({ x: signM.position.x, z: PEN.z1 + 1.1, yaw: 0, pitch: -0.7 }, askName); return true; }
     if (s === 'open' && (onTurtle || near(ray, wv.copy(crate.G.position).setY(crate.G.position.y + 0.1), 0.26))) { openIt(); return true; }
+    if (bedTap(ray, onTurtle)) return true;
     if (!onTurtle || R.path) return false; if (s === 'name') { by({ x: 17.95, z: PEN.z1 + 0.6, yaw: 0, pitch: -0.7 }, askName); return true; } if (s === 'nap' || s === 'rest') { if (!NAP.t) nap(); return true; } if (s === 'walk' && !FW.list) { testWalk(); return true; } if (s === 'measure' && !M.on) { measureOn(); return true; } if (s === 'ride' && !FW.list) { firstRide(); return true; } return false;
   }
   const openIt = () => by(crateSpot, () => { if (crate.open) return; crate.open = true; c.sound('click'); c.sound('rustle'); turtle.act('peekaboo'); done('open'); say('Oh! Two bright eyes look up at you.'); wait = 3.6; });
@@ -113,7 +148,8 @@ export function story(k) {
     if (NAP.t > 0) { const u = NAP.t -= dt, q = clamp((7 - u) / 1.2, 0, 1) * clamp((u - 0.6) / 0.8, 0, 1); turtle.T.sleep = q; k.dusk(0.55 * q); zzz.forEach((z, i) => { const r = (clock * 0.45 + i / 3) % 1; z.visible = q > 0.5; z.position.set(G.position.x + 0.1 + 0.1 * r + 0.02 * Math.sin(clock * 2 + i), G.position.y + 0.12 + 0.24 * r, G.position.z + 0.06); z.scale.setScalar(0.03 + 0.035 * r); z.material.opacity = Math.sin(Math.PI * r); }); if (u <= 0) { NAP.t = 0; turtle.T.sleep = 0; k.dusk(0); zzz.forEach(z => { z.visible = false; }); turtle.act('yawn'); turtle.T.calm = false; R.at = 'pen'; R.wait = 1; R.walk = [G.position.x + Math.sin(R.yaw) * 0.4, G.position.z + Math.cos(R.yaw) * 0.4]; R.out = true; R.long = 9; c.chime([523, 659, 784]); const s = at(); done(s); if (s === 'nap') { k.bodyIs('healing'); XR.found = false; } } }
     if (M.on) { M.G.visible = true; M.dots.forEach((q, i) => { const e = M.k[i]; q.d.visible = i <= M.n; q.d.scale.setScalar(i === M.n ? 1 + 0.25 * Math.sin(clock * 6) : 0.7); q.L.visible = q.e.visible = e > 0 || i === M.n; q.L.scale.y = Math.max(0.001, e * q.long); q.L.visible = e > 0; q.e.scale.setScalar(i === M.n ? 1 + 0.25 * Math.sin(clock * 6) : 0.7); q.tag.visible = e === 1; if (i === M.n) q.d.visible = q.e.visible = false; }); if (M.n > 2 && M.k[2] === 1) { M.end = (M.end || 0) + dt; if (M.end > 1.8) { M.on = false; M.end = 0; M.G.visible = false; c.chime([659, 784, 988]); done('measure'); } } }
     if (R.at === 'floor' && !R.follow) { floorStep(dt); if (S.day === 1 && !FW.list && !R.path && at() !== 'walk' && at() !== 'wrap' && over && wait <= 0) ride('pen'); if (S.day > 3 && !FW.list) house(dt); } else FW.list = null;
-    if (S.day > 3 && R.at === 'pen' && !R.path && (FW.next = (FW.next ?? 4) - dt) < 0 && !k.night()) { ride('floor'); FW.next = 20; }
+    bedStep(dt);
+    if (S.day > 3 && R.at === 'pen' && !R.path && !BED.on && (FW.next = (FW.next ?? 4) - dt) < 0 && !k.night()) { ride('floor'); FW.next = 20; }
     if (S.day === 2 && s && R.at === 'pen') { R.walk = null; turtle.T.calm = true; }
   }
   /** In the clinic the house turtle rolls about, comes to look at her, and shows off. */
@@ -121,5 +157,5 @@ export function story(k) {
   /** Leaning in close: the crate and the name, the nap, the measuring. */
   function focus() { const p = G.position; if (R.at === 'table' && !R.path && /tape|wrap/.test(at()) && !(XR.pause > 0) && !k.hands.busy) { const a = atTable(); return { x: p.x + 0.16, y: p.y + 0.04, z: p.z, yaw: 0, w: 0.86, h: 0.5, from: a, eye: [p.x + 0.16, p.y + 0.42, p.z + 0.62 / Math.min(1, camera.aspect * 1.1)] }; } if (R.at === 'floor' && FW.list && !S.done.has('ride') && Math.abs(player.x - 16.7) < 0.3 && Math.abs(player.z + 7.5) < 0.3) { // along with the turtle, low over the floor
       const x = player.x - p.x, z = player.z + 0.5 - p.z, l = Math.hypot(x, z) || 1, far = (FW.eat > 0 ? 0.62 : 0.85) / Math.min(1, camera.aspect * 1.1), q = 0.06; const want = V(clamp(p.x + x / l * far, 14.8, 18.3), F + 0.42, Math.min(-7.3, p.z + z / l * far)); FW.eye = FW.eye ? FW.eye.lerp(want, q) : want; return { x: p.x, y: p.y + 0.05, z: p.z, yaw: player.yaw, w: 0.8, h: 0.6, from: player, eye: FW.eye.toArray(), slow: true }; } FW.eye = null; if (R.path) return null; if (M.on) return { ...measureView(), from: atTable() }; if (NAP.t > 0) return { x: p.x + 0.02, y: p.y + 0.08, z: p.z, yaw: 0, w: 0.4, h: 0.4, from: { x: 18.1, z: PEN.z1 + 0.56 }, eye: [p.x - 0.16, p.y + 0.17, p.z + 0.46 / Math.min(1, camera.aspect * 1.1)] }; if (R.at === 'crate' && crate.open) return { x: p.x, y: p.y + 0.09, z: p.z + 0.05, yaw: 0, w: 0.4, h: 0.4, from: { x: 17.95, z: PEN.z1 + 0.6 }, eye: [p.x + 0.1, p.y + 0.36, p.z + 0.5 / Math.min(1, camera.aspect * 1.1)] }; return null; }
-  const api = { guide, uncrate, atTable, go: () => measureOn(false), firstRide, S, at, done, came, went, tap, pick, step, start, focus, made, name: who, Name, dress, M, NAP, FW, crate, askName, can: w => S.done.has(w === 'foot' ? 'foot' : 'wheels') || at() === (w === 'foot' ? 'foot' : 'wheels'), get free() { return S.day > 3; }, get over() { return over; } }; return api;
+  const api = { guide, uncrate, atTable, go: () => measureOn(false), firstRide, S, at, done, came, went, tap, pick, step, start, focus, made, name: who, Name, dress, M, NAP, FW, BED, LOG: k.nest.LOG, toBed, wake, bedOver, crate, askName, can: w => S.done.has(w === 'foot' ? 'foot' : 'wheels') || at() === (w === 'foot' ? 'foot' : 'wheels'), get free() { return S.day > 3; }, get over() { return over; } }; return api;
 }
