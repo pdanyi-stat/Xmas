@@ -30,11 +30,11 @@ export function props(k) {
   const cyl = (m, hex, r0, r1, h, x, y, z, seg = 16, turn = null) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg); if (turn) g.rotateX(turn[0]).rotateY(turn[1] || 0).rotateZ(turn[2] || 0); P(m, hex, g, x, y, z); };
   const tube = (m, hex, pts, r, seg = 14, rad = 8) => P(m, hex, limb(pts, typeof r === 'function' ? r : () => r, seg, rad));
   /** A soft shape from rings one above the other: [y, half width, half depth, middle x, middle z]. power 2 is an ellipse, more is boxier; fold makes hanging cloth wavy toward the last ring. */
-  function loft(rings, n = 22, power = 2.5, fold = 0, waves = 7, caps = true) {
+  function loft(rings, n = 22, power = 2.5, fold = 0, waves = 7, caps = true, inside = false) {
     const pos = [], idx = [], R = rings.length; for (let j = 0; j < R; j++) { const [y, rx, rz, cx = 0, cz = 0] = rings[j], f = fold * j / (R - 1); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), w = 1 + f * Math.sin(a * waves + j * 0.7); pos.push(cx + rx * w * Math.sign(ca) * Math.abs(ca) ** (2 / power), y, cz + rz * w * Math.sign(sa) * Math.abs(sa) ** (2 / power)); } }
     for (let j = 0; j < R - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, d = a + n, e = b + n; idx.push(a, b, d, b, e, d); }
     if (caps) for (const j of [0, R - 1]) { const o = pos.length / 3, [y, , , cx = 0, cz = 0] = rings[j]; pos.push(cx, y, cz); for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; j ? idx.push(o, b, a) : idx.push(o, a, b); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.attributes.position, nrm = g.attributes.normal; let flip = 0; for (let i = 0; i < n; i++) flip += (q.getX(i) - (rings[0][3] || 0)) * nrm.getX(i) + (q.getZ(i) - (rings[0][4] || 0)) * nrm.getZ(i); if (flip < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } g.computeVertexNormals(); } return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.attributes.position, nrm = g.attributes.normal; let flip = 0; for (let i = 0; i < n; i++) flip += (q.getX(i) - (rings[0][3] || 0)) * nrm.getX(i) + (q.getZ(i) - (rings[0][4] || 0)) * nrm.getZ(i); if (flip < 0 !== inside) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } g.computeVertexNormals(); } return g;
   }
   const words = (g, t, w, size, weight = 700) => { let q = size; do g.font = `${weight} ${q}px ${FF}`; while (g.measureText(t).width > w && --q > 9); return q; };
   const label = (G, pic, w, h, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), pic.m); m.rotation.set(rx, ry, 0, 'YXZ'); m.position.set(x, y, z); G.add(m); return m; };
@@ -105,6 +105,27 @@ export function props(k) {
   };
   function bale(G) { G.add(one(() => { rb(ROUGH, '#d3bb5e', -0.085, 0.085, 0, 0.17, -0.14, 0.14, 0.014); for (const z of [-0.07, 0.07]) { bx(PAINT, '#7a5a2a', -0.0865, 0.0865, -0.0005, 0.1715, z - 0.004, z + 0.004); } let q = 7; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const side = i % 3, a = R() - 0.5, b = R() - 0.5, l = 0.04 + R() * 0.05, g = new THREE.CylinderGeometry(0.0014, 0.0014, l, 3); if (side === 0) P(ROUGH, '#e6d27c', g.rotateX(Math.PI / 2 + b * 0.5).rotateY(a), a * 0.15, 0.1715, b * 0.25); else P(ROUGH, i % 2 ? '#e6d27c' : '#b79a4c', g.rotateZ(a * 1.2), (side === 1 ? 1 : -1) * 0.0862, 0.085 + b * 0.13, a * 0.24); } })); }
   function aidKit(G) { G.add(one(() => { rb(PAINT, '#f4f3ee', -0.15, 0.15, 0, 0.21, -0.045, 0.045, 0.014); bx(PAINT, '#c9c8c2', -0.151, 0.151, 0.1, 0.104, -0.046, 0.046); bx(PAINT, '#2e9a57', -0.018, 0.018, 0.05, 0.16, 0.0455, 0.0475); bx(PAINT, '#2e9a57', -0.055, 0.055, 0.087, 0.123, 0.0455, 0.0475); for (const x of [-0.1, 0.1]) rb(METAL, '#c9cdd0', x - 0.014, x + 0.014, 0.085, 0.12, 0.0445, 0.05, 0.003); tube(PAINT, '#2e9a57', [[-0.05, 0.208, 0], [-0.045, 0.232, 0], [0.045, 0.232, 0], [0.05, 0.208, 0]], 0.007, 12, 6); })); }
+  /** A step bin: a tapered body on a foot ring, a domed lid on a steel hinge band, a pedal, and the edge of its bag. r0: foot, r1: rim. */
+  const bin = (r0, r1, h, body = '#30363b', lid = '#3d444a') => G => { G.add(one(() => {
+    lat(PAINT, body, [[0.001, 0.012], [r0 - 0.012, 0.012], [r0 - 0.004, 0.02], [r1 - 0.004, h - 0.1], [r1, h - 0.085], [r1, h - 0.07], [r1 - 0.012, h - 0.07], [0.001, h - 0.07]], 0, 0, 0, 30);
+    lat(PAINT, '#1b1c1e', [[r0 - 0.03, 0], [r0 + 0.004, 0], [r0 + 0.006, 0.018], [r0 - 0.004, 0.026], [r0 - 0.03, 0.026]], 0, 0, 0, 30);
+    lat(CLOTH, '#e8ebe6', [[r1 - 0.004, h - 0.075], [r1 + 0.006, h - 0.07], [r1 + 0.008, h - 0.1], [r1 + 0.002, h - 0.125], [r1 - 0.004, h - 0.11]], 0, 0, 0, 30);
+    lat(PAINT, lid, [[r1 + 0.006, h - 0.07], [r1 + 0.008, h - 0.05], [r1 - 0.01, h - 0.03], [r1 * 0.72, h - 0.008], [r1 * 0.35, h], [0.001, h + 0.001]], 0, 0, 0, 30);
+    lat(METAL, '#b8bcc0', [[r1 * 0.3, h - 0.0005], [r1 * 0.3, h + 0.004], [0.001, h + 0.005]], 0, 0, 0, 20);
+    rb(METAL, '#9ea3a8', -0.07, 0.07, h - 0.11, h - 0.05, -r1 - 0.012, -r1 + 0.006, 0.004); tube(METAL, '#9ea3a8', [[0, h - 0.09, -r1 - 0.006], [0, 0.06, -r0 - 0.012], [0, 0.03, -r0 + 0.02]], 0.005, 10, 6);
+    rb(METAL, '#b8bcc0', -0.06, 0.06, 0.014, 0.03, r0 - 0.03, r0 + 0.085, 0.006); for (const x of [-0.045, -0.015, 0.015, 0.045]) bx(PAINT, '#1b1c1e', x - 0.006, x + 0.006, 0.03, 0.033, r0 + 0.01, r0 + 0.075);
+    for (const sgn of [-1, 1]) rb(PAINT, '#1b1c1e', sgn * (r1 - 0.012) - 0.012, sgn * (r1 - 0.012) + 0.012, h - 0.19, h - 0.15, -0.05, 0.05, 0.006);
+  })); };
+  /** A mop bucket on four little wheels, with its wringer and the mop standing in it. */
+  function mopBucket(G) { G.add(one(() => {
+    P(PAINT, '#e9b81c', loft([[0.05, 0.15, 0.2], [0.06, 0.158, 0.208], [0.33, 0.178, 0.228], [0.345, 0.186, 0.236], [0.35, 0.186, 0.236], [0.35, 0.17, 0.22]], 24, 4.5, 0, 7, false)); P(PAINT, '#e9b81c', loft([[0.05, 0.15, 0.2], [0.062, 0.15, 0.2]], 24, 4.5)); P(PAINT, '#b8900f', loft([[0.35, 0.17, 0.22], [0.07, 0.15, 0.2]], 24, 4.5, 0, 7, false, true)); P(PAINT, '#7d8f96', loft([[0.2, 0.163, 0.213], [0.203, 0.163, 0.213]], 24, 4.5));
+    for (const x of [-0.13, 0.13]) for (const z of [-0.17, 0.17]) { cyl(PAINT, '#1b1c1e', 0.028, 0.028, 0.02, x, 0.028, z, 12, [0, 0, Math.PI / 2]); bx(METAL, '#9ea3a8', x - 0.014, x + 0.014, 0.03, 0.058, z - 0.012, z + 0.012); }
+    for (const [x0, x1, z0, z1] of [[-0.15, 0.15, 0.03, 0.042], [-0.15, 0.15, 0.213, 0.225], [-0.15, -0.138, 0.03, 0.225], [0.138, 0.15, 0.03, 0.225]]) bx(PAINT, '#d1a416', x0, x1, 0.3, 0.44, z0, z1); bx(PAINT, '#8a6f0c', -0.14, 0.14, 0.3, 0.306, 0.04, 0.215); for (let i = 0; i < 6; i++) bx(PAINT, '#5e4b08', -0.12 + i * 0.045, -0.105 + i * 0.045, 0.306, 0.3065, 0.055, 0.2); for (let i = 0; i < 5; i++) bx(PAINT, '#8a6f0c', -0.11, 0.11, 0.33 + i * 0.02, 0.338 + i * 0.02, 0.0285, 0.0305);
+    tube(METAL, '#9ea3a8', [[0.16, 0.4, 0.13], [0.185, 0.52, 0.1], [0.19, 0.66, 0.06]], 0.009, 10, 8); P(PAINT, '#c5271d', new THREE.SphereGeometry(0.02, 10, 8), 0.19, 0.675, 0.056);
+    tube(METAL, '#8d949a', [[-0.186, 0.31, 0], [-0.215, 0.24, 0.09], [-0.2, 0.2, 0.19], [0, 0.185, 0.245], [0.2, 0.2, 0.19], [0.215, 0.24, 0.09], [0.186, 0.31, 0]], 0.005, 22, 6);
+    tube(ROUGH, '#a8793f', [[0.02, 0.2, -0.1], [-0.05, 0.8, -0.17], [-0.115, 1.42, -0.235]], 0.013, 8, 8); cyl(PAINT, '#3f7fb5', 0.03, 0.036, 0.06, 0.025, 0.2, -0.097, 10);
+    let q = 5; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = 0.045 + R() * 0.03; tube(CLOTH, i % 3 ? '#e8e3d2' : '#cfc8b2', [[0.025 + Math.cos(a) * 0.02, 0.19, -0.097 + Math.sin(a) * 0.02], [0.025 + Math.cos(a) * r, 0.13, -0.097 + Math.sin(a) * r], [0.025 + Math.cos(a) * (r + 0.01), 0.07 + R() * 0.03, -0.097 + Math.sin(a) * (r + 0.01)]], 0.009, 4, 5); }
+  })); }
   const broom = (head, hair) => G => { G.add(one(() => {
     cyl(ROUGH, '#a8793f', 0.012, 0.012, 1.25, 0, -0.55, 0, 10); P(ROUGH, '#a8793f', new THREE.SphereGeometry(0.0125, 10, 6), 0, 0.075, 0); cyl(METAL, '#b8bcc0', 0.0135, 0.0135, 0.05, 0, -1.13, 0, 10);
     rb(PAINT, head, -0.15, 0.15, -1.21, -1.155, -0.032, 0.032, 0.012); P(PAINT, head, new THREE.CylinderGeometry(0.02, 0.026, 0.05, 10), 0, -1.14, 0);
@@ -128,6 +149,10 @@ export function props(k) {
     sprayR: { name: 'spray bottle', make: spray('#b5302a', 'CLEANER'), r: 0.05, h: 0.24, tell: 'Cleaner for tables and bowls. It is rinsed off well, because animals lick everything.', hold: [0.16, -0.2, 0.5] },
     broomD: { name: 'broom', make: broom('#3a3f44', '#8d949a'), r: 0.22, h: 1.4, hangs: true, hook: true, tell: 'A soft broom. Spilled sand is swept up at once, so nobody slips near the vipers.', hold: [0.3, 0.6, 0.95] },
     broomR: { name: 'broom', make: broom('#b5302a', '#d3bb5e'), r: 0.22, h: 1.4, hangs: true, hook: true, tell: 'The red broom is only for this room. Each room has its own, so germs stay put.', hold: [0.3, 0.6, 0.95] },
+    binK: { name: 'bin', make: bin(0.24, 0.3, 0.78), r: 0.32, h: 0.78, tell: '', hold: [0, 0, 1] },
+    binV: { name: 'bin', make: bin(0.2, 0.245, 0.63), r: 0.26, h: 0.63, tell: '', hold: [0, 0, 1] },
+    bootsB: { name: 'rubber boots', make: boots('#24282c', '#4a5157'), r: 0.14, h: 0.35, tell: '', hold: [0, 0, 1] },
+    mop: { name: 'mop bucket', make: mopBucket, r: 0.26, h: 1.4, tell: '', hold: [0, 0, 1] },
     bale: { name: 'hay bale', make: bale, r: 0.15, h: 0.17, tell: 'A small bale of hay. It smells like summer, and tortoises love it.', hold: [0.2, -0.26, 0.66] },
     aid: { name: 'first-aid kit', make: aidKit, r: 0.16, h: 0.21, peg: [0, -0.2, 0.012, 0], wall: true, tell: 'The first-aid kit: plasters and bandages for people. The animals have their own vet.', hold: [0.2, -0.26, 0.66] },
   };
@@ -156,7 +181,7 @@ export function props(k) {
   function put1(where, kind, rest, o = {}) {
     const R = ROOMS[where], def = KINDS[kind], G = new THREE.Group(); KITLIT = R.kit; def.make(G); KITLIT = false; const blob = new THREE.Mesh(new THREE.PlaneGeometry(def.r * 3, def.r * 3).rotateX(-Math.PI / 2), shade); blob.position.y = 0.004; blob.renderOrder = 1; G.add(blob);
     G.updateWorldMatrix(false, true); const lb = new THREE.Box3(); for (const m of G.children) if (m !== blob) lb.expandByObject(m);
-    const p = { where, kind, def, G, blob, lb, rest, state: 'rest', t: 0, a: null, told: -99, tell: o.tell || def.tell }; R.root.add(G); LIST.push(p); settle(p, rest); return p;
+    const p = { where, kind, def, G, blob, lb, fixed: !!o.fixed, rest, state: 'rest', t: 0, a: null, told: -99, tell: o.tell || def.tell }; R.root.add(G); LIST.push(p); settle(p, rest); return p;
   }
   /** It stands in its place: the peg is taken, its shadow lies under it only on a floor or a shelf. */
   function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs; p.state = 'rest'; }
@@ -190,7 +215,7 @@ export function props(k) {
   function tap(ray, where, far = 99) {
     if (!ROOMS[where]) return false;
     if (held) { const p = held; if (p.where !== where) { back(p, true); return false; } if (p.state !== 'held') return true; if (touch(ray, p, 0.012) < 99) { back(p); c.sound('tap'); return true; } const rest = placeAt(ray, p); if (rest?.no) { c.say(rest.no); return true; } if (rest) { setDown(p, rest); return true; } back(p); return false; }
-    let best = null, d = far; for (const p of LIST) { if (p.where !== where || p.state !== 'rest') continue; const m = touch(ray, p, 0.03); if (m < d) { d = m; best = p; } }
+    let best = null, d = far; for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed) continue; const m = touch(ray, p, 0.03); if (m < d) { d = m; best = p; } }
     if (!best) return false; take(best); return true;
   }
   /** Where the thing in her hand floats: low in her view, to the right, nearer when a wall is close. */
@@ -208,7 +233,7 @@ export function props(k) {
   }
   function step(dt, where) {
     clock += dt; if (held && held.where !== where) back(held, true);
-    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * 14); p.G.position.x += (p.rest.x - p.G.position.x) * f; p.G.position.z += (p.rest.z - p.G.position.z) * f; if (p.slide <= 0) p.G.position.set(p.rest.x, p.G.position.y, p.rest.z); } }
+    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * 14); p.G.position.x += (p.rest.x - p.G.position.x) * f; p.G.position.z += (p.rest.z - p.G.position.z) * f; if (p.slide <= 0) p.G.position.set(p.rest.x, p.G.position.y, p.rest.z); } }
     for (const p of LIST) { if (p.state === 'rest') continue;
       if (p.where !== where) { if (p.state === 'down') settle(p, p.to); continue; }
       if (p.state === 'lift') { p.t = Math.min(1, p.t + dt / 0.55); const e = S(p.t, 0, 1); handAt(p, H); p.G.position.lerpVectors(p.a.pos, H.pos, e); p.G.position.y += 0.06 * Math.sin(Math.PI * e); p.G.quaternion.slerpQuaternions(p.a.rot, H.rot, e); if (p.t >= 1) p.state = 'held'; }
