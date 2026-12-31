@@ -6,7 +6,7 @@
    ════════════════════════════════════════════════════════════════════ */
 export function newcomers(THREE, A, c, folk) {
   const { V, tube, ball, spine, foot, mirror, Body, skull } = A, { clamp, lerp, smoothstep: S } = THREE.MathUtils, UP = V(0, 1, 0), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
-  let now = null;      // the one on the table
+  let lying = null, now = null;      // the one on the table
   const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), turn = (x = 0, y = 0, z = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
   /** The painter of the big window's two guests, on a stage of its own: nothing here is in the amphibian room. */
   function painter() { const F = folk(); return c.amph().guestsOf({ room: new THREE.Group(), FL: 0, ZS: 0, F, day: { value: 1 }, time: { value: 0 }, night: () => !!now?.asleep, parts: {}, kinds: {}, add() {}, rnd: F.rnd }); }
@@ -32,8 +32,10 @@ export function newcomers(THREE, A, c, folk) {
     api.step(0.01); return api;
   }
   /** Inside the iguana: worked out from where every joint lies now. eggs: how many are on the way. */
+  /** One that only lies there to be pictured, for the scan wall: it never takes the place of the animal on the table. */
+  function apart() { const was = now, one = iguana(); now = was; return one; }
   function iguanaBody({ eggs = 0 } = {}) {
-    const B = new Body(), pin = B.pins, { I, W, at1 } = now, { iw, iu, id, LONG } = W.form, k = 100 * IS, on = (s, a = 0, b = 0) => { const p = at1(s), f = at1(Math.max(0, s - 0.02)).sub(at1(s + 0.02)).normalize(), x = V(0, 0, 0).crossVectors(UP, f).normalize(), y = V(0, 0, 0).crossVectors(f, x); return p.addScaledVector(x, a * iw(s) * IS).addScaledVector(y, (b > 0 ? b * iu(s) : b * id(s)) * IS).multiplyScalar(100); }, line = (s0, s1, n, a, b) => Array.from({ length: n + 1 }, (_, i) => on(lerp(s0, s1, i / n), a, b));
+    const B = new Body(), pin = B.pins, { I, W, at1 } = now?.at1 ? now : lying ||= apart(), { iw, iu, id, LONG } = W.form, k = 100 * IS, on = (s, a = 0, b = 0) => { const p = at1(s), f = at1(Math.max(0, s - 0.02)).sub(at1(s + 0.02)).normalize(), x = V(0, 0, 0).crossVectors(UP, f).normalize(), y = V(0, 0, 0).crossVectors(f, x); return p.addScaledVector(x, a * iw(s) * IS).addScaledVector(y, (b > 0 ? b * iu(s) : b * id(s)) * IS).multiplyScalar(100); }, line = (s0, s1, n, a, b) => Array.from({ length: n + 1 }, (_, i) => on(lerp(s0, s1, i / n), a, b));
     B.add(tube(line(0.002, LONG - 0.01, 110, 0, 0.02), t => Math.max(0.12, iw(lerp(0.002, LONG - 0.01, t)) * k), 190, 22, 0.9), 'flesh');
     // Backbone from neck to tail tip, ribs, breastbone
     spine(B, line(0.1, 0.4, 24, 0, 0.42), 25, 0.27, { wing: 1.6, crest: 1.5 }); spine(B, line(0.4, LONG - 0.03, 60, 0, 0.12), 50, 0.23, { wing: 1.9, crest: 1.2, slim: t => 1 - 0.8 * t });
@@ -51,7 +53,7 @@ export function newcomers(THREE, A, c, folk) {
     // Soft parts
     pin.heart = on(0.2, 0, -0.4).toArray(); B.add(ball(...pin.heart, 0.85, 0.75, 1.05), 'heart', { part: 1 }); mirror(o => B.add(tube([on(0.19, o * 0.35, 0.2), on(0.23, o * 0.45, 0.3), on(0.275, o * 0.4, 0.35)], t => 0.4 + 1.0 * Math.sin(Math.PI * clamp(t * 0.9 + 0.05, 0, 1)), 16, 12), 'lung')); B.add(ball(...on(0.245, 0.1, -0.35).toArray(), 2.7, 1.2, 1.9), 'liver'); pin.belly = on(0.315, 0, -0.1).toArray();
     if (!eggs) for (let i = 0; i < 8; i++) B.add(ball(...on(0.275 + 0.013 * i, i % 2 ? 0.35 : -0.35, -0.3 + 0.2 * (i % 3)).toArray(), 1.4, 1.2, 1.3, { n: 12, m: 8 }), 'gut'); else {
-      const at = []; for (let i = 0; i < eggs; i++) { const row = Math.floor(i / 3), col = i % 3 - 1, p = on(0.268 + 0.03 * row + 0.008 * Math.sin(i * 5), col * 0.52 + 0.08 * Math.sin(i * 3.1), -0.24 + 0.2 * Math.cos(i * 2.3)), g = q => ball(0, 0, 0, 1.12 * q, 1.0 * q, 1.62 * q, { n: 22, m: 15, turn: [0.1 * Math.sin(i * 7), 0.35 * Math.sin(i * 4.7), 0] }).translate(p.x, p.y, p.z); B.add(g(1), null, { kind: 0, w: [3.4, -0.3, 0.9, 0.6] }); B.add(g(0.9), null, { kind: 0, w: [-2.7, 0.5, -1, -0.5] }); at.push(p.toArray()); } pin.spots = at; pin.hurt = at[eggs >> 1]; }
+      const at = []; for (let i = 0; i < eggs; i++) { const row = Math.floor(i / 3), col = i % 3 - 1, p = on(0.268 + 0.03 * row + 0.008 * Math.sin(i * 5), col * 0.52 + 0.08 * Math.sin(i * 3.1), -0.24 + 0.2 * Math.cos(i * 2.3)), g = q => ball(0, 0, 0, 1.12 * q, 1.0 * q, 1.62 * q, { n: 22, m: 15, turn: [0.1 * Math.sin(i * 7), 0.35 * Math.sin(i * 4.7), 0] }).translate(p.x, p.y, p.z); B.add(g(1), null, { kind: 0, w: [3.0, -0.3, 0.9, 0.6] }); B.add(g(0.9), null, { kind: 0, w: [-2.4, 0.5, -1, -0.5] }); at.push(p.toArray()); } pin.spots = at; pin.hurt = at[eggs >> 1]; }
     return Object.assign(B, { k: 1 });
   }
 
@@ -77,7 +79,7 @@ export function newcomers(THREE, A, c, folk) {
   }
   /** Inside a swimming turtle. o.lung: one lung is gray and heavy; o.eggs: round eggs on the way. kind: 'pig' or 'soft'. */
   function swimmer(kind, { lung = 0, eggs = 0 } = {}) {
-    const p = kind === 'pig', B = A.turtle({ form: p ? { a: 10.4, b: 8.5, h: 7.4, r: 2.3, back: 0.06 } : { a: 11.2, b: 9.3, h: 5.4, r: 1.5, flare: 0.1, back: 0.04 }, neck: p ? 0.75 : 1, well: true, lung, swim: p ? 2.1 : 1.35 }), F = B.form, pin = B.pins;
+    const p = kind === 'pig', B = A.turtle({ form: p ? { a: 10.4, b: 8.5, h: 7.4, r: 2.3, back: 0.06 } : { a: 11.2, b: 9.3, h: 5.4, r: 1.5, flare: 0.1, back: 0.04 }, neck: p ? 0.75 : 1, well: true, lung, hinge: null, ...(p ? { bare: true, claws: 2, toes: [3, 3, 4, 4, 4] } : { bare: true, soft: true, claws: 3, toes: [3, 4, 4, 6, 5] }), swim: p ? 2.1 : 1.35 }), F = B.form, pin = B.pins;
     if (lung) { const [x, y, z] = pin.lung; B.add(ball(x, y - (p ? 0.4 : 0.15), z - 0.2, F.b * 0.34, F.h * 0.3, F.a * 0.5, { n: 26, m: 18, f: v => { v.multiplyScalar(1 + 0.05 * Math.sin(v.x * 1.7 + 1) * Math.cos(v.z * 1.3)); } }), null, { kind: 1, w: [0.62, 0.8, -0.4, 0] }); for (const [a, b, r] of [[0, 0, 1], [0.5, -1.9, 0.8], [-0.4, 1.8, 0.75], [0.7, 0.9, 0.7]]) B.add(ball(x + a, y - (p ? 0.4 : 0.15), z + b, 1.5 * r, p ? 1.25 : 0.75, 1.7 * r, { n: 18, m: 13, f: v => { v.multiplyScalar(1 + 0.08 * Math.sin(v.x * 2 + a * 9) * Math.cos(v.z * 2.3)); } }), null, { kind: 1, w: [0.16, 0.2, -0.2, 0] }); pin.hurt = pin.lung; pin.spots = [[x, y, z], [x, y, z - 2], [x, y, z + 2]]; }
     if (eggs) { const at = []; for (let i = 0; i < eggs; i++) { const a = i * 2.4, r = Math.sqrt((i + 0.5) / eggs), q = [F.b * 0.56 * r * Math.cos(a), F.r + 0.25 + 0.75 * (i % 2), -F.a * 0.18 + F.a * 0.36 * r * Math.sin(a)]; B.add(ball(...q, 0.98, 0.98, 0.98, { n: 20, m: 14 }), null, { kind: 0, w: [3, -0.3, 0.9, 0.6] }); B.add(ball(...q, 0.86, 0.86, 0.86, { n: 18, m: 12 }), null, { kind: 0, w: [-2.6, 0.5, -1, -0.5] }); at.push(q); } pin.spots = at; pin.hurt = at[eggs >> 1]; }
     return B;
