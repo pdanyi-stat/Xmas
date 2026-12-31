@@ -8051,8 +8051,8 @@ function grassH(x, z) { let h = 0; for (const b of GRASS.lobes) { const dx = x -
 function grassNext(N) { const k = Math.floor(N / GRASS.C), p = grassSpot(k); GRASS.next = { x: p.x, z: p.z }; LAWN.x = p.x; LAWN.z = p.z - 2.7; } { const t = setInterval(() => { if (window.HERP) { Object.assign(window.HERP, { GRASS, toGrass, MOW, mowNeed, grassHeap, grassMown, keepCan }); clearInterval(t); } }, 400); }
 /** The riding mower (mower.js; Plaulu 2026-12-31 18:41Z "What if a riding mower splays it out over the broader lawn?"). It comes when MOW.AT pieces lie unmown after a load is tipped out.
     go: a load was just tipped. The file is fetched only then, or while a mow of the last ten days still shows on the lawn. */
-const MOW = { AT: 48, mod: null, want: false };
-function mowNeed(go) { const M = MOW, t = grassTotals(), n = t[0] + t[1] + t[2] - grassMown(), r = (CARE.f.can || []).find(q => q[1] === 'mow' && Date.now() - q[0] < 864e6); if (go && n >= M.AT) M.want = true; if (!M.want && !r) return false;
+const MOW = { AT: 48, mod: null, want: false, day: () => EVE.u.value < 0.5 };
+function mowNeed(go) { const M = MOW, t = grassTotals(), n = t[0] + t[1] + t[2] - grassMown(), r = (CARE.f.can || []).find(q => q[1] === 'mow' && Date.now() - q[0] < 864e6); /* Plaulu 2026-12-31 21:40Z: "Make it happen the next time she takes the can out to dump in daylight." The first time any pile calls it; after that a pile of M.AT. Never in the evening. */ const first = !(CARE.f.can || []).some(q => q[1] === 'mow'); if (go && M.day() && (n >= M.AT || first && n > 0)) M.want = true; if (!M.want && !r) return false;
   const start = () => { if (M.want && M.mod.start()) M.want = false; }; if (M.mod) start(); else if (!LATE.mower) bring('mower', ['./mower.js?v=1'], m => { M.mod = HERP.MOWER = m.mower({ THREE, scene, camera, player, spot: LAWN, renderer, GRASS, grassHeap, grassSpot, CARE, saveCare, keepCan, watch, SOUND, AT: M.AT, dusk: () => EVE.u.value, away: () => !!(titled || ending || BACK?.away || BIGHALL?.away || AMPH?.away), lite: coarse }); start(); }); return M.want; }
 function grassHeap() {
   const L = LITTER, t = grassTotals(), N = t[0] + t[1] + t[2]; if (!L.kinds?.snake) return; if (!GRASS.G) { const G = GRASS.G = new THREE.Group(); G.position.set(GRASS.x, 0, GRASS.z);
@@ -8890,6 +8890,7 @@ addEventListener('resize', resize); resize();
 
 let inside = 0, lean = 0;
 function update(dt) {
+  if (MOW.mod?.S.phase && (BACK?.away || BIGHALL?.away || AMPH?.away)) MOW.mod.finish();   // the mower ends at once when she is in another room
   if (BACK?.step(dt)) return; updateSpring(dt);                                             // on the keepers' side the halls stand still too
   if (BIGHALL?.step(dt) || AMPH?.step(dt)) return;                                             // beyond the airlock this room stands still, and nothing of it is drawn
   if (!paused) { climb ? climb(dt) : glide ? updateGlide(dt) : updatePlayer(dt); BACK?.ride?.(dt); }

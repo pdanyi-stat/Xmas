@@ -254,7 +254,7 @@ export function mower(k) {
     const p = P[i], q = P[i + 1], gap = q.t - p.t, u = clamp(gap > 0 ? (S.t - p.t) / gap : 0), still = i === M.lower || i === M.lift, v = still ? 0 : p.v + (q.v - p.v) * u;
     /* the deck comes down and the blades start; at the end they stop and it is lifted again */
     if (i === M.lower) { const w = S.t - p.t; T.lift = 1 - ease(w, 0.1, 0.8); if (!S.blades && w > 0.75) { S.blades = true; S.phase = 'cut'; S.spun = S.t; } }
-    if (i === M.lift) { const w = S.t - p.t; if (S.blades && w > 0.15) { S.blades = false; S.phase = 'out'; S.spun = S.t; wrap(); } T.lift = ease(w, 0.5, 1.2); if (!S.honk && w > 1.3) { S.honk = true; play('horn', 1, 1, false, 0, 0); play('horn', 1, 1, false, 0.34, 1); } }
+    if (i === M.lift) { const w = S.t - p.t; if (S.blades && w > 0.15) { S.blades = false; S.phase = 'out'; S.spun = S.t; wrap(); } T.lift = ease(w, 0.5, 1.2); if (!S.honk && w > 1.3) { S.honk = true; play('horn', 1, 1, false, 0, 0); play('horn', 1, 1, false, 0.55, 1); } }
     place(p, dt, v, still ? p : q, still ? 0 : u);
     /* the engine: started behind the building, louder under load */ if (!TAPE.eng && TAPE.list && audio()) { const late = S.t > START - 1.2; if (!late) play('start', 1); TAPE.eng = play('run', 0, 0.9, true, late ? 0 : Math.max(0, START - 0.6 - S.t)); if (TAPE.eng) TAPE.eng.g.gain.setTargetAtTime(TAPE.eng.v || (TAPE.list.kinds.run.v), k.SOUND.ctx.currentTime + (late ? 0 : Math.max(0, START - 0.6 - S.t)), 0.2); }
     const c = hear(); if (c && TAPE.eng) TAPE.eng.s.playbackRate.setTargetAtTime(0.86 + 0.035 * v + (S.blades ? 0.06 + 0.1 * (S.plan.load[i] || 0) : 0), c.currentTime, 0.2);
