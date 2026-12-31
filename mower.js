@@ -13,7 +13,7 @@
 export function mower(k) {
   const { THREE, scene, camera, player, GRASS } = k, V = (x, y, z) => new THREE.Vector3(x, y, z);
   /* The lawn: its top, the first lane along the curb, the far lane, the lap's half width, the width of a stripe, the stripes inside the lap */
-  const LY = -0.03, ZN = 30.15, ZF = 35.6, W = 1.1, NS = 8, XP = (NS + 1) * W / 2, RC = 0.9, TURN = 1.2, WEST = -21.6, AWAY = 6, START = 2.4, RG = 4, AG = 0.6;   /* the first bend begins wide (RG, for AG of a turn): the tail swings out toward the curb when the front turns away from it */
+  const LY = -0.03, ZN = 30.15, ZF = 35.6, W = 1.1, NS = 8, XP = (NS + 1) * W / 2, RC = 0.9, TURN = 1.2, WEST = -21.6, AWAY = 6, SAFE = 28, START = 2.4, RG = 4, AG = 0.6;   /* the first bend begins wide (RG, for AG of a turn): the tail swings out toward the curb when the front turns away from it */
   /* The machine, from its front axle: deck front, tail, half widths (left is the door side, right has the chute) */
   const BODY = { front: 1.42, back: -1.74, left: -0.78, right: 1.07, base: 1.3, /* its outline near the ground: deck, chute, wheels, tub, hood, bumper */ low: [[1.56, -0.62], [1.56, 0.62], [1.44, -0.89], [1.44, 0.89], [1.12, 1.07], [0.66, 1.07], [0.32, 0.89], [0.32, -0.89], [0.3, 0.78], [0.3, -0.78], [-0.3, 0.78], [-0.3, -0.78], [-0.82, 0.57], [-0.82, -0.57], [-1.1, 0.51], [-1.1, -0.51], [-1.5, 0.51], [-1.5, -0.51], [-1.74, 0.47], [-1.74, -0.47]] }, DECK = { x0: 0.33, x1: 1.42, half: 0.87, cx: 0.875 }, CHUTE = { x: 0.875, z: 1.0, y: 0.13 };
   const FIELD = { x0: -7, x1: 7, z0: 29.05, z1: 37.7 }, DAY = 864e5, SHOW = 10 * DAY;
@@ -248,6 +248,7 @@ export function mower(k) {
   const side = V(0, 0, 0), back = V(0, 0, 0), out = V(0, 0, 0), puffRnd = rng(77);
   function step(dt) {
     if (!S.phase) { if (!S.built) { S.built = true; rest(); } return; } if (k.away?.()) return finish();
+    /* she keeps off the lawn while the machine works: the spot she strolls to moves back to the plaza, and she takes a few steps back herself (the lap passes 30 cm from the curb). No path search: from the grass it costs a fifth of a second */ { const p = k.player, sp = k.spot; if (sp && sp.z > SAFE) sp.z = SAFE; if (p && p.z > SAFE && Math.abs(p.x) < 14) p.z = Math.max(SAFE, p.z - 1.3 * dt); }
     const P = R.P, M = R.marks; S.t += dt; S.ticks++; let i = S.i; while (i < P.length - 2 && P[i + 1].t <= S.t) i++;
     /* everything the deck passed since the last picture */ for (let j = S.i + 1; j <= i; j++) { if (j > M.lower && j <= M.lift) S.chop += chew(P[j]); } const was = S.i; S.i = i;
     const p = P[i], q = P[i + 1], gap = q.t - p.t, u = clamp(gap > 0 ? (S.t - p.t) / gap : 0), still = i === M.lower || i === M.lift, v = still ? 0 : p.v + (q.v - p.v) * u;
