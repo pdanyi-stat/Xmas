@@ -4,7 +4,7 @@
    and its color, watches it grow layer by layer, puts the pieces together with her finger,
    and tries it on the turtle. The pieces are the same ones the turtle then wears.
    ════════════════════════════════════════════════════════════════════ */
-import { maker } from './clinic-maker.js?v=3';
+import { maker } from './clinic-maker.js?v=4';
 export const PLASTICS = [['Orange', '#ff8a4c'], ['Yellow', '#ffd23f'], ['Green', '#7ccf5a'], ['Blue', '#4aa8ea'], ['Purple', '#a77bea'], ['Pink', '#ff7fb0'], ['Rainbow', 'rainbow', ['#ff6a6a', '#ffa64f', '#ffdf55', '#74d874', '#5ab8f5', '#ab88f2', '#ff8cc4']],
   /* Saved wheels know their colors by the place in this list: new ones only at the end, never in between. */
   ['Red', '#ee4444'], ['Mint', '#8ee8cb'], ['White', '#f8f6ef'], ['Black', '#30343d'], ['Gold', 'gold', ['#d99a1c', '#ffe08a', '#d99a1c']], ['Silver', 'silver', ['#98a4b0', '#f2f6fa', '#98a4b0']], ['Sunset', 'sunset', ['#ffd457', '#ff9646', '#ff6d7a', '#c86fc0']], ['Ocean', 'ocean', ['#2a86c8', '#38cfc9', '#d6fbf2', '#38cfc9', '#2a86c8']], ['Candy', 'candy', ['#ff6474', '#fff6f2', '#ff6474', '#fff6f2', '#ff6474']], ['Melon', 'melon', ['#3da34a', '#f4fbd8', '#ff7a88', '#ff7a88', '#f4fbd8', '#3da34a']], ['Tortoise', 'tortoise', ['#6a3a1a', '#d08a38', '#5a3018', '#c57a2a']],
