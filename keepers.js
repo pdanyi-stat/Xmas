@@ -9,7 +9,7 @@
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=17';
 import { cellar } from './keepers-cellar.js?v=17';
-import { props } from './keepers-props.js?v=1';
+import { props } from './keepers-props.js?v=2';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
 const clinic = (await import('./keepers-clinic.js?v=44').catch(() => null))?.clinic || null;
 /** Pictures of the basement as seen from the foot of each flight: k from the kitchen's, a from the amphibian room's. */
@@ -524,7 +524,7 @@ export function start(c) {
   const nest = vipers({ boxes: () => STASH, stash, stashTap, stashStep, tagOf, carve, slate, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: vault, concrete, doorX: D3.x, player });
   /* The loose things she can pick up, carry and set down (keepers-props.js). */
   const TONES = {}, kitMesh = f => DK.mesh(add => f((g, hex, shine) => { const key = hex + '/' + shine; TONES[key] ||= [hex, shine]; add(g, key); }), undefined, TONES);
-  const PROPS = props({ THREE, c, F, V, mat, paper, player, made: kitMesh }), LANE = [[15.9, -1.2], [14.9, -1.2], [14.1, -1.18], [13.58, -1.55], [13.5, -2.3], [13.2, -2.86], [12.1, -2.98]];
+  const PROPS = props({ THREE, c, F, V, mat, paper, player, made: kitMesh, cart: (x, z) => carting() ? PROPS.gap(outline(RIDE.x, RIDE.z, RIDE.h), x, z) : 9 }), LANE = [[15.9, -1.2], [14.9, -1.2], [14.1, -1.18], [13.58, -1.55], [13.5, -2.3], [13.2, -2.86], [12.1, -2.98]];
   const offLane = (x, z, r) => { for (let i = 0; i < LANE.length - 1; i++) { const [ax, az] = LANE[i], [bx, bz] = LANE[i + 1], ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1); if (Math.hypot(x - ax - ux * t, z - az - uz * t) < 0.5 + r) return false; } return Math.hypot(x - D4.x, z - R.z0) > 0.95 && Math.hypot(x - D3.x, z - R.z1) > 0.95; };
   function kitchenProps() {
     const y = F + 1.72, w = R.x0 + 0.08, t = Math.PI / 2;
@@ -647,14 +647,20 @@ export function start(c) {
      fits() keeps all of it (corners and sides, not only its middle) off walls, and in the main hall off the window ledges with their placards and name boards. */
   const REACH = 0.98, GRIP = 0.5, NOSE = 0.45, TAIL = 0.49, WIDE = 0.29, wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
   const ledge = (x, z) => Math.abs(z) < 7.05 && (Math.abs(x) > 8.35 || Math.abs(z) > 6.35 && !(z > 0 && Math.abs(x) < 1.45));
+  /** The cart's outline when it stands at (x, z) with its nose toward h, for the loose things on the floor. */
+  const outline = (x, z, h) => { const fx = -Math.sin(h), fz = -Math.cos(h); return { cx: x + fx * (NOSE - TAIL) / 2, cz: z + fz * (NOSE - TAIL) / 2, fx, fz, hl: (NOSE + TAIL) / 2, w: WIDE }; };
+  const carting = () => RIDE.on && RIDE.phase !== 'out' && I.at === 'hall';
+  /** The wet floor sign slides aside for the cart, by about as much as the cart moves; where it cannot, the cart does not go there (it rolled right over it: rules sweep 12-31). */
+  const signs = (x, z, h, go) => !carting() || PROPS.shove(outline(x, z, h), 'hall', 0.06 + Math.hypot(x - RIDE.x, z - RIDE.z) + 0.6 * Math.abs(wrapA(h - RIDE.h)), go);
   /** Does the whole cart fit here? Its true outline, turned as it stands, against every solid thing, and its corners and sides against the ledges. */
   function fits(x, z, h) {
     const fx = -Math.sin(h), fz = -Math.cos(h), hl = (NOSE + TAIL) / 2, cx = x + fx * (NOSE - TAIL) / 2, cz = z + fz * (NOSE - TAIL) / 2, ax = Math.abs(fx), az = Math.abs(fz), ex = ax * hl + az * WIDE, ez = az * hl + ax * WIDE;
     for (const s of solids) { if (s.on === false || cx + ex < s.x0 || cx - ex > s.x1 || cz + ez < s.z0 || cz - ez > s.z1) continue; const mx = (s.x0 + s.x1) / 2 - cx, mz = (s.z0 + s.z1) / 2 - cz, wx = (s.x1 - s.x0) / 2, wz = (s.z1 - s.z0) / 2; if (Math.abs(mx * fx + mz * fz) > hl + wx * ax + wz * az || Math.abs(mz * fx - mx * fz) > WIDE + wx * az + wz * ax) continue; return false; }
-    for (const a of [NOSE, 0, -TAIL]) for (const b of [-WIDE, WIDE]) if (ledge(x + fx * a - fz * b, z + fz * a + fx * b)) return false; return true;
+    for (const a of [NOSE, 0, -TAIL]) for (const b of [-WIDE, WIDE]) if (ledge(x + fx * a - fz * b, z + fz * a + fx * b)) return false; return signs(x, z, h);
   }
   /** Put the cart somewhere, its nose toward h (0 looks along -z, as she does). Each wheel swings round on its swivel to trail the way it is going, and rolls by how far it went. */
   function cartAt(x, z, h) {
+    signs(x, z, h, true);
     const dx = x - RIDE.x, dz = z - RIDE.z, dh = wrapA(h - RIDE.h), s = Math.sin(h), q = Math.cos(h), lx = dx * s + dz * q, lz = -dx * q + dz * s; Object.assign(RIDE, { x, z, h }); T.cart.position.set(x, F, z); T.cart.rotation.y = h - Math.PI / 2;
     if (Math.abs(lx) + Math.abs(lz) + Math.abs(dh) > 0.6 || !T.casters) return;   // a jump, not a roll
     for (const w of T.casters) { const mx = lx + w.q * dh, mz = lz - w.p * dh, d = Math.hypot(mx, mz); if (d < 1e-5) continue; w.s += wrapA(Math.atan2(mz, -mx) - w.s) * Math.min(1, d * 26); w.S.rotation.y = w.s; w.W.rotation.z += d / 0.046; }
@@ -754,7 +760,7 @@ export function start(c) {
     Q.held = true; Q.turn = best.e; let came = false; c.stroll({ x: best.x, z: best.z, yaw: best.yaw, pitch: -0.3 }, () => { came = true; Q.held = false; if (Q.phase !== 'wait') return; if (Math.abs(wrapA(Q.h - best.e)) > 0.02) { if (!fits(Q.x, Q.z, best.e)) return; cartAt(Q.x, Q.z, best.e); } Q.turn = null; Q.phase = 'push'; Q.idle = 0; Q.far = REACH; Q.last = null; Q.g = null; c.sound('click'); }); if (!came && !c.glide()) Q.held = false;
   }
   /** Close to the front the cart finds its own parking place beside the fridge, and she steps up to it. */
-  function dock() { const Q = RIDE; Q.phase = 'dock'; Q.t = Q.u = 0; Q.jam = 0; Q.last = null; Q.g = null; Q.path = line([[Q.x, Q.z], [0.7 + (Q.x - 0.7) * 0.45, Math.min(Q.z, 5.45)], [0.7, 5.8], [0.7, 6.6], [0.7, 7.5]]); c.stroll(c.fridge.view()); }
+  function dock() { const Q = RIDE; Q.phase = 'dock'; Q.t = Q.u = 0; Q.jam = 0; Q.last = null; Q.g = null; Q.path = line([[Q.x, Q.z], [0.7 + (Q.x - 0.7) * 0.45, Math.min(Q.z, 5.45)], [0.7, 5.8], [0.7, 6.6], [0.7, 7.5]]); PROPS.clearWay([outline(Q.x, Q.z, Q.h), ...Array.from({ length: 21 }, (_, i) => { const p = Q.path.getPointAt(i / 20), d = Q.path.getTangentAt(i / 20); return [outline(p.x, p.z, Math.atan2(-d.x, -d.z)), outline(p.x, p.z, Q.h)]; }).flat()], 'hall'); c.stroll(c.fridge.view()); }
 
   const ward = clinic?.({ c, F, stage, go: () => I.go, vipers: () => nest, cellar: () => down, cart: () => RIDE.on, warm: (...a) => warm(...a), cold: root => WARM.delete(root) }), inWard = () => !!ward?.inside;
 
