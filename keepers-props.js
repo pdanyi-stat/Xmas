@@ -102,6 +102,11 @@ export function props(k) {
   };
   function bale(G) { G.add(apart(() => { rb(ROUGH, '#d3bb5e', -0.085, 0.085, 0, 0.17, -0.14, 0.14, 0.014); for (const z of [-0.07, 0.07]) { bx(PAINT, '#7a5a2a', -0.0865, 0.0865, -0.0005, 0.1715, z - 0.004, z + 0.004); } let q = 7; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const side = i % 3, a = R() - 0.5, b = R() - 0.5, l = 0.04 + R() * 0.05, g = new THREE.CylinderGeometry(0.0014, 0.0014, l, 3); if (side === 0) P(ROUGH, '#e6d27c', g.rotateX(Math.PI / 2 + b * 0.5).rotateY(a), a * 0.15, 0.1715, b * 0.25); else P(ROUGH, i % 2 ? '#e6d27c' : '#b79a4c', g.rotateZ(a * 1.2), (side === 1 ? 1 : -1) * 0.0862, 0.085 + b * 0.13, a * 0.24); } })); }
   function aidKit(G) { G.add(apart(() => { rb(PAINT, '#f4f3ee', -0.15, 0.15, 0, 0.21, -0.045, 0.045, 0.014); bx(PAINT, '#c9c8c2', -0.151, 0.151, 0.1, 0.104, -0.046, 0.046); bx(PAINT, '#2e9a57', -0.018, 0.018, 0.05, 0.16, 0.0455, 0.0475); bx(PAINT, '#2e9a57', -0.055, 0.055, 0.087, 0.123, 0.0455, 0.0475); for (const x of [-0.1, 0.1]) rb(METAL, '#c9cdd0', x - 0.014, x + 0.014, 0.085, 0.12, 0.0445, 0.05, 0.003); tube(PAINT, '#2e9a57', [[-0.05, 0.208, 0], [-0.045, 0.232, 0], [0.045, 0.232, 0], [0.05, 0.208, 0]], 0.007, 12, 6); })); }
+  const broom = (head, hair) => G => { G.add(apart(() => {
+    cyl(ROUGH, '#a8793f', 0.012, 0.012, 1.25, 0, -0.55, 0, 10); P(ROUGH, '#a8793f', new THREE.SphereGeometry(0.0125, 10, 6), 0, 0.075, 0); cyl(METAL, '#b8bcc0', 0.0135, 0.0135, 0.05, 0, -1.13, 0, 10);
+    rb(PAINT, head, -0.15, 0.15, -1.21, -1.155, -0.032, 0.032, 0.012); P(PAINT, head, new THREE.CylinderGeometry(0.02, 0.026, 0.05, 10), 0, -1.14, 0);
+    P(ROUGH, hair, loft([[-1.207, 0.142, 0.026], [-1.26, 0.15, 0.034], [-1.305, 0.158, 0.04], [-1.31, 0.154, 0.036]], 18, 4, 0.03, 16));
+  })); };
   const KINDS = {
     jacketY: { name: 'rain jacket', make: jacket('#e9b81c', '#b8900f', '#d9dde0'), r: 0.26, h: 0.9, hangs: true, tell: 'A rain jacket. Keepers hose down floors and pools, so they get splashed a lot.', hold: [0.3, 0.42, 0.95] },
     jacketN: { name: 'rain jacket', make: jacket('#33404f', '#212a35', null), r: 0.26, h: 0.9, hangs: true, tell: 'A warm jacket for cold mornings. The reptiles stay cozy inside, the keepers do not always.', hold: [0.3, 0.42, 0.95] },
@@ -117,6 +122,8 @@ export function props(k) {
     cartonB: { name: 'carton', make: carton(0.3, 0.24, 0.3, 'LIGHT BULBS', 'handle with care'), r: 0.2, h: 0.24, tell: 'Spare bulbs. Heat lamps keep the reptiles warm, so one must never stay dark for long.', hold: [0.2, -0.3, 0.8] },
     sprayT: { name: 'spray bottle', make: spray('#2f8f86', 'WATER'), r: 0.05, h: 0.24, tell: 'A spray bottle of plain water, for misting leaves.', hold: [0.16, -0.2, 0.5] },
     sprayR: { name: 'spray bottle', make: spray('#b5302a', 'CLEANER'), r: 0.05, h: 0.24, tell: 'Cleaner for tables and bowls. It is rinsed off well, because animals lick everything.', hold: [0.16, -0.2, 0.5] },
+    broomD: { name: 'broom', make: broom('#3a3f44', '#8d949a'), r: 0.22, h: 1.4, hangs: true, hook: true, tell: 'A soft broom. Spilled sand is swept up at once, so nobody slips near the vipers.', hold: [0.3, 0.6, 0.95] },
+    broomR: { name: 'broom', make: broom('#b5302a', '#d3bb5e'), r: 0.22, h: 1.4, hangs: true, hook: true, tell: 'The red broom is only for this room. Each room has its own, so germs stay put.', hold: [0.3, 0.6, 0.95] },
     bale: { name: 'hay bale', make: bale, r: 0.15, h: 0.17, tell: 'A small bale of hay. It smells like summer, and tortoises love it.', hold: [0.2, -0.26, 0.66] },
     aid: { name: 'first-aid kit', make: aidKit, r: 0.16, h: 0.21, peg: [0, -0.2, 0.012, 0], wall: true, tell: 'The first-aid kit: plasters and bandages for people. The animals have their own vet.', hold: [0.2, -0.26, 0.66] },
   };
@@ -149,13 +156,13 @@ export function props(k) {
   }
   /** It stands in its place: the peg is taken, its shadow lies under it only on a floor or a shelf. */
   function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs; p.state = 'rest'; }
-  const fitsPeg = (def, g) => g.kind === 'bracket' ? !!def.bracket : g.kind === 'nail' ? !!def.wall : !def.bracket && !def.wall && !!(def.hangs || def.peg);
+  const fitsPeg = (def, g) => g.kind === 'hook' || def.hook ? g.kind === 'hook' && !!def.hook : g.kind === 'bracket' ? !!def.bracket : g.kind === 'nail' ? !!def.wall : !def.bracket && !def.wall && !!(def.hangs || def.peg);
   const near = (x, z, r, me) => LIST.some(q => q !== me && q.state === 'rest' && q.rest.peg === undefined && Math.hypot(q.rest.x - x, q.rest.z - z) < r + q.def.r * 0.85);
   /** A place for the thing in her hand under this tap: a free peg that suits it, a shelf or counter, or the floor. */
   function placeAt(ray, p) {
     const R = ROOMS[p.where], D = p.def; let best = null, d = 99;
     R.pegs.forEach((g, i) => { if (g.by && g.by !== p || !fitsPeg(D, g)) return; hit.set(g.x, g.y - (D.hangs ? 0.3 : 0.08), g.z); const q = ray.distanceSqToPoint(hit), m = hit.distanceTo(ray.origin); if (q < (D.hangs ? 0.1 : 0.05) && m - 3 < d) { d = m - 3; best = { peg: i }; } });
-    if (D.pegOnly || D.hangs) return best || (D.hangs ? { no: 'That hangs on a peg. Tap a free peg.' } : null);
+    if (D.pegOnly || D.hangs) return best || (D.hangs ? { no: D.hook ? 'That hangs on the hooks. Tap a free pair of hooks.' : 'That hangs on a peg. Tap a free peg.' } : null);
     if (!D.floorOnly) R.tops.forEach((t, i) => { const u = (t.y - ray.origin.y) / ray.direction.y; if (u <= 0 || u > d + 3) return; const x = ray.origin.x + ray.direction.x * u, z = ray.origin.z + ray.direction.z * u, m = 0.03; if (x < t.x0 - m || x > t.x1 + m || z < t.z0 - m || z > t.z1 + m) return; const r = Math.min(D.r * 0.7, (t.x1 - t.x0) / 2 - 0.005, (t.z1 - t.z0) / 2 - 0.005), X = clamp(x, t.x0 + r, t.x1 - r), Z = clamp(z, t.z0 + r, t.z1 - r); if (near(X, Z, D.r * 0.85, p)) return; if (u - 1 < d) { d = u - 1; best = { top: i, x: X, z: Z }; } });
     const u = (F - ray.origin.y) / ray.direction.y; if (u > 0 && u < d && R.floor) { const [x0, x1, z0, z1] = R.floor, x = ray.origin.x + ray.direction.x * u, z = ray.origin.z + ray.direction.z * u, r = D.r; if (x > x0 && x < x1 && z > z0 && z < z1) { const X = clamp(x, x0 + r + 0.03, x1 - r - 0.03), Z = clamp(z, z0 + r + 0.03, z1 - r - 0.03); if (c.free(X, Z, r + 0.02) && R.keep(X, Z, r) && !near(X, Z, r, p)) best = { x: X, z: Z }; else if (!best) best = { no: 'No room for it there.' }; } }
     return best;
