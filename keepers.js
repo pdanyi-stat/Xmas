@@ -8,7 +8,7 @@
    Nothing here saves anything by itself: a finished meal goes to c.log().
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=17';
-import { cellar } from './keepers-cellar.js?v=14';
+import { cellar } from './keepers-cellar.js?v=15';
 import { props } from './keepers-props.js?v=1';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
 const clinic = (await import('./keepers-clinic.js?v=40').catch(() => null))?.clinic || null;
@@ -519,7 +519,7 @@ export function start(c) {
   /* What is within reach answers from where she stands. Only for what is farther away she takes a few steps, to the nearest good spot. */
   const COLD = { x: 13.98, z: -5.24, yaw: Math.atan2(-1.36, 0.36), pitch: -0.2 }, SINK = { x: 15.55, z: -1.95, yaw: Math.atan2(-1.3, -0.8), pitch: -0.4 }, FAR = { fridge: 2.05, board: 4.3, tap: 1.75 }, reach = (k, p) => Math.hypot(p[0] - player.x, p[2] - player.z) < (FAR[k] || 1.85), stand = k => k === 'fridge' ? COLD : k === 'tap' ? SINK : { ...POST, x: camera.aspect < 1 ? 13.16 : 13.5, z: clamp(player.z, -3.25, -2.75) };
 
-  const down = cellar({ tagOf, carve, slate, slim: () => camera.aspect < 1, stash, stashTap, stashStep, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: deep, player, glow, concrete: () => concrete() });
+  const down = cellar({ camera, tagOf, carve, slate, slim: () => camera.aspect < 1, stash, stashTap, stashStep, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: deep, player, glow, concrete: () => concrete() });
 
   const nest = vipers({ boxes: () => STASH, stash, stashTap, stashStep, tagOf, carve, slate, crate, carton, stickers, THREE, c, F, K, V, mat, paper, own, room: vault, concrete, doorX: D3.x, player });
   /* The loose things she can pick up, carry and set down (keepers-props.js). */
