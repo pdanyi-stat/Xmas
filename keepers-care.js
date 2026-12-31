@@ -95,7 +95,7 @@ export function care(k) {
     function* swivel() { for (;;) { const dt = yield, o = wrap(B.p.yaw - near(B.D.h) - C.rel); C.rel += clamp(o, -1.5 * dt, 1.5 * dt); carry(); if (Math.abs(o) < 0.01 && !C.moving) return; } }
     /* Along the front of the home, until its cushions are right where the tub will be. */
     function* line() { const z0 = C.z, z1 = HOMEZ(s) - Math.cos(C.h) * C.fwd; C.moving = 1; yield* over(0.25 + Math.abs(z1 - z0) * 5, q => { C.z = lerp(z0, z1, q); for (const w of C.wheels) w.children[0].rotation.x = -C.z / 0.026 * Math.cos(C.h); carry(); }); C.moving = 0; }
-    const slide = (a, b, sec, f) => { c.sound('rustle'); return over(sec, q => { const e = lerp(a, b, q); s.drawer(e); f?.(e); }); }, door = (a, b) => { c.sound('swish'); return over(0.8, q => s.glass(lerp(a, b, q))); };
+    const slide = (a, b, sec, f) => { c.sound('drawer'); return over(sec, q => { const e = lerp(a, b, q); s.drawer(e); f?.(e); }); }, door = (a, b) => { c.sound('door'); return over(0.8, q => s.glass(lerp(a, b, q))); };
     if (from === 'home') A.D.y -= UNDER; yield* roll(A.D, 1.7); if (from === 'home') yield* line(); const i = sideTo(A.p.x, A.p.z); yield* flap(i, true); if (s.wide > 0.28) yield* flap(1 - i, true);
     if (from === 'home') { const x0 = G.position.x, y0 = C.y; yield* door(0, 1); yield* slide(0, 1, 1.7, e => { G.position.x = lerp(x0, C.x, e); }); c.sound('tap'); C.rel = wrap(R1(s) - C.h); yield* over(0.7, q => { C.y = lerp(y0, y0 + UNDER + OVER, q); G.position.y = Math.max(A.p.y, F + C.y + 0.004 + ON); }); yield* slide(1, 0, 1.2); yield* door(1, 0); }
     else { const c0 = seat(), g = G.position.clone(); yield* over(1.2, q => { G.position.lerpVectors(g, c0, q); }); }

@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b9d3e6;overscroll-beh
 body{font:500 16px/1.4 Fredoka,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--cream);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
 canvas#view.drag{cursor:grabbing}
-#dim{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(8,12,24,.46),rgba(5,8,18,.78))}
+#dim{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 57%,rgba(255,236,190,.04) 0,rgba(6,8,14,.12) 6vmin,rgba(4,5,10,.82) 12vmin,rgba(2,3,7,.975) 19vmin,rgba(1,2,5,.985) 100%)}
 #hint,#msg{position:fixed;left:50%;transform:translateX(-50%);background:var(--cream);color:var(--ink);border:3px solid var(--deep);border-radius:22px;pointer-events:none;text-align:center;z-index:3}
 #hint{top:calc(14px + env(safe-area-inset-top));padding:9px 20px;font-size:17px;line-height:1.3;transition:opacity .6s;width:max-content;max-width:min(640px,calc(100vw - 28px));text-wrap:balance}
 #msg{top:45%;padding:14px 24px;font-size:19px;max-width:88vw;width:max-content}
@@ -1778,10 +1778,10 @@ function buildSpring(crest, stone) {
   // The bed under the water, always the highest stone over the whole width and a little way ahead; the water leaves an edge in an arc and never touches a face
   const step = 0.02, z0 = -0.52, N = 130, wide = z => 0.15 + 0.06 * S(z, -0.3, 0.1) + 0.07 * S(z, 0.3, 1.1), mid = z => X + 0.03 * Math.sin(z * 3.1) + 0.16 * S(z, 0.75, 1.3), raw = []; for (let i = 0; i <= N; i++) { const z = z0 + i * step; raw.push(Math.max(...[-1, -0.6, -0.2, 0.2, 0.6, 1].map(s => crest(mid(z) + s * wide(z), z)))); }
   const bed = raw.map((_, i) => Math.max(...raw.slice(Math.max(0, i - 2), i + 4)) + 0.028), line = [bed[0]]; let s = 0, end = N; for (let i = 1; i <= N; i++) { let y = line[i - 1] + s; if (y <= bed[i]) { y = bed[i]; s = Math.min(0, Math.max(-0.012, bed[i] - line[i - 1])); } else s -= 2 * 7 * step * step; if (y <= WATER + 0.004) { line.push(WATER + 0.004); end = i; break; } line.push(y); }
-  // Rows of nine points at even distances along the fall
-  const at = [0]; for (let i = 1; i <= end; i++) at.push(at[i - 1] + Math.hypot(step, line[i] - line[i - 1])); const all = at[end], rows = Math.ceil(all / 0.035), pos = [], uv = [], fall = [], idx = [], C = 9; let j = 0;
-  for (let i = 0; i <= rows; i++) { const d = all * i / rows; while (j < end - 1 && at[j + 1] < d) j++; const f = (d - at[j]) / Math.max(1e-6, at[j + 1] - at[j]), z = z0 + (j + f) * step, y = lerp(line[j], line[j + 1], f), down = Math.min(1, Math.max(0, (line[j] - line[j + 1]) / step / 2.2));
-    for (let q = 0; q < C; q++) { const u = q / (C - 1) * 2 - 1, x = mid(z) + u * wide(z) * (1 + 0.1 * Math.sin(d * 6.1 + u * 1.7) + 0.06 * Math.sin(d * 14 + u * 4)), round = 0.035 * (1 - u * u) * down; pos.push(x, y - 0.022 * u * u * (1 - down), z + round); uv.push(q / (C - 1), d); fall.push(down); if (i < rows && q < C - 1) { const a = i * C + q; idx.push(a, a + C, a + 1, a + 1, a + C, a + C + 1); } }
+  // Rows of nine points at even distances along the fall. Plaulu 2026-12-30: "the weird opening curl, and it being flat". So the water starts where it first touches the stone, out of the gap between the boulders, not in the air above them like a spout; it is never a half-pipe; across its width it is gently rounded and rippled, never a flat card.
+  const at = [0]; for (let i = 1; i <= end; i++) at.push(at[i - 1] + Math.hypot(step, line[i] - line[i - 1])); let k0 = 0; while (k0 < end - 8 && line[k0] > bed[k0] + 0.004) k0++; const d0 = Math.max(0, at[k0] - 0.05), _g = (L.startGap = line[Math.max(0, k0 - 2)] - raw[Math.max(0, k0 - 2)]), all = at[end] - d0, rows = Math.ceil(all / 0.035), pos = [], uv = [], fall = [], idx = [], C = 13; let j = 0;
+  for (let i = 0; i <= rows; i++) { const d = d0 + all * i / rows, e = d - d0; while (j < end - 1 && at[j + 1] < d) j++; const f = (d - at[j]) / Math.max(1e-6, at[j + 1] - at[j]), z = z0 + (j + f) * step, y = lerp(line[j], line[j + 1], f), dy = line[j + 1] - line[j], tl = Math.hypot(step, dy), ny = step / tl, nz = -dy / tl, down = Math.min(1, Math.max(0, -dy / step / 2.2)), grow = 0.45 + 0.55 * S(e, 0, 0.25);
+    for (let q = 0; q < C; q++) { const u = q / (C - 1) * 2 - 1, x = mid(z) + u * wide(z) * grow * (1 + 0.1 * Math.sin(d * 6.1 + u * 1.7) + 0.06 * Math.sin(d * 14 + u * 4)), off = (0.011 * (1 - u * u) + 0.004 * Math.sin(d * 21 + u * 5.3) * (1 - u * u)) * (0.4 + 0.6 * down) * S(e, 0, 0.12); pos.push(x, y + ny * off, z + nz * off); uv.push(q / (C - 1), e); fall.push(down); if (i < rows && q < C - 1) { const a = i * C + q; idx.push(a, a + C, a + 1, a + 1, a + C, a + C + 1); } }
     if (i % 4 === 0) L.pts.push(V(mid(z), y, z)); }
   L.z = z0 + end * step; L.x = mid(L.z); { let i = end; while (i > 0 && line[i] < bed[Math.min(N, i)] + 0.05 === false) i--; L.feet = [V(L.x, WATER, L.z)]; for (let i = 3; i < end - 3; i++) if (line[i] <= bed[i] + 1e-6 && line[i - 3] > bed[i - 3] + 0.05) { L.feet.push(V(mid(z0 + i * step), line[i], z0 + i * step)); break; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('fall', new THREE.Float32BufferAttribute(fall, 1)); g.setIndex(idx); g.computeVertexNormals();
@@ -1790,7 +1790,7 @@ function buildSpring(crest, stone) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vS; uniform float uK, uR; uniform sampler2D uN;').replace('#include <color_fragment>', `#include <color_fragment>
       { float f = vS.z, n = texture2D(uN, vec2(vS.x * .8, vS.y * mix(.9, .3, f) - uR)).x + texture2D(uN, vec2(vS.x * 1.5 + .3, vS.y * mix(.7, .22, f) - uR * 1.5)).y - 1., thread = texture2D(uN, vec2(vS.x * 2.3 + .02 * sin(vS.y * 5.), vS.y * .1 - uR * .7)).x - .5;
         float e = abs(vS.x - .5 + n * .09 + thread * .16) * 2., wide = mix(.1, .98, min(uK, 1.)) + .3 * max(uK - 1., 0.), white = clamp(.1 + .35 * max(uK - 1., 0.) + f * .42 + n * 1.7 + thread * 2.1 * f, 0., 1.);
-        diffuseColor.rgb = mix(vec3(.42, .58, .58), vec3(1.12, 1.18, 1.18), white); diffuseColor.a = smoothstep(wide, wide * .72, e) * smoothstep(0., .12, vS.y) * clamp(mix(.34, .42, uK) + white * .55, .1, .96); }`); };
+        diffuseColor.rgb = mix(vec3(.42, .58, .58), vec3(1.12, 1.18, 1.18), white); diffuseColor.a = smoothstep(wide, wide * .72, e) * smoothstep(0., .2, vS.y) * clamp(mix(.34, .42, uK) + white * .55, .1, .96) * mix(.5, 1., smoothstep(.05, .45, f)); }`); };
   L.m = new THREE.Mesh(g, m); L.m.renderOrder = 2; STAGE.site.add(L.m);
   // White water where it lands, streaming outward
   const w = inn('#f6fcfb', 0.5, 0.6, { transparent: true, depthWrite: false }); w.onBeforeCompile = s => { Object.assign(s.uniforms, { uK: L.rush, uR: L.run, uN: { value: T_RIPPLE } });
@@ -3634,21 +3634,18 @@ async function mixClips(tuneReady) {
   for (let i = 0; i < 30; i++) { const f = any(700, 1500); note(any(0, LOOP + FADE - 0.5), f, f * 1.5, 0.05, any(0.008, 0.026), any(-0.8, 0.8)); }
   const raw = await c.startRendering(), loop = new AudioBuffer({ numberOfChannels: 2, length: LOOP * R, sampleRate: R });
   for (let k = 0; k < 2; k++) { const a = raw.getChannelData(k), b = loop.getChannelData(k), n = FADE * R, end = LOOP * R; for (let i = 0; i < end; i++) { const w = i < n ? i / n : 1; b[i] = w < 1 ? a[i] * Math.sqrt(w) + a[end + i] * Math.sqrt(1 - w) : a[i]; } }   // the end melts into the beginning
-  // A quiet ambient for a windowless room: render LOOP seconds with a FADE crossfade tail, 24kHz mono source doubled to stereo
+  // A quiet ambient for a windowless room: render LOOP seconds with a FADE crossfade tail, one channel at 24 kHz
   const bed = async build => {
-    const d = desk(LOOP + FADE); build(d.c); const out = await d.c.startRendering(), b2 = new AudioBuffer({ numberOfChannels: 2, length: LOOP * R, sampleRate: R });
-    for (let k = 0; k < 2; k++) { const a = out.getChannelData(k), b = b2.getChannelData(k), n = FADE * R, end = LOOP * R; for (let i = 0; i < end; i++) { const w = i < n ? i / n : 1; b[i] = w < 1 ? a[i] * Math.sqrt(w) + a[end + i] * Math.sqrt(1 - w) : a[i]; } }
+    const d = desk(LOOP + FADE); build(d.c); const out = await d.c.startRendering(), b2 = new AudioBuffer({ numberOfChannels: 1, length: LOOP * R, sampleRate: R });
+    for (let k = 0; k < 1; k++) { const a = out.getChannelData(k), b = b2.getChannelData(k), n = FADE * R, end = LOOP * R; for (let i = 0; i < end; i++) { const w = i < n ? i / n : 1; b[i] = w < 1 ? a[i] * Math.sqrt(w) + a[end + i] * Math.sqrt(1 - w) : a[i]; } }
     return b2; };
-  // Basement: a hollow low drone (HVAC, water pipes) with a drip every few seconds
+  // Basement: a hollow low drone (air ducts, water pipes); nextCall() lets a real drip fall now and then
   const basement = await bed(x => {
     const a = x.createBufferSource(); a.buffer = fill(x, 7, () => Math.random() * 2 - 1); a.loop = true; a.start();
     for (const [f, q, amp, sway, rate] of [[55, 0.7, 0.19, 0.045, 0.05], [170, 0.5, 0.04, 0.012, 0.09]]) {
       const b = x.createBiquadFilter(), g = x.createGain(), l = x.createOscillator(), e = x.createGain();
       b.type = 'lowpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = amp; l.frequency.value = rate; e.gain.value = sway; l.connect(e).connect(g.gain); l.start(); a.connect(b).connect(g).connect(x.destination); }
-    const pipe = x.createOscillator(), pg = x.createGain(); pipe.type = 'sine'; pipe.frequency.value = 62; pg.gain.value = 0.015; pipe.connect(pg).connect(x.destination); pipe.start();
-    for (let t = 0.7; t < LOOP + FADE - 0.6; t += 3 + Math.random() * 3) {
-      const o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.22);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.045, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0003, t + 0.28); o.connect(g).connect(x.destination); o.start(t); o.stop(t + 0.3); } });
+    const pipe = x.createOscillator(), pg = x.createGain(); pipe.type = 'sine'; pipe.frequency.value = 62; pg.gain.value = 0.015; pipe.connect(pg).connect(x.destination); pipe.start(); });
   // Kitchen: fridge compressor hum with a faint vent and a very faint fluorescent buzz
   const kitchen = await bed(x => {
     for (const [f, amp] of [[118, 0.07], [237, 0.014], [354, 0.004]]) {
@@ -3674,7 +3671,7 @@ async function mixClips(tuneReady) {
 async function startSound() {
   if (SOUND.ctx || !SOUND.on || !window.AudioContext) return;
   const c = SOUND.ctx = new AudioContext({ latencyHint: 'playback' }), bus = to => { const g = c.createGain(); g.gain.value = 0; g.connect(to); return g; }, play = (b, to) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(to); s.start(); };
-  SOUND.out = bus(c.destination); SOUND.wild = bus(SOUND.out); SOUND.tune = bus(SOUND.out); SOUND.base = bus(SOUND.out); SOUND.cook = bus(SOUND.out); c.resume(); setLevel(0.6);
+  SOUND.out = bus(c.destination); SOUND.wild = bus(SOUND.out); SOUND.tune = bus(SOUND.out); SOUND.base = bus(SOUND.out); SOUND.cook = bus(SOUND.out); c.resume(); setLevel(0.6); loadTapes();
   try { SOUND.clips = await mixClips(b => play(b, SOUND.tune)); } catch { $('snd').hidden = true; return; }                // no sound support: carry on quietly
   play(SOUND.clips.loop, SOUND.wild); play(SOUND.clips.basement, SOUND.base); play(SOUND.clips.kitchen, SOUND.cook); nextCall();
 }
@@ -3689,89 +3686,33 @@ function blendSound() {
   const k = inHall ? THREE.MathUtils.smoothstep(DOOR.z - player.z, 0, 3) : 1;
   const tag = (inBase ? 'B' : inCook ? 'K' : inHall ? 'H' : 'F') + (NITE.on ? 'n' : 'd') + (k * 100 | 0);
   if (tag === SOUND.mix) return;
-  SOUND.mix = tag;
+  SOUND.mix = tag; SOUND.near = inBase || inCook ? 0 : k; SOUND.drip = inBase;
   const t = SOUND.ctx.currentTime, soft = NITE.on ? 0.4 : 1;
   SOUND.wild.gain.setTargetAtTime(inBase || inCook ? 0 : Math.sin(k * Math.PI / 2) * soft, t, 0.5);
   SOUND.tune.gain.setTargetAtTime(inHall && !NITE.on ? 0.6 * Math.cos(k * Math.PI / 2) : 0, t, 0.5);
   SOUND.base.gain.setTargetAtTime(inBase ? 0.55 * soft : 0, t, 0.5);
-  SOUND.cook.gain.setTargetAtTime(inCook ? 0.5 * soft : 0, t, 0.5);
+  SOUND.cook.gain.setTargetAtTime(inCook ? 0.35 * soft : 0, t, 0.5);
 }
 function nextCall() {
   setTimeout(() => {
-    const c = SOUND.ctx; if (SOUND.on && SOUND.mix > 0.5 && c.state === 'running') { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (all.length - (SING.phase ? 1 : 0)) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.wild); s.start(); }
+    const c = SOUND.ctx; if (SOUND.drip && Math.random() < 0.6) animalSound('drip'); if (SOUND.on && SOUND.near > 0.5 && c.state === 'running') { const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), all = SOUND.clips.calls; s.buffer = all[Math.random() * (all.length - (SING.phase ? 1 : 0)) | 0]; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = 0.3 + Math.random() * 0.6; p.pan.value = Math.random() * 1.6 - 0.8; s.connect(g).connect(p).connect(SOUND.wild); s.start(); }
     nextCall(); }, 3000 + Math.random() * 5500);
 }
-/* A quick, quiet hiss, rattle or splash when an animal is tapped, and the small noises of the switch, the flashlight and the snow. Each kind caches 2-3 shaped-noise variants synthesized once, so the ear does not hear the same sample over and over. */
-const noises = {}, VARIANTS = { hiss: 3, rattle: 2, splash: 2, breath: 2, crunch: 2, rustle: 2, click: 3, tap: 2, crunchWet: 2 };
-function makeNoise(kind, n) {
-  const c = SOUND.ctx, R = 24000, TAU = 6.283185;
-  if (kind === 'hiss') {
-    // Air escaping through a nearly-closed glottis: broadband noise with a filter that slowly opens, 0.55-0.9 s
-    const dur = 0.55 + n * 0.12, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
-    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; const cut = 0.2 + 0.28 * (1 - Math.exp(-t * (3 + n))); lo += (x - lo) * cut; d[i] = (x - lo) * Math.sin(Math.PI * t) ** (0.55 + n * 0.18) * 0.058; }
-    return b;
-  }
-  if (kind === 'rattle') {
-    // Broadband noise amplitude-modulated at ~48 Hz with a short crescendo and a tail, 1.0-1.3 s
-    const dur = 1 + n * 0.3, len = dur * R | 0, b = c.createBuffer(1, len, R), buzzHz = 46 + n * 6, d = b.getChannelData(0); let lo = 0;
-    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.4; const amp = Math.min(1, t * 5) * Math.min(1, (1 - t) * 3); const buzz = 0.6 + 0.4 * Math.sin(TAU * buzzHz * t * dur); d[i] = (x - lo) * amp * buzz * 0.07; }
-    return b;
-  }
-  if (kind === 'splash') {
-    // A short wideband burst (the entry) then a brief low rumble (settled water) and a scatter of tiny drops
-    const dur = 0.5 + n * 0.12, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
-    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * (0.1 + 0.28 * Math.exp(-t * 14)); const burst = Math.exp(-t * 11) * 0.2; const drops = 0.025 * Math.max(0, Math.sin(t * (85 + n * 10))) ** 2 * Math.exp(-t * 2.5); d[i] = lo * (burst + drops); }
-    return b;
-  }
-  if (kind === 'breath') {
-    // A real breath: a soft inhale, a brief pause, then a longer exhale
-    const dur = 1.1 + n * 0.3, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
-    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.2; const inh = t < 0.35 ? Math.sin(Math.PI * t / 0.35) ** 1.4 * 0.07 : 0; const exh = t > 0.42 && t < 0.98 ? Math.sin(Math.PI * (t - 0.42) / 0.56) ** 1.1 * 0.09 : 0; d[i] = lo * (inh + exh); }
-    return b;
-  }
-  if (kind === 'crunch' || kind === 'crunchWet') {
-    // Four little bites in sequence; wet variant has more low-end
-    const dur = 0.72 + n * 0.14, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0), hits = [0, 0.19, 0.38, 0.58], wet = kind === 'crunchWet'; let lo = 0;
-    for (let i = 0; i < len; i++) { const t = i / len * dur, x = Math.random() * 2 - 1; lo += (x - lo) * (wet ? 0.18 : 0.3); let a = 0; for (const h of hits) { const d0 = t - h - n * 0.015; if (d0 > 0 && d0 < 0.1) a += Math.exp(-d0 * (wet ? 28 : 42)) * (wet ? 0.22 : 0.18); } d[i] = lo * a; }
-    return b;
-  }
-  if (kind === 'rustle') {
-    // Dry leaves: high-passed noise with a stuttering envelope
-    const dur = 0.85 + n * 0.25, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
-    for (let i = 0; i < len; i++) { const t = i / len, x = Math.random() * 2 - 1; lo += (x - lo) * 0.24; const env = Math.max(0, Math.sin(t * (14 + n * 6))) ** 3 * Math.sin(Math.PI * t) * 0.06; d[i] = (x - lo) * env; }
-    return b;
-  }
-  if (kind === 'click') {
-    // Three distinct click timbres: hard latch, soft tap on glass, muted thunk
-    const [dur, decay, tone, mix] = [[0.05, 140, 1100, 0.18], [0.06, 85, 520, 0.14], [0.08, 55, 230, 0.12]][n % 3];
-    const len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0); let lo = 0;
-    for (let i = 0; i < len; i++) { const t = i / len * dur, x = Math.random() * 2 - 1; lo += (x - lo) * 0.35; d[i] = Math.exp(-t * decay) * (mix * Math.sin(t * TAU * tone) + 0.14 * lo); }
-    return b;
-  }
-  if (kind === 'tap') {
-    // A tap on glass: very short, with a bright ping
-    const dur = 0.08, len = dur * R | 0, b = c.createBuffer(1, len, R), d = b.getChannelData(0);
-    for (let i = 0; i < len; i++) { const t = i / len * dur; d[i] = Math.exp(-t * 70) * (0.16 * Math.sin(t * TAU * (780 + n * 220)) + 0.03 * (Math.random() * 2 - 1)); }
-    return b;
-  }
-  // Fall-through: single-variant simple envelope, unchanged in character
-  const table = { chirp: [0.16, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.16)) * Math.sin(t * TAU * (3300 + 1500 * t))],
-    whoop: [0.42, t => 0.16 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.8 * Math.sin(TAU * (300 * t + 480 * t * t))],
-    clack: [0.06, t => 0.34 * Math.exp(-t * 95) * (0.6 + 0.4 * Math.sin(t * 2600))],
-    scratch: [0.7, t => 0.03 * Math.max(0, Math.sin(t * 34)) * Math.sin(Math.PI * t / 0.7)],
-    beat: [0.62, t => 0.5 * (Math.exp(-((t - 0.09) ** 2) / 0.0016) + 0.7 * Math.exp(-((t - 0.33) ** 2) / 0.0026))],
-    buzz: [0.55, t => 0.05 * Math.sign(Math.sin(t * 980)) * (t < 0.2 || t > 0.3 && t < 0.5 ? 1 : 0) * Math.min(1, (t % 0.3) * 40)],
-    swish: [0.5, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.5)) ** 2 * (0.7 + 0.3 * Math.sin(t * 90))],
-    whirr: [0.95, t => 0.05 * Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 0.5 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 210)))] }[kind] || [0.05, () => 0];
-  const [len0, f0] = table, lenB = len0 * R | 0, b = c.createBuffer(1, lenB, R), d = b.getChannelData(0), bass = kind === 'beat'; let lo = 0;
-  for (let i = 0; i < lenB; i++) { const x = Math.random() * 2 - 1; lo += (x - lo) * 0.22; d[i] = (bass ? lo : x - lo) * f0(i / R); }
-  return b;
+/* The animals and everything she touches: short real recordings, all free to use (CC0), in one small file, sounds.bin: the length of a list, the list, then the mp3s one after the other. Each is unpacked the first time it is needed. SOUND-SOURCES.md says where each comes from. */
+const TAPES = { list: null, data: null, from: 0, room: null, open: {}, last: {}, at: {} };
+async function loadTapes(n = 0) {
+  try { const r = await fetch('./sounds.bin?v=1'); if (!r.ok) throw new Error(r.status); const d = await r.arrayBuffer(), h = new DataView(d).getUint32(0, true);
+    TAPES.room = new OfflineAudioContext(1, 1, 24000); TAPES.from = 4 + h; TAPES.data = d; TAPES.list = JSON.parse(new TextDecoder().decode(new Uint8Array(d, 4, h))); }
+  catch { if (n < 12) setTimeout(loadTapes, Math.min(60, 2 * 1.7 ** n) * 1000, n + 1); }
 }
-function animalSound(kind, rate = 0) {
-  const c = SOUND.ctx; if (!kind || !SOUND.on || !SOUND.clips || c?.state !== 'running') return;
-  if (kind === 'croak') { const s = c.createBufferSource(), g = c.createGain(), calls = SOUND.clips.calls; s.buffer = calls[Math.random() < 0.3 ? 4 : calls.length - 1]; s.playbackRate.value = rate || 0.7 + Math.random() * 0.14; g.gain.value = 0.9; s.connect(g).connect(SOUND.out); s.start(); return; }
-  if (!noises[kind]) noises[kind] = Array.from({ length: VARIANTS[kind] || 1 }, (_, i) => makeNoise(kind, i));
-  const list = noises[kind], s = c.createBufferSource(); s.buffer = list[Math.random() * list.length | 0]; s.playbackRate.value = 0.9 + Math.random() * 0.2; s.connect(SOUND.out); s.start();
+/** One recording, unpacked and without the short silence an mp3 begins with. */
+const tape = i => TAPES.open[i] ||= (async () => { const [at, len] = TAPES.list.clips[i], b = await TAPES.room.decodeAudioData(TAPES.data.slice(TAPES.from + at, TAPES.from + at + len)), d = b.getChannelData(0); let top = 0, k = 0; for (const v of d) top = Math.max(top, Math.abs(v)); while (k < d.length && Math.abs(d[k]) < top * 0.02) k++; return { b, k: Math.max(0, k / b.sampleRate - 0.002) }; })().catch(() => null);
+/** kind: what it is, loud: 0 to 1. Never the same recording twice in a row when there are more, and never quite the same speed. */
+function animalSound(kind, loud = 1) {
+  const c = SOUND.ctx, K = TAPES.list?.kinds[kind]; if (!K || !SOUND.on || c?.state !== 'running') return;
+  const t = c.currentTime; if (t - (TAPES.at[kind] ?? -9) < 0.06) return; TAPES.at[kind] = t;
+  let n = Math.random() * K.c.length | 0; if (n === TAPES.last[kind]) n = (n + 1) % K.c.length; TAPES.last[kind] = n;
+  tape(K.c[n]).then(q => { if (!q || !SOUND.on || c.currentTime - t > 0.5) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = q.b; s.playbackRate.value = (K.r || 1) * (0.95 + Math.random() * 0.1); g.gain.value = K.v * Math.max(0, Math.min(1, loud)); s.connect(g).connect(SOUND.out); s.start(0, q.k); });
 }
 function showSound() { const b = $('snd'); b.classList.toggle('off', !SOUND.on); b.setAttribute('aria-label', SOUND.on ? 'Turn sound off' : 'Turn sound on'); }
 $('snd').addEventListener('click', () => {
@@ -5769,7 +5710,7 @@ function takeTool(i) {
   if (BIG.hold) { watch('First take this turtle home!', 'home', 5); return; }
   if (HEAVY.on && i !== CAMERA) { watch(`First bring ${heavyName(HEAVY.on)} home!`, 'home', 5); return; }
   if (/carry|found|^in$/.test(ESC.phase)) { whisper(`First carry ${ESC.R.it} home!`); return; }
-  J.tool = i; if (TOOLJOB[i]) NUDGE.want = { tool: i, kind: TOOLJOB[i], t: performance.now() + 2500 }; animalSound(i > 1 && i < CAMERA ? 'rustle' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; canWord(i) ? watch(SAYS[i], canWord(i), 7) : whisper(SAYS[i], 7); }
+  J.tool = i; if (TOOLJOB[i]) NUDGE.want = { tool: i, kind: TOOLJOB[i], t: performance.now() + 2500 }; animalSound(i > 1 && i < CAMERA ? 'pickup' : 'click'); if (J.used < 3 && i < CAMERA || !(J.told ??= [])[i]) { (J.told ??= [])[i] = true; canWord(i) ? watch(SAYS[i], canWord(i), 7) : whisper(SAYS[i], 7); }
 }
 /** Tapping a window with a tool in view. When the tool is not for that animal, a tap on the animal still gets its usual reaction. */
 function useTool(key) {
@@ -5835,10 +5776,10 @@ function work(dt) {
   const L0 = J.legs.find(l => l.work).t0; if (J.dose?.w.t && !glide && [0.32, L0].some(q => was < q && t >= q)) { const q = J.dose.at(1.2).clone().sub(camera.position); stroll({ x: player.x, z: player.z, yaw: Math.atan2(-q.x, -q.z), pitch: Math.atan2(q.y, Math.hypot(q.x, q.z)) - 0.02 }); }   // a look at the very place on a turtle
   if (i === CARE0 + 2 && t > 0.9 && t < J.shut) { const f = J.legs.find(l => l.work && t < l.t1)?.f; if (f) { const q = f.spots[0], k = 1 - Math.exp(-dt * 2.6); player.yaw += swing(Math.atan2(player.x - q.x, player.z - q.z) - player.yaw) * k; player.pitch += (Math.atan2(q.y - FL - player.eye, Math.hypot(q.x - player.x, q.z - player.z)) - player.pitch) * k; J.close = THREE.MathUtils.clamp(0.5 * camera.position.distanceTo(q) / (f.s + 0.1), 1.25, 2.4); } }   // she looks from one tortoise to the next
   if (L) { const u = t - L.t0, v = was - L.t0, at = q => v < q && u >= q;
-    if (i === 0) for (const q of [0.35, 0.95, 1.55]) if (at(q)) { animalSound('breath'); J.puffs++; J.mist = { kind: 0, t: 0, n: J.puffs - 1 }; J.mists = J.mists?.filter(m => m.t < 1.9) || []; J.mists.push({ t: 0, from: J.nose.clone(), group: (J.puffs - 1) % 3 });
+    if (i === 0) for (const q of [0.35, 0.95, 1.55]) if (at(q)) { animalSound('spray'); J.puffs++; J.mist = { kind: 0, t: 0, n: J.puffs - 1 }; J.mists = J.mists?.filter(m => m.t < 1.9) || []; J.mists.push({ t: 0, from: J.nose.clone(), group: (J.puffs - 1) % 3 });
       if (A.to?.[0] === 1) A.to = null; if (A.v[1] < A.like[2]) { A.v[1] = q > 1.5 ? A.like[2] : Math.min(A.like[2], A.v[1] + 5); showAir(A); if (!wrongBy(A, 0) && !wrongBy(A, 1)) { J.fixed = true; cozy(A); } }
       if (q < 0.5) J.folk.forEach((a, n) => { const fine = a.moves.filter(m => (a.frog ? /croak|hop|balloon|tiptoe/ : a.jab && a.slow ? /gaze|agree|wonder|tower|shimmy/ : /taste|yes|look|tilt|scan|reach|sniff/).test(m)); setTimeout(() => { if (!a.gone) act(a, a.frog && !n ? 'hop' : fine[Math.random() * fine.length | 0] || 'look'); }, 500 + n * 500); }); }
-    if (i >= CARE0) chore(L, u, v, dt); else if (i > BAG) { const D = J.dose; D.u = u; [0.65, 1.2, 1.75].forEach((q, n) => { if (!at(q)) return; if (D.kind === 'shed') { animalSound('breath'); J.mists = J.mists?.filter(m => m.t < 1.9) || []; J.mists.push({ t: 0, from: J.nose.clone(), to: D.at(u).clone(), group: n }); } else { VET.fall = { t: 0, from: J.nose.clone(), D, n, u }; VET.drop.material.color.set(FIX[D.kind].drop); } }); }
+    if (i >= CARE0) chore(L, u, v, dt); else if (i > BAG) { const D = J.dose; D.u = u; [0.65, 1.2, 1.75].forEach((q, n) => { if (!at(q)) return; if (D.kind === 'shed') { animalSound('spray'); J.mists = J.mists?.filter(m => m.t < 1.9) || []; J.mists.push({ t: 0, from: J.nose.clone(), to: D.at(u).clone(), group: n }); } else { VET.fall = { t: 0, from: J.nose.clone(), D, n, u }; VET.drop.material.color.set(FIX[D.kind].drop); } }); }
     if (i === 1) { const d = J.dishes[e.id]; if (at(0.45)) { animalSound('splash'); J.pour = 0; } if (at(1.1)) animalSound('splash'); if (u > 0.6 && u < 2) d.wet = Math.max(d.wet, WET * ease(u, 0.6, 1.9)); if (at(1.9)) { d.sip = [0.6, 4.8]; } }
     if (J.box?.kind === 'worm') { if (at(0.35)) { dropWorms(L.f); if (L === J.legs.findLast(l => l.work)) emptyBox(); } }
     else if (i === 3 && at(0.5)) { layEgg(J.eggs[e.id]); if (J.box) emptyBox(); }
@@ -8825,7 +8766,7 @@ function bring(name, files, start) {
     if (m) { L.done = true; try { start(m); } catch (e) { console.error(name, e); } } else { L.n++; L.timer = setTimeout(L.go, Math.min(30, 1.5 * 1.7 ** L.n) * 1000); } L.busy = false; }; L.go();
 }
 addEventListener('online', () => { for (const k in LATE) LATE[k].go(); });
-if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$/.test(f) ? 50 : /care/.test(f) ? 42 : /guests/.test(f) ? 35 : /life/.test(f) ? 34 : /guests|folk|care/.test(f) ? 33 : 32}`), m => {
+if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-kinds', 'amphibian-life', 'amphibian-signs', 'amphibian-care', 'amphibian-folk', 'amphibian-night', 'amphibian-tadpoles', 'amphibian-guests'].map(f => `./${f}.js?v=${/^amphibians$/.test(f) ? 52 : /care/.test(f) ? 44 : /guests/.test(f) ? 35 : /life/.test(f) ? 34 : /guests|folk|care/.test(f) ? 33 : 32}`), m => {
   AMPH = m.start(ROOMKIT = { doors: DOORKIT, west: GIANTS || /^(hall|wagon)/.test(TRY), THREE, FL, TOUR, scene, camera, renderer, player, solids, nodes: NODES, washes, pulse, toTexture, limb: limbGeo, rock: rockGeo, leaf: LEAF, cloth: ATLAS, halo: haloTex, turtle: () => turtleShape().getPoints(), footprint: footprint.m,
     tex: { stone: T_STONE.map, wood: T_WOOD.map, rock: T_ROCK.map, sand: T_SAND.map, pebble: T_PEBBLE.map, litter: T_LITTER.map, frieze: T_FRIEZE.map, ripple: T_RIPPLE },
     paused: () => paused || titled, still: () => still.matches, busy: () => !!(NITE.on || VET.on || ending || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0,
@@ -8842,7 +8783,7 @@ if (NEWSIGN) bring('amphibians', ['amphibians', 'amphibian-homes', 'amphibian-ki
     kept: k => TRIAL ? null : localStorage.getItem(k), keep: (k, v) => { if (!TRIAL) try { remember(k, v); } catch { /* no room */ } } });
   links = null; prepare(AMPH.lock); HERP.AMPH = AMPH;
   // The Hall of Giants behind the west wall of the amphibian room
-  if (ROOMKIT.west) bring('giants', ['giants?v=33', 'giants-homes?v=10', 'giants-animals?v=20', 'giants-care?v=15', 'giants-escape?v=2', 'giants-inside?v=3', 'giants-vet?v=10', 'giants-station?v=2', 'keeper-kit?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH, clinic: () => CARE.f.clinic || [], clinicAdd: t => { const l = CARE.f.clinic ||= []; let at = Date.now(); while (l.some(q => q[0] === at)) at++; l.push([at, t, 1, 1]); saveCare(); } }); links = null;
+  if (ROOMKIT.west) bring('giants', ['giants?v=36', 'giants-homes?v=10', 'giants-animals?v=22', 'giants-care?v=18', 'giants-escape?v=2', 'giants-inside?v=3', 'giants-vet?v=11', 'giants-station?v=3', 'keeper-kit?v=1', 'giants-facts?v=1'].map(f => `./${f.replace('?', '.js?')}`), g => { HERP.HALL = BIGHALL = g.start({ ...ROOMKIT, amph: () => AMPH, clinic: () => CARE.f.clinic || [], clinicAdd: t => { const l = CARE.f.clinic ||= []; let at = Date.now(); while (l.some(q => q[0] === at)) at++; l.push([at, t, 1, 1]); saveCare(); } }); links = null;
     // a parent's look at the hall starts in front of its doors, as soon as the amphibian room stands
     if (/^(hall|wagon)/.test(TRY)) (function near() { ROOMS.hold = AMPH.I.at === 'hall'; if (!ROOMS.hold) return; if (!AMPH.ready) AMPH.prepare(true); else if (!titled) { ROOMS.hold = false; AMPH.enter(); Object.assign(player, { x: -6.4, z: BIGHALL.D.AX, yaw: Math.PI / 2, pitch: -0.02 }); return; } requestAnimationFrame(near); })(); });
 });
@@ -8861,7 +8802,7 @@ bring('mop', ['./mop.js?v=2'], m => { MOP = HERP.MOP = m.mops({ THREE, player, c
   const day = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), today = () => { const done = madeOn(new Date().toDateString()), all = careFor(day()), of = k => all.find(q => q[0] === k)?.[1], food = of('food') || of('egg'), more = all.filter(q => q[0] === 'greens')[1]?.[1], l = [mealFor(of('greens')), ...(more ? [mealFor(more)] : []), mealFor(of('mouse'), true), mealFor(food)]; for (const m of l) m.done = done.includes(m.key); const d = new Date().toDateString(); for (const q of CARE.f.kitchen || []) { if (new Date(q[0]).toDateString() !== d) continue; const [key, kind] = q[1].split(' '); if (!kind || l.some(m => m.key === key) || !(MENU[key] || SNAKES.includes(key))) continue; const m = mealFor(key, kind === 'snake'); if (m) { m.done = true; l.push(m); } } return l; };   // the day's meals, then any more made today
   // A plain closed door stands in the frame until the real one is here
   const shut = new THREE.Group(), leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, BACKDOOR.h - 0.02, BACKDOOR.w - 0.016), new THREE.MeshStandardMaterial({ color: '#7f868c', emissive: '#34393d', roughness: 0.6 })); leaf.position.set(9.06, FL + BACKDOOR.h / 2, BACKDOOR.z); shut.add(leaf); scene.add(shut);
-  bring('keepers', ['./keepers.js?v=57', './keepers-vipers.js?v=15', './keepers-cellar.js?v=11', './keepers-clinic.js?v=30', './keepers-care.js?v=7', './keepers-patients.js?v=18', './keepers-cases.js?v=6', './keepers-visits.js?v=11', './keepers-needs.js?v=10', './keepers-book.js?v=1', './keepers-records.js?v=10', './clinic-amphibians.js?v=4', './clinic-patients.js?v=4', './keepers-imaging.js?v=8', './keepers-printer.js?v=7', './clinic-maker.js?v=3', './keepers-story.js?v=7', './keepers-pen.js?v=3', './keepers-steps.js?v=1', './clinic-bodies.js?v=2', './clinic-scans.js?v=3', './clinic-turtle.js?v=8'], m => { BACK = m.start({ doors: DOORKIT, claim, live, whole, THREE, FL, scene, camera, renderer, player, solids, nodes: NODES, toTexture, halo: haloTex, footprint: footprint.m, tex: { wood: T_WOOD.map, litter: T_LITTER.map }, kit: { box, soft, lathe, put, limb: limbGeo, apart, snake: { geo: snakeGeo, skin: snakeSkin, face: faceOf, girth, wide: headWide, high: headHigh, mold, hide, eyeball, forked, rolled } }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a),
+  bring('keepers', ['./keepers.js?v=59', './keepers-vipers.js?v=16', './keepers-cellar.js?v=11', './keepers-clinic.js?v=31', './keepers-care.js?v=8', './keepers-patients.js?v=19', './keepers-cases.js?v=6', './keepers-visits.js?v=11', './keepers-needs.js?v=10', './keepers-book.js?v=1', './keepers-records.js?v=10', './clinic-amphibians.js?v=4', './clinic-patients.js?v=4', './keepers-imaging.js?v=8', './keepers-printer.js?v=7', './clinic-maker.js?v=3', './keepers-story.js?v=7', './keepers-pen.js?v=3', './keepers-steps.js?v=2', './clinic-bodies.js?v=2', './clinic-scans.js?v=3', './clinic-turtle.js?v=8'], m => { BACK = m.start({ doors: DOORKIT, claim, live, whole, THREE, FL, scene, camera, renderer, player, solids, nodes: NODES, toTexture, halo: haloTex, footprint: footprint.m, tex: { wood: T_WOOD.map, litter: T_LITTER.map }, kit: { box, soft, lathe, put, limb: limbGeo, apart, snake: { geo: snakeGeo, skin: snakeSkin, face: faceOf, girth, wide: headWide, high: headHigh, mold, hide, eyeball, forked, rolled } }, veil: (g, kind, ...a) => veil(g, kind === 'cloud' ? CLOUD : GRAIN, ...a),
       computer: TERM.G, tube: drawTube, term: () => ACTS.term(), trial: TRY, paused: () => paused || titled, busy: () => !!(NITE.on || VET.on || ending || MORN.on && MORN.step !== 'sleep' || ESC.phase && ESC.phase !== 'safe' || BIG.phase || HEAVY.phase || HAUL.phase || LITTER.load.length || LITTER.held), move: moveHer, steps: updateFootprint, gliding: () => !!(glide || climb), glide: () => glide, held: () => held.size > 0, amph: () => AMPH, giants: () => BIGHALL, climb: f => { climb = f; glide = null; if (f) release(); }, climbing: () => !!climb, flow: FLOW, pipes: PIPES, filterAge, dusky: () => !LIGHTS.on, dim: k => { if (NITE.on || MORN.on) k = 0; if (Math.abs(k - DIM.k) < 0.004) return; DIM.k = k; DIM.el.style.opacity = k; DIM.el.hidden = k < 0.004; if (LIGHTS.on && !NITE.on) dimHalls(k * 0.8); }, fixed: id => { DUTY.stale = true; const w = AMPH?.care; if (id === 'filter') w?.cleared?.(); }, halt: () => { glide = null; release(); player.y = groundAt(player.x, player.z); }, walk: P => walkTo(P, true), stroll, aim: pick, ray: () => ray.ray, sound: animalSound, chime, say, evening, hush: () => { looked = true; hideHint(); }, lower: () => { if (VIEW.on) lowerCamera(); }, calm: () => { skip = Math.max(skip, 3); },
       viewStep: dt => { clock.value += dt; if (VIEW.on) lowerCamera(); VIEW.k = Math.max(0, VIEW.k - dt / 0.28); if (camera.zoom !== 1) { camera.zoom = 1; camera.updateProjectionMatrix(); } }, drop: () => { JOB.tool = -1; JOB.want = null; }, hand: i => { if (JOB.tool < 0) JOB.tool = i; },
       meals: today, extra: () => { const w = meals(); if (w.length > 5) return null; const now = Date.now(), had = key => w.some(m => m.key === key) || (CARE.f[key] || []).some(q => /^(mouse|greens|egg)/.test(q[1]) && now - q[0] < 432e5) || key === 'island' && (CARE.f.kitchen || []).some(q => /^fed island/.test(q[1]) && now - q[0] < 432e5), l = ['west-1', 'west-2', 'island', 'south-4', ...SNAKES].filter(k => !had(k)), k = l[Math.random() * l.length | 0]; return k ? mealFor(k, SNAKES.includes(k) && (k !== 'south-1' || Math.random() < 0.5)) : null; },
