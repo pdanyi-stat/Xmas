@@ -9,7 +9,7 @@ import { homes as makeHomes, HIGH } from './amphibian-homes.js?v=32';
 import { folk as makeFolk } from './amphibian-folk.js?v=33';
 import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=34';
-import { care as makeCare } from './amphibian-care.js?v=42';
+import { care as makeCare } from './amphibian-care.js?v=43';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
 import { night as makeNight } from './amphibian-night.js?v=32';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=32';
@@ -383,14 +383,14 @@ ${toned}
   /** The switch-over, while every door is shut: from here on only one of the two scenes is drawn. */
   function cross(away) { if (I.away === away) return; I.away = away; (away ? stage : c.scene).add(lock, far, c.footprint); if (away) c.lower(); c.calm(); }
   /** One pass through the airlock. In: about two and a half seconds, with mist. Back: just the light. */
-  function pass(to) { I.seq = { to, t: 0, shut: false }; I.free = ''; c.sound('swish'); }
+  function pass(to) { I.seq = { to, t: 0, shut: false }; I.free = ''; c.sound('door'); }
   function updatePass(dt) {
     const q = I.seq, inn = q.to === 'room', back = inn ? 'out' : 'in'; if (I[back] > 0) { if (inn) I.out = Math.max(0, I.out - dt / 0.5), setOuter(I.out); else I.in = Math.max(0, I.in - dt / 0.5), setInner(I.in); if (I[back] > 0) return void (inn && (mist.value = 0.35 * (1 - I.out), fog.visible = true)); }
-    const was = q.t, past = v => was < v && q.t >= v || was === 0 && v === 0; if (!q.shut) { q.shut = true; if (inn) cross(true); else setTint(1); I.held = 0; c.sound(inn ? 'hiss' : 'click'); }
+    const was = q.t, past = v => was < v && q.t >= v || was === 0 && v === 0; if (!q.shut) { q.shut = true; if (inn) cross(true); else setTint(1); I.held = 0; c.sound(inn ? 'air' : 'click'); }
     if (!inn && !c.claim('hall')) { I.held = (I.held || 0) + dt; mist.value = Math.max(mist.value, 0.85 * S(I.held, 0, 0.9)); fog.visible = true; if (c.live()) setLamp(Math.max(0, I.green - dt * 1.6)); return; }   // the frogs let go, and the hall comes back, behind shut doors
     if (inn && !I.ready && q.t > 0.9) { q.t = 0.9; return; } q.t += dt;          // the light stays red until the room is ready
-    if (inn) { mist.value = S(q.t, 0, 0.3) * (1 - 0.35 * S(q.t, 1.2, 1.6)); mist.value = Math.max(mist.value, 0.35 * (1 - S(q.t, 0, 0.5))); fog.visible = true; setLamp(S(q.t, 0.8, 1.35)); if (past(0.7)) c.sound('hiss'); if (past(1.1)) c.sound('croak'); setTint(1 - S(q.t, 1, 1.6)); if (q.t > 1.6 || q.t > 1.55 && c.still()) { I.free = 'room'; c.sound('swish'); } }
-    else { setLamp(S(q.t, 0.35, 0.85)); if (past(0.8)) c.sound('click'); if (q.t > 1) { cross(false); I.free = 'hall'; c.sound('swish'); } }
+    if (inn) { mist.value = S(q.t, 0, 0.3) * (1 - 0.35 * S(q.t, 1.2, 1.6)); mist.value = Math.max(mist.value, 0.35 * (1 - S(q.t, 0, 0.5))); fog.visible = true; setLamp(S(q.t, 0.8, 1.35)); if (past(0.7)) c.sound('air'); if (past(1.1)) c.sound('croak'); setTint(1 - S(q.t, 1, 1.6)); if (q.t > 1.6 || q.t > 1.55 && c.still()) { I.free = 'room'; c.sound('door'); } }
+    else { setLamp(S(q.t, 0.35, 0.85)); if (past(0.8)) c.sound('click'); if (q.t > 1) { cross(false); I.free = 'hall'; c.sound('door'); } }
     if (I.free) { I.seq = null; shine(); }
   }
   const calmBusy = () => c.busy();
@@ -410,7 +410,7 @@ ${toned}
     if (I.at === 'room') { if (I.in === 0 && I.tint < 1) setTint(Math.min(1, I.tint + dt * 2)); else if (I.in > 0 && I.tint > 0) setTint(Math.max(0, I.tint - dt * 3)); lock.visible = I.in > 0 || I.tint < 1; far.visible = true; { const d = TOUR.glass ? 0.3 + 0.62 * day.value : 1; far.shade = (far.shade ?? 1) + (d - (far.shade ?? 1)) * Math.min(1, dt * 3); glass.color.set(TOUR.glass ? '#d5dfd8' : '#07100e').multiplyScalar(far.shade); leafSkin.color.setScalar(far.shade); } } else { if (far.shade !== 1) { far.shade = 1; glass.color.set(TOUR.glass ? '#d5dfd8' : '#07100e'); leafSkin.color.copy(lockSkin.color); } lock.visible = true; if (!I.seq && I.free === 'room') setTint(0); }
     { const w = mud.to; mud.want = Math.max(w, Math.min(0.6, 0.75 * (brook.over || 0))); } if (!paused && mud.value !== mud.want && !calmBusy()) { const v = mud.want - mud.value; mud.value = Math.abs(v) < 0.004 ? mud.want : mud.value + Math.sign(v) * Math.min(Math.abs(v), dt / 9); } lightsStep(dt); view(dt); if (K) { c.viewStep(dt); if (I.at !== 'room') { if (K.busy) K.stop(); if (K.JOB.tool && !K.JOB.load) K.put(); } if (!paused) K.update(dt); } if (!paused) { N?.update(dt, day.value); T3?.update(dt); G2?.T && I.ready && G2.update(dt); } G3?.update(paused ? 0 : dt); c.steps(dt); return true;
   }
-  const slide = (k, want, dt) => { const v = clamp(I[k] + (want ? dt / 0.55 : -dt / 0.7), 0, 1); if (v === I[k]) return; if (I[k] === 0) c.sound('swish'); I[k] = v; k === 'in' ? (setInner(v), I.at === 'lock' && setTint(0)) : setOuter(v); };
+  const slide = (k, want, dt) => { const v = clamp(I[k] + (want ? dt / 0.55 : -dt / 0.7), 0, 1); if (v === I[k]) return; if (I[k] === 0) c.sound('door'); I[k] = v; k === 'in' ? (setInner(v), I.at === 'lock' && setTint(0)) : setOuter(v); };
   /** A tap on a door leads her all the way through. Any touch of her own takes over. */
   function lead() {
     if (!I.go.length) return; const g = I.go[0]; if (c.gliding()) { if (I.walk && c.glide() !== I.walk) I.go = []; return; }
