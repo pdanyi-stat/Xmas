@@ -314,7 +314,7 @@ const tinted = new Map();
 /** Lay noise n over g in a colour, repeated `rep` times across the canvas. */
 function veil(g, n, color, alpha, repX = 1, repY = repX) {
   const key = color + (n === CLOUD ? 'c' : n === GRAIN ? 'g' : 's');
-  if (!tinted.has(key)) { const c = document.createElement('canvas'); c.width = c.height = n.width; const t = c.getContext('2d'); t.drawImage(n, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = color; t.fillRect(0, 0, n.width, n.width); tinted.set(key, c); }
+  if (!tinted.has(key)) { const c = document.createElement('canvas'); c.width = c.height = n.width; const t = c.getContext('2d'); t.drawImage(n, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = color; t.fillRect(0, 0, n.width, n.width); tinted.set(key, c); if (tinted.size > 8) { const [old, was] = tinted.entries().next().value; tinted.delete(old); was.width = was.height = 0; } }
   g.save(); g.globalAlpha = alpha; const W = g.canvas.width / repX, H = g.canvas.height / repY;
   for (let i = 0; i < repX; i++) for (let j = 0; j < repY; j++) g.drawImage(tinted.get(key), i * W, j * H, W, H); g.restore();
 }
@@ -487,6 +487,141 @@ contact(M.wall, FL, FL + CEIL, 0.5, 0.5); contact(M.stucco, 0, 40, 0.45, 0.28); 
    Static pieces are collected per material, then merged to one mesh each.
    ════════════════════════════════════════════════════════════════════ */
 const STAGE = { site: new THREE.Group(), tanks: new THREE.Group(), front: new THREE.Group(), snow: new THREE.Group() };   // the terrariums switch off while the visitor is far outside
+/* ── Only what she can see ── Before each picture sift() looks at where she looks and leaves out what cannot show; unsift() puts everything back right after,
+   so taps, shadows, mirrors and every other part of the game see the scene as it always was. ?nosift in the address switches it off. */
+const SIFT = { off: new URLSearchParams(location.search).has('nosift'), noweld: new URLSearchParams(location.search).has('noweld') || new URLSearchParams(location.search).has('nosift'), check: new URLSearchParams(location.search).has('weldcheck'), seen: new WeakSet(), first: new WeakMap(), lists: new WeakMap(), rigid: new WeakSet(), F: new THREE.Frustum(), M: new THREE.Matrix4(), s: new THREE.Sphere(), v: new THREE.Vector3(), hid: [], shown: [], door: null, e: null, id: -1, turn: 0, on: [], large: new WeakSet(), small: new WeakSet(), px: 0.002, stats: { clumped: 0, dropped: 0 } };
+/** A loose kit thing (a tool, a bowl): rigid, so it may be left out while it is outside the picture. */
+const siftLoose = G => { G.traverse(o => { if (o.isMesh && !o.isInstancedMesh) SIFT.rigid.add(o); }); return G; };
+/** Look through one scene for things of many copies that have stood still since the last look, and for loose and garden things. */
+function siftScan(root, L) {
+  L.loose.length = 0; L.garden.length = 0; const hall = root === scene;
+  root.traverse(o => {
+    if (!o.isMesh || o.userData.clump) return; const g = o.geometry, P = g?.attributes?.position; if (!P) return;
+    if (SIFT.rigid.has(o)) { L.loose.push(o); return; }
+    if (hall && o.frustumCulled && !o.isInstancedMesh && !o.isSkinnedMesh && P.array.length && !Object.hasOwn(o, 'onBeforeRender')) { if (!g.boundingSphere) g.computeBoundingSphere(); const b = SIFT.s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (b.radius < 40 && b.center.z - b.radius > DOOR.z + 0.1) L.garden.push({ o, c: b.center.clone(), r: b.radius, m: o.matrixWorld.clone() }); }
+    if (!o.isInstancedMesh || SIFT.seen.has(o)) return; const im = o.instanceMatrix, tris = (g.index ? g.index.count : P.count) / 3, no = () => SIFT.seen.add(o);
+    if (!o.frustumCulled || o.count < 6 || tris * o.count < 2500 || Array.isArray(o.material) || im.usage !== THREE.StaticDrawUsage || Object.hasOwn(o, 'onBeforeRender') || g.morphAttributes.position || Object.values(g.attributes).some(a => a.isInstancedBufferAttribute)) return no();
+    if (!P.array.length && !g.boundingSphere) return; const key = im.version * 4096 + o.count; if (SIFT.first.get(o) !== key) { SIFT.first.set(o, key); return; }   // it must have stood still for one look
+    no(); const S = siftSplit(o, tris, hall); if (S) { L.sets.push(S); SIFT.stats.clumped++; }
+  });
+}
+/** Neighbouring copies go into clumps: halved along the longest side until a clump is small. Each clump is a drawing of its own that shows nothing until sift() asks for it. */
+function siftSplit(o, tris, hall) {
+  const g = o.geometry, n = o.count, A = o.instanceMatrix.array, m = SIFT.M, v = SIFT.v; if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere; if (!(bs.radius > 0) || A.length < n * 16) return null;
+  o.updateWorldMatrix(true, false); const W = o.matrixWorld, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { m.fromArray(A, i * 16).premultiply(W); v.copy(bs.center).applyMatrix4(m); c[i * 4] = v.x; c[i * 4 + 1] = v.y; c[i * 4 + 2] = v.z; c[i * 4 + 3] = bs.radius * m.getMaxScaleOnAxis(); if (!(c[i * 4 + 3] < 1e4) || v.x !== v.x) return null; }
+  const least = Math.max(3, Math.ceil(900 / tris)), groups = [], cut = (ids, deep) => {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of ids) for (let k = 0; k < 3; k++) { const q = c[i * 4 + k]; if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; }
+    const k = hi[0] - lo[0] >= hi[2] - lo[2] ? (hi[0] - lo[0] >= hi[1] - lo[1] ? 0 : 1) : (hi[2] - lo[2] >= hi[1] - lo[1] ? 2 : 1), wide = hi[k] - lo[k]; if (deep >= 4 || ids.length < least * 2 || wide < 2.5) { groups.push(ids); return; }
+    ids.sort((a, b) => c[a * 4 + k] - c[b * 4 + k]); const half = ids.length >> 1; cut(ids.slice(0, half), deep + 1); cut(ids.slice(half), deep + 1); };
+  cut(Array.from({ length: n }, (_, i) => i), 0); if (groups.length < 2) return null; for (const ids of groups) ids.sort((a, b) => a - b);   // copies keep their order, so where two touch the same one stays in front
+  const C = o.instanceColor, clumps = groups.map(ids => {
+    const q = new THREE.InstancedMesh(g, o.material, ids.length), B = q.instanceMatrix.array; ids.forEach((i, j) => { for (let k = 0; k < 16; k++) B[j * 16 + k] = A[i * 16 + k]; });
+    if (C) { q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ids.length * C.itemSize), C.itemSize); ids.forEach((i, j) => { for (let k = 0; k < C.itemSize; k++) q.instanceColor.array[j * C.itemSize + k] = C.array[i * C.itemSize + k]; }); }
+    const mid = new THREE.Vector3(); for (const i of ids) mid.add(v.set(c[i * 4], c[i * 4 + 1], c[i * 4 + 2])); mid.divideScalar(ids.length); let r = 0; for (const i of ids) r = Math.max(r, mid.distanceTo(v.set(c[i * 4], c[i * 4 + 1], c[i * 4 + 2])) + c[i * 4 + 3]);
+    Object.assign(q, { frustumCulled: false, visible: false, matrixAutoUpdate: false, castShadow: false, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder, raycast() {} }); q.userData.clump = true; if (o.userData.hot) q.userData.hot = true; o.add(q);
+    const ball = q.userData.ball = new THREE.Sphere(mid, r + 0.05); return { q, n: ids.length, on: false, s: ball, out: hall && mid.z - r > DOOR.z + 0.1 }; });
+  return { o, clumps, n, g, v: o.instanceMatrix.version, cv: C ? C.version : -1, m: W.clone(), dead: false };
+}
+/** The front doors as seen from indoors: null = no help (she stands in them), 'none' = they are behind her, or their rim on the screen. */
+function siftDoor(cam, e) {
+  if (cam.position.z > DOOR.z - 0.5 || titled) return null; let x0 = 1, y0 = 1, x1 = -1, y1 = -1, back = 0;
+  for (let i = 0; i < 4; i++) { const x = (i & 1 ? 1 : -1) * (DOOR.w + 0.12), y = i & 2 ? FL + DOOR.h + 0.12 : FL - 0.12, z = DOOR.z, w = e[3] * x + e[7] * y + e[11] * z + e[15]; if (w < 0.2) { back++; continue; } const X = (e[0] * x + e[4] * y + e[8] * z + e[12]) / w, Y = (e[1] * x + e[5] * y + e[9] * z + e[13]) / w; x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y); }
+  if (back === 4) return 'none'; if (back) return null; if (x1 < -1 || x0 > 1 || y1 < -1 || y0 > 1) return 'none'; return [Math.max(-1, x0), Math.max(-1, y0), Math.min(1, x1), Math.min(1, y1)];
+}
+/** Can a ball out in the garden show through the doors? */
+function siftThrough(c, r) {
+  const D = SIFT.door; if (!D) return true; if (D === 'none') return false; const e = SIFT.e, side = (a, k, sign) => { const p = sign * (e[a] - k * e[3]), q = sign * (e[a + 4] - k * e[7]), z = sign * (e[a + 8] - k * e[11]), w = sign * (e[a + 12] - k * e[15]); return p * c.x + q * c.y + z * c.z + w < -Math.hypot(p, q, z) * r; };
+  return !(side(0, D[0], 1) || side(0, D[2], -1) || side(1, D[1], 1) || side(1, D[3], -1));
+}
+function sift(root, cam, now) {
+  if (SIFT.off || !root || renderer.shadowMap.needsUpdate) return; let L = SIFT.lists.get(root); if (!L) SIFT.lists.set(root, L = { next: 0, sets: [], loose: [], garden: [], todo: [], wide: [] }); if (now >= L.next) { L.next = now + 1500; siftScan(root, L); if (root !== scene) siftLarge(root, L); siftSmall(root, L); } if (L.todo.length && ++SIFT.turn % 3 === 0) { skip = Math.max(skip, 4); const o = L.todo.pop(); let up = o; while (up.parent) up = up.parent; if (up === root && o.geometry.attributes.position.array.length && (!o.geometry.index || o.geometry.index.array.length)) { if (!SIFT.large.has(o.geometry)) { const g = o.geometry; if (g.userData.far === undefined) { g.userData.far = null; if (SIFT.rigid.has(o)) siftWeld(g); siftFar(o); SIFT.stats.far = (SIFT.stats.far || 0) + (g.userData.far ? 1 : 0); } SIFT.small.delete(o); L.next = 0; } else { L.wide.push(siftSectors(o)); SIFT.stats.sectored = (SIFT.stats.sectored || 0) + 1; } } }
+  const F = SIFT.F, hid = SIFT.hid, hall = root === scene; cam.updateMatrixWorld(); SIFT.e = SIFT.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; F.setFromProjectionMatrix(SIFT.M); SIFT.id = Math.abs(SIFT.id) + 1; SIFT.px = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, renderer.domElement.height)); SIFT.door = hall ? siftDoor(cam, SIFT.e) : null;
+  for (const S of L.sets) { const o = S.o; if (S.dead) continue;
+    if (o.instanceMatrix.version !== S.v || o.count !== S.n || o.geometry !== S.g || (o.instanceColor ? o.instanceColor.version : -1) !== S.cv || !S.m.equals(o.matrixWorld)) { S.dead = true; SIFT.stats.dropped++; for (const c of S.clumps) { o.remove(c.q); c.q.dispose(); } SIFT.first.delete(o); SIFT.seen.delete(o); continue; }   // somebody moved a copy: back to one drawing, and it may be clumped anew once it stands still
+    let on = 0, copies = 0; for (const c of S.clumps) { c.q.visible = false; c.on = F.intersectsSphere(c.s) && (!c.out || siftThrough(c.s.center, c.s.radius)); if (c.on) { on++; copies += c.n; } }
+    if (on === S.clumps.length || copies > S.n * 0.8 || !o.visible || !o.layers.mask) continue;
+    hid.push(o, o.layers.mask); o.layers.mask = 0; for (const c of S.clumps) if (c.on) { c.q.material = o.material; c.q.visible = true; SIFT.shown.push(c.q); } }
+  if (SIFT.door) for (const G of L.garden) { const o = G.o; if (o.layers.mask && !siftThrough(G.c, G.r) && G.m.equals(o.matrixWorld)) { hid.push(o, o.layers.mask); o.layers.mask = 0; } }
+  for (const o of L.loose) { const g = o.geometry, P = g.attributes.position; if (!o.layers.mask || !P || !P.array.length && !g.boundingSphere) continue; if (!g.boundingSphere || g.userData.siftV !== P.version) { if (!P.array.length) continue; g.computeBoundingSphere(); g.userData.siftV = P.version; }
+    const b = SIFT.s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); b.radius = b.radius * 1.25 + 0.06; if (b.radius === b.radius && !F.intersectsSphere(b)) { hid.push(o, o.layers.mask); o.layers.mask = 0; } }
+}
+/** One large still shape of a room: its triangles in order round its own middle, in 16 sectors, twice in a row, so that any run of sectors is one stretch. */
+function siftSectors(o) {
+  siftWeld(o.geometry); const N = 16, g = o.geometry, P = g.attributes.position, I = g.index?.array, n = Math.floor((I ? I.length : P.count) / 3), e = o.matrixWorld.elements, p = P.array, w = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2]; w[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; w[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; w[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.count; i++) { const x = w[i * 3], z = w[i * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+  const of = new Uint8Array(n), from = new Uint32Array(N * 2 + 1), box = new Float32Array(N * 6); for (let q = 0; q < N; q++) box.set([1e9, 1e9, 1e9, -1e9, -1e9, -1e9], q * 6);
+  for (let t = 0; t < n; t++) { const a = I ? I[t * 3] : t * 3, c = I ? I[t * 3 + 1] : t * 3 + 1, d = I ? I[t * 3 + 2] : t * 3 + 2, q = of[t] = Math.floor((Math.atan2(w[a * 3 + 2] + w[c * 3 + 2] + w[d * 3 + 2] - 3 * mz, w[a * 3] + w[c * 3] + w[d * 3] - 3 * mx) / Math.PI / 2 + 0.5) * N) % N; from[q + 1]++; for (const v of [a, c, d]) for (let k = 0; k < 3; k++) { const r = w[v * 3 + k]; if (r < box[q * 6 + k]) box[q * 6 + k] = r; if (r > box[q * 6 + 3 + k]) box[q * 6 + 3 + k] = r; } }
+  for (let q = 0; q < N; q++) from[q + 1] += from[q]; for (let q = 1; q <= N; q++) from[N + q] = n + from[q];
+  const at = from.slice(0, N), J = P.count > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6); for (let t = 0; t < n; t++) { const k = at[of[t]]++ * 3; for (let c = 0; c < 3; c++) J[k + c] = I ? I[t * 3 + c] : t * 3 + c; } J.copyWithin(n * 3, 0, n * 3);
+  g.setIndex(new THREE.BufferAttribute(J, 1)); g.setDrawRange(0, n * 3); const W = { o, g, n, N, box, from, m: o.matrixWorld.clone(), v: P.version, start: 0, count: n * 3, seen: -1 };
+  o.onBeforeRender = (r, sc, cam) => { if (SIFT.off || cam !== camera || o.geometry !== g || P.version !== W.v || SIFT.id < 0 || !W.m.equals(o.matrixWorld)) return; if (W.seen !== SIFT.id) { W.seen = SIFT.id; siftRun(W); } g.setDrawRange(W.start, W.count); };
+  o.onAfterRender = () => { if (o.geometry === g) g.setDrawRange(0, n * 3); }; return W;
+}
+/** The shortest run of sectors that holds everything of this shape in view. Boxes are taken a little larger, for things that sway. */
+function siftRun(W) {
+  const N = W.N, e = SIFT.e, F = W.from, B = W.box; let any = false; const on = SIFT.on; for (let q = 0; q < N; q++) { on[q] = false; if (F[q + 1] === F[q]) continue; let l = 1, r = 1, u = 1, d = 1, back = 1;
+    for (let i = 0; i < 8; i++) { const x = i & 1 ? B[q * 6 + 3] + 0.3 : B[q * 6] - 0.3, y = i & 2 ? B[q * 6 + 4] + 0.3 : B[q * 6 + 1] - 0.3, z = i & 4 ? B[q * 6 + 5] + 0.3 : B[q * 6 + 2] - 0.3, X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], w = e[3] * x + e[7] * y + e[11] * z + e[15]; if (X >= -w) l = 0; if (X <= w) r = 0; if (Y >= -w) d = 0; if (Y <= w) u = 0; if (w > 0) back = 0; }
+    on[q] = !(l || r || u || d || back); any ||= on[q]; }
+  W.start = W.count = 0; if (!any) return; let best = Infinity; for (let i = 0; i < N; i++) { if (!on[i]) continue; let last = i; for (let k = 1; k < N; k++) if (on[(i + k) % N]) last = i + k; const c = F[last + 1] - F[i]; if (c < best) { best = c; W.start = F[i] * 3; W.count = c * 3; } }
+}
+/** Which shapes of a room (never the main hall, which has wedge()) are worth it: large, still, opaque, in one piece, used once. One is put in order per picture. */
+function siftLarge(root, L) {
+  const count = new Map(); root.traverse(o => { if (o.geometry) count.set(o.geometry, (count.get(o.geometry) || 0) + 1); });
+  root.traverse(o => { const g = o.geometry, P = g?.attributes?.position; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || SIFT.large.has(g) || !P || !P.array.length || g.index && !g.index.array.length) return;
+    const n = (g.index ? g.index.count : P.count) / 3; if (n < 3000) return; if (!o.frustumCulled || Array.isArray(o.material) || o.material.transparent || o.material.isShaderMaterial || P.isInterleavedBufferAttribute || P.usage !== THREE.StaticDrawUsage || g.morphAttributes.position || g.groups.length > 1 || count.get(g) > 1 || Object.hasOwn(o, 'onBeforeRender') || Object.hasOwn(o, 'onAfterRender') || g.drawRange.start || g.drawRange.count !== Infinity || SIFT.rigid.has(o)) { SIFT.large.add(g); return; }
+    if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, s = o.matrixWorld.getMaxScaleOnAxis(), wide = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) * s; if (wide < 5 || wide > 90) { SIFT.large.add(g); return; }
+    const key = P.version; if (SIFT.first.get(o) !== key) { SIFT.first.set(o, key); return; } L.todo.push(o); SIFT.large.add(g); });
+}
+/** Shorter lists of triangles for one small, finely made shape. Returns nothing if it is not worth it. */
+function siftFar(o) {
+  const g = o.geometry, P = g.attributes.position, I = g.index?.array, nv = P.count, n3 = I ? I.length : nv, p = P.array; if (!g.boundingBox) g.computeBoundingBox(); if (!g.boundingSphere) g.computeBoundingSphere();
+  const b = g.boundingBox, size = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z); if (!(size > 0)) return null; const cell = new Uint32Array(nv), lists = []; let last = n3;
+  for (const parts of [40, 16, 7]) { const c = size / parts, first = new Map(), out = []; for (let i = 0; i < nv; i++) { const k = Math.floor((p[i * 3] - b.min.x) / c) + 64 * Math.floor((p[i * 3 + 1] - b.min.y) / c) + 4096 * Math.floor((p[i * 3 + 2] - b.min.z) / c); let r = first.get(k); if (r === undefined) first.set(k, r = i); cell[i] = r; }
+    for (let t = 0; t < n3; t += 3) { const a = cell[I ? I[t] : t], d = cell[I ? I[t + 1] : t + 1], e = cell[I ? I[t + 2] : t + 2]; if (a !== d && d !== e && a !== e) out.push(a, d, e); }
+    if (out.length < 36 || out.length > last * 0.62) continue; last = out.length; lists.push({ c, out }); }
+  if (!lists.length) return null; const all = n3 + lists.reduce((q, l) => q + l.out.length, 0), J = nv > 65535 ? new Uint32Array(all) : new Uint16Array(all); if (I) J.set(I); else for (let i = 0; i < n3; i++) J[i] = i;
+  let at = n3; const levels = lists.map(l => { J.set(l.out, at); const q = { c: l.c, start: at, count: l.out.length }; at += l.out.length; return q; }); g.setIndex(new THREE.BufferAttribute(J, 1)); g.setDrawRange(0, n3);
+  return g.userData.far = { g, n3, levels, k: g.attributes.color || g.attributes.kC ? 0.38 : 0.66,   /* painted points carry small marks (labels): those keep more */ v: P.version, mid: g.boundingSphere.center.clone(), r: g.boundingSphere.radius };
+}
+/** A thing wears its shape's shorter lists: chosen before each drawing by how far it is from her. `ball`: where it is in the room, for a clump of copies. */
+function siftWear(o, far, ball) {
+  const g = far.g, P = g.attributes.position, v = new THREE.Vector3();
+  o.onBeforeRender = (r, sc, cam) => { if (SIFT.off || SIFT.id < 0 || cam !== camera || o.geometry !== g || P.version !== far.v || !(o.frustumCulled || o.userData.clump || SIFT.rigid.has(o))) return;
+    const e = o.matrixWorld.elements, s = Math.hypot(e[0], e[1], e[2]), d = ball ? Math.max(0.05, ball.center.distanceTo(cam.position) - ball.radius) : Math.max(0.05, v.copy(far.mid).applyMatrix4(o.matrixWorld).distanceTo(cam.position) - far.r * s), fine = far.k * SIFT.px * d / s;
+    let L = null; for (const q of far.levels) if (q.c <= fine) L = q; if (L) g.setDrawRange(L.start, L.count); };
+  o.onAfterRender = () => { if (o.geometry === g) g.setDrawRange(0, far.n3); };
+}
+function siftSmall(root, L) {
+  root.traverse(o => { const g = o.geometry, P = g?.attributes?.position; if (!o.isMesh || !P || SIFT.small.has(o) || Object.hasOwn(o, 'onBeforeRender') || Object.hasOwn(o, 'onAfterRender')) return; if (!P.array.length || g.index && !g.index.array.length) return;
+    const n = (g.index ? g.index.count : P.count) / 3, no = () => { SIFT.small.add(o); }; if (g.userData.far) { no(); if (!o.isInstancedMesh || o.userData.clump) siftWear(o, g.userData.far, o.userData.clump ? o.userData.ball : null); return; }
+    if (n < 1500 || g.userData.far === null || o.isInstancedMesh && !o.userData.clump || !(o.frustumCulled || o.userData.clump || SIFT.rigid.has(o)) || Array.isArray(o.material) || o.material.transparent || P.isInterleavedBufferAttribute || P.usage !== THREE.StaticDrawUsage || g.morphAttributes.position || g.groups.length > 1 || g.drawRange.start || g.drawRange.count !== Infinity) return no();
+    if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < 1.3)) return no();
+    const key = P.version; if (SIFT.first.get(o) !== key) { SIFT.first.set(o, key); return; } no(); L.todo.push(o); });
+}
+/** Points of a still shape that are the same bit for bit share one from here on. Triangles keep their order. Says whether it was worth doing. */
+function siftWeld(g) {
+  if (SIFT.noweld || g.index || g.userData.welded !== undefined) return false; g.userData.welded = false; const names = Object.keys(g.attributes), A = names.map(k => g.attributes[k]), nv = A[0].count;
+  if (nv < 600 || A.some(a => a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.count !== nv || a.usage !== THREE.StaticDrawUsage || !a.array.length || a.array.byteOffset || a.updateRanges?.length) || g.morphAttributes.position || g.groups.length > 1) return false;
+  const V = A.map(a => { const q = a.array, b = q.BYTES_PER_ELEMENT * a.itemSize; return b % 4 === 0 ? { w: new Uint32Array(q.buffer, 0, nv * b / 4), n: b / 4 } : b % 2 === 0 ? { w: new Uint16Array(q.buffer, 0, nv * b / 2), n: b / 2 } : { w: new Uint8Array(q.buffer, 0, nv * b), n: b }; });
+  let size = 1024; while (size < nv * 2) size *= 2; const table = new Uint32Array(size), mask = size - 1, to = new Uint32Array(nv), from = new Uint32Array(nv); let made = 0;
+  for (let i = 0; i < nv; i++) { let h = 0x811c9dc5; for (const { w, n } of V) for (let k = i * n, e = k + n; k < e; k++) h = Math.imul(h ^ w[k], 0x01000193) ^ (h >>> 13); let at = (h >>> 0) & mask, hit = -1;
+    for (;;) { const t = table[at]; if (!t) break; const j = from[t - 1]; let same = true; for (const { w, n } of V) { for (let k = 0; k < n; k++) if (w[i * n + k] !== w[j * n + k]) { same = false; break; } if (!same) break; } if (same) { hit = t - 1; break; } at = (at + 1) & mask; }
+    if (hit < 0) { from[made] = i; table[at] = ++made; hit = made - 1; } to[i] = hit; }
+  if (made > nv * 0.8) return false; const old = g.boundingSphere, box = g.boundingBox, range = g.drawRange; g.dispose();
+  names.forEach((k, q) => { const a = A[q], n = a.itemSize, src = a.array, arr = new src.constructor(made * n); for (let i = 0; i < made; i++) { const j = from[i] * n; for (let c = 0; c < n; c++) arr[i * n + c] = src[j + c]; }
+    const b = a.isFloat16BufferAttribute ? Object.assign(new THREE.BufferAttribute(arr, n, a.normalized), { isFloat16BufferAttribute: true }) : new THREE.BufferAttribute(arr, n, a.normalized); b.name = a.name; b.gpuType = a.gpuType; g.setAttribute(k, b);
+    try { Object.defineProperty(a, 'needsUpdate', { set() { SIFT.stats.touched = (SIFT.stats.touched || 0) + 1; } }); } catch { /* a tripwire only */ } });
+  g.setIndex(new THREE.BufferAttribute(made > 65535 ? to : Uint16Array.from(to), 1)); if (SIFT.check) { /* ?weldcheck: unfolded again, every triangle must come out bit for bit as it went in */ let bad = 0; names.forEach((k, q) => { const a = A[q], n = a.itemSize, src = new Uint8Array(a.array.buffer), now = g.attributes[k].array, out = new a.array.constructor(nv * n); for (let i = 0; i < nv; i++) for (let c = 0; c < n; c++) out[i * n + c] = now[to[i] * n + c]; const o8 = new Uint8Array(out.buffer); for (let i = 0; i < o8.length; i++) if (o8[i] !== src[i]) { bad++; break; } }); SIFT.stats.checked = (SIFT.stats.checked || 0) + 1; if (bad) SIFT.stats.bad = (SIFT.stats.bad || 0) + 1; } g.boundingSphere = old; g.boundingBox = box; g.setDrawRange(range.start, range.count); g.userData.welded = true; SIFT.stats.welded = (SIFT.stats.welded || 0) + 1; SIFT.stats.saved = (SIFT.stats.saved || 0) + nv - made; return true;
+}
+/** The main hall's building shapes, before wedge() puts them in order: the same choice of shapes as wedge() makes. */
+function weldHall(root = scene) {
+  if (SIFT.noweld) return; const count = new Map(); root.updateMatrixWorld(true); root.traverse(o => { if (o.geometry) count.set(o.geometry, (count.get(o.geometry) || 0) + 1); });
+  root.traverse(o => { const g = o.geometry, P = g?.attributes?.position; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || o.material.transparent || !P || P.isInterleavedBufferAttribute || g.morphAttributes.position || g.groups.length > 1 || count.get(g) > 1 || Object.hasOwn(o, 'onBeforeRender') || Object.hasOwn(o, 'onAfterRender') || g.drawRange.start || g.drawRange.count !== Infinity || g.index) return;
+    if (P.count / 3 < 1500) return; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, wide = Math.max(b.max.x - b.min.x, b.max.z - b.min.z); if (wide < 5 || wide > 90 || o.material.isShaderMaterial) return; siftWeld(g); });
+}
+function unsift() { const H = SIFT.hid; for (let i = 0; i < H.length; i += 2) H[i].layers.mask = H[i + 1]; H.length = 0; for (const q of SIFT.shown) q.visible = false; SIFT.shown.length = 0; SIFT.id = -Math.abs(SIFT.id); }
+
 scene.add(STAGE.site, STAGE.tanks, STAGE.front, STAGE.snow);
 let batch = new Map();
 function put(mat, geo, x = 0, y = 0, z = 0) {
@@ -5456,7 +5591,7 @@ const henEgg = (r, n = 20) => new THREE.LatheGeometry(Array.from({ length: 15 },
 const KIT = keeperKit(THREE, { limb: limbGeo, rock: rockGeo }), GLOSS = KIT.mat.clone(), DOORKIT = doorKit(THREE, KIT, limbGeo), SAGE = '#93aba0', SAGE2 = '#7d968b';
 GLOSS.onBeforeCompile = (q, r) => { KIT.mat.onBeforeCompile(q, r); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 kC;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = kC;'); }; GLOSS.customProgramCacheKey = () => 'keeper-gloss-1';
 /** One thing of the kit as a group, like everything that apart() builds. */
-const kitted = f => { const G = new THREE.Group(), m = KIT.made(f); m.frustumCulled = false; G.add(m); return G; };
+const kitted = f => { const G = new THREE.Group(), m = KIT.made(f); m.frustumCulled = false; G.add(m); return siftLoose(G); };
 const about = (f, a) => add => f((g, ...q) => add(g.rotateY(a), ...q)), sized = (f, k) => add => f((g, ...q) => add(g.scale(k, k, k), ...q)), recolored = (f, to) => add => f((g, c, ...q) => add(g, typeof c === 'function' ? (...u) => { const t = c(...u); return to[t] || t; } : to[c] || c, ...q)), labelDot = (r, a, y, q, sx = 1, sy = 1) => new THREE.SphereGeometry(q, 12, 6).scale(sx, sy, 0.1).translate(0, 0, -r).rotateY(-a).translate(0, y, 0);
 /** An older thing whose light was painted on, in the kit's light and shine. The painted colors stay beside the new ones: the other rooms borrow them. */
 function glossy(G, shine) {
@@ -6505,7 +6640,7 @@ const REACH = [[[-3.6, 3.72, 2.09], [-5.72, 2, 1.05]], [[3.6, 3.72, 3.67], [5.72
   [[-2, 3.72]], [[1.45, 3.72], [5.72, -1.6], [2, -3.72]], [[0, -3.72]]];
 const POLE = { u: 0, held: false, lift: 0, full: 2.6, G: null, sling: null }, LIFT = 0.12, HIGH = 0.46, HUB = 0.515;       // HUB: how far the joint sits above the turtle's own origin, in shell lengths
 function buildPole() {
-  const make = f => { const G = apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); }); G.traverse(o => { o.frustumCulled = false; }); return G; }, steel = '#c4cdd1', dark = '#33383c', foam = '#3f9c86', pad = '#ef8f74', rod = (R, a, b) => new THREE.CylinderGeometry(R, R, b - a, 18).rotateX(Math.PI / 2).translate(0, 0, (a + b) / 2);
+  const make = f => { const G = apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); }); G.traverse(o => { o.frustumCulled = false; }); return siftLoose(G); }, steel = '#c4cdd1', dark = '#33383c', foam = '#3f9c86', pad = '#ef8f74', rod = (R, a, b) => new THREE.CylinderGeometry(R, R, b - a, 18).rotateX(Math.PI / 2).translate(0, 0, (a + b) / 2);
   const P = POLE; P.G = new THREE.Group(); P.G.visible = false; scene.add(P.G);
   P.rest = make(add => { add(new THREE.BoxGeometry(0.11, 0.024, 0.25).translate(0, 0.014, 0), foam); for (const q of [-1, 1]) { add(new THREE.BoxGeometry(0.11, 0.1, 0.022).translate(0, -0.03, q * 0.115), foam); add(new THREE.CapsuleGeometry(0.014, 0.075, 4, 10).rotateZ(q * -0.32).translate(q * 0.044, 0.095, 0), pad); } add(new THREE.CylinderGeometry(0.018, 0.026, 0.06, 14).translate(0, 0.05, 0), dark); });
   P.rods = [[0.023, steel], [0.0185, foam], [0.0145, steel]].map(([R, c], i) => make(add => { add(rod(R, 0, 1), c); add(rod(R + 0.005, 0.955, 1), dark); if (!i) { add(rod(0.029, -0.2, 0.02), dark); add(new THREE.SphereGeometry(0.031, 14, 10).translate(0, 0, -0.2), pad); } }));
@@ -7650,7 +7785,7 @@ function buildChores() {
   const W = at(-VEST, FL + 0.9, SWITCH.z, Math.PI / 2), oak = M.wood, wood = (w, h, d, x, y, z) => put(oak, new THREE.BoxGeometry(w, h, d).translate(x, y, z).applyMatrix4(W)), names = ['WIPER', 'SCOOP', 'BRUSH', 'PINCHERS'], X = i => -0.33 + i * 0.22; wood(0.92, 0.075, 0.022, 0, 0, 0.011);
   const tag = embossed(names, 512, 384, 74), tags = names.map((_, i) => { const g = new THREE.PlaneGeometry(0.19, 0.0356), u = g.attributes.uv; for (let k = 0; k < 4; k++) u.setY(k, (3 - i + u.getY(k)) / 4); return g.translate(X(i), 0.008, 0.024).applyMatrix4(W).toNonIndexed(); }), tg = new THREE.BufferGeometry(); for (const k of ['position', 'uv']) tg.setAttribute(k, new THREE.Float32BufferAttribute(tags.flatMap(g => [...g.attributes[k].array]), k === 'uv' ? 2 : 3)); STAGE.tanks.add(new THREE.Mesh(tg, tag));
   for (let i = 0; i < 4; i++) wood(0.012, 0.012, 0.05, X(i), -0.026, 0.045);
-  const make = f => { const G = apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); }); G.traverse(o => { o.frustumCulled = false; }); return G; }, block = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (R, a, b, x = 0, y = 0) => new THREE.CapsuleGeometry(R, b - a, 5, 14).rotateX(Math.PI / 2).translate(x, y, (a + b) / 2), teal = '#3f9c86', deep = '#2f7560', coral = '#ef8f74', steel = '#c4cdd1', dark = '#33383c';
+  const make = f => { const G = apart(() => { const K = openFloor(''); f((g, c) => K.add(TK.plain, g, c)); }); G.traverse(o => { o.frustumCulled = false; }); return siftLoose(G); }, block = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (R, a, b, x = 0, y = 0) => new THREE.CapsuleGeometry(R, b - a, 5, 14).rotateX(Math.PI / 2).translate(x, y, (a + b) / 2), teal = '#3f9c86', deep = '#2f7560', coral = '#ef8f74', steel = '#c4cdd1', dark = '#33383c';
   const loop = z => new THREE.TorusGeometry(0.014, 0.0035, 8, 18).rotateX(Math.PI / 2).translate(0, 0, z), shapes = [
     kitted(KIT.THING.wiper), kitted(KIT.THING.scoop), kitted(KIT.THING.brush),
     kitted(add => { add(new THREE.CylinderGeometry(0.0195, 0.0195, 0.017, 26).translate(0, 0, 0.02), '#2b3235', 0, 0.5); for (const q of [-1, 1]) { add(new THREE.CylinderGeometry(0.0125, 0.0135, 0.005, 24).translate(0, q * 0.0105, 0.02), '#dfe5e6', 0, 1.7); add(new THREE.CylinderGeometry(0.006, 0.006, 0.0035, 6).translate(0, q * 0.0138, 0.02), '#8d989b', 0, 1.5); } add(new THREE.TorusGeometry(0.0115, 0.0029, 9, 24).rotateX(Math.PI / 2).translate(0, 0, 0.05), '#dfe5e6', 0, 1.7); })];
@@ -8806,7 +8941,7 @@ function frame(now) {
   if (TOUR.hold && !wiped) { requestAnimationFrame(frame); return; }                 // nothing shows behind the goodbye
   STAGE.front.visible = player.z > 4 || titled;                          // the banner cannot be seen from the halls
   const F = VIEW.on && VIEW.k === 1 && !wiped && finderBox(); if (F) { renderer.setScissor((innerWidth - F) / 2 - 2, (innerHeight - F) / 2 - 2, F + 4, F + 4); renderer.setScissorTest(true); }   // through the viewfinder only its window is drawn
-  const hall = !(BACK?.scene || BIGHALL?.scene || AMPH?.scene); if (hall) { shineStep(scene, Math.max(LIGHTS.k, NITE.q), !READY.list.length); hideIndoors(now); } else if (BIGHALL?.scene && !BACK?.scene) shineStep(BIGHALL.stage, 1 - BIGHALL.day.value, BIGHALL.ready); else if (AMPH?.scene && !BACK?.scene) shineStep(AMPH.stage, 1 - AMPH.day.value, AMPH.ready); renderer.render(BACK?.scene || BIGHALL?.scene || AMPH?.scene || scene, camera); if (hall) showIndoors(); if (FPS) { FPS.calls = renderer.info.render.calls; FPS.tris = renderer.info.render.triangles; } if (F) renderer.setScissorTest(false); if (READY.list.length && (titled || !paused)) makeReady(titled && raw < 0.05 ? 6 : 2);   // most of it while the opening screen is up, so that the walk starts smoothly
+  const hall = !(BACK?.scene || BIGHALL?.scene || AMPH?.scene); if (hall) { shineStep(scene, Math.max(LIGHTS.k, NITE.q), !READY.list.length); hideIndoors(now); } else if (BIGHALL?.scene && !BACK?.scene) shineStep(BIGHALL.stage, 1 - BIGHALL.day.value, BIGHALL.ready); else if (AMPH?.scene && !BACK?.scene) shineStep(AMPH.stage, 1 - AMPH.day.value, AMPH.ready); sift(BACK?.scene || BIGHALL?.scene || AMPH?.scene || scene, camera, now); renderer.render(BACK?.scene || BIGHALL?.scene || AMPH?.scene || scene, camera); unsift(); if (hall) showIndoors(); if (FPS) { FPS.calls = renderer.info.render.calls; FPS.tris = renderer.info.render.triangles; } if (F) renderer.setScissorTest(false); if (READY.list.length && (titled || !paused)) makeReady(titled && raw < 0.05 ? 6 : 2);   // most of it while the opening screen is up, so that the walk starts smoothly
   wiped = false; dimMask(); if (raw < 0.5 && --skip < 0) pace.push(raw);
   if (FPS) { FPS.n++; FPS.t += raw; FPS.worst = Math.max(FPS.worst, raw); if (FPS.t >= 1) { const I = { calls: FPS.calls, triangles: FPS.tris }; FPS.el.textContent = `${Math.round(FPS.n / FPS.t)} fps, worst ${Math.round(FPS.worst * 1000)} ms, ${lite ? 'light' : 'full'} x${dpr.toFixed(2)}, ${I.calls} draws, ${Math.round(I.triangles / 1000)}k triangles`; FPS.n = FPS.t = FPS.worst = 0; } }
   requestAnimationFrame(frame);
@@ -8906,7 +9041,7 @@ function foldUp(name, root) {
 canvas.addEventListener('webglcontextrestored', () => { if (STILL.n) location.reload(); });
 // Lost without coming back (Plaulu 12-31: all black but the buttons): ask the browser to give it back, and if it has not in 4 s, start over. Names and the baby are saved as always.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => { if (renderer.getContext().isContextLost()) location.reload(); }, 4000); });
-wedge(); slim(null, WEDGES.list.map(W => W.o)); lightenBuilding(); wetIsland(); wetTanks(); renderer.shadowMap.needsUpdate = true; prepare(); READY.on = true;
+weldHall(); wedge(); slim(null, WEDGES.list.map(W => W.o)); lightenBuilding(); wetIsland(); wetTanks(); renderer.shadowMap.needsUpdate = true; prepare(); READY.on = true;
 update(0); renderer.render(scene, camera);                               // the first picture is ready before the opening screen shows
 document.getElementById('msg').remove(); $('title').hidden = false; $(KID.ask && matchMedia('(hover: hover)').matches ? 'kid' : 'begin').focus({ preventScroll: true });
 requestAnimationFrame(t => { last = t; frame(t); });
@@ -8973,6 +9108,7 @@ bring('mop', ['./mop.js?v=2'], m => { MOP = HERP.MOP = m.mops({ THREE, player, c
 
 /* Handle for later passes and for testing */
 window.HERP = { BRIM, POND_WET, TANK_WET, MANNER, wariness, trustOf, atEase, nextMove, ROOMS, claim, FOLD, STILL, get WEDGES() { return WEDGES; }, shine, shineStep, POLISHED, MIRROR, hideIndoors, showIndoors, WORMS, takeWorms, careFor, HEAT, FLOW, filterAge, DIM, cascades, HOOKV, note: whisper, preyMesh, foodIn, PIPES, isleWater, LARDER, meals, takeBox, larderTap, layFor, preySize, fishTap, cartTap, SPRING, get climb() { return climb; }, EVE, FROGS, FANS, hallSide, fitNeck, startJob, MORN, morningDue, mornTap, mornFree, bedDay, sunAt, PILLOW, toyAt, NITE, startNite, endNite, niteNext, niteLater, niteFree, bedLeft, toBed, toNote, toDoor, niteTap, goodnight, findBed, drawQuilt, layQuilt, QUILT, dayList, outView, NOOKS, PICTURES, HUNT, SING, PLINK, GLOW, ROOF, hideStars, catchStar, pinchSkin, strand, inHand, brushStroke, shellAt, shellMoved, SPILL, THINGS, spillThings, clearSpill, noteShed, shedBook, saveCare, restBelow, coat, poos, useChore, showPile, haulTap, hardOf, carryAt, ringsOf, girthsOf, crowd, HAUL, inCan, liftCan, canHome, emptyCan, LAWN, CAMERA, runTool, coiledUp, setDown, plansWeight, planOn, HEAVY, startHeavy, endHeavy, heavyTap, foundGiant, pressKnob, DENS, denFor, swingYard, knobView, pushView, yardView, seenSpots: seen, drawList, sizeList, layList, resting, strokes, turnOf, shedIn, shedDue, planShed, SHED, layShed, looksLike, tintEyes, LOOKS, whoIsDue, messyNow, openCan, dropHeap, updateAir, TOYS, knows, pickUp, showOff, playsAlone, BIG, startBig, endBig, bigTap, homeOf, beside, railView, goBig, RAILS, watch, watchOff, WATCH, STRAY_IN, STRAY_OUT, BUILT, DUTY, troubles, looks, whoIsDue, SIGNS, LITTER, CARE0, useTool, takeTool, jobView, fallsIll, fallIll, reasonFor, causes, NEEDY, LIST, todaysList, careFor, listOpen, updateList, drawList, CHAIN, hatTap, hatOf, BOMBS, bomber, FOUND, freshHats, COPY, COPIES, visited, copycat, MOOD, setMood, moodPick, moodOf, act, freshMeals, HATS, HAT, wearHat, nextHat, saveText, readSave, gameNow, putGame, holds, allCopies, KEEP, CARE, asciiPlot, chillOf, awayNow, saveVet, served, noteSize, thinOut, POND, POLE, REACH, setPond, pondTap, readings, STEPS, pokeSteps, NIGHT, sleepy, BABY, TRICKS, trick, playTime, VET, VIEW, shutter, lookThrough, inFrame, finderBox, ENTRY, TERM, vetTap, termOpen, startVet, bodyOf, FIX, VITAL, SHOTS, subject, showPhoto, boardPage, drawBoard, LOG, logPage, act1, updatePace, TAGS, whoIn, nameOf, paintNames, babyLunch, leafSpot, settleBaby, layEgg, stopFeeding, snakeSpot, slide, HIDES, SNOWED, setDish, strolled, JOB, TOOLS, takeTool, useTool, jobView, vetView, doseFor, moved, EYES, AIR, CLIMATE, pressAir, wrongBy, EGG, NEST, pokeEgg, nestView, updateEgg, eggBusy, OUTSIDE, ESC, TRIP, READY, makeReady, PACE, NEXT, inView, startEscape, endEscape, LAIRS, RUNAWAYS, foundThem, putHome, makeNest, route, clearWay, whisper, THREE, scene, camera, renderer, player, held, door, solids, update, zoneAt, EXHIBITS, hotspots, begin, goTo, openCard, closeCard, pick, get glide() { return glide; }, get paused() { return paused; }, get lite() { return lite; }, get dpr() { return dpr; }, chip, SOUND, ANIMALS, turtles, EYES, LIGHTS, SNOW, walkTo, FINDS, FEED, TRAYS, ACTS, MOVES, pokeTurtle, roomFor, get topAt() { return topAt; }, LANES, setLights, tap, viewOf, KNOWN, FACTS, QUESTIONS, BOARDS, TOUR, SCENE, swingTour, stop() { running = false; }, start() { running = true; requestAnimationFrame(t => { last = t; frame(t); }); } };
+Object.assign(window.HERP, { SIFT, sift, unsift });   // for tests
 </script>
 </body>
 </html>
