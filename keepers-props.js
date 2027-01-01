@@ -236,7 +236,7 @@ export function props(k) {
   /** A tap in a room. True when it was for one of the things, or for a place to put the one in her hand. */
   function tap(ray, where, far = 99) {
     if (!ROOMS[where]) return false;
-    if (held) { const p = held; if (p.where !== where) { back(p, true); return false; } if (p.state !== 'held') return true; if (touch(ray, p, 0.012) < 99) { back(p); c.sound('tap'); return true; } const rest = placeAt(ray, p); if (rest?.no) { c.say(rest.no); return true; } if (rest) { setDown(p, rest); return true; } back(p); return false; }
+    if (held) { const p = held; if (p.where !== where) { back(p, true); return false; } if (p.state !== 'held') return true; const rest = placeAt(ray, p); if (rest && rest.peg !== undefined) { setDown(p, rest); return true; }   /* a free peg behind the coat she holds: the tap means the peg, not the coat */ if (touch(ray, p, 0.012) < 99) { back(p); c.sound('tap'); return true; } if (rest?.no) { c.say(rest.no); return true; } if (rest) { setDown(p, rest); return true; } back(p); return false; }
     let best = null, d = far; for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed) continue; const m = touch(ray, p, 0.03); if (m < d) { d = m; best = p; } }
     if (!best) return false; take(best); return true;
   }
