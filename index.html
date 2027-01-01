@@ -8447,7 +8447,7 @@ function termOpen() {
    ════════════════════════════════════════════════════════════════════ */
 const NITE = { on: false, phase: '', q: 0, t: 0, done: {}, slept: {}, want: '', said: false, calm: 0, zoom: 0, look: 0, tune: 0, note: 0, step: '', bed: null, p: 0, p0: 0, bear: null, quilt: null, lamp: null, core: null, dims: null, dark: [], ui: null, hot: null, talk: false, out: -1, star: [], best: '' };
 const NITE_TONE = new THREE.Color(0.12, 0.14, 0.2), NITE_WARM = new THREE.Color(1, 0.86, 0.62), HOOK_AT = V(0, FL + 2.52, 7.98);
-const evening = () => { const h = new Date().getHours(); return TRY === 'goodnight' || h >= 18 || h < 5; };
+const evening = () => { const h = new Date().getHours(); return TRY === 'goodnight' || TRY !== 'mow' && (h >= 18 || h < 5); };   // ?try=mow is always by daylight: the mower never comes in the evening
 const sameDay = t => new Date(t).toDateString() === new Date().toDateString();
 /** What the watch says during the goodnight. Everything else waits until it is over. */
 function niteSay(text, sec = 6) { NITE.talk = true; watch(text, 'moon', sec, -1); NITE.talk = false; }
