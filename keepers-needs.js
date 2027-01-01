@@ -7,8 +7,8 @@
    Rows in the clinic's own list: "need boa 0 quiet", then "need boa 0 found" (by a checkup)
    or "need boa 0 told" (by the watch). "patient boa done" settles it.
    ════════════════════════════════════════════════════════════════════ */
-import { HALL, WET, VISITOR, GIANTS, nextUp, turnOf, dueBack, giantNext } from './keepers-visits.js?v=11';
-import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=6';
+import { HALL, WET, VISITOR, GIANTS, nextUp, turnOf, dueBack, giantNext } from './keepers-visits.js?v=13';
+import { KIND, SIGN, ailFor, known, isHer } from './keepers-cases.js?v=8';
 /** Where each one lives, what the exam light shows, and the news in plain words. */
 export const SIGNS = {
   gila: ['south-4', 'Front leg: it is sore', n => `${n} limps on a front leg.`], frog: ['north-2', 'Tummy: puffed up', n => `${n} is puffed up like a ball.`], tortoise: ['west-1', 'Shell: a small crack', n => `${n} has a small crack in its shell.`],

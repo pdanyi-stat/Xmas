@@ -5,9 +5,9 @@
    Every trouble is mild and always gets better. Two game days later each one comes back for a check.
    Rows in the clinic's own list: "patient leaf done 2", "patient bender bath 3", "patient leaf back".
    ════════════════════════════════════════════════════════════════════ */
-import { amphibians, FOLK } from './clinic-amphibians.js?v=4';
-import { BACK, HALL, WET, KIND, known, fits } from './keepers-cases.js?v=6';
-import { newcomers } from './clinic-guests.js?v=1';
+import { amphibians, FOLK } from './clinic-amphibians.js?v=5';
+import { BACK, HALL, WET, KIND, known, fits } from './keepers-cases.js?v=8';
+import { newcomers } from './clinic-guests.js?v=2';
 export { HALL, WET };
 /** Each amphibian visitor's window, and how many of the kind take turns. */
 export const VISITOR = Object.fromEntries(Object.entries(KIND).filter(([, q]) => q[2] || /^(am|gu)-/.test(q[0])).map(([id, q]) => [id, [q[0], q[2] || 1]]));
@@ -118,7 +118,7 @@ export function visits(k) {
   const onBack = q => { const l = backLine(), i = clamp(q, 0, 1) * BACK_N, a = Math.min(BACK_N - 1, i | 0); const p = l[a].clone().lerp(l[a + 1], i - a), b = P.beast; if (P.clock - (b.felt ?? -9) > 0.2) { b.felt = P.clock; const k9 = b.G.worldToLocal(p.clone()), h = skinUnder(k9.x, k9.z); b.lift = h ? h.y - p.y : 0; } return p.add(V(0, 0.002 + (b.lift || 0), 0)); };      // it breathes and shifts a little: feel again five times a second
   const slot = q => lab.box.localToWorld(V(0.06, 0.15 + 0.09 * (1 - q), 0));
   const WORK = {
-    swab: () => [alone(), use('swab', me().rubAt || onBack, { soft: true, stay: true, time: 2.6, at: me().rubAt || onBack, near: () => (me().rubAt || onBack)(0.5), text: me().rub || 'Roll the soft swab along its back. Gently!', act: (u, G) => { G.rotation.set(0.35, u * 20, -0.5); } }),
+    swab: () => [alone(), use('swab', me().rubAt || onBack, { soft: true, stay: true, time: 2.6, at: me().rubAt || onBack, near: () => (me().rubAt || onBack)(0.5), text: me().rub || 'Roll the soft swab along its back. Gently!', act: (u, G) => { G.rotation.set(0.35, u * 20, -0.5, 'XZY');      /* it rolls around its own stick, which always leans toward her */ } }),
       use('swab', slot, { time: 1.6, stay: true, right: 0.16, at: slot, text: me().slide ? 'Push the swab into the lab machine. It has a microscope inside.' : 'Push the swab into the lab machine.', act: (u, G) => { G.rotation.set(0, 0, 0); G.visible = u < 0.99; }, end: () => { TOOLS.swab.on = false; TOOLS.swab.G.visible = false; c.sound('click'); } })],
     bender: () => [pour('jug', me().pool ? 'Tip the jug. Let cool river water run in.' : 'Tip the jug. Let cool, clean water run in.'),
       use('meds', () => over(0.02, 0.17, 0), { time: 2, text: P.again ? 'A few drops of the fungus medicine.' : 'Now a few drops of medicine against the fungus.', at: q => over(0.05 - 0.05 * q, 0.2, 0), act: (u, G) => { G.rotation.z = 2.5 * S(u, 0, 0.25); if (u > 0.3 && u < 0.95 && Math.random() < 0.12) drip(G.localToWorld(wq.set(0, 0.1, 0)), '#e8a24a', 0.0045); } }),

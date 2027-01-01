@@ -11,10 +11,10 @@
    and says it once more in a vet's words (scan-notes.js; the sources are listed there).
    While it is open the game stands still, and only one body is kept in memory.
    ════════════════════════════════════════════════════════════════════ */
-import { readCharts, chartOf } from './keepers-records.js?v=10';
-import { KIND, known } from './keepers-cases.js?v=6';
-import { GIANTS } from './keepers-visits.js?v=11';
-import { NOTES, KINDS, noteFor } from './scan-notes.js?v=1';
+import { readCharts, chartOf } from './keepers-records.js?v=12';
+import { KIND, known } from './keepers-cases.js?v=8';
+import { GIANTS } from './keepers-visits.js?v=13';
+import { NOTES, KINDS, noteFor } from './scan-notes.js?v=2';
 
 const SCAN = { xray: ['X-RAY', 'X-ray'], ct: ['CT', 'CT'], mri: ['MRI', 'MRI'], echo: ['ECHO', 'Ultrasound'] };
 const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
@@ -164,7 +164,7 @@ export function scanWall(k) {
     const s = sc(), g = body(), v0 = view(g), v = part(v0, r), u = g.userData;
     if (P.kind === 'xray') { s.measure(g, v, G.sum); s.develop(s.xray, G.sum, to, { uK: u.k, uDose: s.dose(g, v0), uShake: [0, 0] }); return; }
     const d = deep(g);
-    if (P.kind === 'echo') { const beat = P.mode === 'heart' ? Math.pow(Math.max(0, Math.sin(clock * 3.4)), 3) : 0; s.measure(g, v, G.sum, [d, H], beat); s.develop(s.echo, G.sum, to, { uK: u.k, uSlab: 2 * H, uTime: clock, uFan: 0.62, ...s.corners(v, d) }); return; }
+    if (P.kind === 'echo') { const beat = P.mode === 'heart' ? Math.pow(Math.max(0, Math.sin(clock * 3.4)), 3) : 0; s.measure(g, v0, G.sum, [d, H], beat); s.develop(s.echo, G.sum, to, { uK: u.k, uSlab: 2 * H, uTime: clock, uFan: 0.62, uView: V(r.x, r.y, r.k), ...s.corners(v0, d) }); return; }
     s.measure(g, v, G.sum, [d, H]); const film = P.kind === 'mri' ? s.mri : s.ct;
     s.develop(film, G.sum, to, { uK: u.k, uSlab: 2 * H, ...s.corners(v, d), ...(film === s.ct ? { uBed: cut() === 'cc' ? 0.19 : 9 } : {}) });
   }
@@ -258,7 +258,7 @@ export function scanWall(k) {
 
   /* ── Choosing ────────────────────────────────────────────────────── */
   async function choose(e, quiet) {
-    if (!e) return; if (e.who === 'wagon' && e.scan && !G.giants) { try { const m = await import('./giants-inside.js?v=3'); G.giants = m.inside(THREE, k.A()); } catch { e = { ...e, scan: '' }; } if (!W.on) return; }
+    if (!e) return; if (e.who === 'wagon' && e.scan && !G.giants) { try { const m = await import('./giants-inside.js?v=4'); G.giants = m.inside(THREE, k.A()); } catch { e = { ...e, scan: '' }; } if (!W.on) return; }
     rid(P.geo); rid(P.well); P.geo = P.well = null; G.mapOf = ''; W.cur = e; W.well = false; W.step = 0; W.vet = false;
     P.kind = e.scan; P.wide = WIDE[e.scan] || 1.3; P.d = 0; P.v = 0; P.turn = [0.6, 0.35]; P.t = 0; P.stale = true; Object.assign(Z, { x: 0.5, y: 0.5, k: 1, vx: 0, vy: 0, to: null });
     if (e.scan) { try { body(); P.modes = modesOf(e); P.mode = P.modes[0]?.[0] || ''; if (e.scan === 'ct' && !flatOf(e) && !longOf(e) && e.who !== 'wagon') P.mode = 'slice'; if (e.scan === 'echo') { P.mode = P.modes.find(m => m[0] === 'tummy')?.[0] || P.mode; const l = ends(); P.d = clamp(0.75, ...l.d); } if (e.scan !== 'xray' && hurtOf(body()) && !e.back) aimAtHurt(); } catch (err) { console.warn('scan wall', err); W.cur = e = { ...e, scan: '' }; P.kind = ''; } }
@@ -267,7 +267,7 @@ export function scanWall(k) {
   }
   /** A slice or a wand starts where the trouble lies, so that the first picture already shows it. */
   function aimAtHurt() { const g = body(), pin = hurtOf(g), v = view(g), hd = V(...pin).sub(v.at).dot(v.from.clone().normalize().negate()); if (P.kind === 'echo') { const l = ends(); P.d = clamp(hd / (v.half * 0.7), ...l.d); } else if (!solid()) P.d = clamp(hd / span(g), -1, 1); }
-  function setMode(m) { if (m === P.mode) return; P.mode = m; P.d = 0; P.v = 0; G.mapOf = ''; P.stale = true; Object.assign(Z, { x: 0.5, y: 0.5, k: 1, vx: 0, vy: 0, to: null }); if (P.kind === 'echo') { const l = ends(); P.d = clamp(P.d, ...l.d); P.v = clamp(P.v, ...l.v); } if (P.kind !== 'xray' && !solid() && hurtOf(body()) && !W.cur.back && !W.well) aimAtHurt(); P.reveal = 0; P.dirty = true; c.sound?.('click'); ui(); }
+  function setMode(m) { if (m === P.mode) return; P.mode = m; P.d = 0; P.v = 0; G.mapOf = ''; P.stale = true; Object.assign(Z, { x: 0.5, y: 0.5, k: 1, vx: 0, vy: 0, to: null }); if (P.kind === 'echo') { const l = ends(); P.d = clamp(P.d, ...l.d); P.v = clamp(P.v, ...l.v); } if (P.kind !== 'xray' && !solid() && hurtOf(body()) && !W.cur.back && !W.well && m !== 'heart') aimAtHurt(); P.reveal = 0; P.dirty = true; c.sound?.('click'); ui(); }
   function setWell(on) { if (W.well === on) return; W.well = on; if (P.kind === 'echo') { if (on) { W.well = false; const a = body().userData.pins.echo[P.mode], x = a.at[0] - P.d * a.half * 0.7, z = a.at[2] + P.v * a.half * 0.4; W.well = true; const b = body().userData.pins.echo[P.mode]; P.keep = [P.d, P.v]; P.d = (b.at[0] - x) / (0.7 * b.half); P.v = (z - b.at[2]) / (0.4 * b.half); /* the wand rests on the same place of the healthy body */ } else if (P.keep) [P.d, P.v] = P.keep; } G.mapOf = ''; P.stale = true; P.dirty = true; P.reveal = 0; c.sound?.('click'); ui(); }
   function setMenu(on) { W.menu = on; D.root.classList.toggle('menu-off', !on); }
 

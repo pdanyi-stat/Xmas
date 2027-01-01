@@ -9,7 +9,7 @@
    With a shell brush in her hand, a tap brushes its shell instead (see THE BRUSH).
    Now and then, when it stops, it leaves a small puddle or a dropping behind (see LITTLE ACCIDENTS).
    ════════════════════════════════════════════════════════════════════ */
-import { anatomy } from './clinic-bodies.js?v=2';
+import { anatomy } from './clinic-bodies.js?v=3';
 import { rescueTurtle } from './clinic-turtle.js?v=12';
 import { nogo } from './floor-things.js?v=1';
 import { tidyKit } from './house-tidy.js?v=1';
