@@ -5,9 +5,9 @@
    The way in is a pair of glass doors with one large Komodo dragon across both halves, a short passage, and a second pair. The two
    rooms are swapped while both pairs are shut, so only one of them is ever drawn. All light is painted into the colours, by day and by night. */
 import { homes as makeHomes } from './giants-homes.js?v=14';
-import { animals as makeAnimals } from './giants-animals.js?v=35';
+import { animals as makeAnimals } from './giants-animals.js?v=36';
 import { care as makeCare } from './giants-care.js?v=24';
-import { ways, loose } from './giants-escape.js?v=6';
+import { ways, loose } from './giants-escape.js?v=7';
 import { vetWagon } from './giants-vet.js?v=14';
 
 /* Sizes in metres; x runs west (smaller is farther from the door), z north to south, y counts from the floor */
