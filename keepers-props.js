@@ -181,10 +181,10 @@ export function props(k) {
   function put1(where, kind, rest, o = {}) {
     const R = ROOMS[where], def = KINDS[kind], G = new THREE.Group(); KITLIT = R.kit; def.make(G); KITLIT = false; const blob = new THREE.Mesh(new THREE.PlaneGeometry(def.r * 3, def.r * 3).rotateX(-Math.PI / 2), shade); blob.position.y = 0.004; blob.renderOrder = 1; G.add(blob);
     G.updateWorldMatrix(false, true); const lb = new THREE.Box3(); for (const m of G.children) if (m !== blob) lb.expandByObject(m);
-    const p = { where, kind, def, G, blob, lb, fixed: !!o.fixed, rest, state: 'rest', t: 0, a: null, told: -99, tell: o.tell || def.tell }; R.root.add(G); LIST.push(p); settle(p, rest); return p;
+    G.userData.loose = true; const p = { where, kind, def, G, blob, lb, fixed: !!o.fixed, rest, state: 'rest', t: 0, a: null, told: -99, tell: o.tell || def.tell }; R.root.add(G); LIST.push(p); settle(p, rest); return p;
   }
   /** It stands in its place: the peg is taken, its shadow lies under it only on a floor or a shelf. */
-  function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs; p.state = 'rest'; }
+  function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs; p.state = 'rest'; p.G.scale.setScalar(1); p.far = undefined; }
   const fitsPeg = (def, g) => g.kind === 'hook' || def.hook ? g.kind === 'hook' && !!def.hook : g.kind === 'bracket' ? !!def.bracket : g.kind === 'nail' ? !!def.wall : !def.bracket && !def.wall && !!(def.hangs || def.peg);
   /** The food cart comes through: its outline is a middle (cx, cz), a way ahead (fx, fz) and half its length and width. A thing standing on the floor there slides off along the nearest side of it, no further than `most`, and with `go` it really does.
       False when one of them has nowhere to slide to: then the cart must stop. */
@@ -239,9 +239,69 @@ export function props(k) {
     if (!best) return false; take(best); return true;
   }
   /** Where the thing in her hand floats: low in her view, to the right, nearer when a wall is close. */
+  /* ── What a carried thing may not pass through ──────────────────────
+     Its whole box is measured, not its middle: against everything drawn in the room (walls, shelves, pipes, valves, tanks), kept as a grid of
+     4 cm cells that is filled a little each frame after the first pick-up; against whatever has moved since (door leaves, the cart, a fridge
+     door), each as its own box; and against the other loose things. Until the grid is ready the old test of the floor plan stands in. */
+  const CELL = 0.04, SOLIDS = {}, mm1 = new THREE.Matrix4(), w1 = V(), w3 = V(), bb = new THREE.Box3();
+  const isSolid = o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return false; const m = [].concat(o.material)[0]; return !(!m || m.visible === false || m.depthWrite === false || m.colorWrite === false || m.transparent && m.opacity < 0.85 || o.userData.soft); };
+  function* bake(S) {
+    const R = ROOMS[S.where], [fx0, fx1, fz0, fz1] = R.floor, x0 = fx0 - 1.2, z0 = fz0 - 1.2, y0 = F + 0.06, nx = Math.ceil((fx1 - fx0 + 2.4) / CELL), nz = Math.ceil((fz1 - fz0 + 2.4) / CELL), ny = Math.ceil(2.5 / CELL), bits = new Uint8Array(Math.ceil(nx * ny * nz / 8)), list = [], snap = [];
+    let top = R.root; while (top.parent) top = top.parent; let t0 = performance.now(), n = 0;
+    const walk = (o, f) => { if (!o.visible || o.userData.loose) return; f(o); for (const ch of o.children) walk(ch, f); }, all = []; walk(top, o => { if (isSolid(o)) all.push(o); });
+    for (const o of all) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(o.matrixWorld); if (bb.max.x < x0 || bb.min.x > x0 + nx * CELL || bb.max.z < z0 || bb.min.z > z0 + nz * CELL || bb.max.y < y0 || bb.min.y > y0 + ny * CELL) continue;
+      list.push(o); snap.push(o.matrixWorld.elements.slice()); if (S.movers.has(o)) continue;
+      const a = g.attributes.position, ix = g.index, e = o.matrixWorld.elements, d0 = g.drawRange.start || 0, cnt = Math.min(ix ? ix.count : a.count, d0 + (g.drawRange.count ?? Infinity)), P = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      for (let t = d0; t + 2 < cnt; t += 3) { for (let c3 = 0; c3 < 3; c3++) { const i = ix ? ix.getX(t + c3) : t + c3, x = a.getX(i), y = a.getY(i), z = a.getZ(i); P[c3 * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[c3 * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[c3 * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+        if (Math.max(P[0], P[3], P[6]) < x0 || Math.min(P[0], P[3], P[6]) > x0 + nx * CELL || Math.max(P[2], P[5], P[8]) < z0 || Math.min(P[2], P[5], P[8]) > z0 + nz * CELL || Math.max(P[1], P[4], P[7]) < y0 || Math.min(P[1], P[4], P[7]) > y0 + ny * CELL) continue;
+        const L = Math.max(Math.hypot(P[3] - P[0], P[4] - P[1], P[5] - P[2]), Math.hypot(P[6] - P[0], P[7] - P[1], P[8] - P[2]), Math.hypot(P[6] - P[3], P[7] - P[4], P[8] - P[5])), m = Math.max(1, Math.ceil(L / (CELL * 0.55)));
+        for (let u = 0; u <= m; u++) { for (let v = 0; v <= m - u; v++) { const b = u / m, cc = v / m, aa = 1 - b - cc, X = Math.floor((aa * P[0] + b * P[3] + cc * P[6] - x0) / CELL), Y = Math.floor((aa * P[1] + b * P[4] + cc * P[7] - y0) / CELL), Z = Math.floor((aa * P[2] + b * P[5] + cc * P[8] - z0) / CELL); if (X < 0 || Y < 0 || Z < 0 || X >= nx || Y >= ny || Z >= nz) continue; const id = (Y * nz + Z) * nx + X; bits[id >> 3] |= 1 << (id & 7); }
+          if ((n += m - u + 1) > 4000) { n = 0; if (performance.now() - t0 > 3) { yield; t0 = performance.now(); } } }
+      } }
+    Object.assign(S, { bits, x0, y0, z0, nx, ny, nz, list, snap, ready: true, job: null, count: all.length, top });
+  }
+  /** Each frame while something is carried: fill the grid a little, and see what has moved. */
+  function solidsStep(where) {
+    const S = SOLIDS[where] ||= { where, movers: new Map(), ready: false, job: null, turn: 0, stamp: 0 }; if (!S.job && !S.ready) S.job = bake(S); if (S.job) { S.job.next(); }
+    if (S.list && (S.turn = (S.turn + 1) % 2) === 0) { let fresh = false; for (let i = 0; i < S.list.length; i++) { const o = S.list[i], e = o.matrixWorld.elements, s = S.snap[i]; let same = true; for (let j = 0; j < 16; j++) if (Math.abs(e[j] - s[j]) > 1e-5) { same = false; break; } if (same) continue; S.stamp++; for (let j = 0; j < 16; j++) s[j] = e[j]; if (!S.movers.has(o)) { S.movers.set(o, new THREE.Matrix4()); fresh = true; } }
+      if (fresh && !S.job) S.job = bake(S); }                                                                    // a door has swung for the first time: the grid is filled again without it
+    if (S.ready && !S.job && (S.tick = (S.tick || 0) + 1) % 90 === 0) { let n = 0; const walk = o => { if (!o.visible || o.userData.loose) return; if (isSolid(o)) n++; for (const ch of o.children) walk(ch); }; walk(S.top); if (n !== S.count) S.job = bake(S); }   // something new stands in the room (a tub on the table, a meal box): the grid is filled again
+    return S;
+  }
+  /** The little dots of a thing's box that are tried, in its own frame. */
+  function dotsOf(p) { if (p.dots) return p.dots; const b = p.lb, s = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z], pad = s.map(() => -0.03);   /* a little bigger than the thing, so that it keeps a finger's width off everything */ let step = 0.034, n; /* closer than a cell, so that no thin wall slips between two dots */ do { n = s.map((w, i) => Math.max(2, Math.ceil((w - 2 * pad[i]) / step) + 1)); step *= 1.08; } while (n[0] * n[1] * n[2] > 9000);
+    const out = new Float32Array(n[0] * n[1] * n[2] * 3); let o = 0; for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) for (let l = 0; l < n[2]; l++) { out[o++] = b.min.x + pad[0] + (s[0] - 2 * pad[0]) * i / (n[0] - 1); out[o++] = b.min.y + pad[1] + (s[1] - 2 * pad[1]) * j / (n[1] - 1); out[o++] = b.min.z + pad[2] + (s[2] - 2 * pad[2]) * l / (n[2] - 1); } return p.dots = out; }
+  /** Nothing stands between her eye and the middle of the thing: without this a thing wholly behind a wall would count as clear. */
+  function seen(S, p, pos, rot, near) {
+    const b = p.lb, { bits, x0, y0, z0, nx, ny, nz } = S, to = w1.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2).applyQuaternion(rot).add(pos), from = camera.position, L = from.distanceTo(to), n = Math.ceil(L / 0.02);
+    for (let i = 3; i <= n; i++) { const u = i / n, wx = from.x + (to.x - from.x) * u, wy = from.y + (to.y - from.y) * u, wz = from.z + (to.z - from.z) * u, X = Math.floor((wx - x0) / CELL), Y = Math.floor((wy - y0) / CELL), Z = Math.floor((wz - z0) / CELL);
+      if (X >= 0 && Y >= 0 && Z >= 0 && X < nx && Y < ny && Z < nz) { const id = (Y * nz + Z) * nx + X; if (bits[id >> 3] & 1 << (id & 7)) return false; }
+      for (const [M, lo, hi] of near) { const f = M.elements, lx = f[0] * wx + f[4] * wy + f[8] * wz + f[12], ly = f[1] * wx + f[5] * wy + f[9] * wz + f[13], lz = f[2] * wx + f[6] * wy + f[10] * wz + f[14]; if (lx > lo.x && lx < hi.x && ly > lo.y && ly < hi.y && lz > lo.z && lz < hi.z) return false; } }
+    return true;
+  }
+  /** Is the thing clear of everything when it floats at pos, turned by rot (both in the world)? */
+  function clear(S, p, pos, rot, near) {
+    const D = dotsOf(p), e = mm1.compose(pos, rot, w3.set(1, 1, 1)).elements, { bits, x0, y0, z0, nx, ny, nz } = S;
+    for (let i = 0; i < D.length; i += 3) { const x = D[i], y = D[i + 1], z = D[i + 2], wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14], X = Math.floor((wx - x0) / CELL), Y = Math.floor((wy - y0) / CELL), Z = Math.floor((wz - z0) / CELL);
+      if (X >= 0 && Y >= 0 && Z >= 0 && X < nx && Y < ny && Z < nz) { const id = (Y * nz + Z) * nx + X; if (bits[id >> 3] & 1 << (id & 7)) return false; }
+      for (const [M, lo, hi] of near) { const f = M.elements, lx = f[0] * wx + f[4] * wy + f[8] * wz + f[12], ly = f[1] * wx + f[5] * wy + f[9] * wz + f[13], lz = f[2] * wx + f[6] * wy + f[10] * wz + f[14]; if (lx > lo.x && lx < hi.x && ly > lo.y && ly < hi.y && lz > lo.z && lz < hi.z) return false; } }
+    return true;
+  }
+  /** Where the thing in her hand floats: low in her view, to the right; nearer, more to the middle or a little lower when a wall, a shelf, a door leaf or another thing is in the way. */
+  const clampS = v => Math.min(1, Math.max(0.02, v));
+  const HOLD = { key: '', d: 0, x: 0, y: 0, none: false }, NEAR = [];
   function handAt(p, out) {
-    const [ox, oy, od] = p.def.hold, half = Math.tan(camera.fov * Math.PI / 360), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw), r = p.def.r * 0.8, side = d => Math.min(ox, Math.max(0, d * half * camera.aspect - p.def.r * 0.85)), ok = (d, x) => c.free(camera.position.x + fx * d + rx * x, camera.position.z + fz * d + rz * x, r); let d = od; while (d > 0.3 && !ok(d, side(d))) d -= 0.05;
-    const x = ok(d, side(d)) ? side(d) : 0, sway = Math.sin(clock * 1.6) * 0.006; out.pos.set(x, oy * (d / od) - (p.def.hangs ? 0 : d * half * 0.18) + sway, -d).applyQuaternion(camera.quaternion).add(camera.position); out.rot.setFromEuler(e1.set(p.def.hangs ? 0.12 : 0.1, player.yaw + (p.def.hangs ? 0 : 0.5), 0, 'YXZ')); ROOMS[p.where].root.worldToLocal(out.pos); return out;
+    const [ox, oy, od] = p.def.hold, half = Math.tan(camera.fov * Math.PI / 360), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw), r = p.def.r * 0.8, side = d => Math.min(ox, Math.max(0, d * half * camera.aspect - p.def.r * 0.85)), sway = Math.sin(clock * 1.6) * 0.006;
+    const high = d => oy * (d / od) - (p.def.hangs ? 0 : d * half * 0.18), at = (d, x, dy) => out.pos.set(x, high(d) + dy, -d).applyQuaternion(camera.quaternion).add(camera.position);
+    out.rot.setFromEuler(e1.set(p.def.hangs ? 0.12 : 0.1, player.yaw + (p.def.hangs ? 0 : 0.5), 0, 'YXZ')); const S = solidsStep(p.where);
+    if (!S.ready) { HOLD.none = false; const ok = (d, x) => c.free(camera.position.x + fx * d + rx * x, camera.position.z + fz * d + rz * x, r); let d = od; while (d > 0.3 && !ok(d, side(d))) d -= 0.05; at(d, ok(d, side(d)) ? side(d) : 0, sway); ROOMS[p.where].root.worldToLocal(out.pos); return out; }
+    const cp = camera.position, cq = camera.quaternion, key = [cp.x.toFixed(3), cp.y.toFixed(3), cp.z.toFixed(3), cq.x.toFixed(4), cq.y.toFixed(4), cq.z.toFixed(4), cq.w.toFixed(4), player.yaw.toFixed(3), S.stamp, S.bits.length, p.kind].join();   /* the camera itself, which is what the places are worked out from: it follows her a frame late */
+    if (key !== HOLD.key) { HOLD.key = key; NEAR.length = 0;
+      for (const [o, M] of S.movers) { if (!o.visible || !o.parent) continue; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (w1.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(cp) > g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() + 2.2) continue; let vis = true; for (let a = o.parent; a; a = a.parent) if (!a.visible) { vis = false; break; } if (vis) NEAR.push([M.copy(o.matrixWorld).invert(), g.boundingBox.min, g.boundingBox.max]); }
+      for (const q of LIST) if (q !== p && q.where === p.where && q.state === 'rest' && q.G.position.distanceTo(w1.copy(cp)) < 4) { q.G.updateWorldMatrix(true, false); NEAR.push([(q.inv ||= new THREE.Matrix4()).copy(q.G.matrixWorld).invert(), q.lb.min, q.lb.max]); }
+      let found = false; search: for (let d = od; d > 0.099; d -= 0.05) { const s = side(d); for (const x of [s, s * 0.5, 0, -s * 0.5]) for (const dy of [0, -0.1, 0.1, -0.2]) { at(d, x, dy); if (seen(S, p, out.pos, out.rot, NEAR) && clear(S, p, out.pos, out.rot, NEAR)) { HOLD.d = d; HOLD.x = x; HOLD.y = dy; found = true; break search; } } }
+      HOLD.none = !found; if (!found) { HOLD.d = 0.1; HOLD.x = 0; HOLD.y = 0; } }   /* no room for it anywhere before her (she is pressed into a corner, or a door leaf swings where she stands): it folds away until there is */
+    at(HOLD.d, HOLD.x, HOLD.y + sway); ROOMS[p.where].root.worldToLocal(out.pos); return out;
   }
   const H = { pos: V(), rot: new THREE.Quaternion() }, T2 = { pos: V(), rot: new THREE.Quaternion() };
   /** A thing on the floor slides ahead of her feet, or to one side, and never into a wall, a doorway or another thing. If there is nowhere to go, she steps over it. */
@@ -257,8 +317,10 @@ export function props(k) {
     for (const p of LIST) { if (p.state === 'rest') continue;
       if (p.where !== where) { if (p.state === 'down') settle(p, p.to); continue; }
       if (p.state === 'lift') { p.t = Math.min(1, p.t + dt / 0.55); const e = S(p.t, 0, 1); handAt(p, H); p.G.position.lerpVectors(p.a.pos, H.pos, e); p.G.position.y += 0.06 * Math.sin(Math.PI * e); p.G.quaternion.slerpQuaternions(p.a.rot, H.rot, e); if (p.t >= 1) p.state = 'held'; }
-      else if (p.state === 'held') { handAt(p, H); const f = 1 - Math.exp(-dt * 16); p.G.position.lerp(H.pos, f); p.G.quaternion.slerp(H.rot, 1 - Math.exp(-dt * 9)); }
-      else if (p.state === 'down') { seat(p, p.to, T2); p.t = Math.min(1, p.t + dt / 0.6); const e = S(p.t, 0, 1), peg = p.to.peg !== undefined; p.G.position.lerpVectors(p.a.pos, T2.pos, e); if (peg) { const g = ROOMS[p.where].pegs[p.to.peg], out = 0.1 * Math.sin(Math.PI * Math.min(1, e * 1.15)); p.G.position.x += Math.sin(g.yaw) * out; p.G.position.z += Math.cos(g.yaw) * out; p.G.position.y += 0.03 * Math.sin(Math.PI * e); } else p.G.position.y += 0.05 * Math.sin(Math.PI * e) * (1 - e); p.G.quaternion.slerpQuaternions(p.a.rot, T2.rot, e); if (p.t >= 1) { settle(p, p.to); c.sound(peg || p.def.hangs ? 'rustle' : 'tap'); } }
+      else if (p.state === 'held') { handAt(p, H); if (p.G.position.distanceTo(H.pos) > 0.7) { p.G.position.copy(H.pos); p.G.quaternion.copy(H.rot); } /* she was set somewhere else in one step (stairs, a door): it is in her hand there at once, not flying across the room */ const f = 1 - Math.exp(-dt * 16); p.G.position.lerp(H.pos, f); p.G.quaternion.slerp(H.rot, 1 - Math.exp(-dt * 9)); p.G.scale.setScalar(clampS(p.G.scale.x + (HOLD.none ? -1 : 1) * dt * 7)); }
+      else if (p.state === 'down') { seat(p, p.to, T2); p.t = Math.min(1, p.t + dt / 0.6); const e = S(p.t, 0, 1), peg = p.to.peg !== undefined; if (p.far === undefined) p.far = p.a.pos.distanceTo(T2.pos) > 1.1;
+        if (p.far) { /* its place is across the room: it does not fly there through shelves and tables, it folds away in her hand and unfolds in its place */ p.G.scale.setScalar(Math.max(0.02, Math.abs(1 - 2 * e))); if (e >= 0.5) { p.G.position.copy(T2.pos); p.G.quaternion.copy(T2.rot); } if (p.t >= 1) { settle(p, p.to); c.sound(peg || p.def.hangs ? 'rustle' : 'tap'); } continue; }
+        p.G.scale.setScalar(clampS(p.G.scale.x + dt * 7)); p.G.position.lerpVectors(p.a.pos, T2.pos, e); if (peg) { const g = ROOMS[p.where].pegs[p.to.peg], out = 0.1 * Math.sin(Math.PI * Math.min(1, e * 1.15)); p.G.position.x += Math.sin(g.yaw) * out; p.G.position.z += Math.cos(g.yaw) * out; p.G.position.y += 0.03 * Math.sin(Math.PI * e); } else p.G.position.y += 0.05 * Math.sin(Math.PI * e) * (1 - e); p.G.quaternion.slerpQuaternions(p.a.rot, T2.rot, e); if (p.t >= 1) { settle(p, p.to); c.sound(peg || p.def.hangs ? 'rustle' : 'tap'); } }
     }
   }
   return { shove, clearWay, gap, room, put: put1, tap, step, back: () => { if (held) back(held, true); }, get held() { return held; }, LIST, ROOMS, KINDS, seat, boxOf, placeAt, PAINT, CLOTH, METAL, ROUGH, tools: { P, bx, rb, lat, cyl, tube, loft, pic, label, words } };
