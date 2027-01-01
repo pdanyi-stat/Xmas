@@ -20,7 +20,7 @@ export function care(K) {
     { id: 'gi-ko0', q: T0.ko0, name: 'Komodo Dragon', short: 'dragon', like: [28, 32, 60, 80], body: { 'gi-komodo 0': [78, 305] }, eats: ['meat'], beat: 38, row: koRow(0) },
     { id: 'gi-ko1', q: T0.ko1, name: 'Komodo Dragon', short: 'dragon', like: [28, 32, 60, 80], body: { 'gi-komodo 1': [59, 274] }, eats: ['meat'], beat: 42, row: koRow(1) },
     { id: 'gi-ko2', q: T0.ko2, name: 'Komodo Dragon', short: 'dragon', like: [28, 32, 60, 80], body: { 'gi-komodo 2': [40, 244] }, eats: ['meat'], beat: 44, row: koRow(2) },
-    { id: 'gi-gray', q: T0.gray, name: 'Gray’s Monitor', short: 'monitor', like: [26, 30, 70, 90], body: { 'gi-gray 0': [9.4, 180] }, eats: ['fruit', 'snail'], beat: 52, row: [[-16.35, H.n + 0.4], [0, 1], 0.5, -0.8] },
+    { id: 'gi-gray', q: T0.gray, name: 'Gray’s Monitor', short: 'monitor', like: [26, 30, 70, 90], body: { 'gi-gray 0': [9.4, 180] }, eats: ['fruit', 'snail'], beat: 52, row: [[-16.9, H.n + 0.4], [0, 1], 0.5, -0.8] },
     { id: 'gi-tort', q: T0.tort, name: 'Galapagos Tortoise', short: 'tortoise', plural: 'tortoises', like: [24, 30, 50, 70], body: { 'gi-galapagos 0': [226, 140], 'gi-galapagos 1': [188, 130], 'gi-galapagos 2': [151, 101], 'gi-galapagos 3': [149, 100] }, eats: LEAFY, beat: 12, row: [[-28.63, H.s - 0.28], [0, -1], 0.62, -0.8] },
     { id: 'gi-gator', q: T0.gator, name: 'American Alligator', short: 'alligator', wet: 1, like: [26, 30], body: { 'gi-american 0': [168, 340] }, eats: ['meat'], beat: 30, row: [[H.x0 + 0.42, AX], [1, 0], 0.62, -0.8] },
     { id: 'gi-isle', q: T0.isle, name: 'Chinese Alligator', short: 'Chinese alligator', wet: 1, like: [22, 28], body: { 'gi-chinese 0': [15.5, 150] }, eats: ['meat', 'snail'], beat: 34, row: [[-26.55, AX + 1.95], [0, 1], 0.5, -0.9] },
