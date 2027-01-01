@@ -174,9 +174,12 @@ export function props(k) {
   /** Where a thing's own (0, 0, 0) goes for a resting place, and how it is turned. */
   /** The floor under a spot: a mat lying there lifts whatever stands on it by its thickness, so nothing sinks into it. */
   const floorAt = (R, x, z) => { for (const m of R.mats) if (x > m[0] && x < m[1] && z > m[2] && z < m[3]) return F + m[4]; return F; };
+  /* A wet floor sign that the house turtle has knocked over (Plaulu 2027-01-01): it tips over its feet (a from its middle) by `fall` and lies `mid` from where it stood. */
+  const FLAT = { a: 0.14, fall: Math.PI / 2 + 0.21, mid: 0.45, r: 0.34 };
   function seat(p, rest, out = { pos: V(), rot: new THREE.Quaternion() }) {
     const R = ROOMS[p.where], D = p.def;
     if (rest.peg !== undefined) { const g = R.pegs[rest.peg], o = D.hangs || g.kind !== 'peg' ? [0, 0, 0, 0] : D.peg || [0, 0, 0, 0], s = Math.sin(g.yaw), q = Math.cos(g.yaw); out.pos.set(g.x + s * o[2], g.y + o[1], g.z + q * o[2]); out.rot.setFromEuler(e1.set(o[3], g.yaw, 0, 'YXZ')); }
+    else if (rest.flat) { /* knocked over: it lies on one face; (x, z) is the middle of what lies there */ const y = rest.yaw || 0, f = rest.flat, b = -f * (FLAT.mid - FLAT.a * (1 - Math.cos(FLAT.fall))); out.pos.set(rest.x + b * Math.sin(y), floorAt(R, rest.x, rest.z) + FLAT.a * Math.sin(FLAT.fall) + 0.004, rest.z + b * Math.cos(y)); out.rot.setFromEuler(e1.set(f * FLAT.fall, y, 0, 'YXZ')); }
     else { out.pos.set(rest.x, rest.top !== undefined ? R.tops[rest.top].y : floorAt(R, rest.x, rest.z), rest.z); out.rot.setFromEuler(e1.set(0, rest.yaw || 0, 0, 'YXZ')); if (D.hangs) { out.pos.y += 0.02; out.rot.setFromEuler(e1.set(-Math.PI / 2, rest.yaw || 0, 0, 'YXZ')); } }
     return out;
   }
@@ -186,7 +189,7 @@ export function props(k) {
     G.userData.loose = true; const p = { where, kind, def, G, blob, lb, fixed: !!o.fixed, rest, state: 'rest', t: 0, a: null, told: -99, tell: o.tell || def.tell }; R.root.add(G); LIST.push(p); settle(p, rest); return p;
   }
   /** It stands in its place: the peg is taken, its shadow lies under it only on a floor or a shelf. */
-  function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs; p.state = 'rest'; p.G.scale.setScalar(1); p.far = undefined; }
+  function settle(p, rest) { const R = ROOMS[p.where]; if (p.rest?.peg !== undefined && R.pegs[p.rest.peg].by === p) R.pegs[p.rest.peg].by = null; p.rest = rest; p.def = rest.flat ? (p.flatDef ||= { ...KINDS[p.kind], r: FLAT.r, h: 0.3 }) : KINDS[p.kind]; if (rest.peg !== undefined) R.pegs[rest.peg].by = p; const s = seat(p, rest); p.G.position.copy(s.pos); p.G.quaternion.copy(s.rot); p.blob.visible = rest.peg === undefined && !p.def.hangs && !rest.flat; p.state = 'rest'; p.G.scale.setScalar(1); p.far = undefined; }
   const fitsPeg = (def, g) => g.kind === 'hook' || def.hook ? g.kind === 'hook' && !!def.hook : g.kind === 'bracket' ? !!def.bracket : g.kind === 'nail' ? !!def.wall : !def.bracket && !def.wall && !!(def.hangs || def.peg);
   /** The food cart comes through: its outline is a middle (cx, cz), a way ahead (fx, fz) and half its length and width. A thing standing on the floor there slides off along the nearest side of it, no further than `most`, and with `go` it really does.
       False when one of them has nowhere to slide to: then the cart must stop. */
@@ -208,6 +211,17 @@ export function props(k) {
       let best = null, d = 9; for (let x = x0 + k; x < x1 - k; x += 0.08) for (let z = z0 + k; z < z1 - k; z += 0.08) { const m = Math.hypot(x - p.rest.x, z - p.rest.z); if (m >= d || !c.free(x, z, k) || !R.keep(x, z, p.def.r) || near(x, z, k, p) || Math.hypot(x - player.x, z - player.z) < player.r + k || outs.some(o => gap(o, x, z) < r) || [0.25, 0.5, 0.75].some(t => gap(outs[0], p.rest.x + (x - p.rest.x) * t, p.rest.z + (z - p.rest.z) * t) < p.def.r)) continue; d = m; best = [x, z]; }
       if (best) { p.rest.x = best[0]; p.rest.z = best[1]; p.slide = 1.4; p.soft = true; c.sound('swish'); } }
   }
+  /** The house turtle rolls into a wet floor sign, going (dx, dz): over it goes, away from the turtle, if it faces that way and there is free floor to fall on. */
+  function tip(p, dx, dz, ask = false) {
+    const R = ROOMS[p.where]; if (p.kind !== 'wet' || p.state !== 'rest' || p.fixed || p === held || p.rest.flat || p.rest.peg !== undefined || p.rest.top !== undefined || !R?.floor || p.slide > 0) return false;
+    const y = p.rest.yaw || 0, sx = Math.sin(y), sz = Math.cos(y), l = Math.hypot(dx, dz) || 1, dot = (dx * sx + dz * sz) / l; if (Math.abs(dot) < 0.5) return false; const s = Math.sign(dot), [x0, x1, z0, z1] = R.floor;
+    for (const d of [0.25, 0.45, 0.65, 0.8]) { const x = p.rest.x + s * sx * d, z = p.rest.z + s * sz * d; if (x < x0 + 0.16 || x > x1 - 0.16 || z < z0 + 0.16 || z > z1 - 0.16 || !c.free(x, z, 0.16) || !R.keep(x, z, 0.16) || near(x, z, 0.16, p) || Math.hypot(x - player.x, z - player.z) < player.r + 0.2 || cart?.(x, z) < 0.2) return false; }
+    /* and lying there it must leave a way round it, on one side at least: in a narrow place it stays up and the turtle goes round or waits */
+    { const mx = p.rest.x + s * sx * FLAT.mid, mz = p.rest.z + s * sz * FLAT.mid, w = FLAT.r + 0.32; if (![1, -1].some(sd => [-0.3, 0, 0.3].every(d => { const x = mx + sd * sz * w + s * sx * d, z = mz - sd * sx * w + s * sz * d; return x > x0 + 0.2 && x < x1 - 0.2 && z > z0 + 0.2 && z < z1 - 0.2 && c.free(x, z, 0.2) && !near(x, z, 0.2, p); }))) return false; }
+    if (ask) return true; p.state = 'tip'; p.blob.visible = false; p.tip = { s, t: 0, x: p.rest.x, z: p.rest.z, y: p.G.position.y, yaw: y }; p.to = { x: p.rest.x + s * FLAT.mid * sx, z: p.rest.z + s * FLAT.mid * sz, yaw: y, flat: s }; return true;
+  }
+  /** What stands or lies loose on the floor near (x, z), for the house turtle: [x, z, radius, the thing, may it be knocked over]. */
+  function things(x, z) { const l = []; for (const p of LIST) { if (p === held || p.state !== 'rest' && p.state !== 'tip' || !ROOMS[p.where]?.root.visible) continue; if (p.state === 'tip') { const q = p.tip; l.push([q.x + q.s * FLAT.mid * Math.sin(q.yaw), q.z + q.s * FLAT.mid * Math.cos(q.yaw), FLAT.r, p, false]); continue; } const q = p.rest; if (q.peg !== undefined || q.top !== undefined || Math.hypot(q.x - x, q.z - z) > 4) continue; l.push([q.x, q.z, q.flat ? FLAT.r : p.def.r * 0.9, p, p.kind === 'wet' && !q.flat && !p.fixed]); } return l; }
   const near = (x, z, r, me) => LIST.some(q => q !== me && q.state === 'rest' && q.rest.peg === undefined && Math.hypot(q.rest.x - x, q.rest.z - z) < r + q.def.r * 0.85);
   /** A place for the thing in her hand under this tap: a free peg that suits it, a shelf or counter, or the floor. */
   function placeAt(ray, p) {
@@ -325,8 +339,9 @@ export function props(k) {
   function step(dt, where) {
     clock += dt; if (held && held.where !== where) back(held, true);
     if (!held && ROOMS[where]?.floor && !SOLIDS[where]?.ready && (PRE.t = (PRE.at === where ? PRE.t : 0) + dt) > 1.5) solidsStep(where); PRE.at = where;   /* the room is measured a little each frame soon after she has come in, so that it is known by the time she first picks something up */
-    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * (p.soft ? 5 : 14)); p.G.position.x += (p.rest.x - p.G.position.x) * f; p.G.position.z += (p.rest.z - p.G.position.z) * f; if (R0.mats.length) { seat(p, p.rest, H); p.G.position.y += (H.pos.y - p.G.position.y) * f; } if (p.slide <= 0) { p.soft = false; p.G.position.set(p.rest.x, p.G.position.y, p.rest.z); } } }
+    const R0 = ROOMS[where]; if (R0?.floor) for (const p of LIST) { if (p.where !== where || p.state !== 'rest' || p.fixed || p.rest.peg !== undefined || p.rest.top !== undefined) continue; nudge(p, R0); if (p.slide > 0) { p.slide -= dt; const f = 1 - Math.exp(-dt * (p.soft ? 5 : 14)); seat(p, p.rest, H); p.G.position.x += (H.pos.x - p.G.position.x) * f; p.G.position.z += (H.pos.z - p.G.position.z) * f; if (R0.mats.length) p.G.position.y += (H.pos.y - p.G.position.y) * f; if (p.slide <= 0) { p.soft = false; p.G.position.set(H.pos.x, p.G.position.y, H.pos.z); } } }
     for (const p of LIST) { if (p.state === 'rest') continue;
+      if (p.state === 'tip') { /* it goes over: slowly at first, then it falls, and rocks once as it lands */ const q = p.tip; q.t += p.where === where ? dt : 9; const u = Math.min(1, q.t / 0.55), ang = q.s * FLAT.fall * (u < 1 ? 0.45 * u + 0.55 * u * u : 1) - (q.t > 0.55 && q.t < 0.8 ? q.s * 0.05 * Math.sin(Math.PI * (q.t - 0.55) / 0.25) : 0), y = q.yaw, b = q.s * FLAT.a, oy = -b * Math.sin(ang), oz = b * (1 - Math.cos(ang)); p.G.position.set(q.x + oz * Math.sin(y), q.y - oy * 0 + Math.abs(FLAT.a * Math.sin(ang)) + 0.004 * u, q.z + oz * Math.cos(y)); p.G.quaternion.setFromEuler(e1.set(ang, y, 0, 'YXZ')); if (u >= 1 && !q.hit) { q.hit = true; if (p.where === where) c.sound('tap'); } if (q.t >= 0.8) { p.tip = null; settle(p, { x: q.x + q.s * FLAT.mid * Math.sin(y), z: q.z + q.s * FLAT.mid * Math.cos(y), yaw: y, flat: q.s }); } continue; }
       if (p.where !== where) { if (p.state === 'down') settle(p, p.to); continue; }
       if (p.state === 'lift') { p.t = Math.min(1, p.t + dt / 0.55); const e = S(p.t, 0, 1); handAt(p, H); if (p.fold === undefined) p.fold = !wayClear(p, p.a, H, 0.4, 1, 0.06);
         if (p.fold) { /* something is between its place and her hand (a shelf above it, a door leaf, a table edge): it folds away there and unfolds in her hand */ p.G.scale.setScalar(Math.max(0.02, Math.abs(1 - 2 * e))); if (e >= 0.5) { p.G.position.copy(H.pos); p.G.quaternion.copy(H.rot); } if (p.t >= 1) p.state = 'held'; continue; }
@@ -337,5 +352,5 @@ export function props(k) {
         p.G.scale.setScalar(clampS(p.G.scale.x + dt * 7)); p.G.position.lerpVectors(p.a.pos, T2.pos, e); if (peg) { const g = ROOMS[p.where].pegs[p.to.peg], out = 0.1 * Math.sin(Math.PI * Math.min(1, e * 1.15)); p.G.position.x += Math.sin(g.yaw) * out; p.G.position.z += Math.cos(g.yaw) * out; p.G.position.y += 0.03 * Math.sin(Math.PI * e); } else p.G.position.y += 0.05 * Math.sin(Math.PI * e) * (1 - e); p.G.quaternion.slerpQuaternions(p.a.rot, T2.rot, e); if (p.t >= 1) { settle(p, p.to); c.sound(peg || p.def.hangs ? 'rustle' : 'tap'); } }
     }
   }
-  return { shove, clearWay, gap, room, put: put1, tap, step, back: () => { if (held) back(held, true); }, get held() { return held; }, LIST, ROOMS, KINDS, seat, boxOf, placeAt, PAINT, CLOTH, METAL, ROUGH, tools: { P, bx, rb, lat, cyl, tube, loft, pic, label, words } };
+  return { shove, clearWay, gap, tip, things, FLAT, room, put: put1, tap, step, back: () => { if (held) back(held, true); }, get held() { return held; }, LIST, ROOMS, KINDS, seat, boxOf, placeAt, PAINT, CLOTH, METAL, ROUGH, tools: { P, bx, rb, lat, cyl, tube, loft, pic, label, words } };
 }
