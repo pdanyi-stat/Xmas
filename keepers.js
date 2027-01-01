@@ -9,7 +9,7 @@
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=17';
 import { cellar } from './keepers-cellar.js?v=17';
-import { props } from './keepers-props.js?v=3';
+import { props } from './keepers-props.js?v=4';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
 const clinic = (await import('./keepers-clinic.js?v=47').catch(() => null))?.clinic || null;
 /** Pictures of the basement as seen from the foot of each flight: k from the kitchen's, a from the amphibian room's. */
@@ -528,7 +528,7 @@ export function start(c) {
   const offLane = (x, z, r) => { for (let i = 0; i < LANE.length - 1; i++) { const [ax, az] = LANE[i], [bx, bz] = LANE[i + 1], ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1); if (Math.hypot(x - ax - ux * t, z - az - uz * t) < 0.5 + r) return false; } return Math.hypot(x - D4.x, z - R.z0) > 0.95 && Math.hypot(x - D3.x, z - R.z1) > 0.95; };
   function kitchenProps() {
     const y = F + 1.72, w = R.x0 + 0.08, t = Math.PI / 2;
-    PROPS.room('kitchen', room, { floor: [R.x0 + 0.05, R.x1 - 0.05, R.z0 + 0.05, R.z1 - 0.05], keep: offLane, boards: [[R.x0, R.x0 + 0.04, y - 0.04, y + 0.04, -2.3, -1.1]],
+    PROPS.room('kitchen', room, { floor: [R.x0 + 0.05, R.x1 - 0.05, R.z0 + 0.05, R.z1 - 0.05], keep: offLane, mats: [[13.62 - 0.49, 13.62 + 0.49, -3.02 - 1.18, -3.02 + 1.18, 0.019]], boards: [[R.x0, R.x0 + 0.04, y - 0.04, y + 0.04, -2.3, -1.1]],
       tops: [[R.x1 - 0.6, R.x1 - 0.03, -1.99, -1.64, F + 0.9], [R.x1 - 0.6, R.x1 - 0.03, 0.12, 0.29, F + 0.9], [SHELF.x - 0.19, SHELF.x + 0.19, SHELF.z - 0.69, SHELF.z + 0.69, F + 1.87]],
       pegs: [[w, y, -2.0, t, 'peg', 1], [w, y, -1.4, t, 'peg', 1], [R.x0 + 0.1, F + 0.75, -0.72, t, 'bracket'], [R.x0 + 0.05, F + 1.32, -0.12, t, 'nail']] });
     PROPS.put('kitchen', 'jacketG', { peg: 0 }); PROPS.put('kitchen', 'fire', { peg: 2 }); PROPS.put('kitchen', 'aid', { peg: 3 }); PROPS.put('kitchen', 'boots', { x: R.x0 + 0.22, z: -1.72, yaw: t });
@@ -564,7 +564,7 @@ export function start(c) {
     const B = down.B, y = F + 1.76, t = Math.PI / 2;
     PROPS.room('cellar', deep, { floor: [B.x0 + 0.05, B.x1 - 0.05, -4.85, 4.85], tops: [[32.99, 33.18, -2.48, -2.07, F + 1.7]],
       pegs: [[33.12, y, 2.55, -t], [33.12, y, 3.15, -t], [33.12, y, 3.75, -t], [B.x0 + 0.1, F + 0.75, 4.72, t, 'bracket']] });
-    PROPS.put('cellar', 'hat', { top: 0, x: 33.085, z: -2.27, yaw: -t }); PROPS.put('cellar', 'jacketY', { peg: 0 }); PROPS.put('cellar', 'jacketN', { peg: 1 }); PROPS.put('cellar', 'fire', { peg: 3 });
+    PROPS.put('cellar', 'hat', { top: 0, x: 33.085, z: -2.27, yaw: -t }); PROPS.put('cellar', 'jacketY', { peg: 0 }); PROPS.put('cellar', 'jacketN', { peg: 2 });   /* a free peg between the two: side by side their sleeves ran into each other */ PROPS.put('cellar', 'fire', { peg: 3 });
     PROPS.put('cellar', 'cartonA', { x: 32.9, z: 3.7, yaw: -t }); PROPS.put('cellar', 'boots', { x: 32.98, z: 2.86, yaw: -t }); PROPS.put('cellar', 'toolbox', { x: 32.82, z: -3.95, yaw: -t }); PROPS.put('cellar', 'bucket', { x: 30.32, z: -3.4, yaw: 0.6 }); PROPS.put('cellar', 'wet', { x: 30.42, z: 1.92, yaw: 1.2 }); PROPS.put('cellar', 'mop', { x: 30.36, z: -4.5, yaw: t }, { fixed: true });
   }
 
