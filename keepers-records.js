@@ -5,9 +5,9 @@
    new is saved: every page is read from the clinic's own list. A visit of today is typed in,
    key by key, the first time she opens the computer after it.
    ════════════════════════════════════════════════════════════════════ */
-import { SIGNS, signOf, needs } from './keepers-needs.js?v=10';
-import { KIND, PAGE } from './keepers-cases.js?v=6';
-import { dueBack, GIANTS, waiting } from './keepers-visits.js?v=11';
+import { SIGNS, signOf, needs } from './keepers-needs.js?v=13';
+import { KIND, PAGE } from './keepers-cases.js?v=9';
+import { dueBack, GIANTS, waiting } from './keepers-visits.js?v=14';
 /** What the page of a visit says. A later ailment of the same kind goes in as 'boa eyecap'; its row then ends with that word. */
 export const CHART = {
   gila: { kind: 'Gila monster', why: 'limped on a front leg', scan: 'X-ray', saw: 'two thin arm bones broken', help: 'soft wrap and a splint', next: 'the splint stays on for months' },
