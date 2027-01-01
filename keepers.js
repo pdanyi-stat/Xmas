@@ -9,7 +9,7 @@
    ════════════════════════════════════════════════════════════════════ */
 import { vipers } from './keepers-vipers.js?v=17';
 import { cellar } from './keepers-cellar.js?v=17';
-import { props } from './keepers-props.js?v=3';
+import { props } from './keepers-props.js?v=4';
 /* The vet clinic. Without it, on a bad connection, the other rooms still open. */
 const clinic = (await import('./keepers-clinic.js?v=46').catch(() => null))?.clinic || null;
 /** Pictures of the basement as seen from the foot of each flight: k from the kitchen's, a from the amphibian room's. */
