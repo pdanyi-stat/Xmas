@@ -1418,12 +1418,12 @@ MOVES.glance = (t, a) => { const k = ease(t, 0, 1); return a.slow ? { s: 0.09 * 
 function resting(a, dt) {
   const u = a.u, up = a.t < 4, own = a.own, awake = u.uAwake.value; a.lung = (a.lung + dt / own[3] * (up ? 1.9 : 1) * (0.6 + 0.4 * awake) * (1 + 0.35 * (a.m?.heed || 0))) % 1;
   if (a.frog) { const t = clock.value + u.uPhase.value; u.uLung.value = (Math.max(hump(a.lung, 0, 0.09), hump(a.lung, 0.1, 0.19)) + 0.12) * awake; u.uThroat.value = up && /balloon|zap/.test(a.move) ? 0 : 0.011 * a.make.s * awake * (0.5 + 0.5 * Math.sin(t * 13)) * (0.55 + 0.45 * Math.sin(t * 0.7)) * (1 - (a.nap || 0)); return; }   // the throat flutters all the time, the lungs fill now and then
-  a.hold += ((a.still ? 1 : 0) - a.hold) * (1 - Math.exp(-dt * 6)); const loose = 1 - a.hold; u.uLung.value = awake * breathOf(a.lung) * loose; if (a.slid || a.baby) return; if (a.line.length) u.uRise.value = a.high * loose;
+  a.hold += ((a.still ? 1 : 0) - a.hold) * (1 - Math.exp(-dt * 6)); const loose = 1 - a.hold; u.uLung.value = awake * breathOf(a.lung) * loose; if (a.slid && a.gaze) headTo(a.gaze, 0, 7, dt); if (a.slid || a.baby) return; if (a.line.length) u.uRise.value = a.high * loose;
   const dish = JOB.dishes[a.key], busy = up || JOB.e && JOB.e.id === a.key || dish && (dish.walk || dish.sip) || a.doze > 0.2 || EGG.trip && a.key === NEST.key, G = a.gaze, d = Math.hypot(a.at.x - player.x, a.at.z - player.z);
   if (d < 3 && !a.saw) { a.saw = true; if (!busy && Math.random() < own[2]) { a.stirred = 5 + Math.random() * 4; G.t = 0.4 + Math.random(); if (!a.slow) { a.idle = -0.3 - Math.random() * 0.6; a.licks = 2 + (Math.random() * 2 | 0); a.wait = own[1]; } } } else if (d > 4.5) a.saw = false;
   if (up) a.stirred = 6; a.stirred = Math.max(0, a.stirred - dt); u.uSway.value += (a.drift * own[0] * (a.stirred ? 1 : 0.18) * loose - u.uSway.value) * (1 - Math.exp(-dt * (a.still ? 6 : 0.7)));
   if (!busy && !heedful(a, G, dt) && (G.t -= dt) < 0) { if (G.k < 0.05) G.fit = null; if (a.fits.glance === undefined) a.fits.glance = roomFor(a, 'glance') || 0; G.to = G.to || !a.fits.glance ? 0 : 0.45 + Math.random() * 0.55; G.t = (G.to ? 5 : 9) + Math.random() * (a.stirred ? 6 : 14) / Math.max(0.3, own[0]); }
-  G.k += ((busy ? 0 : G.to) - G.k) * (1 - Math.exp(-dt * (busy ? 6 : G.held ? 1.4 + 1.6 * own[0] : 1.1)));
+  headTo(G, busy ? 0 : G.to, busy ? 7 : G.held ? 2.2 + 2.6 * own[0] : 1.8, dt);
 }
 /* ── MANNERS ── how each animal meets her. It watches her with its head, in small moves that it holds, and loses interest when she stands still;
    a shy kind draws back or keeps still when she walks up, a bold kind comes to look, and every one of them grows used to her:
@@ -1471,13 +1471,15 @@ function tapped(a) { a.amp = a.ampNew = a.move === 'twirl' ? 1 : 0.86 + 0.14 * M
   if (!a.frog && a.fit && SIDED.test(a.move) && Math.random() < 0.5) { const o = (a.flip ||= {})[a.move] ??= roomFor(a, a.move, [-a.fit[2]]) || 0; if (o && o[0] >= a.fit[0]) a.fit = o; } }
 /** Which of the moves that are left comes next: a wary animal is more likely to warn, one at ease to be curious. */
 function pickBy(a) { const L = a.left; if (!MANNER.on || !a.m || L.length < 2) return Math.random() * L.length | 0; const w = wariness(a), W = L.map(x => WARY.test(x) || loud.has(x) ? 0.4 + 2.6 * w : KEEN.test(x) ? 0.4 + 2.6 * (1 - w) : 1); let r = Math.random() * W.reduce((p, q) => p + q, 0); return Math.max(0, W.findIndex(q => (r -= q) < 0)); }
+/** Moves o.k towards a value the way a head moves: it gathers speed, and slows before it gets there. w is how brisk (about 5 / w seconds to arrive). */
+function headTo(o, to, w, dt) { o.v ||= 0; for (let n = Math.ceil(dt / 0.034), h = dt / n; n > 0; n--) { o.v += (w * w * (to - o.k) - 2 * w * o.v) * h; o.k += o.v * h; } if (o.k < 0 && to >= 0 && o.wide !== true) { o.k = 0; o.v = 0; } }
 /** A softshell's eye for her: when she walks up to the pond its long neck turns her way, a step at a time, as far as it turns anyway; when she has stood a while it lets go. */
 function turtleEye(t, dt) {
-  const e = t.eye ||= { k: 0, to: 0, t: 0, heed: 0, met: false }, dx = player.x - t.G.position.x, dz = player.z - t.G.position.z, d = Math.hypot(dx, dz);
+  const e = t.eye ||= { k: 0, to: 0, t: 0, heed: 0, met: false, wide: true }, dx = player.x - t.G.position.x, dz = player.z - t.G.position.z, d = Math.hypot(dx, dz);
   if (d < 4.5 && player.z < DOOR.z) { if (!e.met || Math.hypot(player.vx, player.vz) > 0.25) e.heed = 1; e.met = true; } else if (d > 6) e.met = false;
   e.heed = Math.max(0, e.heed - dt * e.heed / 14);
   if ((e.t -= dt) < 0) { e.t = 1 + 2 * Math.random(); const a = swing(Math.atan2(dx, dz) - t.G.rotation.y); e.to = MANNER.on && e.heed > 0.3 && d < 5 && Math.abs(a) < 1.7 && Math.random() < 0.85 ? THREE.MathUtils.clamp(a, -0.55, 0.55) : 0; }
-  e.k += (e.to - e.k) * (1 - Math.exp(-dt * 2.5)); return e.k;
+  headTo(e, e.to, 4, dt); return e.k;
 }
 /** Nothing is being asked of it: no job, checkup, meal or drink, no night, and it is not asleep. */
 function atEase(a) { const dish = JOB.dishes[a.key]; return a.t > 5 && !JOB.e && !VET.on && !NIGHT.on && !NITE.on && !MORN.on && !a.slid && !a.hang && !a.still && !a.gone && !(a.doze > 0.2) && !(EGG.trip && a.key === NEST.key) && !(dish && (dish.walk || dish.sip)) && !(a === MOOD.a && MOOD.kind === 'silly'); }
@@ -1486,7 +1488,7 @@ function babyMinds(a, dt, near) {
   const E = EGG, G = a.gaze, m = a.m ||= { heed: 0, sac: 0 }, d = Math.hypot(player.x - a.at.x, player.z - a.at.z);
   const free = near && E.stage === 'baby' && !E.trip && a.t > 4 && !JOB.e && !VET.on && !NIGHT.on && !NITE.on && !MORN.on && !a.slid && !a.gone && !(a.doze > 0.2);
   if (near && d < 3) m.heed = Math.max(m.heed, 0.9); m.heed = Math.max(0, m.heed - dt * m.heed / 30);
-  const held = free && heedful(a, G, dt); G.k += ((held ? G.to : 0) - G.k) * (1 - Math.exp(-dt * (held ? 3 : 6)));
+  const held = free && heedful(a, G, dt); headTo(G, held ? G.to : 0, held ? 4.5 : 6, dt);
 }
 function manner(a, dt, near) {
   if (!MANNER.on) return; if (a.baby) return babyMinds(a, dt, near); if (!near) { if (a.m) { a.m.heed = Math.max(0, a.m.heed - dt * 0.3); a.m.met = false; a.m.stop = 0; } return; }
@@ -1511,7 +1513,7 @@ function stir(a, dt, near) {
   const now = a.t < 4 ? MOVES[a.move](a.t, a) : {}, p = a.pose, k = 1 - Math.exp(-dt * 16);                                         // eased, so one move can cut into another
   const amp = a.amp ?? 1; if (amp < 1) { for (const q of AMPED) if (now[q]) now[q] *= amp; if (now.u > 0 || a.frog) now.u *= amp; if (a.frog) for (const q of ['f', 's', 'turn', 'nod', 'spin']) if (now[q]) now[q] *= amp; }
   if (a.fit) { const [p0, extra, way] = a.fit, part = p0 * amp, on = Math.min(1, (Math.abs(now.f || 0) + Math.abs(now.s || 0) + Math.abs(now.bend || 0) + Math.abs(now.turn || 0) * 0.1) * 20); for (const q of ['f', 's', 'turn', 'nod', 'bend']) if (now[q]) now[q] *= part; for (const q of ['s', 'turn', 'bend', 'tilt']) if (now[q]) now[q] *= way; if (now.u < 0) now.u *= part; if (extra) now.u = (now.u || 0) + extra * on; if (now.tail) now.tail = now.tail.map(v => v * part); }
-  if (a.gaze.k > 0.004 && (a.gaze.fit || a.fits.glance) && !a.slid) { const [part, extra, way] = a.gaze.fit || a.fits.glance, g = MOVES.glance(a.gaze.k, a); now.s = (now.s || 0) + g.s * part * way; now.turn = (now.turn || 0) + g.turn * part * way; now.u = (now.u || 0) + (g.u + extra) * a.gaze.k; }
+  if (a.gaze.k > 0.004 && (a.gaze.fit || a.fits.glance)) { const [part, extra, way] = a.gaze.fit || a.fits.glance, g = MOVES.glance(a.gaze.k, a); now.s = (now.s || 0) + g.s * part * way; now.turn = (now.turn || 0) + g.turn * part * way; now.u = (now.u || 0) + (g.u + extra) * a.gaze.k; }
   for (const q in p) p[q] += ((now[q] || 0) * a.big - p[q]) * k;
   const S = u.uSide.value; u.uMove.value.set(a.fwd.x * p.f + S.x * p.s, p.u, a.fwd.z * p.f + S.z * p.s); u.uTurn.value.set(p.turn, p.nod, p.tilt); u.uSpin.value.set(p.spin, p.roll); u.uBody.value.y = p.body; if (a.slow && !a.baby && !a.gone && !a.hang) { const c = Math.max(0, p.f / a.jab), fold = ease(c, 0.3, 1) * 0.075 * a.s; [u.uStepA, u.uStepB, u.uStepC, u.uStepD].forEach((q, i) => { const w = i > 1 ? 0 : i ? 1 : -1; q.value.set(S.x * w * fold + a.fwd.x * Math.abs(w) * fold * 0.6, -p.body, S.z * w * fold + a.fwd.z * Math.abs(w) * fold * 0.6); }); } if (a.hang) { u.uSpin.value.y += a.hang.roll; u.uTurn.value.x += a.hang.look; if (a.giant) a.hang.feet.forEach((v, i) => [u.uStepA, u.uStepB, u.uStepC, u.uStepD][i].value.copy(v)); }   // a giant that rises stays on its feet
   u.uGape.value = Math.max(0, p.gape / a.big); if (a.slow) { u.uTuck.value = THREE.MathUtils.clamp(p.f / a.jab, 0, 1); u.uMove.value.y -= (a.baby ? 0.01 : 0.035) * a.s * ease(u.uTuck.value, 0.35, 0.9); } u.uFull.value = a.jaws && p.gape < 0.02 ? 1 : 0; if (a.move === 'yawn' && a.t < 3.2) u.uFlick.value = 0; u.uPuff.value = p.puff * u.uBreath.value; u.uShake.value = p.shake; u.uBend.value = p.bend; u.uHood.value = p.hood; u.uLift.value = p.lift; u.uFlat.value = p.flat * a.r; u.uGulp.value.y *= 1 - k;
@@ -5974,7 +5976,7 @@ function standAt(D, k, going) {
 }
 /** Off to the dish, two good drinks, and back to its favorite place. */
 function amble(D, dt) {
-  const w = D.walk, a = D.a; if (!w) return; if (a.gone || !ANIMALS.includes(a)) { D.walk = null; return; } const T = 1 + D.W.way * 9, was = w.t; w.t += dt; const t = w.t, n = D.egg ? 3 : 2, level = (D.egg ? eggLevel : dishLevel)(D.e.K, D), gap = (x, z) => D.e.K.y(x, z) + 0.02, over = D.egg ? 0.022 / Math.hypot(D.W.dx, D.W.dz) : 0, sips = T + 0.2, home = sips + 4.3 * n, past = v => was < v && t >= v;
+  const w = D.walk, a = D.a; if (!w) return; if (a.gone || !ANIMALS.includes(a)) { D.walk = null; return; } if (!w.t && a.t < 4 && a.move !== 'amble' && (w.wait = (w.wait || 0) + dt) < 6) return; const T = 1 + D.W.way * 9, was = w.t; w.t += dt; const t = w.t, n = D.egg ? 3 : 2, level = (D.egg ? eggLevel : dishLevel)(D.e.K, D), gap = (x, z) => D.e.K.y(x, z) + 0.02, over = D.egg ? 0.022 / Math.hypot(D.W.dx, D.W.dz) : 0, sips = T + 0.2, home = sips + 4.3 * n, past = v => was < v && t >= v;
   const k = ease(t, 0, T) * (1 - ease(t, home, home + T * 1.25)), going = t < T - 0.1 || t > home + 0.1; if (going) { a.move = 'amble'; a.t = 1; a.fit = [1, 0, 1]; }
   standAt(D, k, going); for (let i = 0; i < n; i++) if (past(sips + i * 4.3)) { a.reach = reachFor(a, D.e.K, D.at.x + (i ? 0 : D.W.dx * over), D.at.z + (i ? 0 : D.W.dz * over), D.egg && !i ? gap : level, D.W); act(a, D.egg ? i ? 'lap' : 'crack' : 'sip'); }
   if (D.egg) { if (past(sips + 1.7)) { D.G.visible = false; D.shell.visible = D.yolk.visible = true; animalSound('click'); } D.lapped = ease(t, sips + 5.2, home - 1.2); }
