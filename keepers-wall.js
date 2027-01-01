@@ -11,9 +11,9 @@
    and says it once more in a vet's words (scan-notes.js; the sources are listed there).
    While it is open the game stands still, and only one body is kept in memory.
    ════════════════════════════════════════════════════════════════════ */
-import { readCharts, chartOf } from './keepers-records.js?v=12';
-import { KIND, known } from './keepers-cases.js?v=8';
-import { GIANTS } from './keepers-visits.js?v=13';
+import { readCharts, chartOf } from './keepers-records.js?v=13';
+import { KIND, known } from './keepers-cases.js?v=9';
+import { GIANTS } from './keepers-visits.js?v=14';
 import { NOTES, KINDS, noteFor } from './scan-notes.js?v=2';
 
 const SCAN = { xray: ['X-RAY', 'X-ray'], ct: ['CT', 'CT'], mri: ['MRI', 'MRI'], echo: ['ECHO', 'Ultrasound'] };
