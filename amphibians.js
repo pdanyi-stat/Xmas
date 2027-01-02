@@ -11,7 +11,7 @@ import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=36';
 import { care as makeCare } from './amphibian-care.js?v=51';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
-import { night as makeNight } from './amphibian-night.js?v=34';
+import { night as makeNight } from './amphibian-night.js?v=36';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=34';
 import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=38';
 export function start(c) {
@@ -297,7 +297,7 @@ export function start(c) {
     tasks.push(() => { N = makeSigns({ THREE, c, room, FL, SILL, ZC, A, B, X, ZN, spun, inward, night: () => !I.on }, K); });
     { const more = () => { if (G2.paint()) tasks.unshift(more); }; more.light = true; tasks.push(() => { G2.prep('iguana'); }, more, () => G2.move(), () => { G2.prep('turtle'); }, more, () => G2.swim()); }
     tasks.push(() => { T3 = makeTadpoles({ THREE, c, room, FL, L, I, EYE, nightly }, K); });
-    tasks.push(() => { G3 = makeNight({ THREE, c, room, FL, L, I, ZS, ZN, ZC, A, B, H, WET, BED, day, nightly, homeAt, dark: () => !I.on, lights: (on, quiet) => { I.on = on; quiet || c.sound('click'); }, ripple: (x, z) => RING.value.set(x, z, 0, 0) }, K); });
+    tasks.push(() => { G3 = makeNight({ THREE, c, room, FL, L, I, ZS, ZN, ZC, A, B, H, WET, BED, day, nightly, homeAt, doorAt: () => { const p = plane('z', ZS); return !!p && Math.abs(p.x) < 1.3 && p.y > FL && p.y < FL + 2.6; }, dark: () => !I.on, lights: (on, quiet) => { I.on = on; quiet || c.sound('click'); }, ripple: (x, z) => RING.value.set(x, z, 0, 0) }, K); });
   }
 
   /* What moves or glows: water, sky, lamps, switch */
@@ -412,7 +412,7 @@ ${toned}
     else { setLamp(S(q.t, 0.35, 0.85)); if (past(0.8)) c.sound('click'); if (q.t > 1) { cross(false); I.free = 'hall'; c.sound('door'); } }
     if (I.free) { I.seq = null; shine(); }
   }
-  const calmBusy = () => c.busy();
+  const calmBusy = () => (c.shut || c.busy)();
   function step(dt) {
     time.value += dt; build(dt); if (I.away) flowStep(dt); if (!I.seq && mist.value > 0) { mist.value = Math.max(0, mist.value - dt * 1.1); fog.visible = mist.value > 0.01; } RING.value.z += dt; const paused = c.paused(), walks = c.gliding();
     if (I.away) { if (!paused) { c.move(dt); aroundStream(); } }
@@ -480,7 +480,7 @@ ${toned}
     c.aim(cx, cy); if (c.paused()) return; const r = c.ray(), inLock = I.at === 'lock', south = r.direction.z > 0;
     if (inLock) { if (I.seq) return; const p = plane('z', south ? Z1 : Z2), hit = p && Math.abs(p.x) < 1.2 && p.y < FL + 2.55; if (hit && south) { if (I.free === 'hall') return goThrough(toHall(), 2); pass('hall'); return goThrough(toHall(), 2); } if (hit && I.free === 'room' && p.y > FL + 1) return goThrough(toRoom(), 2); if (hit && !south && I.free === 'hall') { pass('room'); return goThrough(toRoom(), 2); } }
     else {
-      if (K && !c.view.on && c.photoTap(cx, cy)) return; const idle = !K?.busy && !c.view.on && !K?.VET.on; if (idle && G3?.tap(r)) return; if (idle && !G3?.on && (T3?.tap(r) || N?.tap(r) || !K?.JOB.tool && G2?.tap(r))) return; if (!G3?.on && K?.tap(r)) return; if (G3?.on && (south && ((p) => p && Math.abs(p.x) < 1.3 && p.y > FL && p.y < FL + 2.6)(plane('z', ZS)) || r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin)))) return;   // neither the doors nor the switch end a goodnight
+      if (K && !c.view.on && c.photoTap(cx, cy)) return; const idle = !K?.busy && !c.view.on && !K?.VET.on; if (idle && G3?.tap(r)) return; if (idle && !G3?.on && (T3?.tap(r) || N?.tap(r) || !K?.JOB.tool && G2?.tap(r))) return; if (!G3?.on && K?.tap(r)) return; if (G3?.on && r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin))) return;   // the switch does not end a goodnight, and the doors let her out: it waits for her
       if (r.distanceToPoint(knobAt) < Math.max(0.2, 0.035 * knobAt.distanceTo(r.origin))) { if (Math.hypot(player.x - SWITCH.x, player.z - ZS) < 3) return setLights(!I.on); return c.stroll({ x: SWITCH.x, z: ZS - 1.35, yaw: T, pitch: -0.1 }, () => setLights(!I.on)); }
       const who = L?.touched(r, 3.9); if (who) { L.poke(who); if (EYE.h && who.h === EYE.h.h) { EYE.one = who; EYE.t = 9; } if (who.h === BED) { const q = plane('y', FL + WET); if (q) RING.value.set(q.x, q.z, 0, 0); c.sound('splash'); } return; }
       const p = south && plane('z', ZS); if (p && Math.abs(p.x) < 1.3 && p.y > FL && p.y < FL + 2.6) return goThrough(toHall(), Math.abs(player.x) < 0.5 && player.z > ZS - 1.9 ? 1 : 0);
@@ -525,5 +525,5 @@ ${toned}
   const shutAll = () => { I.seq = null; I.go = []; I.free = ''; I.out = I.in = 0; setOuter(0); setInner(0); setLamp(0); };
   function enter() { if (!I.ready) return false; shutAll(); cross(true); I.at = 'room'; setTint(1); lock.visible = false; far.visible = true; room.visible = true; return true; }
   function leave() { cross(false); shutAll(); I.at = 'hall'; EYE.k = 0; EYE.h = null; if (c.camera.zoom !== 1) { c.camera.zoom = 1; c.camera.updateProjectionMatrix(); } }
-  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, guestsOf: o => makeGuests({ THREE, c, tex, sheen, canvas, ...o }), prepare: (may, ms) => build(undefined, may, ms), ahead, waiting: () => tasks.length > 0, get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
+  return { room, free: (x, z, r) => { const a = Math.hypot(x / (A + 0.3 + r), (z - ZC) / (B + 0.3 + r)); return a > 1 && Math.abs(x) < X - 0.45 - r && z < ZS - 0.45 - r && z > ZN + 0.45 + r; }, mud, tools: c, step, tap, doorTap, enter, leave, rest, folk: o => makeFolk({ THREE, c, tex, time, day, canvas, ...o }), looks: makeKinds, guestsOf: o => makeGuests({ THREE, c, tex, sheen, canvas, ...o }), prepare: (may, ms) => build(undefined, may, ms), ahead, waiting: () => tasks.length > 0, get ready() { return I.ready; }, setLights, I, day, stage, lock, goThrough, toRoom, toHall, get away() { return I.away; }, get mine() { return I.away || I.at === 'lock'; }, get busy() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.on || G3?.HUNT.busy || T3?.busy)); }, /** The ways out: as busy, but a goodnight never locks them. */ get shut() { return !!(I.seq || I.away && (K?.busy || K?.VET.on || K?.JOB.tool || G3?.HUNT.busy || T3?.busy)); }, get scene() { return I.away ? stage : null; }, ZC, ZS, ZN, A, B, HOMES, SWITCH, NOOK, get care() { return K; }, get signs() { return N; }, get night() { return G3; }, get tadpoles() { return T3; }, get guests() { return G2; }, setDay(v) { day.value = v; paintNight(); }, get life() { return L; }, EYE };
 }
