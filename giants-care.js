@@ -359,14 +359,15 @@ export function care(K) {
     m.customProgramCacheKey = () => 'keeper-kit-1-bitten'; return [m, u];
   }
   /** One piece of food that can be bitten: pieces number i of a pile, where it lies now. */
+  const EATS = new Set();   // the pieces being eaten now (torteat.js looks at them)
   function edible(m, i, food) {
     const [a, b] = m.geometry.userData.items[i], x = morsel(m, a, b), M0 = new THREE.Matrix4(), [mt, u] = bitten(food), P = x.geometry.attributes.position, pts = [], v = V(), G = new THREE.Matrix4(); M0.compose(x.position, x.quaternion, x.scale); x.material = mt; x.matrixAutoUpdate = false; x.matrix.copy(M0); x.matrixWorld.copy(M0); x.frustumCulled = false; for (let k = 0, d = Math.max(1, P.count / 500 | 0); k < P.count; k += d) pts.push(V(P.getX(k), P.getY(k), P.getZ(k)));
-    const o = { x, pts, n: 0, food, live: () => o.pts.map(p => p.clone().applyMatrix4(x.matrixWorld)), set(M) { x.matrix.copy(M); x.matrixWorld.copy(M); },
+    const o = { x, pts, n: 0, food, bites: [], live: () => o.pts.map(p => p.clone().applyMatrix4(x.matrixWorld)), set(M) { x.matrix.copy(M); x.matrixWorld.copy(M); },
       middle() { const B = new THREE.Box3().setFromPoints(o.live()); return B.getCenter(V()); }, low: () => Math.min(...o.live().map(p => p.y)), length(w) { const d = o.live().map(p => p.dot(w)); return d.length ? Math.max(...d) - Math.min(...d) : 0; },
       /** The edge of what is left that is nearest the beak. */
       edge(w, s, deep = 0.03) { const l = o.live(), d = Math.min(...l.map(p => p.dot(w))), near = l.filter(p => p.dot(w) < d + deep), e = V(); for (const p of near) e.add(p); e.multiplyScalar(1 / near.length); return e.addScaledVector(w, d - e.dot(w)); },
-      bite(A, all) { if (all || o.n >= MB) { x.visible = false; o.pts = []; return; } A.grip(G); const B = u.uB.value[o.n++]; B.copy(G).invert().multiply(x.matrixWorld); u.uBN.value = o.n; o.pts = o.pts.filter(p => { v.copy(p).applyMatrix4(B); return !(Math.abs(v.y) < 0.075 && Math.hypot(v.x / 0.062, (v.z + 0.078) / 0.08) < 1); }); if (o.pts.length < 8) x.visible = false; },
-      end() { drop(x); mt.dispose(); } }; return o;
+      bite(A, all) { o.bites.push([o.pts.length, 0, o.pts.length ? o.low() : 0, o.pts.length ? o.middle().toArray() : null]); EATS.last = o;   /* for torteat.js: how much was there, how much is left, how low it lay */ if (all || o.n >= MB) { x.visible = false; o.pts = []; return; } A.grip(G); const B = u.uB.value[o.n++]; B.copy(G).invert().multiply(x.matrixWorld); u.uBN.value = o.n; o.pts = o.pts.filter(p => { v.copy(p).applyMatrix4(B); return !(Math.abs(v.y) < 0.075 && Math.hypot(v.x / 0.062, (v.z + 0.078) / 0.08) < 1); }); o.bites[o.bites.length - 1][1] = o.pts.length; if (o.pts.length < 8) x.visible = false; },
+      end() { EATS.delete(o); drop(x); mt.dispose(); } }; EATS.add(o); return o;
   }
   /** The piece she holds out: one pad, one squash, one carrot, or a bunch of leaves, its long way towards the beak. */
   function helping(food, way, L) {
@@ -623,5 +624,5 @@ export function care(K) {
   c.solids.push({ x0: D.nook.x0 - 0.2, x1: D.nook.x1 + 0.2, z0: Q.WALL - 0.66, z1: Q.WALL + 0.2, on: true });
   /* kit.cut: a room part may hand a way to look elsewhere (a short fade) while a far tortoise is brought to the gate, so it never jumps in view. */
   const kit = { cut: null, wait, go, home, aimTool, facing, lead, bend, present, ring, walk, look, lookAt, calm, release, topOf, flank, eye, mouth, fwd, mine, seg, jaws: null, sparkle, puff, glow, poleTo, poleBack, POLE, standAt, homeward, up, kindly, Cap, HATCH, GATE, GX, perform(gen, p) { if (JOB.tool) put(); Object.assign(JOB, { p, undo: [], spot: [player.x, player.z], A: null, idle: 0 }); JOB.run = gen; } };
-  return { get spill() { return SPILL; }, TUB, get load() { return pile(); }, Q, HEAPS, poo: p => HEAPS.get(p) || dropping(p, heapSpot(p)), PLACES, BRUSH, pet, kit, save, clean, build: [...Q.tasks, buildVets, buildBoards], meet, update, tap, stop, terminal, inFrame, flash, nameOf: p => { const A = beast(`${p.k} ${p.i}`); return A ? called(A) : ''; }, TOOL, JOB, VET, VETS, ST, PLACES, ALL, jobs, take, use, put, openList, openBook, openNames, readings, isOff, AIR, HEAPS, PUDDLES, mopUp, accident, SMEAR, GATE, away, note, called, STATION: Q, get signs() { return N; }, get busy() { return !!(JOB.run || VET.on || JOB.load); }, rows: () => jobs().map(q => ({ text: q.text, done: q.done, id: q.id })) };
+  return { get spill() { return SPILL; }, TUB, EATS, get load() { return pile(); }, Q, HEAPS, poo: p => HEAPS.get(p) || dropping(p, heapSpot(p)), PLACES, BRUSH, pet, kit, save, clean, build: [...Q.tasks, buildVets, buildBoards], meet, update, tap, stop, terminal, inFrame, flash, nameOf: p => { const A = beast(`${p.k} ${p.i}`); return A ? called(A) : ''; }, TOOL, JOB, VET, VETS, ST, PLACES, ALL, jobs, take, use, put, openList, openBook, openNames, readings, isOff, AIR, HEAPS, PUDDLES, mopUp, accident, SMEAR, GATE, away, note, called, STATION: Q, get signs() { return N; }, get busy() { return !!(JOB.run || VET.on || JOB.load); }, rows: () => jobs().map(q => ({ text: q.text, done: q.done, id: q.id })) };
 }
