@@ -11,7 +11,7 @@ import { kinds as makeKinds } from './amphibian-kinds.js?v=32';
 import { life as makeLife } from './amphibian-life.js?v=36';
 import { care as makeCare } from './amphibian-care.js?v=51';
 import { signs as makeSigns } from './amphibian-signs.js?v=32';
-import { night as makeNight } from './amphibian-night.js?v=35';
+import { night as makeNight } from './amphibian-night.js?v=36';
 import { tadpoles as makeTadpoles } from './amphibian-tadpoles.js?v=34';
 import { guests as makeGuests, PLACE as GP } from './amphibian-guests.js?v=38';
 export function start(c) {
