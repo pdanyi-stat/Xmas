@@ -3,7 +3,7 @@
    Everything this room remembers sits in one place of its own (herp-am), as maps that two devices can lay together.
    On the trial link nothing is kept. A home is measured as in amphibian-homes.js: x along the glass, y up, z towards her. */
 import { keeperKit } from './keeper-kit.js?v=1';
-import { spills } from './scoop-spill.js?v=1';
+import { spills } from './scoop-spill.js?v=2';
 export const ROOM_KEY = 'herp-am';
 export function care(k) {
   const { THREE, c, room, stage, FL, L, HOMES, BED, NOOK, ZS, ZC, A: SA, B: SB, SILL, spun, inward, nightly, F, EYE } = k, { clamp, smoothstep: S, lerp } = THREE.MathUtils, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = Math.random, pick = l => l[R() * l.length | 0], UP = V(0, 1, 0), { player, camera } = c;
