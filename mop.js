@@ -10,7 +10,7 @@
    c.place(room) gives { group, y } once that room stands, c.here() the room she is in ('' if none of them).
    Nothing is saved: a new visit starts dry.
    ════════════════════════════════════════════════════════════════════ */
-import { nogo, tall } from './floor-things.js?v=1';
+import { nogo, tall } from './floor-things.js?v=2';
 export function mops(c) {
   const { THREE, player, camera } = c, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { clamp, lerp, smoothstep: S } = THREE.MathUtils, LIST = [], CELL = 0.045, REACH = 1.75, HEAD = 0.19;
   const time = { value: 0 };

@@ -4,7 +4,7 @@
 // which always gets it and tips it back onto the scoop. Once one is back, nothing more falls until
 // the scoop has been emptied. One of these for each room that has a scoop; the room says how its
 // own scoop holds things (c). Nothing here is saved.
-import { nogo, tall } from './floor-things.js?v=1';
+import { nogo, tall } from './floor-things.js?v=2';
 import { tidyKit } from './house-tidy.js?v=1';
 
 /** c: { THREE, player, camera, floor, work, pan, safeMax (5), parent(), tool(), pile(), pop(), seat(T), back(T, m), free(x, z, r), busy(), say(text, sec), sound(name, loud), rnd() }

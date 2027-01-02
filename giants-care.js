@@ -7,7 +7,7 @@ import { station } from './giants-station.js?v=4';
 import { signs } from './amphibian-signs.js?v=32';
 import { SIGNS } from './giants-facts.js?v=1';
 import { shellBrush } from './brush-stroke.js?v=1';
-import { spills } from './scoop-spill.js?v=1';
+import { spills } from './scoop-spill.js?v=2';
 export const ROOM_KEY = 'herp-gi';
 export function care(K) {
   const { THREE, c, D, V, S, lerp, clamp, FL, AX, room, stage, nightly, EYE } = K, H = D.hall, { player, camera } = c, R = Math.random, pick = l => l[R() * l.length | 0], UP = V(0, 1, 0), T0 = K.homes.T, Q = station(K), { TOOL, CAN, LABEL, TAGAT, made, borrow, box, ball, tube, FOODS, HEAP, BITE, POLE, BELL } = Q, VET0 = c.vet, TEAL = '#2f8f86';
