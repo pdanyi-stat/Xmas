@@ -11,7 +11,7 @@
    ════════════════════════════════════════════════════════════════════ */
 import { anatomy } from './clinic-bodies.js?v=3';
 import { rescueTurtle } from './clinic-turtle.js?v=12';
-import { nogo } from './floor-things.js?v=1';
+import { nogo } from './floor-things.js?v=2';
 import { tidyKit } from './house-tidy.js?v=1';
 /* Low mats it rides over (they lie in doorways, it cannot go round): x from, x to, z from, z to, height. It is up before its front reaches the rim. */
 const MATS = [[-0.82, 0.82, -10.15, -8.05, 0.023], [-20.56, -18.64, -13.66, -11.44, 0.029]];
