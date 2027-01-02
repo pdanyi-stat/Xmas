@@ -1,7 +1,7 @@
 /* The giants themselves. Two kinds of builders: `lizard` for everything long (dragons, monitor, alligators, legless lizard) and `tortoise`.
    A long animal follows its own trail: the head end picks the way and every joint behind it passes the same spot, as in life.
    Lizards are built one unit long, tortoises with a shell one unit long, and are scaled by their real size in metres. */
-import { fierceWays } from './giants-fierce.js?v=6';
+import { fierceWays } from './giants-fierce.js?v=7';
 import { manners } from './giants-manners.js?v=1';
 const JOINTS = [0.088, 0.115, 0.15, 0.19, 0.235, 0.28, 0.325, 0.37, 0.415, 0.46, 0.51, 0.565, 0.625, 0.69, 0.76, 0.835, 0.91, 0.975];
 
